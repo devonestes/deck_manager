@@ -3088,6 +3088,7 @@ defmodule Doppelgang.Resolution do
 
   defp choosable(s, spell, p, requirement) do
     source = spell.ability && spell.ability.source
+    requirement = with_targets(requirement, spell, s)
     for o <- s.battlefield, Target.matches?(s, o, requirement, p, source), do: o
   end
 

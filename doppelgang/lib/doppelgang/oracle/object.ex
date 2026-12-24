@@ -35,7 +35,11 @@ defmodule Doppelgang.Oracle.Object do
                   | "that entered this turn" | "that was dealt damage this turn"
                   | "from among them" | "from among the milled cards" | "milled this way"
                   | "with power N or less" | "with power N or greater"
-                  | "with power or toughness N or less"
+                  | "with power or toughness N or less" | "with toughness N or greater"
+                  | "with toughness greater than its power" | "that's" colour ["or" colour]*
+                  | "you don't own" | "crewed by ~ this turn" | "that saddled it this turn"
+                  | "whose controller was dealt combat damage by ~ this turn"
+                  | ("that isn't" | "that aren't") "of the chosen type"
                   | "with lesser power" | "with greater power"   (than ~'s)
                   | "with total power and toughness N or less"
                   | "with mana value N or less" | "with mana value X" | "with mana value less than X"

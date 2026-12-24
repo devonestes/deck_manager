@@ -79,6 +79,13 @@ defmodule Doppelgang.Condition do
       player's (`:any`)
     * `{:amount_at_least, a, b}`: one amount is another or more, for the effects of a spell or
       ability resolving (`Doppelgang.Resolution`)
+    * `{:last_turn, events, n}`: as `:happened`, in the turn before this one;
+      `{:player_cast_last_turn, n}`: one player cast n or more spells then
+    * `{:devotion_at_least, colour, n}` (700.5), `{:different_names_at_least, n, requirement}`
+    * `{:attacking_power_at_least, n}` (pack tactics), `{:attacking_you_at_least, n}`: creatures
+      attacking the player and their planeswalkers now
+    * `{:mana_spent_at_least, n}`, `{:creature_mana_spent, n}`: on the spell that triggered the
+      ability
     * `{:not, condition}`, `{:any_of, conditions}` (one of them holds), `{:all_of,
       conditions}` (all of them do)
 

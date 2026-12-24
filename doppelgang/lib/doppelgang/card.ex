@@ -410,6 +410,24 @@ defmodule Doppelgang.Card do
     * `{:additional_combat}`: after this phase, there is an additional
       combat phase (500.8, `Doppelgang.State` `extra_combats`)
     * `{:shuffle_library, :you}`: shuffles their library (701.24)
+    * `{:process, effects}`: `:again` among them is all of it once more ("draw a card and repeat
+      this process"); `{:one_of_targets, indices, effect}`: on the one its controller chooses of
+      those targets; `{:pay_any_life, effects}`: as much life as they like, X how much
+    * `{:by, who, {:may, :you, action, then, otherwise}}`: that player's choice, and what follows
+      is done by them ("its controller may pay 1 life. If they do, they draw a card")
+    * `{:bites, requirement, i}`: each permanent that fits deals damage equal to its power to the
+      target; `{:bite_each_other, i}`: the target does to each other creature. A `{:bite, i, j,
+      how}` may be `:twice`, or `:itself` too
+    * `{:sacrifice_half, :up | :down, requirement, who}`; `{:set_life, n, who}` (119.5);
+      `{:keep_mana, mana}`: not lost as steps end this turn; `{:has_this_turn, flag}`: a
+      `player_has` for the turn; `{:attach_between, i, j}` and `{:attach_one, what, host}`
+    * `{:owner_cant_cast_namesakes, i, :your_next_turn}`, `{:opponents_cant_cast, r, :this_turn}`
+    * `{:enter_transformed, counters}`: the resolving spell, with its other face up;
+      `{:return_as_aura, characteristics}`: the card that died, as an Aura
+    * `{:grant_while_exiled, abilities, i}`: until the source is cast from exile;
+      `{:unattach_when_lost, i}`; `{:remember_chosen, i}` (`Object.chosen_permanent`)
+    * conditions of effects: `{:target_fits, tense, i | :subject, filters}`, `{:left_for, i, zone}`,
+      `{:event_now, kind}` (it happened as this resolved)
     * `{:bottom_from_hand, {min, max}, :you}`: they put that many cards of their choice
       from their hand on the bottom of their library; X is how many
     * `{:shuffle_into_library, target}`: into its owner's library, which is

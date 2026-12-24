@@ -3966,7 +3966,7 @@ defmodule Doppelgang.Oracle do
               {[], rest}
           end
 
-        once = [{:each_chosen, {1, 1}, requirement, [copy | then]}]
+        once = [{:each_chosen, {1, 1}, requirement, [copy]} | then]
 
         case rest do
           ["repeat this process once" | rest] ->

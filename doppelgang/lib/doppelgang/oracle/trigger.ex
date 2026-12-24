@@ -4,7 +4,7 @@ defmodule Doppelgang.Oracle.Trigger do
   "Whenever" or "At" and the comma, over the tokens of
   `Doppelgang.Oracle.Lexer`:
 
-      event   := time | clause (("and when" | "and whenever") clause)*
+      event   := time ["and" ("when" | "whenever") clause] | clause (("and when" | "and whenever") clause)*
       time    := "the beginning of" whose step | "the beginning of combat on your turn"
       whose   := "your" | "each opponent's" | "each player's" | "each" | "the"
       step    := "upkeep" | "draw step" | ("first" | "precombat") "main phase"
@@ -46,6 +46,9 @@ defmodule Doppelgang.Oracle.Trigger do
                | ("casts" | "cast") ("~" | object) ["that targets ~" | "during an opponent's turn"
                                                    | "from anywhere other than" ("their" | "your") "hand"]
                | ("sacrifices" | "sacrifice") object
+               | ("taps" | "tap") object ["for mana"] | ("discards" | "discard") "~"
+               | ("attacks" | "attack") "a player alone"
+               | ("deals" | "deal") N "or more" "damage" ...
                | "exploits a creature" | ("activates" | "activate") "a ninjutsu ability"
                | ("is" | "are") "returned to hand"
                | ("puts" | "put") ("a" | "one or more") [counter-kind] ("counter" | "counters")
@@ -68,10 +71,11 @@ defmodule Doppelgang.Oracle.Trigger do
       `ability: :ninjutsu`),
       `:deals_damage`, `:counters_put`, `:counters_removed`, `:exploits`, `:sacrifice`, `:cast`,
       `:cycle`, `:draw`, `:conjure`, `:discard`, `:becomes_monarch`, `:play_land`,
+      `:tapped_by` (a permanent a spell or ability of a player's taps, `by:` whose),
       `:to_graveyard`, `:leaves_graveyard` or `:to_exile` (a card's, from any zone or `from:`
       some of them, of the player `whose:`)
     * `subject`, what it happens to: `:self` (the ability's source),
-      `:attached` (the creature it enchants or equips), a player (`:you`,
+      `:attached` (the creature it enchants or equips), `:chosen` (the permanent its source chose), a player (`:you`,
       `:opponent`, `:player`), or a `Doppelgang.Target` requirement checked
       from the ability's controller's point of view (`:another` being not
       its source): `{:creature, [{:controller, :you}]}` for "a creature you
@@ -87,7 +91,8 @@ defmodule Doppelgang.Oracle.Trigger do
       (a card drawn other than the first of its player's draw step), `card: type | {:not, type}`
       (the kind of card discarded), `entered_from: zone` (that zone of yours), `by`: what it
       became the target of (`:spell`), or who put the counters (`:you`,
-      122.6a), `while: condition` (holding as it happens)
+      122.6a), `min: n` (that much damage or more), `reaching: n` (counters that come to n),
+      `player: :opponent` (what targeted it is theirs), `while: condition` (holding as it happens)
 
   "~ enters or attacks" is `[{:enters, :self, %{}}, {:attacks, :self, %{}}]`.
   """

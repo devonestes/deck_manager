@@ -76,7 +76,7 @@ defmodule Doppelgang.Activation do
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
     cost = effective_cost(s, p, o, ability)
-    s = paying(s, p, o, cost)
+    s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
        instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
@@ -118,7 +118,7 @@ defmodule Doppelgang.Activation do
     do: Enum.any?(targets, &(match?({:x_times, _}, &1) or Target.with_x(&1, 0) != &1))
 
   # 106.6: mana that may be spent only on abilities of such a source counts towards its cost.
-  defp paying(s, p, o, cost) do
+  defp paying(s, p, o, cost, equip?) do
     if Enum.any?(cost, &match?({:mana, _}, &1)),
       do:
         Mana.spending(s, %Object{
@@ -126,7 +126,7 @@ defmodule Doppelgang.Activation do
           card: o.card,
           owner: p,
           controller: p,
-          ability: %{source: o.id}
+          ability: %{source: o.id, equip: equip?}
         }),
       else: s
   end
