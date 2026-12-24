@@ -71,7 +71,13 @@ defmodule Mix.Tasks.Doppelgang.PlayModel do
     {:ok, _} = Application.ensure_all_started(:exla)
     dir = Keyword.get(opts, :dir, Path.join("data/play_models", set))
     File.mkdir_p!(dir)
-    ctx = %{set: set, dir: dir, opts: opts, workers: Keyword.get(opts, :workers, 6)}
+
+    ctx = %{
+      set: set,
+      dir: dir,
+      opts: opts,
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default())
+    }
 
     case step do
       "pools" -> pools(ctx)

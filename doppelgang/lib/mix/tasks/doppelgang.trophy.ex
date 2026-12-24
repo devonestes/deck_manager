@@ -79,7 +79,11 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
     Doppelgang.MemoryWatchdog.ensure_started()
     {:ok, _} = Application.ensure_all_started(:exla)
     decks = Trophy.decks(Keyword.get(opts, :set, "fdn"))
-    common = [workers: Keyword.get(opts, :workers, 6), seed: Keyword.get(opts, :seed, 1)]
+
+    common = [
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
+      seed: Keyword.get(opts, :seed, 1)
+    ]
 
     case step do
       "decks" -> decks(decks)

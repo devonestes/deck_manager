@@ -10,7 +10,7 @@ defmodule Mix.Tasks.Doppelgang.Timing do
   types need their networks first: `mix doppelgang.train <env> --bootstrap`.
 
   Options: `--rounds` (6), `--pods` (100, practice drafts a round), `--check-pods` (60), `--spread` (0.6),
-  `--workers` (4), `--dir` (default `data/train/<env>`), `--no-publish`.
+  `--workers` (one for each core), `--dir` (default `data/train/<env>`), `--no-publish`.
   """
 
   use Mix.Task

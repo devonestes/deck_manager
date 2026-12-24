@@ -110,7 +110,7 @@ defmodule Mix.Tasks.Doppelgang.Value do
             {decks, fold} = source.(seed + i)
             {fold, positions(decks, seed + i, every, explore, measure, agent_opts)}
           end,
-          max_concurrency: Keyword.get(opts, :workers, 4),
+          max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
           timeout: :infinity
         )
         |> Enum.map(fn {:ok, result} -> result end)

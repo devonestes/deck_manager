@@ -70,7 +70,7 @@ defmodule Doppelgang.HandPractice do
   defp each(range, opts, fun) do
     range
     |> Task.async_stream(fun,
-      max_concurrency: Keyword.get(opts, :workers, 3),
+      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity,
       ordered: true
     )
@@ -219,7 +219,7 @@ defmodule Doppelgang.HandPractice do
         for r <- records,
             do: {fold(r.game), {HandModel.features(deck, r.kept, r.on_play), r.won}}
       end,
-      max_concurrency: Keyword.get(opts, :workers, 3),
+      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity
     )
     |> Enum.flat_map(fn {:ok, rows} -> rows end)

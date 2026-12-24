@@ -36,7 +36,7 @@ defmodule Doppelgang.DeckLoop do
       champions: Keyword.get(opts, :champions, %{}),
       clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end),
       until: Keyword.fetch!(opts, :until),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       say: Keyword.get(opts, :say, &IO.puts/1),
       min_slice: Keyword.get(opts, :min_slice, 240),
       practice_share: Keyword.get(opts, :practice_share, 0.3),

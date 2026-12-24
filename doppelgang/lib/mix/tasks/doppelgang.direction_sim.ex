@@ -109,7 +109,7 @@ defmodule Mix.Tasks.Doppelgang.DirectionSim do
 
   defp lane(opts) do
     drafts = Keyword.get(opts, :drafts, 60)
-    workers = Keyword.get(opts, :workers, 6)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     variants = opts |> Keyword.get(:variants, "plain,old,new") |> String.split(",")
     systems = systems(opts)
     source = Environment.source(:fdn)
@@ -177,7 +177,7 @@ defmodule Mix.Tasks.Doppelgang.DirectionSim do
 
   defp table(opts) do
     drafts = Keyword.get(opts, :drafts, 300)
-    workers = Keyword.get(opts, :workers, 6)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     systems = systems(opts)
     original = Direction.load(opts[:model])
     model = %{original | columns: :all}

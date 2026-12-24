@@ -274,7 +274,7 @@ defmodule Doppelgang.Trophy do
   defp run(jobs, opts, fun) do
     jobs
     |> Task.async_stream(fun,
-      max_concurrency: Keyword.get(opts, :workers, 6),
+      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity
     )
     |> Enum.map(fn {:ok, r} -> r end)
@@ -372,7 +372,7 @@ defmodule Doppelgang.Trophy do
             nil
         end
       end,
-      max_concurrency: Keyword.get(opts, :workers, 6),
+      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity
     )
     |> Enum.flat_map(fn
@@ -425,7 +425,7 @@ defmodule Doppelgang.Trophy do
              }
            )}
         end,
-        max_concurrency: Keyword.get(opts, :workers, 6),
+        max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
         timeout: :infinity
       )
       |> Enum.map(fn {:ok, r} -> r end)

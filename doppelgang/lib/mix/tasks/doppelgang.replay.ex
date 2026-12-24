@@ -60,7 +60,13 @@ defmodule Mix.Tasks.Doppelgang.Replay do
     {:ok, _} = Application.ensure_all_started(:exla)
     dir = Keyword.get(opts, :dir, Path.join("data/replay", set))
     File.mkdir_p!(dir)
-    ctx = %{set: set, dir: dir, opts: opts, workers: Keyword.get(opts, :workers, 4)}
+
+    ctx = %{
+      set: set,
+      dir: dir,
+      opts: opts,
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default())
+    }
 
     case step do
       "load" -> load(ctx)

@@ -48,7 +48,7 @@ defmodule Doppelgang.DeckImprove do
   @doc """
   Runs turns until `hours` have passed or `decks` types had a turn. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: the others are measured but have no
-  turns), `workers` (4), `scale` (1.0, of all the numbers of games),
+  turns), `workers` (one for each core), `scale` (1.0, of all the numbers of games),
   `measure_pods` (60), `check_pods` (90), `publish` (true: each improvement goes to the table's
   folders), `say`, `clock` (seconds). Returns the state.
   """
@@ -98,7 +98,7 @@ defmodule Doppelgang.DeckImprove do
       hours: Keyword.get(opts, :hours, 3.0),
       decks: Keyword.get(opts, :decks),
       only: Enum.map(Keyword.get(opts, :only, []), &colour_key/1),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
       field_pods: sized.(40, 2),
       measure_pods: Keyword.get(opts, :measure_pods, sized.(60, 2)),

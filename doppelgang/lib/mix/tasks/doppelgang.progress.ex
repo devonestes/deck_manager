@@ -48,7 +48,7 @@ defmodule Mix.Tasks.Doppelgang.Progress do
       budget = round(Keyword.get(opts, :minutes, 5.0) * 60)
 
       Doppelgang.Progress.after_cycle(env, dir, cycle, snapshot_champions(dir, cycle),
-        workers: Keyword.get(opts, :workers, 4),
+        workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
         budget_s: budget,
         snapshot: false
       )

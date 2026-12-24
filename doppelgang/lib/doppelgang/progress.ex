@@ -234,7 +234,7 @@ defmodule Doppelgang.Progress do
   def evaluate(env, dir, cycle, opts) do
     clock = Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end)
     until = Keyword.fetch!(opts, :until)
-    workers = min(Keyword.get(opts, :workers, 2), 4)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     eval_opts = Keyword.get(opts, :eval, [])
     started = clock.()
     File.mkdir_p!(folder(dir))

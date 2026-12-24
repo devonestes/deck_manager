@@ -34,7 +34,7 @@ defmodule Doppelgang.TimingLoop do
 
   @doc """
   Runs `rounds` (6) of `pods` (100) practice drafts each, then a check of `check_pods` (60).
-  Options as well: `dir`, `workers` (4), `spread` (0.6, how far a seat's way is from its type's network
+  Options as well: `dir`, `workers` (one for each core), `spread` (0.6, how far a seat's way is from its type's network
   at first; it halves over the rounds), `publish` (true), `say`.
   """
   def run(env, opts \\ []) do

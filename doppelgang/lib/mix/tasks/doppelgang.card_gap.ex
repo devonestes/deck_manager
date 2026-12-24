@@ -124,7 +124,7 @@ defmodule Mix.Tasks.Doppelgang.CardGap do
   defp play(set, dir, opts) do
     File.mkdir_p!(dir)
     games = Keyword.get(opts, :games, 4000)
-    workers = Keyword.get(opts, :workers, 4)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     seed = Keyword.get(opts, :seed, 1)
     agent = agent(Keyword.get(opts, :agent, "rules"))
     path = Path.join(dir, "games.bin")

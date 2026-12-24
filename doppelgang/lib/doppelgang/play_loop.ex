@@ -217,7 +217,7 @@ defmodule Doppelgang.PlayLoop do
       cap: Keyword.get(opts, :cap, 3000),
       pool: Keyword.get(opts, :pool, 3),
       epochs: Keyword.get(opts, :epochs, 40),
-      workers: Keyword.get(opts, :workers, 8),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       report_every: Keyword.get(opts, :report_every, 3),
       tune_every: Keyword.get(opts, :tune_every, 2),
       initial:

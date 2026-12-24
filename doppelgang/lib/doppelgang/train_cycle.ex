@@ -154,7 +154,7 @@ defmodule Doppelgang.TrainCycle do
         play: Keyword.get(opts, :play_gens)
       },
       stages: Keyword.get(opts, :stages_to_run, @order),
-      workers: Keyword.get(opts, :workers, 4),
+      workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       publish: Keyword.get(opts, :publish, true),
       testbed_pods: Keyword.get(opts, :testbed_pods, 12),
       progress:
@@ -607,7 +607,7 @@ defmodule Doppelgang.TrainCycle do
       :human
     else
       pods = Map.get(cfg_or_opts, :testbed_pods, 12)
-      workers = Map.get(cfg_or_opts, :workers, 2)
+      workers = Map.get(cfg_or_opts, :workers, Doppelgang.Workers.default())
 
       ctx =
         TrainEnv.new(env,
@@ -733,7 +733,7 @@ defmodule Doppelgang.TrainCycle do
             env: env,
             dir: dir,
             until: deck_until(started, hours, share),
-            workers: Keyword.get(opts, :workers, 4),
+            workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
             say: opts[:say] || (&IO.puts/1),
             champions: opts[:champions] || %{},
             cycle: cycle,
@@ -854,7 +854,7 @@ defmodule Doppelgang.TrainCycle do
             env: env,
             dir: dir,
             until: deck_until(started, hours, share),
-            workers: Keyword.get(opts, :workers, 4),
+            workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
             say: opts[:say] || (&IO.puts/1),
             champions: champions,
             cycle: cycle,

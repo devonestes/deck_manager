@@ -58,7 +58,7 @@ defmodule Mix.Tasks.Doppelgang.Audit do
     }
 
     stop = System.monotonic_time(:millisecond) + round(Keyword.get(opts, :minutes, 5.0) * 60_000)
-    workers = Keyword.get(opts, :workers, 2)
+    workers = Keyword.get(opts, :workers, Doppelgang.Workers.default())
     first = Keyword.get_lazy(opts, :seed, fn -> :rand.uniform(1_000_000_000) end)
     state = rounds(state, first, workers, stop)
     report(state)

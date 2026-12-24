@@ -28,7 +28,7 @@ defmodule Doppelgang.Match do
       :timer.tc(fn ->
         0..(games - 1)//1
         |> Task.async_stream(&play(a, b, deck_a, deck_b, seed + &1, rem(&1, 2)),
-          max_concurrency: Keyword.get(opts, :workers, 4),
+          max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
           timeout: :infinity
         )
         |> Enum.map(fn {:ok, result} -> result end)
