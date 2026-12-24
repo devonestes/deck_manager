@@ -1883,7 +1883,9 @@ defmodule Doppelgang.Oracle.Object do
   defp graveyard_limit?(:put_there_this_turn), do: true
 
   defp graveyard_limit?({kind, _}),
-    do: kind in [:put_there_this_turn, :not_subtype, :not_type, :not_all, :owner]
+    do:
+      kind in [:put_there_this_turn, :not_subtype, :not_type, :not_all, :owner] or
+        kind in [:mana_value, :max_mana_value, :min_mana_value]
 
   defp graveyard_limit?(_limit), do: false
 

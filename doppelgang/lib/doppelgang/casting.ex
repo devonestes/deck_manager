@@ -539,19 +539,27 @@ defmodule Doppelgang.Casting do
   # What a permanent of `p`'s lets them play from exile this turn ("during your turn, you may
   # play cards you don't own with stash counters on them from exile"): its
   # `Card.exile_casting`, if `object` is such a card.
+  #
+  # "You may cast the exiled card" (`linked`, 607.2a): the cards that permanent's ability exiled,
+  # on any turn, when their kind may be cast (a land among them isn't played).
   defp exile_permission(s, p, object) do
-    if s.active == p do
-      Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
-        with %{counter: kind, not_owned: not_owned} = permission <- o.card.exile_casting,
-             true <- o.controller == p,
-             true <- Map.get(object.counters, kind, 0) > 0,
-             true <- not not_owned or object.owner != p do
-          permission
-        else
-          _ -> nil
-        end
-      end)
-    end
+    Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
+      case o.card.exile_casting do
+        %{linked: true} = permission ->
+          linked = for {_, id} <- get_in(s.exiled_by, [o.id, :cards]) || [], do: id
+
+          if o.controller == p and object.id in linked and not Card.land?(object.card),
+            do: permission
+
+        %{counter: kind, not_owned: not_owned} = permission ->
+          if s.active == p and o.controller == p and Map.get(object.counters, kind, 0) > 0 and
+               (not not_owned or object.owner != p),
+             do: permission
+
+        _ ->
+          nil
+      end
+    end)
   end
 
   # Permissions to cast a spell from `p`'s graveyard other than the card's own, one spell

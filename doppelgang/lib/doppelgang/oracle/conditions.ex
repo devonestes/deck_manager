@@ -969,7 +969,9 @@ defmodule Doppelgang.Oracle.Conditions do
          do: {:ok, {:mana_value_at_most, :it, amount}, rest}
   end
 
-  defp clause_of([{:word, "its"} | rest]), do: paid(rest)
+  defp clause_of([{:word, "its"}, w | rest]) when w != {:word, "controller"},
+    do: paid([w | rest])
+
   defp clause_of([:self, {:word, "'s"} | rest]), do: paid(rest)
 
   # "{W}{W} was spent to cast it" (601.2h): that much mana of one colour.
@@ -984,6 +986,38 @@ defmodule Doppelgang.Oracle.Conditions do
       _ ->
         :error
     end
+  end
+
+  # 702.100a: what evolve asks, said in full: the creature that entered against the source.
+  defp clause_of([
+         {:word, "that"},
+         {:type, :creature},
+         {:word, "has"},
+         {:word, "greater"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:word, "than"},
+         :self | rest
+       ]),
+       do: {:ok, :evolve, rest}
+
+  # 122.1f, corrupted (207.2c): "an opponent has three or more poison counters", "its controller
+  # has ..." (of the object the effect is about).
+  defp clause_of([{:word, "an"}, {:noun, :opponent}, {:word, "has"}, {:number, n} | rest])
+       when is_integer(n) and
+              tl(tl(rest)) |> hd() == {:word, "poison"} and length(rest) >= 4 do
+    with {:ok, {from, :infinity}, [{:word, "poison"}, {:word, "counters"} | rest]} <-
+           how_many([{:number, n} | rest]),
+         do: {:ok, {:poison_at_least, :opponent, from}, rest},
+         else: (_ -> :error)
+  end
+
+  defp clause_of([{:word, "its"}, {:word, "controller"}, {:word, "has"} | rest]) do
+    with {:ok, {from, :infinity}, [{:word, "poison"}, {:word, "counters"} | rest]} <-
+           how_many(rest),
+         do: {:ok, {:poison_at_least, :its_controller, from}, rest},
+         else: (_ -> :error)
   end
 
   defp clause_of([
@@ -1239,6 +1273,9 @@ defmodule Doppelgang.Oracle.Conditions do
       _ -> :error
     end
   end
+
+  defp how_many([{:word, "fewer"}, {:word, "than"}, {:number, n} | rest]) when is_integer(n),
+    do: {:ok, {0, n - 1}, rest}
 
   defp how_many(_), do: :error
 

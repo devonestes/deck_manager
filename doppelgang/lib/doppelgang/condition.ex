@@ -464,6 +464,10 @@ defmodule Doppelgang.Condition do
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
   def holds?(_game, {:x_at_least, n}, _player, object), do: object != nil and (object.x || 0) >= n
 
+  # 122.1f: poison counters an opponent has (corrupted).
+  def holds?(game, {:poison_at_least, :opponent, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
+
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
 

@@ -711,6 +711,7 @@ defmodule Doppelgang.Card do
     # "During your turn, you may play cards you don't own with stash counters on them from
     # exile, and mana of any type can be spent to cast those spells": its controller may play
     # such cards, `%{counter: kind, not_owned: true, pay: :any_type | :mana_cost}`.
+    # `%{linked: true, pay: pay}`: "you may cast the exiled card", the one its ability exiled.
     exile_casting: nil,
     # 202.3c: a melded permanent's mana value, the total of its front faces' (it has no
     # mana cost); nil for any other card, whose mana value is its mana cost's.

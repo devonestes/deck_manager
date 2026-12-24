@@ -715,3 +715,36 @@ At the beginning of your upkeep, look at the top card of your library. You may r
 Insectile Aberration
 Creature — Human Insect 3/2
 Flying
+
+Scuttling Sentinel {1}{G/U}{G/U}
+Creature — Crab Elf 3/2
+Flash
+Vigilance
+When this creature enters, put a +1/+1 counter on another target creature you control. Until end of turn, that creature becomes a blue Crab in addition to its other types and gains hexproof. (It can't be the target of spells or abilities your opponents control.)
+
+Evolving Adaptive {G}
+Creature — Phyrexian Warrior 0/0
+This creature enters with an oil counter on it.
+This creature gets +1/+1 for each oil counter on it.
+Whenever another creature you control enters, if that creature has greater power or toughness than this creature, put an oil counter on this creature.
+
+Iymrith, Desert Doom {3}{U}{U}
+Legendary Creature — Dragon 5/5
+Flying
+Iymrith has ward {4} as long as it's untapped.
+Whenever Iymrith deals combat damage to a player, draw a card. Then if you have fewer than three cards in hand, draw cards equal to the difference.
+
+Bring the Ending {1}{U}
+Instant
+Counter target spell unless its controller pays {2}.
+Corrupted — Counter that spell instead if its controller has three or more poison counters.
+
+Null Summoner {2}{U}{B}
+Creature — Human Warlock 4/2
+When this creature enters, if you cast it, target opponent reveals their hand. You choose a nonland card from it. Exile that card.
+Threshold — As long as there are seven or more cards in your graveyard, you may cast the exiled card, and mana of any type can be spent to cast that spell.
+
+Halo Forager {1}{U}{B}
+Creature — Faerie Rogue 3/1
+Flying
+When this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.

@@ -1640,6 +1640,17 @@ defmodule Doppelgang.Oracle do
           _ -> throw({:unsupported, line})
         end
 
+      # 601.3, 607.2a: "You may cast the exiled card, and mana of any type can be spent to cast
+      # that spell": the card this permanent's other ability exiled (`linked`), for as long as
+      # both are where they are.
+      match =
+          Regex.run(
+            ~r/^You may cast the exiled card(, and mana of any type can be spent to cast that spell)?\.$/,
+            line
+          ) ->
+        permission = %{linked: true, pay: if(tl(match) == [], do: :mana_cost, else: :any_type)}
+        {Map.put(card, :exile_casting, permission), spell_text, tokens}
+
       # 601.3, 305.2: "During your turn, you may play cards you don't own with stash counters
       # on them from exile, and mana of any type can be spent to cast those spells."
       match =
@@ -2403,7 +2414,7 @@ defmodule Doppelgang.Oracle do
       # the top of your library": while the condition holds (`Card.while`).
       match =
           Regex.run(
-            ~r/^As long as ([^,]+), (you may (?:play lands and )?cast .+ from the top of your library)\.$/,
+            ~r/^As long as ([^,]+), (you may (?:play lands and )?cast .+ from the top of your library|you may cast the exiled card.*)\.$/,
             line
           ) ->
         [_, condition, may] = match
@@ -6351,6 +6362,13 @@ defmodule Doppelgang.Oracle do
   defp about({:mana_value_at_most, :it, _}, _ctx),
     do: throw({:unsupported, "if its mana value"})
 
+  # "If its controller has three or more poison counters": of the target the effect is about.
+  defp about({:poison_at_least, :its_controller, n}, %{it: i}) when is_integer(i),
+    do: {:poison_at_least, {:controller_of, i}, n}
+
+  defp about({:poison_at_least, :its_controller, _}, _ctx),
+    do: throw({:unsupported, "its controller"})
+
   defp about(condition, _ctx), do: condition
 
   defp read_condition(text, it) do
@@ -10194,12 +10212,32 @@ defmodule Doppelgang.Oracle do
         conditional(ctx, about(condition, ctx), then <> " instead")
 
       [{condition, then} | _] ->
-        conditional(ctx, about(condition, ctx), then)
+        ctx |> conditional(about(condition, ctx), then) |> compared(condition)
 
       [] ->
         nil
     end
   end
+
+  # "If you have fewer than three cards in hand, draw cards equal to the difference": how far
+  # the number the condition compares is from the three it names.
+  defp compared(%{effects: effects} = ctx, {:hand_between, 0, most}) when effects != [] do
+    {before, [last]} = Enum.split(effects, -1)
+
+    last =
+      case last do
+        {:if, condition, [{verb, {:amount, :difference}, who}], otherwise} ->
+          amount = {:amount, {:difference, most + 1, {:hand_cards, :any}}}
+          {:if, condition, [{verb, amount, who}], otherwise}
+
+        other ->
+          other
+      end
+
+    %{ctx | effects: before ++ [last]}
+  end
+
+  defp compared(ctx, _condition), do: ctx
 
   # 702.33d: "if this spell was kicked, ..." and other conditions on how the spell was cast;
   # "if it was an artifact, ...": the target just acted on, as it last existed (608.2h);
@@ -10730,7 +10768,7 @@ defmodule Doppelgang.Oracle do
               if String.starts_with?(text, "if "), do: {condition, then}, else: {then, condition}
           end
 
-        instead(ctx, condition(condition), then)
+        instead(ctx, about(condition(condition), ctx), then)
 
       if_ctx = if_condition(text, ctx) ->
         if_ctx
@@ -12194,8 +12232,17 @@ defmodule Doppelgang.Oracle do
           Regex.run(~r/^(.+?) becomes? (.+) until end of turn$/, text) ||
             Regex.run(~r/^until end of turn, (.+?) becomes (.+)$/, text) ->
         [_, what, becomes] = match
+
+        # "Becomes a blue Crab in addition to its other types and gains hexproof": for as long.
+        {becomes, gains} =
+          case Regex.run(~r/^(.+ in addition to its other types) and gains (.+)$/, becomes) do
+            [_, becomes, gains] -> {becomes, has_keywords([gains])}
+            nil -> {becomes, []}
+          end
+
         {what, ctx} = object(what, ctx)
-        emit(ctx, {:become, becomes(becomes, ctx.quotes), what})
+        changes = Map.update(becomes(becomes, ctx.quotes), :keywords, gains, &(&1 ++ gains))
+        emit(ctx, {:become, changes, what})
 
       # 205.1b: "It's still a land": what it just became (a creature) is in addition to its
       # types.

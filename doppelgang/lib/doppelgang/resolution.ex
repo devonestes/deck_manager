@@ -2296,6 +2296,18 @@ defmodule Doppelgang.Resolution do
   defp holds?(s, spell, :entered_yours),
     do: match?(%{controller: p} when p == spell.controller, entered(s, spell))
 
+  # 122.1f: the poison counters the controller of a target has (a spell's, as it's countered).
+  defp holds?(s, spell, {:poison_at_least, {:controller_of, i}, n}) do
+    controller =
+      case Enum.at(spell.targets, i) do
+        {:spell, id} -> Enum.find_value(s.stack, &(&1.id == id && &1.controller))
+        {:permanent, id} -> with %{controller: p} <- State.permanent(s, id), do: p
+        _ -> nil
+      end
+
+    controller != nil and State.player(s, controller).poison >= n
+  end
+
   defp holds?(s, spell, {:life_is, i, n}) do
     case Enum.at(spell.targets, i) do
       {:player, p} -> State.player(s, p).life == n
@@ -6054,7 +6066,8 @@ defmodule Doppelgang.Resolution do
       | targets:
           Enum.flat_map(trigger.targets, fn
             {:x_times, r} -> List.duplicate(r, x)
-            r -> [r]
+            # "Target ... card with mana value X": the X just paid (107.3).
+            r -> [Target.with_x(r, x)]
           end),
         effects: with_x(trigger.effects, x)
     }
@@ -8372,7 +8385,10 @@ defmodule Doppelgang.Resolution do
 
     s = State.event(s, {:searches, p})
 
-    if searchable(s, p, filter) == [],
+    # "Up to X" with X = 0 (107.3): the library is searched and shuffled, nothing is found.
+    none? = match?({:up_to, n, _} when is_integer(n) and n <= 0, to)
+
+    if none? or searchable(s, p, filter) == [],
       do: State.shuffle_library(s, p),
       else: {:choice, {:search, p, filter, to}, s}
   end
