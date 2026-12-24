@@ -8250,6 +8250,17 @@ defmodule Doppelgang.Resolution do
           &(&1[:object] == id and :cant_be_countered in Map.get(&1, :keywords, []))
         )
 
+    # 101.2: or its controller's permanents say spells like it can't be.
+    protected? =
+      protected? or
+        Enum.any?(Characteristics.saying(s, :spells_uncounterable), fn o ->
+          o.controller == countered.controller and
+            Enum.any?(
+              o.card.spells_uncounterable,
+              &Target.spell?(countered, &1, countered.controller, s)
+            )
+        end)
+
     if countered.ability == nil and protected?,
       do: s,
       else: do_counter(s, spell, countered, id, to)

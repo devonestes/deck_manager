@@ -922,6 +922,16 @@ defmodule Doppelgang.Casting do
               do: n
         )
 
+    # What permanents make spells like this one cost (`Card.spell_costs`).
+    changes =
+      for o <- Characteristics.saying(s, :spell_costs),
+          %{who: who, of: filters, n: n} = change <- o.card.spell_costs,
+          who == :you == (o.controller == p),
+          Target.spell?(%Object{card: card, owner: p, controller: p}, filters, p, s),
+          not (change.first and cast_this_turn?(s, p, filters)),
+          do: n * if(change.per, do: reduction(s, o.controller, change.per), else: 1)
+
+    more = more + Enum.sum(Enum.filter(changes, &(&1 > 0)))
     mana = if more > 0, do: Mana.add_generic(mana, more), else: mana
 
     others =
@@ -935,11 +945,25 @@ defmodule Doppelgang.Casting do
 
     # "The next spell you cast this turn costs {1} less to cast" (`next_spell_cast/2`).
     next = for %{player: ^p, next_spell_costs_less: n} <- s.effects, do: n
-    n = Enum.sum(own) + Enum.sum(others) + Enum.sum(next)
+
+    n =
+      Enum.sum(own) + Enum.sum(others) + Enum.sum(next) -
+        Enum.sum(Enum.filter(changes, &(&1 < 0)))
 
     if adds_mana?(card),
       do: {less_of_total(mana, n), costs},
       else: {less(mana, n), costs}
+  end
+
+  # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
+  defp cast_this_turn?(s, p, filters) do
+    Enum.any?(State.this_turn(s), fn
+      {:cast, ^p, name, _id} ->
+        Target.spell?(%Object{card: Card.get_any(name), owner: p, controller: p}, filters, p, s)
+
+      _ ->
+        false
+    end)
   end
 
   # Whether mana may be added to its cost as it's cast, for its caster's choices (601.2b).

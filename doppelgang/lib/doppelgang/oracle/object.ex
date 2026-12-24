@@ -1239,6 +1239,16 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
 
+  # "With a counter on it": of any kind.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "a"},
+         {:word, "counter"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:counter, :any}, rest}
+
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
   # "A card other than a basic land card".

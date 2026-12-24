@@ -50,6 +50,9 @@ defmodule Doppelgang.Oracle do
   @number_word "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+|X)"
   @number "(#{@number_word})"
 
+  # Keywords that are triggered abilities, as a static ability gives them ("has prowess").
+  @granted_triggers %{"prowess" => "Prowess"}
+
   @keywords Words.keywords()
   @keyword_atoms Words.keyword_atoms()
 
@@ -1173,9 +1176,11 @@ defmodule Doppelgang.Oracle do
         [_, from, to, power, toughness, abilities] = match
         to = if to == "", do: :infinity, else: String.to_integer(to)
         condition = {:counters_between, :level, String.to_integer(from), to}
-        {[static], gained_tokens} = conditional_abilities(abilities, condition)
+        # What it has at that level, and what it says of others then ("Elves you control
+        # have ...").
+        {[static | others], gained_tokens} = conditional_abilities(abilities, condition)
         static = Map.put(static, :base, {String.to_integer(power), String.to_integer(toughness)})
-        {add(card, :statics, [static]), spell_text, Map.merge(tokens, gained_tokens)}
+        {add(card, :statics, [static | others]), spell_text, Map.merge(tokens, gained_tokens)}
 
       # 702.179d: "Max speed — [ability]": it has the ability as long as its controller's
       # speed is 4.
@@ -1750,6 +1755,71 @@ defmodule Doppelgang.Oracle do
         n = if more == "more", do: String.to_integer(n), else: -String.to_integer(n)
         who = if whose == "you", do: :you, else: :opponents
         {add(card, :cost_per_target, [%{who: who, n: n}]), spell_text, tokens}
+
+      # 601.2f: what spells cost while this is on the battlefield (`Card.spell_costs`):
+      # "Noncreature spells your opponents cast cost {1} more to cast.", "Each spell you cast
+      # that's red or green costs {1} less to cast.", "The first legendary creature spell you
+      # cast each turn costs {2} less to cast.", "During your turn, spells you cast cost {1}
+      # less to cast for each creature you control with power 4 or greater.", "Spells you cast
+      # with mana value 5 or greater cost {1} less to cast and can't be countered." (101.2).
+      match =
+          Regex.run(
+            ~r/^(During your turn, )?(The first |Each )?(.*?spells?) (you|your opponents) cast( that's [^{]+?| with [^{]+?)?( each turn)? costs? \{(\d+)\} (less|more) to cast(?: for each (.+?))?( and can't be countered)?\.$/i,
+            line
+          ) ->
+        [_, during, det, what, whose, qualifier, each_turn, n, way | more] = match
+        {per, uncounterable} = {Enum.at(more, 0, ""), Enum.at(more, 1, "")}
+        first = det == "The first "
+        if first != (each_turn != ""), do: throw({:unsupported, line})
+
+        # "Each spell that's red or green": red or green spells.
+        said =
+          case {lower_first(what), qualifier} do
+            {"spell", " that's " <> colours} -> colours <> " spells"
+            {what, qualifier} -> what <> qualifier
+          end
+
+        filters =
+          with {:ok, object, []} <- Object.parse(Lexer.lex(said)),
+               {:ok, spell} <- Object.requirement(object) do
+            case spell do
+              :spell -> []
+              {:spell, filters} -> filters
+              _ -> throw({:unsupported, line})
+            end
+          else
+            _ -> throw({:unsupported, line})
+          end
+
+        n = if way == "more", do: String.to_integer(n), else: -String.to_integer(n)
+
+        change = %{
+          who: if(whose == "you", do: :you, else: :opponents),
+          of: filters,
+          n: n,
+          per: if(per == "", do: nil, else: reduction("for each " <> per)),
+          first: first
+        }
+
+        card = add(card, :spell_costs, [change])
+
+        card =
+          if uncounterable == "",
+            do: card,
+            else: add(card, :spells_uncounterable, [filters])
+
+        card =
+          if during == "",
+            do: card,
+            else:
+              Map.update(
+                card,
+                :while,
+                %{spell_costs: :your_turn},
+                &Map.put(&1, :spell_costs, :your_turn)
+              )
+
+        {card, spell_text, tokens}
 
       # 305.2: "You may play an additional land on each of your turns."
       line == "You may play an additional land on each of your turns." ->
@@ -3366,7 +3436,7 @@ defmodule Doppelgang.Oracle do
 
     statics =
       for static <- Map.get(gained, :statics, []) do
-        if static.affects != :self or static.condition != nil, do: throw({:unsupported, text})
+        if static.condition != nil, do: throw({:unsupported, text})
         %{static | condition: condition}
       end
 
@@ -3993,6 +4063,14 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^is (an? .+)\. It's still an? \w+$/, text) ->
         Map.merge(%{power: 0, toughness: 0}, match |> Enum.at(1) |> becomes() |> still())
 
+      # 613.4b: "has base power and toughness X/X, where X is your life total", counted all
+      # the time.
+      match = Regex.run(~r/^has base power and toughness X\/X, where X is (.+)$/, text) ->
+        case Quantity.read(Enum.at(match, 1)) do
+          {:ok, :life_total} -> %{power: 0, toughness: 0, keywords: [], base_amount: :life_total}
+          _ -> throw({:unsupported, text})
+        end
+
       String.starts_with?(text, "has base power and toughness ") ->
         static_layers(text)
 
@@ -4187,6 +4265,11 @@ defmodule Doppelgang.Oracle do
           "has \"" <> quoted ->
             Map.merge(%{power: 0, toughness: 0, keywords: []}, quoted_ability(quoted))
 
+          # 702.108a: "has prowess", a keyword that's a triggered ability.
+          "has " <> has when is_map_key(@granted_triggers, has) ->
+            {%{triggers: triggers}, _, _} = line(@granted_triggers[has], false, {%{}, nil, []})
+            %{power: 0, toughness: 0, keywords: [], triggers: triggers}
+
           "has " <> has ->
             # 205.1b: "has first strike and is an Assassin in addition to its other types".
             case Regex.run(~r/^(.+) and is an? (\w+) in addition to its other types$/, has) do
@@ -4244,9 +4327,15 @@ defmodule Doppelgang.Oracle do
                   keywords: keywords
                 }
                 |> then(fn static ->
-                  if lost == [],
-                    do: static,
-                    else:
+                  cond do
+                    lost == [] ->
+                      static
+
+                    # 613.1f: "gets -5/-0 and loses all abilities".
+                    lost == ["loses all abilities"] ->
+                      Map.put(static, :loses_abilities, true)
+
+                    true ->
                       Map.put(
                         static,
                         :loses_keywords,
@@ -4254,6 +4343,7 @@ defmodule Doppelgang.Oracle do
                         |> Enum.map(&String.replace_prefix(&1, "loses ", ""))
                         |> then(&has_keywords([Enum.join(&1, ", ")]))
                       )
+                  end
                 end)
 
               nil ->
@@ -4584,7 +4674,8 @@ defmodule Doppelgang.Oracle do
          true <-
            Enum.all?(
              object.adjectives,
-             &(&1 in [:tapped, :untapped, :attacking, :nontoken] or match?({:supertype, _}, &1))
+             &(&1 in [:tapped, :untapped, :attacking, :nontoken, :equipped, :modified] or
+                 match?({:supertype, _}, &1))
            ),
          [{:controller, :you} | with_keywords] <- object.qualifiers,
          true <-
@@ -4732,7 +4823,22 @@ defmodule Doppelgang.Oracle do
         Enum.map([a, b], &static_sentence(upper_first(&1) <> " " <> get))
 
       _ ->
-        static_ability_of(line, during, rest)
+        # "~ and other Knights you control have flying": an ability for itself, and one for them.
+        case Regex.run(~r/^~ and (.+? you control) (have|get) (.+)$/, rest) do
+          [_, others, verb, what] ->
+            prefix = if during, do: "During your turn, ", else: ""
+            singular = if verb == "have", do: "has", else: "gets"
+
+            [
+              static_sentence("#{prefix}~ #{singular} #{what}"),
+              static_sentence(
+                prefix <> if(during, do: others, else: upper_first(others)) <> " #{verb} #{what}"
+              )
+            ]
+
+          nil ->
+            static_ability_of(line, during, rest)
+        end
     end
   end
 

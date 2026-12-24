@@ -131,3 +131,87 @@ Neo Exdeath, Dimension's End
 Legendary Creature — Spirit Avatar */3
 Trample
 Neo Exdeath's power is equal to the number of permanent cards in your graveyard.
+
+Joraga Treespeaker {G}
+Creature — Elf Druid 1/1
+Level up {1}{G} ({1}{G}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-4
+1/2
+{T}: Add {G}{G}.
+LEVEL 5+
+1/4
+Elves you control have "{T}: Add {G}{G}."
+
+Eye of Ugin
+Legendary Land
+Colorless Eldrazi spells you cast cost {2} less to cast.
+{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.
+
+Temur Battlecrier {G}{U}{R}
+Creature — Orc Ranger 4/3
+During your turn, spells you cast cost {1} less to cast for each creature you control with power 4 or greater.
+
+Yuna, Hope of Spira {3}{G}{W}
+Legendary Creature — Human Cleric 3/5
+During your turn, Yuna and enchantment creatures you control have trample, lifelink, and ward {2}.
+At the beginning of your end step, return up to one target enchantment card from your graveyard to the battlefield with a finality counter on it. (If a permanent with a finality counter on it would be put into a graveyard from the battlefield, exile it instead.)
+
+Dion, Bahamut's Dominant {3}{W}
+Legendary Creature — Human Noble Knight 3/3
+Dragonfire Dive — During your turn, Dion and other Knights you control have flying.
+When Dion enters, create a 2/2 white Knight creature token.
+{4}{W}{W}, {T}: Exile Dion, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+Bahamut, Warden of Light
+Legendary Enchantment Creature — Saga Dragon 5/5
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Wings of Light — Put a +1/+1 counter on each other creature you control. Those creatures gain flying until end of turn.
+III — Gigaflare — Destroy target permanent. Exile Bahamut, then return it to the battlefield (front face up).
+Flying
+
+Rishkar, Peema Renegade {2}{G}
+Legendary Creature — Elf Druid 2/2
+When Rishkar enters, put a +1/+1 counter on each of up to two target creatures.
+Each creature you control with a counter on it has "{T}: Add {G}."
+
+Goblin Anarchomancer {R}{G}
+Creature — Goblin Shaman 2/2
+Each spell you cast that's red or green costs {1} less to cast.
+
+Thalia, the Survivor {3}{W}
+Legendary Creature — Human Soldier 3/4
+Lifelink
+Noncreature spells your opponents cast cost {1} more to cast.
+
+Thryx, the Sudden Storm {3}{U}{U}
+Legendary Creature — Elemental Giant 4/5
+Flash (You may cast this spell any time you could cast an instant.)
+Flying
+Spells you cast with mana value 5 or greater cost {1} less to cast and can't be countered.
+
+Serah Farron {1}{G}{W}
+Legendary Creature — Human Citizen 2/2
+The first legendary creature spell you cast each turn costs {2} less to cast.
+At the beginning of combat on your turn, if you control two or more other legendary creatures, you may transform Serah Farron.
+//
+Crystallized Serah
+Legendary Artifact
+The first legendary creature spell you cast each turn costs {2} less to cast.
+Legendary creatures you control get +2/+2.
+
+Fresh Start {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets -5/-0 and loses all abilities.
+
+Aettir and Priwen {6}
+Legendary Artifact — Equipment
+Equipped creature has base power and toughness X/X, where X is your life total.
+Equip {5}
+
+Bria, Riptide Rogue {2}{U}{R}
+Legendary Creature — Otter Rogue 3/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Other creatures you control have prowess. (If a creature has multiple instances of prowess, each triggers separately.)
+Whenever you cast a noncreature spell, target creature you control can't be blocked this turn.

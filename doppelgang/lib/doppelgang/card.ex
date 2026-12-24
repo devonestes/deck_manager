@@ -522,6 +522,16 @@ defmodule Doppelgang.Card do
     as_transforms: [],
     cost_reductions: [],
     spell_cost_reduction: nil,
+    # 601.2f: what a permanent makes spells cost: `%{who: :you | :opponents (who casts them),
+    # of: spell filters (`Target.spell?/4`), n: generic mana more (less below 0), per: an
+    # amount it's for each of, as its controller counts it (`Casting.reduction/3`) or nil,
+    # first: only the first such spell they cast each turn}` each ("Noncreature spells your
+    # opponents cast cost {1} more to cast", "Each spell you cast that's red or green costs {1}
+    # less to cast", "The first legendary creature spell you cast each turn costs {2} less").
+    spell_costs: [],
+    # 101.2: "Spells you cast with mana value 5 or greater can't be countered": the spell
+    # filters of its controller's spells that can't be.
+    spells_uncounterable: [],
     # 602.2b: "Activated abilities of artifacts you control cost {1} less to activate. This
     # effect can't reduce the mana in that cost to less than one mana": `%{of: requirement |
     # :you (abilities they activate), mana: whether mana abilities too, n: 1, least: 1}` each;

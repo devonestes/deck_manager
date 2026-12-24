@@ -759,6 +759,14 @@ defmodule Doppelgang.Characteristics do
     for %{card: card} = a <- battlefield, card.static != nil or card.statics != [], do: a
   end
 
+  # 613.4b: "has base power and toughness X/X, where X is your life total": its controller's.
+  defp base_amount(%{base_amount: :life_total} = static, game, a) do
+    life = game.players[a.controller].life
+    Map.put(static, :base, {life, life})
+  end
+
+  defp base_amount(static, _game, _a), do: static
+
   # "Gets +1/+1 for each +1/+1 counter on this Aura".
   defp per_counter(%{per_counter: kind} = static, a) do
     n = Map.get(a.counters, kind, 0)
@@ -995,6 +1003,7 @@ defmodule Doppelgang.Characteristics do
     |> per_card(game, a)
     |> per_attached(game, o)
     |> per_namesake(game, a, o)
+    |> base_amount(game, a)
     |> keywords_of(game, a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
@@ -1213,6 +1222,8 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :tapped, o), do: o.tapped
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
+  defp creature_filter?(game, _a, :equipped, o), do: equipped?(game, o)
+  defp creature_filter?(game, _a, :modified, o), do: modified?(game, o)
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
   defp creature_filter?(game, _a, {:supertype, s}, o), do: s in supertypes(game, o)
@@ -1304,7 +1315,8 @@ defmodule Doppelgang.Characteristics do
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
-              player_has prevents replacements spell_cost_reduction spells_cost_more spells_have
+              player_has prevents replacements spell_cost_reduction spell_costs spells_cost_more
+              spells_have spells_uncounterable
               top_revealed triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 
