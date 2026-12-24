@@ -160,6 +160,43 @@ defmodule Doppelgang.DeckImproveTest do
     end
   end
 
+  describe "which networks stay" do
+    # The same 48 pods for each arm; `gaps` are the gains on `old`, give or take 0.3, each arm's
+    # noise its own.
+    defp pods(gaps) do
+      for k <- 0..47 do
+        noise = fn i -> if rem(div(k, 2 ** i), 2) == 0, do: 0.3, else: -0.3 end
+
+        Map.new(Enum.with_index([old: 0.0] ++ gaps), fn {{a, g}, i} ->
+          {a, 0.5 + g + noise.(i)}
+        end)
+      end
+    end
+
+    test "the new ones, though they measured a little worse" do
+      assert DeckImprove.choose(pods(player: -0.12, all: -0.03)) == :all
+      assert DeckImprove.choose(pods(player: 0.02, all: 0.0)) == :all
+      assert DeckImprove.choose(pods(player: 0.0, all: 0.1)) == :all
+    end
+
+    test "not when they are clearly worse" do
+      assert DeckImprove.choose(pods(player: -0.4, all: -0.4)) == :old
+      assert DeckImprove.choose(pods(player: 0.0, all: -0.4)) == :player
+      assert DeckImprove.choose([]) == :old
+    end
+
+    test "small losses don't add up: clearly worse than the last proven goes back to it" do
+      assert DeckImprove.choose(pods(player: -0.03, all: -0.03, anchor: 0.05)) == :all
+      assert DeckImprove.choose(pods(player: -0.03, all: -0.03, anchor: 0.4)) == :anchor
+    end
+
+    test "a deck whose new networks stayed without a gain rests like one that gained nothing" do
+      state = %{turn: 1, types: %{}, history: []}
+      kept = DeckImprove.note(state, "a", %{kept: :all, gain: -0.02}, 60)
+      assert %{gains: 0, rest_until: 4} = kept.types["a"]
+    end
+  end
+
   # 100 Ornithopters' value networks also read which type a deck is, On a Stick's don't.
   @tag :slow
   @tag timeout: 900_000
@@ -180,22 +217,39 @@ defmodule Doppelgang.DeckImproveTest do
 
     lines = :ets.new(:lines, [:public, :bag])
 
-    state =
-      DeckImprove.run(env,
-        dir: dir,
-        decks: 1,
-        scale: 0.004,
-        measure_pods: 2,
-        check_pods: 2,
-        workers: 4,
-        publish: false,
-        say: &:ets.insert(lines, {:line, &1})
-      )
+    turn = fn ->
+      :ets.delete_all_objects(lines)
 
-    text = lines |> :ets.tab2list() |> Enum.map_join("\n", &elem(&1, 1))
-    refute text =~ "FAILED"
+      state =
+        DeckImprove.run(env,
+          dir: dir,
+          decks: 1,
+          only: ["UW"],
+          scale: 0.004,
+          measure_pods: 2,
+          check_pods: 2,
+          workers: 4,
+          publish: false,
+          say: &:ets.insert(lines, {:line, &1})
+        )
+
+      text = lines |> :ets.tab2list() |> Enum.map_join("\n", &elem(&1, 1))
+      refute text =~ "FAILED"
+      {state, text}
+    end
+
+    {state, text} = turn.()
     assert text =~ "value network" and text =~ "real drafts"
     assert [%{kept: kept}] = state.history
     assert kept in [:old, :player, :all]
+
+    # The next turn holds its deck against the last proven networks as well.
+    improve = Path.join(dir, "improve")
+    assert [_] = File.ls!(Path.join(improve, "anchors"))
+    assert [_] = File.ls!(Path.join(improve, "tried"))
+
+    {state, text} = turn.()
+    assert [%{id: same}, %{id: same}] = state.history
+    assert text =~ "last proven"
   end
 end

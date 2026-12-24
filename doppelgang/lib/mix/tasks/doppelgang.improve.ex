@@ -4,13 +4,15 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   @moduledoc """
       mix doppelgang.improve ornithopters --hours 3
       mix doppelgang.improve on_a_stick --decks 1 --scale 0.5
+      mix doppelgang.improve neo --only WU,UR --hours 8
 
   Takes the environment's worst deck as measured in whole drafts, finds out by playing which cards win in
-  it, teaches its player, keeps what does better in real drafts than the deck did before, and goes on
+  it, teaches its player, keeps the new networks unless they do clearly worse in real drafts, and goes on
   with the next worst (`Doppelgang.DeckImprove`). The environment's deck types need their networks first:
   `mix doppelgang.train <env> --bootstrap`.
 
-  Options: `--hours` (3), `--decks` (at most so many turns), `--workers` (4), `--scale` (1.0: all the
+  Options: `--hours` (3), `--decks` (at most so many turns), `--only` (turns only for these
+  colour pairs), `--workers` (4), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
   networks as they are). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.
   """
@@ -24,12 +26,18 @@ defmodule Mix.Tasks.Doppelgang.Improve do
         strict: [
           hours: :float,
           decks: :integer,
+          only: :string,
           workers: :integer,
           scale: :float,
           dir: :string,
           publish: :boolean
         ]
       )
+
+    opts =
+      if opts[:only],
+        do: Keyword.update!(opts, :only, &String.split(&1, ",", trim: true)),
+        else: opts
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
