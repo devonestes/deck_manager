@@ -105,68 +105,76 @@ defmodule Doppelgang.CardModel.Context do
     removal = share.(mine, & &1.t.removal)
     fliers = share.(all, & &1.t.flier)
 
-    for %{card: card, t: t, themes: {payoffs, enablers}} <- all, into: %{} do
-      others = Enum.reject(mine, &(&1.card.name == card.name))
-      at_cost = Enum.filter(others, &(&1.t.mv == t.mv))
-      size = t.power + t.toughness
-      role = role(t)
-      gives = for o <- others, x = dot(enablers, elem(o.themes, 0)), do: x
-      gets = for o <- others, x = dot(payoffs, elem(o.themes, 1)), do: x
+    # A card's combos with a whole cube take a while to look for: all cores share the cards.
+    all
+    |> Task.async_stream(
+      fn %{card: card, t: t, themes: {payoffs, enablers}} ->
+        others = Enum.reject(mine, &(&1.card.name == card.name))
+        at_cost = Enum.filter(others, &(&1.t.mv == t.mv))
+        size = t.power + t.toughness
+        role = role(t)
+        gives = for o <- others, x = dot(enablers, elem(o.themes, 0)), do: x
+        gets = for o <- others, x = dot(payoffs, elem(o.themes, 1)), do: x
 
-      answer =
-        cond do
-          t.creature -> :hits_creature
-          t.artifact -> :hits_artifact
-          t.enchantment -> :hits_enchantment
-          t.planeswalker -> :hits_walker
-          true -> nil
-        end
+        answer =
+          cond do
+            t.creature -> :hits_creature
+            t.artifact -> :hits_artifact
+            t.enchantment -> :hits_enchantment
+            t.planeswalker -> :hits_walker
+            true -> nil
+          end
 
-      depth = for c <- t.colours, do: Enum.count(all, &(c in &1.t.colours)) / max(length(all), 1)
+        depth =
+          for c <- t.colours, do: Enum.count(all, &(c in &1.t.colours)) / max(length(all), 1)
 
-      row =
-        [
-          :math.log(Map.get(copies, card.name, 1)),
-          length(at_cost) / n,
-          if(t.creature,
-            do: share.(at_cost, &(&1.t.creature and &1.t.power + &1.t.toughness > size)),
-            else: 0.0
-          ),
-          if(t.creature,
-            do: share.(all, &(&1.t.creature and &1.t.toughness > t.power)),
-            else: 0.0
-          ),
-          if(t.creature,
-            do: share.(all, &(&1.t.creature and &1.t.power >= t.toughness)),
-            else: 0.0
-          ),
-          if(answer, do: share.(all, &(&1.t.removal and &1.t[answer])), else: 0.0),
-          if(t.flier, do: flying, else: 0.0),
-          fliers,
-          removal,
-          share.(others, &(role(&1.t) == role)),
-          share.(others, &(t.subtypes != [] and &1.t.subtypes -- t.subtypes != &1.t.subtypes)),
-          share.(mine, &(t.colours != [] and &1.t.colours -- t.colours != &1.t.colours)),
-          Enum.count(gives, &(&1 > 0.3)) / n,
-          Enum.max(gives, fn -> 0.0 end),
-          Enum.count(gets, &(&1 > 0.3)) / n,
-          Enum.max(gets, fn -> 0.0 end),
-          Enum.sum(gets) / n,
-          Enum.count(costs, &(&1 < t.mv)) / n,
-          Enum.sum(costs) / n / 5
-        ] ++
-          same ++
+        row =
           [
-            if(Enum.any?(others, &(role(&1.t) == role)), do: 0.0, else: 1.0),
-            Enum.min(depth, fn -> 1.0 end),
-            n / 100
-          ]
+            :math.log(Map.get(copies, card.name, 1)),
+            length(at_cost) / n,
+            if(t.creature,
+              do: share.(at_cost, &(&1.t.creature and &1.t.power + &1.t.toughness > size)),
+              else: 0.0
+            ),
+            if(t.creature,
+              do: share.(all, &(&1.t.creature and &1.t.toughness > t.power)),
+              else: 0.0
+            ),
+            if(t.creature,
+              do: share.(all, &(&1.t.creature and &1.t.power >= t.toughness)),
+              else: 0.0
+            ),
+            if(answer, do: share.(all, &(&1.t.removal and &1.t[answer])), else: 0.0),
+            if(t.flier, do: flying, else: 0.0),
+            fliers,
+            removal,
+            share.(others, &(role(&1.t) == role)),
+            share.(others, &(t.subtypes != [] and &1.t.subtypes -- t.subtypes != &1.t.subtypes)),
+            share.(mine, &(t.colours != [] and &1.t.colours -- t.colours != &1.t.colours)),
+            Enum.count(gives, &(&1 > 0.3)) / n,
+            Enum.max(gives, fn -> 0.0 end),
+            Enum.count(gets, &(&1 > 0.3)) / n,
+            Enum.max(gets, fn -> 0.0 end),
+            Enum.sum(gets) / n,
+            Enum.count(costs, &(&1 < t.mv)) / n,
+            Enum.sum(costs) / n / 5
+          ] ++
+            same ++
+            [
+              if(Enum.any?(others, &(role(&1.t) == role)), do: 0.0, else: 1.0),
+              Enum.min(depth, fn -> 1.0 end),
+              n / 100
+            ]
 
-      {card.name,
-       Enum.map(row, &(&1 * 1.0)) ++
-         List.duplicate(0.0, length(@experience)) ++
-         Synergy.fit(card, Enum.map(others, & &1.card))}
-    end
+        {card.name,
+         Enum.map(row, &(&1 * 1.0)) ++
+           List.duplicate(0.0, length(@experience)) ++
+           Synergy.fit(card, Enum.map(others, & &1.card))}
+      end,
+      timeout: :infinity,
+      ordered: false
+    )
+    |> Map.new(fn {:ok, row} -> row end)
   end
 
   defp role(t), do: {t.creature, t.removal, t.counterspell, t.draws, t.equipment, t.makes_tokens}
