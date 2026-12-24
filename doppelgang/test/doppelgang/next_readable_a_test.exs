@@ -158,6 +158,38 @@ defmodule Doppelgang.NextReadableATest do
     assert hd(cards["Bravo"].spell.effects) == hd(cards["Cobra"].spell.effects)
   end
 
+  test "Railway Brawler puts counters on the creature that entered by that creature's power" do
+    {s, a, _} = table()
+    {brawler, s} = put(s, a, "Railway Brawler")
+    {rat, s} = give(s, a, "Cult Conscript")
+    s = s |> lands(a, "Swamp", 2) |> cast(rat) |> finish()
+    [%{id: rat}] = mine(s, a, "Cult Conscript")
+    power = Doppelgang.Characteristics.power(s, Doppelgang.State.permanent(s, rat))
+    assert counters(s, rat, :p1p1) * 2 == power and power > 0
+    assert counters(s, brawler, :p1p1) == 0
+  end
+
+  test "Retrieve the Esper's token gets the counters when it was cast from the graveyard" do
+    {s, a, _} = table()
+    {esper, s} = in_graveyard(s, a, "Retrieve the Esper")
+    s = lands(s, a, "Island", 6)
+    s = s |> act!({:flashback, esper}) |> pay() |> resolve()
+    [robot] = mine(s, a, "Robot Warrior")
+    assert counters(s, robot.id, :p1p1) == 2
+  end
+
+  test "Pyretic Rebirth deals damage equal to the mana value of the card it returned" do
+    {s, a, b} = table()
+    {gid, s} = in_graveyard(s, a, "Aerith Gainsborough")
+    {victim, s} = put(s, b, "Ghalta, Primal Hunger")
+    {rebirth, s} = give(s, a, "Pyretic Rebirth")
+    s = s |> lands(a, "Swamp", 2) |> lands(a, "Mountain", 2)
+    s = s |> cast(rebirth, [{:card, gid}, {:permanent, victim}]) |> finish()
+    assert Enum.any?(Doppelgang.State.player(s, a).hand, &(&1.card.name == "Aerith Gainsborough"))
+    # Aerith Gainsborough costs {2}{W}: 3 damage.
+    assert Doppelgang.State.permanent(s, victim).damage == 3
+  end
+
   defp add_counters(o, id, n) when o.id == id, do: %{o | counters: %{p1p1: n}}
   defp add_counters(o, _, _), do: o
 

@@ -5608,6 +5608,12 @@ defmodule Doppelgang.Oracle do
               text == "its power" and is_integer(ctx.it) ->
                 {:power, ctx.it}
 
+              # "Put X counters on it, where X is its power": the creature that triggered it.
+              text == "its power" and
+                  (ctx.it == :subject or
+                     Enum.any?(ctx.effects, &match?({:put_counters, _, _, :subject}, &1))) ->
+                {:power, :subject}
+
               text == "the mana value of that card" and ctx.it == :returned ->
                 :returned_mana_value
 
@@ -10082,7 +10088,21 @@ defmodule Doppelgang.Oracle do
 
       # "Create two of those tokens instead": the token just read.
       (match = Regex.run(~r/^create #{@number} of those tokens$/, text)) && ctx.token ->
-        emit(ctx, {:create_tokens, number(Enum.at(match, 1)), ctx.token})
+        # (Those tokens are tapped, or attacking, as the ones just read were.)
+        kind =
+          Enum.find_value(Enum.reverse(ctx.effects), :create_tokens, fn
+            {kind, _, name}
+            when kind in [:create_tokens, :create_tapped_tokens] and name == ctx.token ->
+              kind
+
+            {:create_attacking_tokens, _, name} when name == ctx.token ->
+              :create_attacking_tokens
+
+            _ ->
+              nil
+          end)
+
+        emit(ctx, {kind, number(Enum.at(match, 1)), ctx.token})
 
       # "Its controller creates two Treasure tokens": the controller of the target an effect
       # before acted on, as the Effect reading of "its controller creates" does.
@@ -10141,7 +10161,8 @@ defmodule Doppelgang.Oracle do
           subtypes
       end
 
-    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name}
+    # "It" and "that token" after are the token just created.
+    ctx = %{ctx | tokens: Map.put(ctx.tokens, name, token), token: name, it: :token}
     emit(ctx, {kind, n, name})
   end
 
@@ -10550,6 +10571,7 @@ defmodule Doppelgang.Oracle do
         true -> "X/X " <> name
       end
 
+    before_it = ctx.it
     ctx = add_token(ctx, kind, effect_amount(n), name, attrs, token.keywords)
 
     # "The exiled card's owner creates ...": who creates them.
@@ -10561,8 +10583,8 @@ defmodule Doppelgang.Oracle do
         %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, :exiled_owner))}
 
       # The controller of what the effect before acted on (400.7: as it last existed).
-      {:ref, :its_controller} when is_integer(ctx.it) ->
-        who = {:controller_of, ctx.it}
+      {:ref, :its_controller} when is_integer(before_it) ->
+        who = {:controller_of, before_it}
         %{ctx | effects: List.update_at(ctx.effects, -1, &Tuple.append(&1, who))}
 
       {:ref, :its_controller} ->
@@ -11452,6 +11474,17 @@ defmodule Doppelgang.Oracle do
       # "That card's mana value": of the card the event was about.
       {{:quantity, {:mana_value, :that_card}}, {:ok, to, %{event_amount: true} = ctx}} ->
         emit(ctx, {:damage, {:amount, :event}, to})
+
+      # "Return target creature card from your graveyard to your hand. ~ deals damage equal
+      # to that card's mana value": the card the effect before returned.
+      {{:quantity, {:mana_value, :that_card}}, {:ok, to, ctx}} when ctx.effects != [] ->
+        case List.last(ctx.effects) do
+          {:return_to_hand, i} when is_integer(i) ->
+            emit(ctx, {:damage, {:amount, :returned_mana_value}, to})
+
+          _ ->
+            throw({:unsupported, text})
+        end
 
       {:that_much, _} ->
         throw({:unsupported, text})
