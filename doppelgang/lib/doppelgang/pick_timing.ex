@@ -11,7 +11,7 @@ defmodule Doppelgang.PickTiming do
   pick is, and what the pool is made of. Only what the seat itself has looked at, and no names.
 
   A fresh network (`new/1`) adds nothing. `vary/3` gives a seat its own way of timing its picks for a
-  whole draft; `fit/3` moves a network towards the drafts that went well (`Doppelgang.TimingLoop`).
+  whole draft; `fit/4` moves a network towards the drafts that went well (`Doppelgang.TimingLoop`).
   """
 
   import Nx.Defn
@@ -172,24 +172,49 @@ defmodule Doppelgang.PickTiming do
   ## Learning
 
   @doc """
-  `model` moved towards the picks of `examples`, `[%{rows:, base:, label:, weight:}]`: the inputs of
-  a pack's cards, their scores without this network, which was taken, and how much that drafter's
+  What a pick teaches (`%{rows:, base:, label:}`: the inputs of a pack's cards, their scores without this
+  network, which was taken) in the compact form `data/1` puts together.
+  """
+  def pack(%{rows: rows, base: base, label: label}) do
+    missing = @max_pack - length(rows)
+    zeros = :binary.copy(<<0.0::float-32-native>>, missing * @width)
+    never = :binary.copy(<<-1.0e6::float-32-native>>, missing)
+
+    {IO.iodata_to_binary([for(row <- rows, x <- row, do: <<x::float-32-native>>), zeros]),
+     IO.iodata_to_binary([for(x <- base, do: <<x::float-32-native>>), never]), label}
+  end
+
+  @doc "Packed picks (`pack/1`) as the tensors `fit/4` learns from."
+  def data(picks) do
+    n = length(picks)
+
+    join = fn at ->
+      picks |> Enum.map(&elem(&1, at)) |> IO.iodata_to_binary() |> Nx.from_binary(:f32)
+    end
+
+    {Nx.reshape(join.(0), {n, @max_pack, @width}), Nx.reshape(join.(1), {n, @max_pack}),
+     Nx.tensor(Enum.map(picks, &elem(&1, 2)), type: :s64)}
+  end
+
+  @doc """
+  `model` moved towards the picks of `data` (`data/1`), each as much as its weight says that drafter's
   way is worth following. Options: `:epochs` (20), `:rate` (0.003), `:batch` (512), `:seed`.
   """
-  def fit(model, examples, opts \\ []) do
+  def fit(model, {rows, base, label}, weights, opts \\ []) do
+    n = length(weights)
     epochs = Keyword.get(opts, :epochs, 20)
-    batch = min(Keyword.get(opts, :batch, 512), length(examples))
+    batch = min(Keyword.get(opts, :batch, 512), n)
     rate = Keyword.get(opts, :rate, 0.003)
     params = %{w1: Nx.tensor(model.w1, type: :f32), w2: Nx.tensor(model.w2, type: :f32)}
     start = params
     zeros = Map.new(params, fn {k, p} -> {k, Nx.broadcast(0.0, Nx.shape(p))} end)
-    data = tensors(examples)
+    data = {rows, base, label, Nx.tensor(weights, type: :f32)}
     :rand.seed(:exsss, {Keyword.get(opts, :seed, 1), 31, 79})
 
     {params, _, _, _} =
       for _ <- 1..epochs//1, reduce: {params, zeros, zeros, 0} do
         state ->
-          0..(length(examples) - 1)
+          0..(n - 1)
           |> Enum.shuffle()
           |> Enum.chunk_every(batch, batch, :discard)
           |> Enum.reduce(state, fn ids, {p, m, v, t} ->
@@ -199,24 +224,6 @@ defmodule Doppelgang.PickTiming do
       end
 
     %{model | w1: Nx.to_list(params.w1), w2: Nx.to_list(params.w2)}
-  end
-
-  @doc "How badly `model` predicts the picks of `examples` (weighted mean cross-entropy)."
-  def loss(model, examples) do
-    params = %{w1: Nx.tensor(model.w1, type: :f32), w2: Nx.tensor(model.w2, type: :f32)}
-    params |> nll(tensors(examples)) |> Nx.to_number()
-  end
-
-  defp tensors(examples) do
-    blank = List.duplicate(0.0, @width)
-    fill = fn list, x -> list ++ List.duplicate(x, @max_pack - length(list)) end
-
-    {
-      Nx.tensor(Enum.map(examples, &fill.(&1.rows, blank)), type: :f32),
-      Nx.tensor(Enum.map(examples, &fill.(&1.base, -1.0e6)), type: :f32),
-      Nx.tensor(Enum.map(examples, & &1.label), type: :s64),
-      Nx.tensor(Enum.map(examples, & &1.weight), type: :f32)
-    }
   end
 
   defnp nll(params, {rows, base, label, weight}) do

@@ -96,7 +96,7 @@ defmodule Doppelgang.TimingLoop do
           do: %{
             id: seats[i],
             rate: mean(points[i]),
-            picks: Enum.filter(picks, &match?([_, _ | _], &1.rows))
+            picks: for(%{rows: [_, _ | _]} = pick <- picks, do: PickTiming.pack(pick))
           }
     end)
     |> Enum.concat()
@@ -137,17 +137,23 @@ defmodule Doppelgang.TimingLoop do
   @doc "Each type's network moved towards the drafts that ended well for their type (`practice/5`)."
   def learn(nets, drafts, before \\ [], seed \\ 1) do
     all = weighed(drafts, 1.0) ++ weighed(before, 0.5)
+    picks = for {d, _} <- all, pick <- d.picks, do: pick
 
-    Map.new(nets, fn {id, net} ->
-      examples =
-        for {d, w} <- all,
-            share = if(d.id == id, do: 1.0, else: @others),
-            pick <- d.picks,
-            do: Map.put(pick, :weight, w * share)
+    if picks == [] do
+      nets
+    else
+      data = PickTiming.data(picks)
 
-      {id,
-       if(examples == [], do: net, else: PickTiming.fit(net, examples, seed: seed, epochs: 6))}
-    end)
+      Map.new(nets, fn {id, net} ->
+        weights =
+          for {d, w} <- all,
+              share = if(d.id == id, do: w, else: w * @others),
+              _ <- d.picks,
+              do: share
+
+        {id, PickTiming.fit(net, data, weights, seed: seed, epochs: 6)}
+      end)
+    end
   end
 
   # How much a draft is worth following: by its win rate against its type's mean, so that a strong type's

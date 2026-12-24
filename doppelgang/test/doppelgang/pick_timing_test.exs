@@ -48,7 +48,7 @@ defmodule Doppelgang.PickTimingTest do
     drafts =
       for _ <- 1..12,
           {wait?, rate} <- [{true, 0.8}, {false, 0.2}],
-          do: %{id: "a", rate: rate, picks: picks.(wait?)}
+          do: %{id: "a", rate: rate, picks: Enum.map(picks.(wait?), &PickTiming.pack/1)}
 
     net =
       Enum.reduce(1..12, PickTiming.new(), fn i, net ->
