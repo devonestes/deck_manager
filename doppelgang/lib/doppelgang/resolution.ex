@@ -4921,6 +4921,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_until, _kind}), do: :you
   defp target_index({:reveal_until, _kind, _to, who}), do: who
   defp target_index({:reveal_top_land}), do: :you
+  defp target_index({:look_top_may_reveal, _filters, _effects}), do: :you
+  defp target_index({:reveal_top_card}), do: :you
+  defp target_index({:reveal_top_if, _type, _to, who}), do: who
   defp target_index({:reveal_top_land, :tapped, :draw}), do: :you
   defp target_index({:exiled_to_hand}), do: :you
   defp target_index({:may_play_from_graveyard}), do: :you
@@ -6842,6 +6845,46 @@ defmodule Doppelgang.Resolution do
         s
         |> State.event({:reveal, p, moved.card.name, :hand})
         |> State.event({:revealed_top, p, Card.mana_value(moved.card)})
+    end
+  end
+
+  # The top card looked at, which its player may reveal: revealing a card of the kind has
+  # the effects (one of another kind is left unrevealed, as revealing it does nothing).
+  defp apply_effect(s, {:look_top_may_reveal, filters, effects}, _spell, {:player, p}) do
+    case State.player(s, p).library do
+      [top | _] ->
+        s = State.update_player(s, p, &%{&1 | known_top: max(&1.known_top, 1)})
+
+        if Enum.all?(filters, &Target.card_holds?(top.card, &1)),
+          do: {:choice, {:may, p, [{:reveal_top_card} | effects], [], []}, s},
+          else: s
+
+      [] ->
+        s
+    end
+  end
+
+  defp apply_effect(s, {:reveal_top_card}, _spell, {:player, p}) do
+    case State.player(s, p).library do
+      [top | _] -> State.event(s, {:reveal, p, top.card.name, :library})
+      [] -> s
+    end
+  end
+
+  # The top card of a player's library, revealed: into their hand if it's of the type, and
+  # still on top (which everyone knows now) if it isn't.
+  defp apply_effect(s, {:reveal_top_if, type, :hand, _}, _spell, {:player, p}) do
+    case State.player(s, p).library do
+      [] ->
+        s
+
+      [top | _] ->
+        if type in top.card.types do
+          {moved, s} = State.move(s, p, :library, top.id, :hand)
+          State.event(s, {:reveal, p, moved.card.name, :hand})
+        else
+          State.event(s, {:reveal, p, top.card.name, :library})
+        end
     end
   end
 

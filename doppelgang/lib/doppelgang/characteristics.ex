@@ -959,6 +959,12 @@ defmodule Doppelgang.Characteristics do
     end
   end
 
+  # 205.1b: "~ is the chosen type in addition to its other types", a creature type chosen as it
+  # entered.
+  defp new_land_types(%{creature_type: :chosen} = static, %{chosen_type: type})
+       when is_atom(type) and type != nil,
+       do: Map.put(static, :add_subtypes, [type])
+
   defp new_land_types(%{land_type: type, abilities: _} = static, o) do
     if type in o.card.subtypes, do: %{static | abilities: []}, else: static
   end
@@ -966,6 +972,7 @@ defmodule Doppelgang.Characteristics do
   defp new_land_types(static, _o), do: static
 
   defp chosen_land_type(%{land_type: :chosen} = static, a), do: new_land_types(static, a)
+  defp chosen_land_type(%{creature_type: :chosen} = static, a), do: new_land_types(static, a)
   defp chosen_land_type(static, _a), do: static
 
   # How many permanents of a kind there are of those that `counts?`, by the types layer 4 makes

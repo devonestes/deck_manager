@@ -1161,6 +1161,14 @@ defmodule Doppelgang.Target do
   defp holds?(_game, _o, {:controller, nil}, _caster, _source), do: false
   defp holds?(_game, o, :another, _caster, source), do: o.id != source
 
+  # "Of the chosen type": the creature type its source chose as it entered (614.12).
+  defp holds?(game, o, :chosen_type, _caster, source) do
+    case Enum.find(game.battlefield, &(&1.id == source)) do
+      %{chosen_type: type} when type != nil -> type in Characteristics.subtypes(game, o)
+      _ -> false
+    end
+  end
+
   # "Exile all other Nightmare tokens": other than the token just created.
   defp holds?(game, o, :other_than_token, _caster, _source) do
     case Enum.find(game.events, &match?({:create_token, _, _, _}, &1)) do

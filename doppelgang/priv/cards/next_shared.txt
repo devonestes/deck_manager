@@ -684,3 +684,34 @@ Legendary Creature — Avatar Warrior 8/8
 This spell can't be countered.
 Flying
 You have protection from each of your opponents. (You can't be dealt damage, enchanted, or targeted by anything controlled by your opponents.)
+
+Teferi, Mage of Zhalfir {2}{U}{U}{U}
+Legendary Creature — Human Wizard 3/4
+Flash
+Creature cards you own that aren't on the battlefield have flash.
+Each opponent can cast spells only any time they could cast a sorcery.
+
+Metallic Mimic {2}
+Artifact Creature — Shapeshifter 2/1
+As this creature enters, choose a creature type.
+This creature is the chosen type in addition to its other types.
+Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.
+
+Proft, Sinister Mastermind {2}{B}
+Legendary Creature — Human Rogue 5/5
+Threshold — You can't cast this spell unless there are seven or more cards in your graveyard.
+Menace
+{B}, Discard this card: Target creature gets -3/-1 until end of turn.
+
+Goblin Guide {R}
+Creature — Goblin Scout 2/2
+Haste
+Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.
+
+Delver of Secrets {U}
+Creature — Human Wizard 1/1
+At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform this creature.
+//
+Insectile Aberration
+Creature — Human Insect 3/2
+Flying

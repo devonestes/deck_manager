@@ -1467,7 +1467,8 @@ defmodule Doppelgang.Casting do
       (sorcery_speed?(s, p) or
          ((Card.instant?(card) or :flash in card.keywords or card.flash_then_sacrificed or
              flash_granted?(s, p, card)) and
-            not only_as_sorcery?(s, p))) and cast_step?(s, card.cast_only)
+            not only_as_sorcery?(s, p))) and cast_step?(s, card.cast_only) and
+        cast_unless?(s, p, card.cast_only)
 
   # 101.2: "Each opponent can cast spells only any time they could cast a sorcery."
   defp only_as_sorcery?(s, p),
@@ -1475,6 +1476,11 @@ defmodule Doppelgang.Casting do
 
   # 601.3, 506.6: "Cast this spell only before the combat damage step": any step of the turn
   # before the first combat damage step (510.4), in the first combat phase if there are more.
+  # 601.3: "You can't cast this spell unless there are seven or more cards in your graveyard."
+  defp cast_unless?(s, p, {:if, condition}), do: Doppelgang.Condition.holds?(s, condition, p)
+  defp cast_unless?(_s, _p, _), do: true
+
+  defp cast_step?(_s, {:if, _}), do: true
   defp cast_step?(_s, nil), do: true
   defp cast_step?(s, {:during, step}), do: s.step == step
 

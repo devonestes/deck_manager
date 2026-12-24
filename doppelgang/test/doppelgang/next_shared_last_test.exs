@@ -249,4 +249,86 @@ defmodule Doppelgang.NextSharedLastTest do
     s = s |> attack([bears]) |> block([]) |> finish_combat()
     assert life(s, a) == 20 and life(s, b) == 14
   end
+
+  test "Metallic Mimic: it's the chosen type too; others of it enter with a +1/+1 counter" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {mimic, s} = give(s, a, "Metallic Mimic")
+    {bears, s} = give(s, a, "Grizzly Bears")
+    s = s |> cast(mimic) |> until(:creature_type)
+    s = s |> act!({:creature_type, :bear}) |> finish()
+    [mimic] = mine(s, a, "Metallic Mimic")
+    assert Enum.sort(Doppelgang.Characteristics.subtypes(s, mimic)) == [:bear, :shapeshifter]
+    {maw, s} = give(s, a, "Colossal Dreadmaw")
+    s = s |> cast(bears) |> finish() |> cast(maw) |> finish()
+    assert size(s, hd(mine(s, a, "Grizzly Bears")).id) == {3, 3}
+    assert size(s, hd(mine(s, a, "Colossal Dreadmaw")).id) == {6, 6}
+  end
+
+  test "Teferi, Mage of Zhalfir: your creature cards have flash; opponents cast as sorceries" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    s = lands(s, b, "Mountain", 1)
+    {_, s} = put(s, a, "Teferi, Mage of Zhalfir")
+    {theirs, s} = give(s, b, "Lightning Bolt")
+    s = act!(s, :pass)
+    assert s.priority == b
+    refute {:cast, theirs} in options(s)
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == b))
+    assert {:cast, theirs} in options(s)
+    s = act!(s, :pass)
+    {bears, s} = give(s, a, "Grizzly Bears")
+    {rise, s} = give(s, a, "Rise of the Witch-king")
+    assert s.priority == a and {:cast, bears} in options(s)
+    refute {:cast, rise} in options(s)
+  end
+
+  test "Proft, Sinister Mastermind: cast only with seven cards in your graveyard; discarded for -3/-1" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {maw, s} = put(s, b, "Colossal Dreadmaw")
+    {proft, s} = give(s, a, "Proft, Sinister Mastermind")
+    s = Enum.reduce(1..6, s, fn _, s -> s |> in_graveyard(a, "Forest") |> elem(1) end)
+    refute {:cast, proft} in options(s)
+    full = s |> in_graveyard(a, "Forest") |> elem(1)
+    assert {:cast, proft} in options(full)
+    option = Enum.find(options(s), &(is_tuple(&1) and elem(&1, 1) == proft))
+    s = s |> act!(option) |> until(:priority) |> finish()
+    assert size(s, maw) == {3, 5} and "Proft, Sinister Mastermind" in graveyard(s, a)
+  end
+
+  test "Goblin Guide: the defending player's top card revealed, a land into their hand" do
+    {s, a, b} = table()
+    {guide, s} = put(s, a, "Goblin Guide")
+    s = to_attacks(s)
+    {_, land} = on_top(s, b, "Forest")
+    cards = length(hand(land, b))
+    land = land |> attack([guide]) |> finish_combat()
+    assert length(hand(land, b)) == cards + 1 and "Forest" in hand(land, b)
+    {_, other} = on_top(s, b, "Grizzly Bears")
+    other = other |> attack([guide]) |> finish_combat()
+    assert length(hand(other, b)) == cards and hd(library(other, b)) == "Grizzly Bears"
+    assert {:reveal, b, "Grizzly Bears", :library} in other.events
+    assert life(other, b) == 18
+  end
+
+  test "Delver of Secrets: transforms if an instant or sorcery on top is revealed" do
+    {s, a, _} = table()
+    {delver, s} = put(s, a, "Delver of Secrets")
+    s = pass_until(s, at(2, :main1))
+    {_, land} = on_top(s, a, "Forest")
+    land = pass_until(land, &(decision(&1).kind == :may or (&1.turn == 3 and &1.step == :draw)))
+    assert decision(land).kind != :may
+    assert State.permanent(land, delver).card.name == "Delver of Secrets"
+    {_, s} = on_top(s, a, "Lightning Bolt")
+    s = pass_until(s, &(decision(&1).kind == :may or (&1.turn == 3 and &1.step == :draw)))
+    assert %{kind: :may, player: ^a} = decision(s)
+    kept = s |> act!(:no) |> finish()
+    assert State.permanent(kept, delver).card.name == "Delver of Secrets"
+    refute Enum.any?(kept.events, &match?({:reveal, _, "Lightning Bolt", _}, &1))
+    s = s |> act!(:yes) |> finish()
+    assert State.permanent(s, delver).card.name == "Insectile Aberration"
+    assert size(s, delver) == {3, 2} and has?(s, delver, :flying)
+    assert {:reveal, a, "Lightning Bolt", :library} in s.events
+  end
 end

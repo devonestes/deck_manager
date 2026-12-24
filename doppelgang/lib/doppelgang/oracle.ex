@@ -2559,6 +2559,20 @@ defmodule Doppelgang.Oracle do
         when_ = if when_ == "before", do: :before, else: :during
         {Map.put(card, :cast_only, {when_, step}), spell_text, tokens}
 
+      # 702.8a: "Creature cards you own that aren't on the battlefield have flash": wherever
+      # you may cast them from, any time you could cast an instant.
+      line == "Creature cards you own that aren't on the battlefield have flash." ->
+        kinds = as_with_flash("you may cast creature spells as though they had flash.")
+        {add(card, :flash_for, kinds), spell_text, tokens}
+
+      # 601.3: "You can't cast this spell unless there are seven or more cards in your
+      # graveyard" (`cast_only: {:if, condition}`).
+      match = Regex.run(~r/^You can't cast ~ unless (.+)\.$/, line) ->
+        case Conditions.read(Enum.at(match, 1)) do
+          {:ok, condition} -> {Map.put(card, :cast_only, {:if, condition}), spell_text, tokens}
+          _ -> throw({:unsupported, line})
+        end
+
       # 601.3e, 702.8d: "You may cast sorcery spells and Dragon spells as though they had
       # flash", "... green creature spells ...".
       kinds = as_with_flash(String.replace_prefix(line, "You may ", "you may ")) ->
@@ -3606,6 +3620,20 @@ defmodule Doppelgang.Oracle do
           end
 
         {card, spell_text, tokens}
+
+      # 205.1b: "~ is the chosen type in addition to its other types": the creature type.
+      line == "~ is the chosen type in addition to its other types." and
+          Map.get(card, :choose_type) == true ->
+        static = %{
+          affects: :self,
+          condition: nil,
+          power: 0,
+          toughness: 0,
+          keywords: [],
+          creature_type: :chosen
+        }
+
+        {add(card, :statics, [static]), spell_text, tokens}
 
       # 305.6: "~ is the chosen type", with its mana ability.
       line == "~ is the chosen type." and Map.get(card, :choose_type) == :basic_land ->
@@ -8214,6 +8242,40 @@ defmodule Doppelgang.Oracle do
          %{effects: [_ | _]} = ctx
        ),
        do: sentences(rest, %{ctx | effects: [{:repeat_may, ctx.effects, @repeat_limit}]})
+
+  # "Look at the top card of your library. You may reveal that card. If an instant or sorcery
+  # card is revealed this way, transform ~." (`{:look_top_may_reveal, filters, effects}`: the
+  # effects if a card of the kind is revealed.)
+  defp sentences_read(
+         [
+           "look at the top card of your library",
+           "you may reveal that card",
+           "if a" <> _ = revealed | rest
+         ],
+         ctx
+       ) do
+    case Regex.run(~r/^if (an? .+ card) is revealed this way, (.+)$/, revealed) do
+      [_, kind, then] ->
+        inner = clause(then, %{ctx | effects: []})
+        effect = {:look_top_may_reveal, card_filters(kind), inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
+
+      nil ->
+        throw({:unsupported, revealed})
+    end
+  end
+
+  # "Defending player reveals the top card of their library. If it's a land card, that player
+  # puts it into their hand." (`{:reveal_top_if, kind, :hand, who}`: revealed, it stays on top
+  # if it isn't one.) 506.2: the defending player is the opponent.
+  defp sentences_read(
+         [
+           "defending player reveals the top card of their library",
+           "if it's a land card, that player puts it into their hand" | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:reveal_top_if, :land, :hand, :each_opponent}))
 
   # "Reveal the top card of your library and put that card into your hand": "its mana value"
   # after it is that card's.
