@@ -11,7 +11,7 @@ defmodule Doppelgang.Agents.Learn do
   them.
 
   With `play_horizon: :their_turn` (default `:step`) plays are judged after the opponent's next
-  turn, against the rest of the turn without them (`Consider.score/4`).
+  turn, against the rest of the turn without them (`Consider.score/5`).
 
   Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
   `consider_steps:` names; abilities that ready their own permanent for combat, such as crew, right before the
@@ -212,8 +212,9 @@ defmodule Doppelgang.Agents.Learn do
     lists = Enum.flat_map(candidates, lines)
 
     scored =
-      for {c, v} <- best_lines(Consider.score(view, config, lists, horizon)),
-          do: {c, v + bonus.(c)}
+      for {c, v} <-
+            best_lines(Consider.score(view, config, lists, horizon, refine: {[prior], margin})),
+          do: {c, Consider.on_scale(config, v) + bonus.(c)}
 
     # What can't be imagined (a choice the guess has no place for) is left to the network alone.
     scored =

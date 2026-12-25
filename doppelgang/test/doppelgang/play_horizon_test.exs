@@ -63,4 +63,48 @@ defmodule Doppelgang.PlayHorizonTest do
     {^cast, pass} = scores(:both)
     assert_in_delta pass, max(later, wait), 1.0e-9
   end
+
+  describe "close calls" do
+    defp position(opts) do
+      {s, first, _, id} = main_phase()
+      deck = ["Forest", "Forest" | @deck]
+      config = Rules.init(first, [deck: deck, opponent_deck: @deck] ++ opts)
+      {Doppelgang.view(s, first), config, [[{:cast, id}], [:pass]]}
+    end
+
+    # From the review: one guess of the hidden cards moved a play's value by more than the margin it had to beat.
+    test "an option that might replace the rules' is imagined on more guesses, the same for both" do
+      {view, config, lists} = position([])
+      two = Consider.score(view, %{config | consider_worlds: 2}, lists, :their_turn)
+      assert two != Consider.score(view, config, lists, :their_turn)
+
+      # Casting now or after combat is the same: as close as a call gets.
+      assert Consider.score(view, config, lists, :their_turn, refine: {[:pass], 0.04}) == two
+    end
+
+    test "a call that isn't close is left at one guess" do
+      {view, config, lists} = position([])
+      one = Consider.score(view, config, lists, :their_turn)
+      assert Consider.score(view, config, lists, :their_turn, refine: {[:pass], 0.5}) == one
+
+      assert Consider.score(view, %{config | refine_worlds: 1}, lists, :their_turn,
+               refine: {[:pass], 0.04}
+             ) == one
+    end
+
+    # From the review: with the network sure of the game every option was worth 0.001 to 0.01, and none could
+    # beat another by 0.04.
+    test "values are compared by what they do to the odds" do
+      odds = &Consider.on_scale(%{}, &1)
+      assert odds.(0.008) > odds.(0.002) + 0.04
+      assert odds.(0.998) > odds.(0.992) + 0.04
+      refute Consider.on_scale(%{compare: :chance}, 0.008) > 0.002 + 0.04
+
+      # Near an even game the scale is the chance of winning.
+      assert odds.(0.5) == 0.5
+      assert odds.(0.55) > odds.(0.5) + 0.04
+      refute odds.(0.53) > odds.(0.5) + 0.04
+      assert_in_delta odds.(0.55), 0.55, 0.001
+    end
+  end
 end

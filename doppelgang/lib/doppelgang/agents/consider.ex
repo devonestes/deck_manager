@@ -42,7 +42,9 @@ defmodule Doppelgang.Agents.Consider do
 
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
-  every play is judged on the same guesses. It needs both decklists.
+  every play is judged on the same guesses; a close call gets more guesses
+  (`refine_worlds:`, see `score/5`). Values are compared by what they do to
+  the odds (`on_scale/2`). It needs both decklists.
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
@@ -205,7 +207,7 @@ defmodule Doppelgang.Agents.Consider do
         plan,
         margin,
         &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]),
-        {config, view, 1},
+        {judged(config, config.replay_attacks), view, 1},
         cost
       )
     else
@@ -233,7 +235,7 @@ defmodule Doppelgang.Agents.Consider do
         plan,
         margin,
         &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done]),
-        {config, view, 2}
+        {judged(config, config.replay_blocks), view, 2}
       )
     else
       _ -> nil
@@ -256,9 +258,65 @@ defmodule Doppelgang.Agents.Consider do
   opponent's turn. `pass_line: :waiting` reads it as no more plays of its own this turn at any time
   (`Doppelgang.Agents.Waiting`), and `:both` as the better of the two.
   """
-  def score(view, config, action_lists, horizon \\ :step)
+  def score(view, config, action_lists, horizon \\ :step, opts \\ []) do
+    first = once(view, config, action_lists, horizon)
+    refined(first, view, config, horizon, opts[:refine])
+  end
 
-  def score(%{active: me, player: me} = view, config, action_lists, :their_turn) do
+  # One guess of the hidden cards says little (a play's value moves by 0.05 and more from guess to guess), and
+  # more guesses for every option of every choice cost too much. So more are spent where they can change the
+  # choice: when some option stands within `refine_band:` (default 0.05) of replacing the rules' (`margin` over
+  # it, on the scale of `on_scale/2`), the rules' option and those that might replace it are imagined on further
+  # guesses, up to `refine_worlds:` in all (default 2), the same guesses for each of them.
+  defp refined(first, _view, _config, _horizon, nil), do: first
+
+  defp refined(first, view, config, horizon, {prior, margin}) do
+    done = if horizon == :their_combat, do: config.attack_worlds, else: config.consider_worlds
+    more = Map.get(config, :refine_worlds, 2) - done
+    band = Map.get(config, :refine_band, 0.05)
+
+    with true <- more > 0,
+         {_, pv} when pv != nil <- List.keyfind(first, prior, 0),
+         gaps = for({l, v} <- first, l != prior, v != nil, do: {l, gap(config, v, pv) - margin}),
+         [_ | _] = close <- for({l, d} <- gaps, d > -band, do: {l, d}),
+         true <- Enum.any?(close, fn {_, d} -> d < band end) do
+      again = config |> Map.put(:consider_worlds, more) |> Map.put(:skip_worlds, done)
+      further = once(view, again, [prior | Enum.map(close, &elem(&1, 0))], horizon)
+
+      for {l, v} <- first do
+        case List.keyfind(further, l, 0) do
+          {_, w} when w != nil and v != nil -> {l, (v * done + w * more) / (done + more)}
+          _ -> {l, v}
+        end
+      end
+    else
+      _ -> first
+    end
+  end
+
+  @doc """
+  A chance of winning on the scale values are compared on, and margins, costs and the networks' likings counted
+  in. By default that of the odds (`compare: :odds`): the logarithm of the odds, divided by 4 and moved so that
+  near an even game it is the chance of winning itself. Where the network is sure of the game every option is
+  worth nearly 0 or nearly 1, and no option could beat another by a margin in chance of winning: there they are
+  told apart by how much they change the odds. Chances under 0.001 and over 0.999 count as those.
+  `compare: :chance` leaves the chance as it is.
+  """
+  def on_scale(%{compare: :chance}, value), do: value
+
+  def on_scale(_config, value) do
+    p = value |> max(0.001) |> min(0.999)
+    0.5 + :math.log(p / (1 - p)) / 4
+  end
+
+  defp gap(config, value, other), do: on_scale(config, value) - on_scale(config, other)
+
+  # How often a course won in a few replays is compared as it is: ten games out of ten are no sure thing, and
+  # nothing a network was sure of.
+  defp judged(config, true), do: Map.put(config, :compare, :chance)
+  defp judged(config, _replays?), do: config
+
+  defp once(%{active: me, player: me} = view, config, action_lists, :their_turn) do
     value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
     wait = [seats: %{me => Doppelgang.Agents.Waiting}]
     waiting = valuer(view, config, &through_their_turn(&1, &2, &3, wait), config.consider_worlds)
@@ -276,10 +334,10 @@ defmodule Doppelgang.Agents.Consider do
     _ -> []
   end
 
-  def score(view, config, action_lists, :their_turn),
-    do: score(view, config, action_lists, :step)
+  defp once(view, config, action_lists, :their_turn),
+    do: once(view, config, action_lists, :step)
 
-  def score(view, config, action_lists, horizon) do
+  defp once(view, config, action_lists, horizon) do
     {rest, worlds} =
       case horizon do
         :combat -> {&rest_of_combat/3, config.consider_worlds}
@@ -301,7 +359,7 @@ defmodule Doppelgang.Agents.Consider do
 
   # The best of the choices by `value`, if it beats `plan` by the margin, each choice charged its `cost`.
   defp pick(choices, plan, margin, value, {config, view, salt}, cost \\ fn _ -> 0.0 end) do
-    scored = for c <- choices, v = value.(c), v != nil, do: {c, v - cost.(c)}
+    scored = for c <- choices, v = value.(c), v != nil, do: {c, on_scale(config, v) - cost.(c)}
     scored = Perturb.scale(scored, config, view, salt)
     planned = Enum.find_value(scored, fn {c, v} -> if c == plan, do: v end)
     {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
@@ -379,15 +437,18 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   defp best(view, plays, config) do
+    scale = judged(config, config.replay_plays)
+
     {value, margin} =
       if config.replay_plays,
         do: {replayer(view, config), config.replay_margin},
         else:
           {valuer(view, config, &rest_of_step/3, config.consider_worlds), config.consider_margin}
 
-    passing = value.([:pass])
+    passing = with v when v != nil <- value.([:pass]), do: on_scale(scale, v)
+    worth = &(on_scale(scale, &1) - Ready.cost(view, &2, config))
 
-    case for(p <- plays, v = value.([p]), v != nil, do: {p, v - Ready.cost(view, p, config)}) do
+    case for(p <- plays, v = value.([p]), v != nil, do: {p, worth.(v, p)}) do
       [] ->
         nil
 
@@ -424,10 +485,15 @@ defmodule Doppelgang.Agents.Consider do
     model = model(config.consider_model)
     rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 1})
 
+    # (The guesses after those already used, when more are asked for: `refined/5`.)
+    skip = Map.get(config, :skip_worlds, 0)
+
     {guesses, _} =
-      Enum.map_reduce(1..worlds, rng, fn _, rng ->
+      Enum.map_reduce(1..(skip + worlds), rng, fn _, rng ->
         Determinize.sample(view, decks, rng)
       end)
+
+    guesses = Enum.drop(guesses, skip)
 
     fn actions ->
       {actions, rest} = planned(actions, rest, view)
