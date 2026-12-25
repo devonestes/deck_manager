@@ -26,13 +26,41 @@ defmodule Doppelgang.PlayHorizonTest do
     assert {:pass, _} = Waiting.choose(view, decision, Waiting.init(first, []))
   end
 
-  test "a play and waiting are both judged after the opponent's turn, and differ" do
+  defp scores(pass_line) do
     {s, first, _, id} = main_phase()
-    config = Rules.init(first, deck: ["Forest", "Forest" | @deck], opponent_deck: @deck)
+
+    config =
+      Rules.init(first,
+        deck: ["Forest", "Forest" | @deck],
+        opponent_deck: @deck,
+        pass_line: pass_line
+      )
+
     view = Doppelgang.view(s, first)
 
-    scores = Consider.score(view, config, [[{:cast, id}], [:pass]], :their_turn)
-    assert [{[{:cast, ^id}], cast}, {[:pass], wait}] = scores
-    assert is_float(cast) and is_float(wait) and cast != wait
+    assert [{[{:cast, ^id}], cast}, {[:pass], pass}] =
+             Consider.score(view, config, [[{:cast, id}], [:pass]], :their_turn)
+
+    assert is_float(cast) and is_float(pass)
+    {cast, pass}
+  end
+
+  test "a play and waiting are both judged after the opponent's turn, and differ" do
+    {cast, wait} = scores(:waiting)
+    assert cast != wait
+  end
+
+  # From the review: a creature with nothing to gain before combat scored below passing in the first main phase,
+  # because passing was imagined as a turn with nothing cast at all.
+  test "passing is the rest of the turn as it would be played: the creature is cast after combat instead" do
+    {cast, later} = scores(:normal)
+    assert_in_delta cast, later, 1.0e-6
+  end
+
+  test "passing is worth the better of going on with the turn and keeping the mana" do
+    {_, wait} = scores(:waiting)
+    {cast, later} = scores(:normal)
+    {^cast, pass} = scores(:both)
+    assert_in_delta pass, max(later, wait), 1.0e-9
   end
 end

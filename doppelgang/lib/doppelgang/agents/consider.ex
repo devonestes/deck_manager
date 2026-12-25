@@ -250,8 +250,11 @@ defmodule Doppelgang.Agents.Consider do
 
   `:their_turn` plays on through the opponent's next turn, so that what mana held up does then
   (a counter, a creature with flash) counts against using it now; from the opponent's own turn
-  it is `:step`. There `[:pass]` means waiting: no more plays of the player's own this turn, or
-  the rules would cast the spell a moment later and waiting would look the same as casting.
+  it is `:step`. There `[:pass]` is not doing it now and going on with the turn as the player normally would (attack,
+  ready what fights, cast after combat), so a play is weighed against the rest of the turn without it and never
+  against a turn in which nothing else is done; from the second main phase on that is keeping the mana for the
+  opponent's turn. `pass_line: :waiting` reads it as no more plays of its own this turn at any time
+  (`Doppelgang.Agents.Waiting`), and `:both` as the better of the two.
   """
   def score(view, config, action_lists, horizon \\ :step)
 
@@ -259,7 +262,16 @@ defmodule Doppelgang.Agents.Consider do
     value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
     wait = [seats: %{me => Doppelgang.Agents.Waiting}]
     waiting = valuer(view, config, &through_their_turn(&1, &2, &3, wait), config.consider_worlds)
-    for l <- action_lists, do: {l, if(l == [:pass], do: waiting.(l), else: value.(l))}
+
+    pass =
+      case {Map.get(config, :pass_line, :normal), view.step in [:main2, :end, :cleanup]} do
+        {:waiting, _} -> waiting
+        # From the second main phase on, going on with the turn is holding the mana.
+        {:both, false} -> &better(value.(&1), waiting.(&1))
+        _ -> value
+      end
+
+    for l <- action_lists, do: {l, if(l == [:pass], do: pass.(l), else: value.(l))}
   rescue
     _ -> []
   end
@@ -282,6 +294,10 @@ defmodule Doppelgang.Agents.Consider do
       _ -> []
     end
   end
+
+  defp better(nil, b), do: b
+  defp better(a, nil), do: a
+  defp better(a, b), do: max(a, b)
 
   # The best of the choices by `value`, if it beats `plan` by the margin, each choice charged its `cost`.
   defp pick(choices, plan, margin, value, {config, view, salt}, cost \\ fn _ -> 0.0 end) do

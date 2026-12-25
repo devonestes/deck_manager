@@ -185,6 +185,7 @@ defmodule Doppelgang.Agents.Rules do
           Learn.on?(%{learn: Keyword.get(opts, :learn, false)}, :block),
       learn_margin: Keyword.get(opts, :learn_margin, 0.02),
       play_horizon: Keyword.get(opts, :play_horizon, :step),
+      pass_line: Keyword.get(opts, :pass_line, :normal),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),

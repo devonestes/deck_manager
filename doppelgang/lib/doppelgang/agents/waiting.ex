@@ -2,7 +2,8 @@ defmodule Doppelgang.Agents.Waiting do
   @moduledoc """
   The rule-based agent, but keeping its mana: it passes whenever it could act on its own turn
   with the stack empty, and plays as `Doppelgang.Agents.Rules` does otherwise (attacks included).
-  What `Doppelgang.Agents.Consider` imagines when it weighs waiting for the opponent's turn.
+  What `Doppelgang.Agents.Consider` imagines for a pass read as keeping everything for the opponent's turn
+  (`pass_line: :waiting` or `:both`).
   """
 
   @behaviour Doppelgang.Agent
