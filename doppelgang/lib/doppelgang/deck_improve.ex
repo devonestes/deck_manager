@@ -486,7 +486,21 @@ defmodule Doppelgang.DeckImprove do
   defp write(cfg, file, term) do
     path = Path.join(cfg.home, file)
     File.mkdir_p!(Path.dirname(path))
-    File.write!(path <> ".new", :erlang.term_to_binary(term, [:compressed]))
+    File.write!(path <> ".new", :erlang.term_to_binary(numbers(term), [:compressed]))
     File.rename!(path <> ".new", path)
   end
+
+  @doc false
+  # Tensors with their numbers in them: EXLA's are only references into this VM's memory, worth nothing in a file.
+  def numbers(%Nx.Tensor{} = t), do: Nx.backend_copy(t, Nx.BinaryBackend)
+  def numbers(%_{} = struct), do: struct
+  def numbers(%{} = map), do: Map.new(map, fn {k, v} -> {k, numbers(v)} end)
+
+  def numbers([x | _] = list) when not is_number(x) and not is_binary(x),
+    do: Enum.map(list, &numbers/1)
+
+  def numbers(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> Enum.map(&numbers/1) |> List.to_tuple()
+
+  def numbers(other), do: other
 end
