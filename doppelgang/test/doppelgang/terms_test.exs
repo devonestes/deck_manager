@@ -7,8 +7,49 @@ defmodule Doppelgang.TermsTest do
   @new ~w(selects mills plays_elsewhere copies extra_turns poisons forces_combat staged transforms
           changes_type cheapens taxes drawback kicks ends_game)
 
+  @newer ~w(amplifies changes_life spends_counters redirects player_rules gives_flash spells_gain attack_bonus
+            tap_to_pay untaps chooses companion defends scales random peeks refills attaches_free conditional)
+
   # One real card for each meaning: the trait that must be true of it.
   @cards [
+    {"Lightning, Army of One", :amplifies},
+    {"Isshin, Two Heavens as One", :amplifies},
+    {"The Endstone", :changes_life},
+    {"Mabel, Bitter Recluse", :spends_counters},
+    {"Untimely Malfunction", :redirects},
+    {"Necrodominance", :player_rules},
+    {"Sanctum Lurker", :player_rules},
+    {"Teferi, Time Raveler", :gives_flash},
+    {"The Wandering Emperor", :gives_flash},
+    {"Thrumming Stone", :spells_gain},
+    {"Noble Hierarch", :attack_bonus},
+    {"Signal Pest", :attack_bonus},
+    {"Hotshot Mechanic", :tap_to_pay},
+    {"Gloryheath Lynx", :tap_to_pay},
+    {"Murkfiend Liege", :untaps},
+    {"The Wandering Minstrel", :untaps},
+    {"Kindred Judgment", :chooses},
+    {"Uncharted Haven", :chooses},
+    {"Keruga, the Macrosage", :companion},
+    {"Ghalta the Immovable", :defends},
+    {"Entourage of Trest", :defends},
+    {"Mantle of the Ancients", :scales},
+    {"Ancient Copper Dragon", :random},
+    {"Reckoner Shakedown", :peeks},
+    {"Time Spiral", :refills},
+    {"Sigarda's Aid", :attaches_free},
+    {"Bloodghast", :conditional},
+    {"Cyclonic Rift", :kicks},
+    {"Liliana of the Veil", :removes_again},
+    {"Karn, Argent Defender", :taxes},
+    {"Yuriko, Blade of the Mighty", :taxes},
+    {"Grist, the Hunger Tide", :changes_type},
+    {"Marvin, Murderous Mimic", :copies},
+    {"Tamiyo, Compleated Sage", :cheaper},
+    {"Diamond Weapon", :protected},
+    {"Zurgo Bellstriker", :drawback},
+    {"Valakut Awakening", :selects},
+    {"Ocelot Pride", :staged},
     {"Dark Confidant", :draws_again},
     {"Court of Garenbrig", :draws},
     {"Ainok Wayfarer", :selects},
@@ -60,7 +101,12 @@ defmodule Doppelgang.TermsTest do
         {"Path to Exile", :searches},
         {"Jace, the Mind Sculptor", :grows},
         {"Grizzly Bears", :drawback},
-        {"Lightning Bolt", :selects}
+        {"Lightning Bolt", :selects},
+        {"Lightning Bolt", :changes_life},
+        {"Lightning Bolt", :conditional},
+        {"Counterspell", :redirects},
+        {"Serra Angel", :defends},
+        {"Serra Angel", :untaps}
       ] do
     test "#{name}: not #{trait}" do
       assert Traits.of(Card.get(unquote(name)))[unquote(trait)] == false
@@ -113,10 +159,16 @@ defmodule Doppelgang.TermsTest do
     end
   end
 
+  test "a plain creature has none of the newer traits" do
+    traits = Traits.of(Card.get("Grizzly Bears"))
+    for name <- @newer, do: assert(Map.fetch!(traits, String.to_existing_atom(name)) == false)
+  end
+
   test "the new traits are the last of the names, behind the ones saved networks know" do
     names = Traits.names()
-    assert Enum.take(names, -length(@new)) == @new
-    assert length(names) == 54 + length(@new)
+    assert Enum.take(names, -length(@newer)) == @newer
+    assert names |> Enum.drop(-length(@newer)) |> Enum.take(-length(@new)) == @new
+    assert length(names) == 54 + length(@new) + length(@newer)
     assert Enum.take(names, 3) == ~w(mv pips power)
     assert Enum.at(names, 53) == "tapped"
     assert length(Traits.vector(Card.get("Time Walk"))) == length(names)
@@ -124,7 +176,7 @@ defmodule Doppelgang.TermsTest do
 
   test "a network saved before the new traits reads them with weight 0 and says what it said" do
     names = Enum.map(Traits.names(), &"option: #{&1}")
-    old = names -- Enum.map(@new, &"option: #{&1}")
+    old = names -- Enum.map(@new ++ @newer, &"option: #{&1}")
     k = length(old)
 
     saved = %{
@@ -141,7 +193,7 @@ defmodule Doppelgang.TermsTest do
 
     for row <- wide.w1 do
       assert Enum.take(row, k) in saved.w1
-      assert Enum.drop(row, k) == List.duplicate(0.0, length(@new))
+      assert Enum.drop(row, k) == List.duplicate(0.0, length(@new ++ @newer))
     end
   end
 

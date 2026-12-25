@@ -48,10 +48,14 @@ defmodule Doppelgang.Traits do
             enters_value dies_value static protected from_graveyard cheaper sacrifices x_cost hits_creature
             hits_artifact hits_enchantment hits_walker land tapped
             selects mills plays_elsewhere copies extra_turns poisons forces_combat staged transforms
-            changes_type cheapens taxes drawback kicks ends_game)a
+            changes_type cheapens taxes drawback kicks ends_game
+            amplifies changes_life spends_counters redirects player_rules gives_flash spells_gain attack_bonus
+            tap_to_pay untaps chooses companion defends scales random peeks refills attaches_free conditional)a
   # What `Doppelgang.Terms` alone tells: a flag for each of these meanings.
   @meant ~w(selects mills plays_elsewhere copies extra_turns poisons forces_combat staged transforms
-            changes_type cheapens taxes drawback kicks ends_game)a
+            changes_type cheapens taxes drawback kicks ends_game
+            amplifies changes_life spends_counters redirects player_rules gives_flash spells_gain attack_bonus
+            tap_to_pay untaps chooses companion defends scales random peeks refills attaches_free)a
   @vector @numbers ++ @flags
 
   @doc "The names of `vector/1`'s numbers. New ones go at the end."
@@ -195,6 +199,8 @@ defmodule Doppelgang.Traits do
       tapped: land? and card.enters_tapped != false
     }
     |> Map.merge(Map.new(@meant, &{&1, &1 in meant}))
+    # Something it does or has depends on a condition.
+    |> Map.put(:conditional, Enum.any?(used, &match?({:condition, _}, &1)))
   end
 
   defp other_faces(card) do
