@@ -174,9 +174,12 @@ defmodule Doppelgang.DeckImprove do
 
     # Every third turn against the decks as they were last proven.
     proven = read(cfg, "proven.etf")
+    proven = proven && Map.new(proven, fn {id, parts} -> {id, DeckSet.today(cfg.env, parts)} end)
     against = if proven != nil and rem(turn, 3) == 0, do: :proven, else: :before
     was = if against == :proven, do: WholeDeck.with_decks(bots, proven), else: bots
-    result = WholeDeck.compare(cfg, was, now, cfg.check_pods)
+
+    # Other drafts each turn: the same ones again would come to favour what happens to do well in them.
+    result = WholeDeck.compare(cfg, was, now, cfg.check_pods, 800_000_000 + turn * 1000)
 
     say(
       cfg,

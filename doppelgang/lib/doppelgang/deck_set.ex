@@ -77,6 +77,22 @@ defmodule Doppelgang.DeckSet do
   defp wide(_env, :card_value, net), do: CardModel.widen(net)
   defp wide(_env, _key, net), do: net
 
+  @doc """
+  The networks of a type kept apart from its folders (`parts`, by stage) in today's shape, saying what they said: they
+  may be from before an input was added.
+  """
+  def today(env, parts) do
+    Map.new(parts, fn {stage, nets} ->
+      {stage,
+       Map.new(nets, fn
+         {key, nil} -> {key, nil}
+         {:timing, net} -> {:timing, PickTiming.current(net)}
+         {:pick, net} -> {:pick, net |> PickModel.widen() |> PickModel.ready()}
+         {key, net} -> {key, wide(env, key, net)}
+       end)}
+    end)
+  end
+
   # A type's card values know which cards they are among: those of the environment its colours can play.
   defp placed(net, :card_value, env, meta) do
     colours = Map.get(meta, :colours) || []
