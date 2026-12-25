@@ -88,7 +88,8 @@ defmodule Doppelgang.WholeDeck do
     end)
   end
 
-  @eager 2.0
+  # In log-odds: about what lies between a middling card and a very good one.
+  @eager 0.5
 
   @doc """
   `bots` whose types `ids` want the cards `what` names (`tried?/2`) more than they have learned to (`nil` without `what`):
@@ -116,15 +117,16 @@ defmodule Doppelgang.WholeDeck do
     with_decks(bots, decks)
   end
 
-  @doc "Whether `card` is of the kind `what`: a subtype (\"vehicle\") or a trait (`Doppelgang.Traits`)."
+  @doc "Whether `card` is of the kind `what`: a subtype (\"vehicle\") or a trait (\"trait:removal\", `Doppelgang.Traits`)."
   def tried?(_card, nil), do: false
 
-  def tried?(card, what) do
-    Enum.any?(card.subtypes, &(String.downcase(to_string(&1)) == what)) or
-      Enum.any?(Enum.zip(Doppelgang.Traits.names(), Doppelgang.Traits.vector(card)), fn {n, x} ->
-        to_string(n) == what and x > 0
-      end)
+  def tried?(card, "trait:" <> trait) do
+    Doppelgang.Traits.names()
+    |> Enum.zip(Doppelgang.Traits.vector(card))
+    |> Enum.any?(fn {n, x} -> to_string(n) == trait and x > 0 end)
   end
+
+  def tried?(card, what), do: Enum.any?(card.subtypes, &(String.downcase(to_string(&1)) == what))
 
   defp noisy(builder) do
     entries =

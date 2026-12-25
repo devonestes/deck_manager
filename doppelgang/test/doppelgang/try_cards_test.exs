@@ -6,7 +6,7 @@ defmodule Doppelgang.TryCardsTest do
   test "cards on trial are of a subtype or have a trait" do
     assert WholeDeck.tried?(Card.get("Reckoner Bankbuster"), "vehicle")
     refute WholeDeck.tried?(Card.get("Grizzly Bears"), "vehicle")
-    assert WholeDeck.tried?(Card.get("Lightning Bolt"), "removal")
+    assert WholeDeck.tried?(Card.get("Lightning Bolt"), "trait:removal")
     refute WholeDeck.tried?(Card.get("Reckoner Bankbuster"), nil)
     assert WholeDeck.eager(%{}, ["any"], nil) == nil
   end
@@ -22,8 +22,16 @@ defmodule Doppelgang.TryCardsTest do
     eager = WholeDeck.eager(bots, ["wu_pair"], cfg.try)
     worth = fn b, id -> DeckNets.ratings(b.drafter.deck_nets.entries[id].card_value) end
     {was, now} = {worth.(bots, "wu_pair"), worth.(eager, "wu_pair")}
-    assert now["Reckoner Bankbuster"] > was["Reckoner Bankbuster"] + 0.5
-    assert_in_delta now["Ao, the Dawn Sky"], was["Ao, the Dawn Sky"], 1.0e-6
+    # Worths are centred: all others move down together, among themselves nothing changes.
+    gap = fn w, a, b -> w[a] - w[b] end
+
+    assert gap.(now, "Reckoner Bankbuster", "Ao, the Dawn Sky") >
+             gap.(was, "Reckoner Bankbuster", "Ao, the Dawn Sky") + 1
+
+    assert_in_delta gap.(now, "Ao, the Dawn Sky", "Seven-Tail Mentor"),
+                    gap.(was, "Ao, the Dawn Sky", "Seven-Tail Mentor"),
+                    1.0e-4
+
     assert worth.(eager, "br_pair") == worth.(bots, "br_pair")
     # At every stage alike.
     for nets <- [eager.builder.deck_nets, eager.play],

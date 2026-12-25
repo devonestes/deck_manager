@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   `mix doppelgang.train <env> --bootstrap`.
 
   Options: `--hours` (3), `--decks` (at most so many turns), `--only` (the search only for these
-  colour pairs), `--try` (vehicle: a subtype or a trait. In every second practice draft the decks of `--only` are eager
+  colour pairs), `--try` (vehicle: a subtype, trait:removal: a trait. In every second practice draft the decks of `--only` are eager
   for such cards, and what earlier searches found of them is forgotten: for cards the bots have learned to play better
   since they learned what they are worth), `--workers` (one for each core), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
