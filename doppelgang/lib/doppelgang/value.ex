@@ -441,8 +441,8 @@ defmodule Doppelgang.Value do
   The features of the position from `me`'s side that `model` takes, in its order (a model
   fitted on some of `features/2`, an older one, gets those by name).
   """
-  def inputs(%{archetype: set}, %State{} = state, me),
-    do: features(state, me) ++ Doppelgang.Value.Archetype.mixture(set, state, me)
+  def inputs(%{archetype: set} = model, %State{} = state, me),
+    do: own(model, features(state, me)) ++ Doppelgang.Value.Archetype.mixture(set, state, me)
 
   def inputs(%{picks: picks}, %State{} = state, me) do
     all = List.to_tuple(features(state, me))
@@ -455,6 +455,29 @@ defmodule Doppelgang.Value do
   end
 
   def inputs(_model, %State{} = state, me), do: features(state, me)
+
+  @count length(@names)
+
+  # A network saved before an input was added (and not yet brought up to today's shape, `widen/2`) still gets each
+  # of its inputs by name, wherever the new ones stand among them.
+  defp own(%{names: names}, all) when length(names) != @count do
+    picks =
+      case Process.get({__MODULE__, :picks, length(names)}) do
+        {^names, picks} ->
+          picks
+
+        _ ->
+          index = @names |> Enum.with_index() |> Map.new()
+          picks = Enum.map(names, &Map.fetch!(index, &1))
+          Process.put({__MODULE__, :picks, length(names)}, {names, picks})
+          picks
+      end
+
+    all = List.to_tuple(all)
+    Enum.map(picks, &elem(all, &1))
+  end
+
+  defp own(_model, all), do: all
 
   @doc """
   The chance of winning, given a model and a position's features. A linear

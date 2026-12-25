@@ -14,12 +14,13 @@ defmodule Doppelgang.Agents.Learn do
   turn, against waiting with the mana up (`Consider.score/4`).
 
   Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
-  `consider_steps:` names), targets, discards, and every other choice a card gives (`other/4`). Attacks and blocks
-  are scored in `Consider`.
+  `consider_steps:` names; abilities that ready their own permanent for combat, such as crew, right before the
+  attack or the blocks instead, and at a cost when they come too late, `Doppelgang.Agents.Ready`), targets,
+  discards, and every other choice a card gives (`other/4`). Attacks and blocks are scored in `Consider`.
   Needs both decklists.
   """
 
-  alias Doppelgang.Agents.{Consider, Perturb, Student}
+  alias Doppelgang.Agents.{Consider, Perturb, Ready, Student}
 
   @max_choices 5
 
@@ -34,6 +35,28 @@ defmodule Doppelgang.Agents.Learn do
   the plays against the rules' play, and `:hold` only passing against it.
   """
   def priority(view, options, choice, config) do
+    choice = in_window(view, options, choice, config)
+    ready(view, options, choice, config)
+  end
+
+  # An ability that readies its own permanent for combat (crew, saddle, a land that becomes a creature), at the last
+  # moment before the attack or the blocks it could join (`Ready.window/2`): each against the rules' choice and
+  # passing, played out through the combat it is for (on its own turn through the opponent's next combat too, as an
+  # attack is judged).
+  defp ready(view, options, choice, config) do
+    with true <- on?(config, :priority) or on?(config, :spell),
+         true <- config.deck != nil and config.opponent_deck != nil,
+         [_ | _] = ready <- Ready.window(view, options),
+         true <- choice == :pass or choice in ready do
+      horizon = if view.active == view.player, do: :their_combat, else: :combat
+      candidates = Enum.uniq(Enum.take(ready, @max_choices - 1) ++ [choice, :pass])
+      pick(view, candidates, choice, config.attack_margin, config, 7, horizon, :priority)
+    else
+      _ -> choice
+    end
+  end
+
+  defp in_window(view, options, choice, config) do
     spell? = on?(config, :priority) or on?(config, :spell)
     hold? = on?(config, :priority) or on?(config, :hold)
     all? = on?(config, :priority)
@@ -49,7 +72,8 @@ defmodule Doppelgang.Agents.Learn do
       case Enum.uniq(candidates) do
         [_, _ | _] = c ->
           horizon = Map.get(config, :play_horizon, :step)
-          pick(view, c, choice, config.consider_margin, config, 3, horizon, :priority)
+          cost = fn c -> -Ready.cost(view, c, config) end
+          pick(view, c, choice, config.consider_margin, config, 3, horizon, :priority, cost)
 
         _ ->
           choice

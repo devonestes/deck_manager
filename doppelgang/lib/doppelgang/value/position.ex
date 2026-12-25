@@ -10,6 +10,7 @@ defmodule Doppelgang.Value.Position do
   """
 
   alias Doppelgang.{Card, Characteristics, State, Synergy, Traits, Worth}
+  alias Doppelgang.Agents.Ready
 
   @side_keys ~w(
     board_worth best_worth second_worth hand_worth hand_best_worth hand_castable_worth hand_stuck_worth
@@ -48,9 +49,12 @@ defmodule Doppelgang.Value.Position do
   # How far the staged ones are, what waits in exile, what can be used once and wasn't yet, and how much is taxed.
   @stage_keys ~w(saga_chapters class_levels level_counters exile_playable exile_suspended exile_size once_unused
                  exhaust_unused tax_amount discount_amount toxic_total)a
+  # What isn't a creature but can make itself one for a turn (a Vehicle to crew, 702.122; a land that animates):
+  # how many, their power, how many of them the side's untapped creatures could crew now, and the power those have.
+  @dormant_keys ~w(dormant_fighters dormant_power dormant_crewable crew_power_open)a
   @more_keys Enum.map(@keyword_counts, &elem(&1, 1)) ++
                Enum.map(@keyword_powers, &elem(&1, 1)) ++
-               Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys
+               Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys ++ @dormant_keys
   @side Enum.map(@side_keys ++ @more_keys, &Atom.to_string/1)
   @no_keywords List.duplicate(0.0, length(@keyword_counts) + length(@keyword_powers))
   @no_meanings List.duplicate(0.0, length(@meanings))
@@ -464,7 +468,25 @@ defmodule Doppelgang.Value.Position do
         end)
       end
 
-    with_keywords ++ meant ++ Enum.map(stages, &number/1)
+    with_keywords ++ meant ++ Enum.map(stages, &number/1) ++ dormant(s, b)
+  end
+
+  # @dormant_keys, in order.
+  defp dormant(s, b) do
+    open = sum(for c <- b.creatures, c.untapped, do: c.power)
+
+    fighters =
+      for o <- b.own,
+          :basic not in o.card.supertypes,
+          ability <- Enum.take(Ready.dormant(s, o), 1),
+          do: {elem(Ready.size(s, o, ability), 0), Ready.crew(ability)}
+
+    [
+      length(fighters) * 1.0,
+      sum(for {power, _} <- fighters, do: max(power, 0)) * 1.0,
+      Enum.count(fighters, fn {_, crew} -> crew <= open end) * 1.0,
+      open * 1.0
+    ]
   end
 
   defp best_worth(b),
