@@ -28,13 +28,14 @@ defmodule Doppelgang.Terms do
          separate_piles opponent_picks if_none_taken from_top)a,
     # Cards from a library to a graveyard or to exile for good.
     mills: ~w(mill exile_zone exile_but_bottom dredge)a,
-    # Playing cards from somewhere other than the hand.
-    plays_elsewhere:
-      ~w(may_play_exiled play_exiled exile_top cast_among cascade discover cast_card ripple
+    # Playing cards from somewhere other than the hand. Exiling the top of a library (`exile_top`) is
+    # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
+    # exiled, and mills if none does (`Doppelgang.Traits`).
+    plays_elsewhere: ~w(may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
-         graveyard_casting free_casts foretell plot suspend rebound hand_cards_have exiling_face_down
+         graveyard_casting free_casts foretell plot suspend rebound hand_cards_have
          graveyard_retrace graveyard_scavenge)a,
     # A second one of a spell or a permanent.
     copies:
@@ -141,7 +142,7 @@ defmodule Doppelgang.Terms do
       ~w(put_back return_exiled return_cards exile_from_hand exile_random exile_namesakes
          exile_with_namesakes exile_with_counter exile_suspended bottom_from_hand graveyard_to_bottom
          graveyard_to_library zones_to_library shuffle_library into_library put_in_graveyard reveal_hand
-         put_source_from_hand)a,
+         put_source_from_hand exiling_face_down)a,
     # Changes to how damage, counters or life are counted that have no input of their own: too rare and
     # too unlike anything else (one to three cards each).
     rare: ~w(damage_changed unpreventable set_life remove_any_counters remove_counter_each

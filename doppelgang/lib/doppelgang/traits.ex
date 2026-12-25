@@ -110,6 +110,16 @@ defmodule Doppelgang.Traits do
       |> then(&if(Enum.any?(dues, fn n -> n < 0 end), do: MapSet.put(&1, :cheapens), else: &1))
       |> then(&if(Enum.any?(dues, fn n -> n > 0 end), do: MapSet.put(&1, :taxes), else: &1))
 
+    # What its other faces mean it comes to mean too (a saga's back, an adventure, the other half).
+    meant = Enum.reduce(other_faces(card), meant, &MapSet.union(&2, Terms.meanings(&1)))
+
+    # The top of a library exiled with nobody let to play it or to take it back is gone like a milled card.
+    meant =
+      if {:effect, :exile_top} in used and :plays_elsewhere not in meant and
+           {:effect, :exiled_to_hand} not in used,
+         do: MapSet.put(meant, :mills),
+         else: meant
+
     %{
       land: land?,
       mv: if(land?, do: 0, else: Card.mana_value(card)),
@@ -185,6 +195,23 @@ defmodule Doppelgang.Traits do
       tapped: land? and card.enters_tapped != false
     }
     |> Map.merge(Map.new(@meant, &{&1, &1 in meant}))
+  end
+
+  defp other_faces(card) do
+    for key <- [:spell_face, :back, :modal_face],
+        ref = Map.get(card, key),
+        name = if(is_tuple(ref), do: elem(ref, 1), else: ref),
+        is_binary(name),
+        name != card.name,
+        face = face(name),
+        face != nil,
+        do: face
+  end
+
+  defp face(name) do
+    Card.get_any(name)
+  rescue
+    _ -> nil
   end
 
   defp head(keyword) when is_tuple(keyword), do: elem(keyword, 0)

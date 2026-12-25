@@ -67,6 +67,25 @@ defmodule Doppelgang.TermsTest do
     end
   end
 
+  # Exiling the top of a library is playing from elsewhere only if the card lets someone play what was
+  # exiled; with nobody to play it or take it back it is milling.
+  for {name, plays?, mills?} <- [
+        {"Light Up the Stage", true, false},
+        {"Ragavan, Nimble Pilferer", true, false},
+        {"Etali, Primal Storm", true, false},
+        {"Mystic Forge", true, false},
+        {"Malboro", false, true},
+        {"Connecting the Dots", false, false},
+        # Its other face casts what the first exiled.
+        {"The Dragon-Kami Reborn", true, false}
+      ] do
+    test "#{name}: plays from elsewhere #{plays?}, mills #{mills?}" do
+      traits = Traits.of(Card.get(unquote(name)))
+      assert traits.plays_elsewhere == unquote(plays?)
+      assert traits.mills == unquote(mills?)
+    end
+  end
+
   test "roles: detaining is tapping, an edict and an exile until it leaves are removal" do
     assert :tap in Card.does(Card.get("Lyev Skyknight"))
     assert :removal in Card.does(Card.get("Accursed Marauder"))
