@@ -195,7 +195,7 @@ defmodule Doppelgang.Agents.Consider do
           rest =
             if config.attack_horizon == :combat,
               do: &rest_of_combat/3,
-              else: &through_their_combat/3
+              else: &through_their_combat(&1, &2, &3)
 
           {valuer(view, config, rest, config.attack_worlds), config.attack_margin}
         end
@@ -283,7 +283,7 @@ defmodule Doppelgang.Agents.Consider do
     {rest, worlds} =
       case horizon do
         :combat -> {&rest_of_combat/3, config.consider_worlds}
-        :their_combat -> {&through_their_combat/3, config.attack_worlds}
+        :their_combat -> {&through_their_combat(&1, &2, &3), config.attack_worlds}
         _ -> {&rest_of_step/3, config.consider_worlds}
       end
 
@@ -430,6 +430,8 @@ defmodule Doppelgang.Agents.Consider do
       end)
 
     fn actions ->
+      {actions, rest} = planned(actions, rest, view)
+
       scores =
         for s <- guesses do
           case act_all(s, actions) do
@@ -445,6 +447,20 @@ defmodule Doppelgang.Agents.Consider do
         end
 
       if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
+    end
+  end
+
+  # A course that ends in `{:then_attack, ids}` is played on through the opponent's next combat with that attack
+  # (those of the ids that can attack when attackers are declared) made in this turn's combat, whatever the rules
+  # would attack with: an attack and what is readied for it, weighed as one plan.
+  defp planned(actions, rest, view) do
+    case List.last(actions) do
+      {:then_attack, ids} ->
+        forced = [forced_attack: {view.player, view.turn, ids}]
+        {Enum.drop(actions, -1), &through_their_combat(&1, &2, &3, forced)}
+
+      _ ->
+        {actions, rest}
     end
   end
 
@@ -481,10 +497,17 @@ defmodule Doppelgang.Agents.Consider do
 
   # Plays on through the opponent's next turn up to its second main phase: their attack, and
   # what the attack being judged left to block it.
-  defp through_their_combat(s, view, decks) do
-    play_until(s, decks, fn s ->
-      s.turn > view.turn + 1 or (s.turn == view.turn + 1 and s.step in [:main2, :end, :cleanup])
-    end)
+  defp through_their_combat(s, view, decks, opts \\ []) do
+    play_until(
+      s,
+      decks,
+      fn s ->
+        s.turn > view.turn + 1 or (s.turn == view.turn + 1 and s.step in [:main2, :end, :cleanup])
+      end,
+      20_000,
+      [],
+      opts
+    )
   end
 
   # Plays on to the end of the opponent's next turn.
@@ -504,9 +527,18 @@ defmodule Doppelgang.Agents.Consider do
 
         agent = opts |> Keyword.get(:seats, %{}) |> Map.get(p, Rules)
 
+        forced =
+          case Keyword.get(opts, :forced_attack) do
+            {^p, turn, ids} -> [forced_attack: {turn, ids}]
+            _ -> []
+          end
+
         {p,
          {agent,
-          agent.init(p, [deck: decks[p], opponent_deck: decks[other], consider: false] ++ extra)}}
+          agent.init(
+            p,
+            [deck: decks[p], opponent_deck: decks[other], consider: false] ++ forced ++ extra
+          )}}
       end)
 
     Game.run(s, seats, until: over, max_decisions: max).state

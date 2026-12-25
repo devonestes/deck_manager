@@ -186,6 +186,8 @@ defmodule Doppelgang.Agents.Rules do
       learn_margin: Keyword.get(opts, :learn_margin, 0.02),
       play_horizon: Keyword.get(opts, :play_horizon, :step),
       pass_line: Keyword.get(opts, :pass_line, :normal),
+      ready_plans: Keyword.get(opts, :ready_plans, true),
+      forced_attack: Keyword.get(opts, :forced_attack),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
@@ -253,6 +255,19 @@ defmodule Doppelgang.Agents.Rules do
   defp spell_density(deck) do
     spells = Enum.count(deck, &(Card.instant?(Card.get(&1)) or Card.sorcery?(Card.get(&1))))
     spells / max(length(deck), 1)
+  end
+
+  # An attack given from outside (`forced_attack: {turn, ids}`), those of the ids that can attack: how the lookahead
+  # imagines an attack it weighs as a whole, with what is readied for it (`Doppelgang.Agents.Ready.attacks/2`).
+  defp choose_with(
+         view,
+         %Decision{kind: :attack, context: %{declared: []}} = decision,
+         %{forced_attack: {turn, ids}} = config
+       )
+       when turn == view.turn do
+    plan = for {:attack, id} <- decision.options, id in ids, do: id
+    config = %{config | attack: {view.turn, aim(view, plan)}}
+    {decide(view, decision, config), config}
   end
 
   # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
