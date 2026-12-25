@@ -17,7 +17,10 @@ defmodule DoppelgangWeb.Layouts do
       </head>
       <body>
         {@inner_content}
-        <div id="zoom" phx-update="ignore"><img alt="" /></div>
+        <div id="zoom" phx-update="ignore">
+          <img alt="" />
+          <div class="ask"><button class="primary yes"></button><button class="no">Back</button></div>
+        </div>
         <script src="/assets/phoenix/phoenix.min.js">
         </script>
         <script src="/assets/lv/phoenix_live_view.min.js">
@@ -38,7 +41,33 @@ defmodule DoppelgangWeb.Layouts do
     window.liveSocket = liveSocket;
     // Hovering a card shows it large; Alt or a long press keeps it up.
     const zoom = document.getElementById("zoom"), zimg = zoom.querySelector("img");
+    // On a phone nothing hovers: a tap on a card shows it large, and a button there does what the click would.
+    const phone = matchMedia("(hover: none), (max-width: 800px)");
+    const yes = zoom.querySelector(".yes"), no = zoom.querySelector(".no");
+    let asked = null;
+    const close = () => { asked = null; zoom.classList.remove("on", "tap"); };
+    window.addEventListener("click", e => {
+      if (!phone.matches || !e.isTrusted) return;
+      if (e.target.closest("#zoom")) {
+        e.stopImmediatePropagation();
+        const card = e.target === yes ? asked : null;
+        close();
+        if (card && card.isConnected) card.click();
+        return;
+      }
+      const c = e.target.closest(".card[data-zoom]");
+      if (!c || !c.dataset.zoom) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const what = c.getAttribute("phx-click");
+      const can = what && (what !== "card" || c.classList.contains("opt"));
+      asked = can ? c : null;
+      yes.textContent = {take: "Take it", in: "Put it in the deck", out: "To the sideboard"}[what] || "Choose it";
+      yes.style.display = can ? "" : "none";
+      zimg.src = c.dataset.zoom;
+      zoom.classList.add("on", "tap");
+    }, true);
     document.addEventListener("mouseover", e => {
+      if (phone.matches) return;
       const c = e.target.closest("[data-zoom]");
       if (c && c.dataset.zoom) { zimg.src = c.dataset.zoom; zoom.classList.add("on"); }
       else zoom.classList.remove("on");
@@ -101,6 +130,7 @@ defmodule DoppelgangWeb.Layouts do
     .back{background:repeating-linear-gradient(45deg,#3a2a1c,#3a2a1c 6px,#2c2016 6px,#2c2016 12px);border:3px solid #120d09}
     #zoom{position:fixed;right:12px;top:60px;width:min(300px,32vw);max-height:calc(100dvh - 72px);pointer-events:none;z-index:50;display:none}
     #zoom.on{display:block}
+    #zoom .ask{display:none}
     #zoom img{width:100%;max-height:calc(100dvh - 72px);object-fit:contain;border-radius:14px;box-shadow:0 8px 30px #000}
     .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,26vw,320px);gap:10px;align-items:start}
     .layout>*{min-width:0}
@@ -177,7 +207,38 @@ defmodule DoppelgangWeb.Layouts do
     .companion button{margin:2px 4px 0 0}
     .win{font-size:28px;font-weight:700;color:var(--good)}
     .lose{font-size:28px;font-weight:700;color:var(--attack)}
-    @media (max-width:800px){#zoom{display:none!important}}
+    /* A phone: the card tapped fills the screen, with what can be done with it below. */
+    #zoom.tap{inset:0;width:auto;max-height:none;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000c;padding:12px}
+    #zoom.tap img{width:auto;max-width:100%;max-height:calc(100dvh - 100px)}
+    #zoom.tap .ask{display:flex;gap:12px}
+    #zoom.tap .ask button{min-height:48px;min-width:120px;font-size:17px}
+    @media (max-width:800px) and (orientation:portrait){
+      header{padding:6px 10px;gap:6px;font-size:13px}
+      header h1{font-size:15px;margin:0}
+      header button{min-height:30px;padding:0 8px}
+      button{touch-action:manipulation}
+      .grid2{grid-template-columns:1fr}
+      main{padding:8px}
+      main select{max-width:100%;font-size:16px}
+      main.split{padding:6px;gap:6px}
+      main.split .panel:first-child{--grow:2.4!important}
+      .fit{container-type:inline-size;overflow:auto}
+      .fit>.card{--cw:calc((100cqw - 16px)/3)}
+      main.build{display:block;overflow:auto}
+      main.build .left .panel{flex:none;height:62dvh;margin-bottom:10px}
+      main.build .left{display:block}
+      .side2 .panel{flex:none}
+      main.game{padding:4px}
+      main.game .layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,65fr) minmax(0,35fr);gap:6px}
+      main.game .side .grow{display:none}
+      main.game .side>.panel{padding:8px}
+      .opts button{min-height:44px}
+      .table{padding:4px 6px;--base:clamp(20px,calc((65cqh - 130px)/7.4),130px)}
+      .table .bar{flex-wrap:nowrap;overflow-x:auto;height:30px;gap:6px;font-size:12px;white-space:nowrap}
+      .table .bar .life{font-size:22px}
+      .hand.opp{height:18px}
+      .hand.opp .card{--cw:14px}
+    }
     """
   end
 end

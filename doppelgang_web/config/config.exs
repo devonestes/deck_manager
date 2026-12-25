@@ -3,7 +3,11 @@ import Config
 # Runs only on this laptop (127.0.0.1).
 config :doppelgang_web, DoppelgangWeb.Endpoint,
   url: [host: "localhost"],
-  check_origin: ["//localhost", "//127.0.0.1"],
+  # `TABLE_HOST`: the name it is reached by from elsewhere, through a private connection to this laptop
+  # (set `TABLE_PASSWORD` too).
+  check_origin:
+    ["//localhost", "//127.0.0.1"] ++
+      for(host <- [System.get_env("TABLE_HOST")], host not in [nil, ""], do: "//" <> host),
   http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4040"))],
   server: true,
   # Made fresh each start: sessions only need to last while the server runs.
