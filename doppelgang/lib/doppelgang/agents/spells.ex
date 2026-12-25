@@ -1146,7 +1146,8 @@ defmodule Doppelgang.Agents.Spells do
     end
   end
 
-  defp boost(card) do
+  @doc false
+  def boost(card) do
     card.spell.effects
     |> boosting()
     |> Enum.reduce({0, 0, []}, fn

@@ -191,6 +191,8 @@ defmodule Doppelgang.Agents.Rules do
       compare: Keyword.get(opts, :compare, :odds),
       refine_worlds: Keyword.get(opts, :refine_worlds, 2),
       refine_band: Keyword.get(opts, :refine_band, 0.05),
+      block_options: Keyword.get(opts, :block_options, :wide),
+      swing_cost: Keyword.get(opts, :swing_cost, 0.1),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
@@ -277,7 +279,8 @@ defmodule Doppelgang.Agents.Rules do
   # a better one the lookahead finds) and kept for the declarations after.
   defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     rules = attack_plan(view, config)
-    cost = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
+    thrown = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
+    cost = &(thrown.(&1) + swing_cost(view, config, &1))
     plan = Consider.attack(view, decision, rules, config, cost) || rules
     plan = trim_attack(view, plan, config)
 
@@ -287,7 +290,9 @@ defmodule Doppelgang.Agents.Rules do
         plan,
         config,
         &best_block(view, &1, &2),
-        &may_attack?(view, &1)
+        # (One that would open up the swing back does gain something by staying home.)
+        &(may_attack?(view, &1) and
+            swing_cost(view, config, [&1.id | plan]) <= swing_cost(view, config, plan))
       )
 
     plan =
@@ -2883,6 +2888,96 @@ defmodule Doppelgang.Agents.Rules do
       if crack_back(view, theirs, home) < life, do: attacking, else: []
     end)
   end
+
+  # What an attack with `ids` is charged for the swing back it leaves open (`swing_cost:`, in chances of winning on
+  # the scale options are compared on, default 0.1; 0 charges nothing). The rules keep creatures home against what
+  # the opponent's creatures on the table can do (`keep_defenders/3`), and the lookahead imagines the swing back
+  # on a few guesses of their hand. Neither counts all that can come back: here it is what is on the table with
+  # what their attack triggers add, and what one card could add with the mana they will have, a creature with
+  # haste or a pump spell. The whole cost when that kills for sure, the chance that they hold the card when it
+  # takes the card, and only as far as staying home would not leave the same: a cost, so an attack worth the risk
+  # is still made.
+  defp swing_cost(view, %{swing_cost: full} = config, [_ | _] = ids) when full > 0,
+    do: max(swing_risk(view, config, ids) - swing_risk(view, config, []), 0.0) * full
+
+  defp swing_cost(_view, _config, _ids), do: 0.0
+
+  defp swing_risk(view, config, ids) do
+    me = view.player
+    them = opponent(view)
+    life = view.players[me].life
+    theirs = for c <- creatures(view, them), not Characteristics.has?(view, c, :defender), do: c
+
+    home =
+      for c <- creatures(view, me),
+          c.id not in ids or Characteristics.has?(view, c, :vigilance),
+          do: c
+
+    sure = crack_back(view, theirs, home) + Enum.sum(Enum.map(theirs, &attack_bonus/1))
+
+    # A creature that comes from their hand is blocked while a blocker is left over, and a pump counts on what
+    # gets through.
+    counts? = fn
+      :haste -> length(home) <= length(theirs)
+      :pump -> sure > 0
+    end
+
+    if sure >= life do
+      1.0
+    else
+      for {kind, chance, more} <- surprises(view, config, them, length(theirs)),
+          counts?.(kind) and sure + more >= life,
+          reduce: 0.0,
+          do: (risk -> max(risk, chance))
+    end
+  end
+
+  # The power an attacker's own attack triggers add (508.1m, 603.2): pumps of a known size and damage they deal.
+  defp attack_bonus(%{card: card}) do
+    for %{when: event, effects: effects} <- card.triggers,
+        match?({:attacks, _, _}, event) or
+          (is_list(event) and Enum.any?(event, &match?({:attacks, _, _}, &1))),
+        effect <- effects,
+        reduce: 0 do
+      sum ->
+        case effect do
+          {:pump, p, _, _} when is_integer(p) and p > 0 -> sum + p
+          {:damage, n, _} when is_integer(n) -> sum + n
+          {:damage, n, _, _} when is_integer(n) -> sum + n
+          _ -> sum
+        end
+    end
+  end
+
+  # `{kind, chance they hold one, damage it adds}` for the kinds of card that make a swing back bigger than it looks:
+  # a creature with haste and a pump spell they could cast next turn (one land more than now).
+  defp surprises(view, %{opponent_deck: deck}, them, attackers) when deck != nil do
+    mana = length(lands(view, them)) + 1
+    castable? = &(not Card.land?(&1) and Card.mana_value(&1) <= mana)
+
+    haste? = &(castable?.(&1) and Card.creature?(&1) and :haste in &1.keywords)
+
+    pump? =
+      &(castable?.(&1) and (Card.instant?(&1) or :flash in &1.keywords) and Card.role(&1) == :pump)
+
+    pump = fn card ->
+      {power, _, _} = Spells.boost(card)
+      if Card.targets(card) == [], do: power * attackers, else: power
+    end
+
+    power = &if(is_integer(&1.power), do: max(&1.power, 0), else: 0)
+    kinds = [{:haste, haste?, power}, {:pump, pump?, pump}]
+    cards = deck |> Enum.uniq() |> Enum.map(&Card.get/1)
+
+    for {kind, match?, size} <- kinds,
+        more = cards |> Enum.filter(match?) |> Enum.map(size) |> Enum.max(fn -> 0 end),
+        is_integer(more) and more > 0,
+        do: {kind, Knowledge.chance_in_hand(view, them, deck, match?), more}
+  rescue
+    _ -> []
+  end
+
+  defp surprises(_view, _config, _them, _attackers), do: []
 
   # What an attacker is worth less what its trade takes with it (their creatures it kills).
   defp trade_value(view, attacker, outcome) do
