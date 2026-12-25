@@ -27,4 +27,32 @@ defmodule Doppelgang.Agents.StudentTest do
     assert Student.predict(%{}, :target, %{}, :pass, false) == nil
     refute Student.teach?(%{turn: 1, next_id: 1, player: 0}, %{teach_rate: 0.0}, 3)
   end
+
+  test "what is only true of the games learned from is not learned" do
+    # 60 games of 12 choices each: a game's rows share its looks, and how it ended has nothing to do with them.
+    :rand.seed(:exsss, {1, 2, 3})
+    width = length(Student.names())
+
+    rows =
+      for game <- 1..60,
+          won = :rand.uniform(2) - 1.0,
+          looks = for(_ <- 1..width, do: :rand.normal()),
+          _ <- 1..12 do
+        {:choice, Enum.map(looks, &(&1 + 0.05 * :rand.normal())), won, rem(game, 5) == 0}
+      end
+
+    start = %{choice: Student.widen(%{}).choice}
+    assert Student.train(rows, 200, start) == start
+
+    # A choice's own merit is learned, on games never seen too.
+    real =
+      for game <- 1..300, _ <- 1..12, x = :rand.uniform() do
+        looks = [x | for(_ <- 2..width, do: 0.0)]
+        {:choice, looks, if(:rand.uniform() < x, do: 1.0, else: 0.0), rem(game, 5) == 0}
+      end
+
+    held = Enum.filter(real, &elem(&1, 3))
+    new = Student.train(real, 200, start)
+    assert Student.loss(new.choice, held) < Student.loss(start.choice, held) - 0.01
+  end
 end

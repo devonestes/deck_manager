@@ -148,7 +148,12 @@ defmodule Doppelgang.WholeDeck do
       for {_, id, _} <- sides do
         bots.shared
         |> DeckImprove.player(bots.play.entries[id])
-        |> Keyword.merge(perturb: 0.15, explore_hand: 0.1, teach_rate: @teach, teach_as: id)
+        |> Keyword.merge(
+          perturb: 0.15,
+          explore_hand: 0.1,
+          teach_rate: @teach,
+          teach_as: {id, div(seed, 100)}
+        )
       end
 
     decks = Enum.map(sides, &elem(&1, 2))
@@ -197,8 +202,9 @@ defmodule Doppelgang.WholeDeck do
   """
   def learn(cfg, bots, pods, turn) do
     taught =
-      Enum.group_by(Student.drain(), fn {{id, _}, _, _} -> id end, fn {{_, piece}, x, v} ->
-        {piece, x, v}
+      Enum.group_by(Student.drain(), fn {{{id, _}, _}, _, _} -> id end, fn {{{_, pod}, piece}, x,
+                                                                            v} ->
+        {piece, x, v, held?(pod)}
       end)
 
     drafts = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
@@ -293,19 +299,35 @@ defmodule Doppelgang.WholeDeck do
     {value, value_note} =
       value(play.value, for(g <- games, {^id, pack} <- g.positions, do: {g.pod, pack}))
 
+    # Judged on games it doesn't learn from, like every other part: a game's many choices all know how it ended.
     options = Student.train(taught, 200, play.value[:student] || %{})
     value = Map.put(value, :student, Map.merge(play.value[:student] || %{}, options))
 
     note =
       "#{length(drafts)} drafts, #{length(games)} games, #{length(Enum.uniq(own))} decks; card values #{cards_note}, " <>
         "picks #{pick_note}, building #{student_note}, deck judge #{judge_note}, hands #{hand_note}, " <>
-        "positions #{value_note}, options #{length(taught)} labels"
+        "positions #{value_note}, options #{options_note(play.value[:student] || %{}, options, taught)}"
 
     {%{
        draft: %{card_value: cards, pick: pick, timing: timing},
        build: %{card_value: cards, student: student, deck_value: judge},
        play: %{card_value: cards, value: value, hand_value: hand}
      }, note}
+  end
+
+  # What each kind of choice gained on the games held out.
+  defp options_note(old, new, rows) do
+    held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
+
+    moved =
+      for {piece, net} <- Enum.sort_by(new, &elem(&1, 0)),
+          old[piece] != nil and net != old[piece],
+          h = held[piece] do
+        "#{piece} #{r3(Student.loss(old[piece], h))} -> #{r3(Student.loss(net, h))}"
+      end
+
+    "#{length(rows)} labels, " <>
+      if(moved == [], do: "as they were", else: Enum.join(moved, ", "))
   end
 
   defp own_decks(g, id), do: for({^id, deck} <- Enum.zip(g.ids, g.decks), do: deck)

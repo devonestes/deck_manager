@@ -19,6 +19,8 @@ defmodule Doppelgang.Agents.Student do
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
+  # The least gain on held-out choices that counts as one (log loss).
+  @gain 0.0005
   @made :doppelgang_choices_made
   # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
   @max_rows 3_000_000
@@ -598,20 +600,54 @@ defmodule Doppelgang.Agents.Student do
   defp find(zones, id), do: Enum.find(zones, &(&1.id == id))
 
   @doc """
-  One network per kind of choice from `rows` (`[{piece, features, value}]`), those kinds with
-  at least `min` rows: `%{piece => model}`, each going on from its network in `start` if there is one.
+  One network per kind of choice from `rows`, `{piece, features, value}` or `{piece, features, value, held}`, those kinds
+  with at least `min` rows: `%{piece => model}`, each going on from its network in `start` if there is one. Rows that are
+  `held` out (whole games: all choices of a game know how it ended) choose the epoch, the beginning among them: what is no
+  better on games it hasn't seen stays as it was.
   """
   def train(rows, min \\ 400, start \\ %{}) do
     for {piece, group} <- Enum.group_by(rows, &elem(&1, 0)), length(group) >= min, into: %{} do
-      x = Nx.tensor(Enum.map(group, &elem(&1, 1)), type: :f32)
-      y = Nx.tensor(Enum.map(group, &elem(&1, 2)), type: :f32)
+      {held, taught} = Enum.split_with(group, &(tuple_size(&1) == 4 and elem(&1, 3)))
+      # Without any held out a random tenth is (`MLP.fit/3`).
+      validation = if length(held) >= 20, do: [validation: tensors(held)], else: []
 
       opts =
         if start[piece], do: [start: start[piece], rate: 0.001, epochs: 12], else: [epochs: 25]
 
-      {piece, MLP.fit(x, y, [hidden: @units, decay: 0.001] ++ opts)}
+      net =
+        if start[piece] != nil and held != [] and validation == [] do
+          start[piece]
+        else
+          {x, y} = tensors(taught)
+          net = MLP.fit(x, y, [hidden: @units, decay: 0.001] ++ validation ++ opts)
+
+          # No better by more than chance could make it: as it was.
+          if start[piece] != nil and validation != [] and
+               loss(net, held) > loss(start[piece], held) - @gain,
+             do: start[piece],
+             else: net
+        end
+
+      {piece, net}
     end
   end
+
+  @doc "The mean log loss of `net` on `rows` (`train/3`)."
+  def loss(net, rows) do
+    losses =
+      for row <- rows do
+        p = net |> MLP.predict(elem(row, 1)) |> max(1.0e-4) |> min(1 - 1.0e-4)
+        v = elem(row, 2)
+        -(v * :math.log(p) + (1 - v) * :math.log(1 - p))
+      end
+
+    Enum.sum(losses) / max(length(losses), 1)
+  end
+
+  defp tensors(rows),
+    do:
+      {Nx.tensor(Enum.map(rows, &elem(&1, 1)), type: :f32),
+       Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
 
   @doc "Every row in the table, then the table emptied."
   def drain do
