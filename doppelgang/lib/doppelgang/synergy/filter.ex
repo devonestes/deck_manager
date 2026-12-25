@@ -11,7 +11,10 @@ defmodule Doppelgang.Synergy.Filter do
   what narrows a filter beyond "a creature", "a permanent" or "a spell": 0 is a filter nearly
   every card of a deck meets.
 
-  A requirement that isn't understood gives `nil`, which fits nothing.
+  A requirement that isn't understood gives `nil`, which fits nothing. What says how a permanent is
+  just now (tapped, attacking, equipped, the one with the greatest power) narrows nothing a card's rules
+  can be held against; what a card is whatever happens (a colour it isn't, a keyword it lacks, basic,
+  historic, its toughness) is held against it.
   """
 
   alias Doppelgang.Card
@@ -34,6 +37,9 @@ defmodule Doppelgang.Synergy.Filter do
     legendary: nil,
     name: nil,
     another: false,
+    # More that the card itself must meet (`meets?/2`): colours it isn't, keywords it lacks, supertypes,
+    # toughness, how many colours, historic, ...
+    also: [],
     ctrl: :any,
     spec: 0
   }
@@ -45,10 +51,17 @@ defmodule Doppelgang.Synergy.Filter do
   # narrowing a card's rules can be held against.
   @passing ~w(tapped untapped attacking blocking attacking_or_blocking entered_this_turn
               attacked_this_turn dealt_damage_this_turn power_above_base chosen_colour
-              other_than_token was_attached_to_source coloured monocoloured put_there_this_turn)a
-  @passing_heads ~w(owner greatest_power power_than_source without put_there_this_turn
-                    max_total_power_toughness no_counter targets max_toughness not_all
-                    greatest_mana_value sharing_type shares_type_with)a
+              other_than_token was_attached_to_source put_there_this_turn from_hand least_toughness
+              greatest_mana_value unpaired crewed_source saddled_source crewed_by_source equipped topmost
+              single_target controller_dealt_combat_damage_by_source prepared not_chosen)a
+  @passing_heads ~w(owner greatest_power power_than_source put_there_this_turn no_counter targets not_all
+                    greatest_mana_value sharing_type shares_type_with named cast_from attached_to
+                    controller_has_in_graveyard shares_card_type ids)a
+  # What a card is or isn't whatever happens to it: held against the card (`meets?/2`).
+  @also ~w(coloured multicoloured monocoloured historic toughness_above_power even_mana_value flashback
+           chosen_type)a
+  @also_heads ~w(not_colour without supertype not_supertype max_toughness min_toughness
+                 max_total_power_toughness)a
 
   @doc "A filter with nothing to hold but its base (`:creature`, `:permanent`, `:spell`, `:any`)."
   def any(base \\ :any, ctrl \\ :any), do: [%{@simple | base: base, ctrl: ctrl}]
@@ -191,7 +204,7 @@ defmodule Doppelgang.Synergy.Filter do
       _, x, nil -> x
       :base, x, :any -> x
       :ctrl, x, :any -> x
-      k, x, y when k in [:not_types, :not_subtypes, :kws] -> x ++ y
+      k, x, y when k in [:not_types, :not_subtypes, :kws, :also] -> x ++ y
       :another, x, y -> x or y
       :spec, _, _ -> 0
       _, _, y -> y
@@ -220,8 +233,9 @@ defmodule Doppelgang.Synergy.Filter do
   defp put(f, {:colours, c}) when is_list(c), do: %{f | colours: c}
   defp put(f, {:colour, c}) when is_atom(c), do: %{f | colours: [c]}
   defp put(f, :colourless), do: %{f | colours: []}
-  defp put(f, :multicoloured), do: f
-  defp put(f, {:not_colour, _}), do: f
+  defp put(f, :permanent), do: %{f | not_types: [:instant, :sorcery | f.not_types]}
+  defp put(f, {:total_mana_value, n}) when is_integer(n), do: %{f | max_mv: n}
+  defp put(f, flag) when flag in @also, do: %{f | also: [flag | f.also]}
   defp put(f, {:counter, k}) when is_atom(k), do: %{f | counter: k}
   defp put(f, :modified), do: %{f | counter: :any}
   defp put(f, {:with, kw}) when is_atom(kw), do: %{f | kws: [kw | f.kws]}
@@ -233,8 +247,10 @@ defmodule Doppelgang.Synergy.Filter do
   defp put(f, {:power_toughness, p, t}), do: %{f | pt: {p, t}}
   defp put(f, {:supertype, :legendary}), do: %{f | legendary: true}
   defp put(f, {:not_supertype, :legendary}), do: %{f | legendary: false}
-  defp put(f, {:supertype, _}), do: f
-  defp put(f, {:not_supertype, _}), do: f
+
+  defp put(f, {head, x} = more) when head in @also_heads and (is_atom(x) or is_integer(x)),
+    do: %{f | also: [more | f.also]}
+
   defp put(f, {:named, name}) when is_binary(name), do: %{f | name: name}
   defp put(f, flag) when flag in @passing, do: f
 
@@ -244,6 +260,8 @@ defmodule Doppelgang.Synergy.Filter do
     do: f
 
   defp put(f, {head, _}) when head == :min_mana_value, do: f
+  # A bound that is counted in the game ("toughness less than or equal to the number of ...").
+  defp put(f, {head, _}) when head in [:max_toughness, :min_toughness], do: f
   defp put(_, _), do: nil
 
   # What narrows it. "Creature" as a type of a permanent or a spell narrows nothing, nor does
@@ -264,7 +282,8 @@ defmodule Doppelgang.Synergy.Filter do
         if(f.colours, do: 1, else: 0) + if(f.counter, do: 1, else: 0) +
         if(f.kws != [], do: 1, else: 0) +
         if(f.max_power || f.min_power || f.max_mv || f.min_mv || f.pt, do: 1, else: 0) +
-        if(f.legendary == true, do: 1, else: 0) + if(f.name, do: 2, else: 0)
+        if(f.legendary == true, do: 1, else: 0) + if(f.name, do: 2, else: 0) +
+        if(f.also != [], do: 1, else: 0)
 
     %{f | spec: points}
   end
@@ -279,6 +298,8 @@ defmodule Doppelgang.Synergy.Filter do
       types: card.types || [],
       subtypes: card.subtypes || [],
       legendary: :legendary in (card.supertypes || []),
+      supertypes: card.supertypes || [],
+      flashback: card.flashback != nil,
       colours: colours(card),
       mv: mana_value(card),
       power: if(is_integer(card.power), do: card.power),
@@ -316,6 +337,8 @@ defmodule Doppelgang.Synergy.Filter do
         kws: [],
         counters: [],
         legendary: false,
+        supertypes: [],
+        flashback: false,
         name: nil
     }
   end
@@ -344,8 +367,36 @@ defmodule Doppelgang.Synergy.Filter do
       (f.min_mv == nil or a.mv >= f.min_mv) and
       (f.pt == nil or f.pt == {a.power, a.toughness}) and
       (f.legendary == nil or f.legendary == a.legendary) and
-      (f.name == nil or f.name == a.name)
+      (f.name == nil or f.name == a.name) and Enum.all?(f.also, &meets?(a, &1))
   end
+
+  defp meets?(a, {:not_colour, c}), do: c not in a.colours
+  defp meets?(a, {:without, kw}), do: kw not in a.kws
+  defp meets?(a, {:supertype, s}), do: s in supertypes(a)
+  defp meets?(a, {:not_supertype, s}), do: s not in supertypes(a)
+  defp meets?(a, {:max_toughness, n}), do: a.toughness != nil and a.toughness <= n
+  defp meets?(a, {:min_toughness, n}), do: a.toughness != nil and a.toughness >= n
+
+  defp meets?(a, {:max_total_power_toughness, n}),
+    do: a.power != nil and a.toughness != nil and a.power + a.toughness <= n
+
+  defp meets?(a, :coloured), do: a.colours != []
+  defp meets?(a, :multicoloured), do: length(a.colours) > 1
+  defp meets?(a, :monocoloured), do: length(a.colours) == 1
+  # 700.6: artifacts, legendaries and Sagas are historic.
+  defp meets?(a, :historic),
+    do: a.legendary or :legendary in supertypes(a) or :artifact in a.types or :saga in a.subtypes
+
+  defp meets?(a, :toughness_above_power),
+    do: a.power != nil and a.toughness != nil and a.toughness > a.power
+
+  defp meets?(a, :even_mana_value), do: rem(a.mv, 2) == 0
+  defp meets?(a, :flashback), do: Map.get(a, :flashback, false)
+  # A type to be chosen: any card that has one can be of it.
+  defp meets?(a, :chosen_type), do: a.subtypes != []
+
+  # Characteristics put together elsewhere (a token's, a made permanent's) may leave these out.
+  defp supertypes(a), do: Map.get(a, :supertypes, [])
 
   defp base?(a, :creature), do: :creature in a.types
   defp base?(a, :permanent), do: :instant not in a.types and :sorcery not in a.types
@@ -382,7 +433,8 @@ defmodule Doppelgang.Synergy.Filter do
       bound(g.min_mv, w.min_mv, &>=/2),
       same(g.pt, w.pt),
       same(g.legendary, w.legendary),
-      same(g.name, w.name)
+      same(g.name, w.name),
+      if(w.also -- g.also == [], do: :sure, else: :maybe)
     ]
 
     cond do
