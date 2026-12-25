@@ -46,13 +46,13 @@ defmodule Doppelgang.PickTimingTest do
     end
 
     drafts =
-      for _ <- 1..12,
+      for pod <- 1..300,
           {wait?, rate} <- [{true, 0.8}, {false, 0.2}],
-          do: %{id: "a", rate: rate, picks: Enum.map(picks.(wait?), &PickTiming.pack/1)}
+          do: %{id: "a", pod: pod, rate: rate, picks: Enum.map(picks.(wait?), &PickTiming.pack/1)}
 
     net =
-      Enum.reduce(1..12, PickTiming.new(), fn i, net ->
-        TimingLoop.learn(%{"a" => net}, drafts, [], i)["a"]
+      Enum.reduce(1..8, PickTiming.new(), fn i, net ->
+        TimingLoop.learn(%{"a" => net}, drafts, i)["a"]
       end)
 
     choice = fn taken ->
@@ -66,5 +66,35 @@ defmodule Doppelgang.PickTimingTest do
 
     assert choice.(1) == "Lightning Bolt"
     assert choice.(12) == "Ornithopter"
+  end
+
+  test "drafts whose results have nothing to do with their picks teach nothing" do
+    pack = cards()
+    values = %{"Ornithopter" => 1.0, "Lightning Bolt" => 0.8}
+    :rand.seed(:exsss, {5, 6, 7})
+
+    drafts =
+      for pod <- 1..60 do
+        picks =
+          for taken <- 0..14 do
+            rows =
+              PickTiming.rows(pack, List.duplicate(Card.get("Forest"), taken), values, [], 15)
+
+            # It strays: far more often than its values say, whatever comes of it.
+            PickTiming.pack(%{rows: rows, base: [0.0, 0.8, 1.0, -1.0], label: Enum.random(0..3)})
+          end
+
+        %{id: "a", pod: pod, rate: Enum.random([0.2, 0.5, 0.8]), picks: picks}
+      end
+
+    net = PickTiming.new()
+    now = Enum.reduce(1..5, net, fn i, net -> TimingLoop.learn(%{"a" => net}, drafts, i)["a"] end)
+
+    for taken <- [0, 7, 14] do
+      pool = List.duplicate(Card.get("Forest"), taken)
+      scored = Enum.zip([0.0, 0.8, 1.0, -1.0], pack)
+      {card, _} = Draft.timed(scored, [{now, 1.0}], pool, values, [], 15)
+      assert card.name == "Ornithopter"
+    end
   end
 end

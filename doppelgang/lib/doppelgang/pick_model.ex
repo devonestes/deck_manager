@@ -173,12 +173,12 @@ defmodule Doppelgang.PickModel do
 
   defn nll(params, tables, batch, decay) do
     {ftab, cflags, emb} = tables
-    {pack, pool, k, packno, pick, label} = batch
+    {pack, pool, k, packno, pick, target} = batch
     z = logits(params, ftab, cflags, emb, pack, pool, k, packno, pick)
     top = Nx.reduce_max(z, axes: [1], keep_axes: true)
     lse = Nx.log(Nx.sum(Nx.exp(z - top), axes: [1], keep_axes: true)) + top
-    chosen = Nx.take_along_axis(z, Nx.new_axis(label, 1), axis: 1)
-    loss = Nx.mean(lse - chosen)
+    # `target`: how much of each pack's pick each card should have been.
+    loss = Nx.mean(Nx.sum(target * (lse - z), axes: [1]))
     loss + decay * Nx.sum(params.e * params.e) + 1.0e-6 * l2(params)
   end
 
@@ -191,12 +191,12 @@ defmodule Doppelgang.PickModel do
   end
 
   defn step(params, m, v, tables, data, idx, t, rate, decay) do
-    {pack, pool_by_draft, draft, k, packno, pick, label} = data
+    {pack, pool_by_draft, draft, k, packno, pick, target} = data
     d = Nx.take(draft, idx)
 
     batch =
       {Nx.take(pack, idx), Nx.take(pool_by_draft, d), Nx.take(k, idx), Nx.take(packno, idx),
-       Nx.take(pick, idx), Nx.take(label, idx)}
+       Nx.take(pick, idx), Nx.take(target, idx)}
 
     {loss, grads} = value_and_grad(params, &nll(&1, tables, batch, decay))
     {params, m, v} = adam(params, grads, m, v, t, rate)
@@ -246,7 +246,9 @@ defmodule Doppelgang.PickModel do
     zeros = Map.new(params, fn {k, p} -> {k, Nx.broadcast(0.0, Nx.shape(p))} end)
     total = Nx.axis_size(data.k, 0)
     steps = div(total, batch)
-    packed = {data.pack, data.pool, data.draft, data.k, data.packno, data.pick, data.label}
+    data = plain(data)
+
+    packed = {data.pack, data.pool, data.draft, data.k, data.packno, data.pick, data.target}
 
     {params, _, _, _} =
       Enum.reduce(1..epochs, {params, zeros, zeros, {rng, 0}}, fn epoch, {p, m, v, {rng, t0}} ->
@@ -272,6 +274,63 @@ defmodule Doppelgang.PickModel do
       end)
 
     params
+  end
+
+  # Picks to imitate, unless they are weighed.
+  defp plain(%{target: _} = data), do: data
+
+  defp plain(data) do
+    {n, size} = Nx.shape(data.pack)
+    nothing = Nx.broadcast(Nx.tensor(0.0, type: :f32), {n, size})
+
+    Map.put(
+      data,
+      :target,
+      moved(nothing, data.label, Nx.broadcast(Nx.tensor(1.0, type: :f32), {n}))
+    )
+  end
+
+  @doc """
+  What to say of packs a network says `before` of (chances, a row a pack), when the draft that took `label` went
+  `weights` better than usual (-1 to 1): `before` moved by so much towards that pick, or away from it, never below
+  never. What good and bad drafts have in common moves nothing; a weight of 1 is to imitate.
+  """
+  defn moved(before, label, weights) do
+    took =
+      Nx.as_type(Nx.equal(Nx.new_axis(label, 1), Nx.iota({1, Nx.axis_size(before, 1)})), :f32)
+
+    target = Nx.max(before + Nx.new_axis(weights, 1) * (took - before), 0.0)
+    target / Nx.max(Nx.sum(target, axes: [1], keep_axes: true), 1.0e-6)
+  end
+
+  @doc "`data` with what to learn from picks whose drafts went `weights` better than usual (`moved/3`), from `params` on."
+  def weighed(data, params, tables, weights) do
+    total = Nx.axis_size(data.k, 0)
+
+    before =
+      for from <- 0..(total - 1)//4096 do
+        s = fn t -> Nx.slice_along_axis(t, from, min(4096, total - from), axis: 0) end
+
+        batch =
+          {s.(data.pack), Nx.take(data.pool, s.(data.draft)), s.(data.k), s.(data.packno),
+           s.(data.pick)}
+
+        chances(params, tables, batch)
+      end
+
+    Map.put(
+      data,
+      :target,
+      moved(Nx.concatenate(before), data.label, Nx.tensor(weights, type: :f32))
+    )
+  end
+
+  defn chances(params, tables, batch) do
+    {ftab, cflags, emb} = tables
+    {pack, pool, k, packno, pick} = batch
+    z = logits(params, ftab, cflags, emb, pack, pool, k, packno, pick)
+    e = Nx.exp(z - Nx.reduce_max(z, axes: [1], keep_axes: true))
+    e / Nx.sum(e, axes: [1], keep_axes: true)
   end
 
   defp shuffled(n, rng) do
@@ -316,6 +375,7 @@ defmodule Doppelgang.PickModel do
 
   @doc "Mean cross-entropy of the pick in each of `data`'s examples."
   def loss(params, tables, data) do
+    data = plain(data)
     total = Nx.axis_size(data.k, 0)
 
     sums =
@@ -325,7 +385,7 @@ defmodule Doppelgang.PickModel do
         pools = Nx.take(data.pool, s.(data.draft))
 
         batch =
-          {s.(data.pack), pools, s.(data.k), s.(data.packno), s.(data.pick), s.(data.label)}
+          {s.(data.pack), pools, s.(data.k), s.(data.packno), s.(data.pick), s.(data.target)}
 
         Nx.to_number(nll(params, tables, batch, 0.0)) * len
       end

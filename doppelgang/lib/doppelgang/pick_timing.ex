@@ -523,10 +523,11 @@ defmodule Doppelgang.PickTiming do
   end
 
   @doc """
-  `model` moved towards the picks of `data` (`data/1`), each as much as its weight says that drafter's
-  way is worth following. Options: `:epochs` (20), `:rate` (0.003), `:batch` (512), `:seed`.
+  `model` moved by the picks of `data` (`data/1`), each as much as its weight says (-1 to 1): towards what a good draft
+  took, away from what a bad one did, otherwise staying with what it said before. Options: `:held` (`{data, weights}` that
+  choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.003), `:batch` (512), `:seed`.
   """
-  def fit(model, {rows, base, label}, weights, opts \\ []) do
+  def fit(model, data, weights, opts \\ []) do
     n = length(weights)
     epochs = Keyword.get(opts, :epochs, 20)
     batch = min(Keyword.get(opts, :batch, 512), n)
@@ -534,35 +535,66 @@ defmodule Doppelgang.PickTiming do
     params = %{w1: Nx.tensor(model.w1, type: :f32), w2: Nx.tensor(model.w2, type: :f32)}
     start = params
     zeros = Map.new(params, fn {k, p} -> {k, Nx.broadcast(0.0, Nx.shape(p))} end)
-    data = {rows, base, label, Nx.tensor(weights, type: :f32)}
-    :rand.seed(:exsss, {Keyword.get(opts, :seed, 1), 31, 79})
+    data = weighed(params, data, weights)
 
-    {params, _, _, _} =
-      for _ <- 1..epochs//1, reduce: {params, zeros, zeros, 0} do
-        state ->
-          0..(n - 1)
-          |> Enum.shuffle()
-          |> Enum.chunk_every(batch, batch, :discard)
-          |> Enum.reduce(state, fn ids, {p, m, v, t} ->
-            {p, m, v} = step(p, m, v, start, data, Nx.tensor(ids), t + 1.0, rate)
-            {p, m, v, t + 1}
-          end)
+    judge =
+      case opts[:held] do
+        nil ->
+          fn _ -> nil end
+
+        {held, of} ->
+          held = weighed(params, held, of)
+          fn p -> Nx.to_number(nll(p, held)) end
       end
 
+    :rand.seed(:exsss, {Keyword.get(opts, :seed, 1), 31, 79})
+
+    {last, _, _, _, {best, loss}} =
+      for _ <- 1..epochs//1, reduce: {params, zeros, zeros, 0, {params, judge.(params)}} do
+        {p, m, v, t, best} ->
+          {p, m, v, t} =
+            0..(n - 1)
+            |> Enum.shuffle()
+            |> Enum.chunk_every(batch, batch, :discard)
+            |> Enum.reduce({p, m, v, t}, fn ids, {p, m, v, t} ->
+              {p, m, v} = step(p, m, v, start, data, Nx.tensor(ids), t + 1.0, rate)
+              {p, m, v, t + 1}
+            end)
+
+          now = judge.(p)
+          {p, m, v, t, if(now != nil and now < elem(best, 1), do: {p, now}, else: best)}
+      end
+
+    params = if loss == nil, do: last, else: best
     %{model | w1: Nx.to_list(params.w1), w2: Nx.to_list(params.w2)}
   end
 
-  defnp nll(params, {rows, base, label, weight}) do
-    added = rows |> Nx.dot(Nx.transpose(params.w1)) |> Nx.tanh() |> Nx.dot(params.w2)
-    z = (base + added) / @temperature
-    top = Nx.reduce_max(z, axes: [1], keep_axes: true)
-    all = Nx.log(Nx.sum(Nx.exp(z - top), axes: [1])) + Nx.squeeze(top, axes: [1])
-    took = z |> Nx.take_along_axis(Nx.new_axis(label, 1), axis: 1) |> Nx.squeeze(axes: [1])
-    Nx.sum(weight * (all - took)) / Nx.sum(weight)
+  # The picks with what to say of each pack, from what the network says of it now (`PickModel.moved/3`).
+  defp weighed(params, {rows, base, label}, weights),
+    do:
+      {rows, base,
+       PickModel.moved(chances(params, rows, base), label, Nx.tensor(weights, type: :f32))}
+
+  defnp chances(params, rows, base) do
+    z = scored(params, rows, base)
+    e = Nx.exp(z - Nx.reduce_max(z, axes: [1], keep_axes: true))
+    e / Nx.sum(e, axes: [1], keep_axes: true)
   end
 
-  defnp step(params, m, v, start, {rows, base, label, weight}, ids, t, rate) do
-    batch = {Nx.take(rows, ids), Nx.take(base, ids), Nx.take(label, ids), Nx.take(weight, ids)}
+  defnp scored(params, rows, base) do
+    added = rows |> Nx.dot(Nx.transpose(params.w1)) |> Nx.tanh() |> Nx.dot(params.w2)
+    (base + added) / @temperature
+  end
+
+  defnp nll(params, {rows, base, target}) do
+    z = scored(params, rows, base)
+    top = Nx.reduce_max(z, axes: [1], keep_axes: true)
+    all = Nx.log(Nx.sum(Nx.exp(z - top), axes: [1], keep_axes: true)) + top
+    Nx.mean(Nx.sum(target * (all - z), axes: [1]))
+  end
+
+  defnp step(params, m, v, start, {rows, base, target}, ids, t, rate) do
+    batch = {Nx.take(rows, ids), Nx.take(base, ids), Nx.take(target, ids)}
 
     # Held loosely to where it began, so one round of drafts can't throw it far.
     grads =

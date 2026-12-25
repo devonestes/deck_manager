@@ -38,7 +38,6 @@ defmodule Doppelgang.WholeDeck do
   # How a deck is built in practice: each card's worth moved a little, so that builds differ and the better ones show.
   @build_noise 0.6
   @teach 0.03
-  @sharpness 0.15
   # Fewer check drafts than this can't show a deck to be worse.
   @enough 10
 
@@ -209,7 +208,7 @@ defmodule Doppelgang.WholeDeck do
 
     drafts = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
     timings = Map.new(bots.ids, &{&1, bots.drafter.deck_nets.entries[&1].timing})
-    timings = TimingLoop.learn(timings, drafts, [], turn)
+    timings = TimingLoop.learn(timings, drafts, turn)
 
     decks =
       Map.new(bots.ids, fn id ->
@@ -259,29 +258,22 @@ defmodule Doppelgang.WholeDeck do
 
     ratings = DeckNets.ratings(cards)
 
-    usual = mean(Enum.map(drafts, & &1.rate))
-    weight = &:math.exp((&1.rate - usual) / @sharpness)
+    # A draft's result is mostly luck, and practice drafts and builds stray on purpose: to imitate those that ended well
+    # would be to learn their straying. What they did more than those that ended badly is what counts.
+    better = advantage(drafts)
 
-    # The picks of the drafts that ended well, the better the oftener.
-    picks =
-      for d <- drafts,
-          d.rate >= usual,
-          row <- d.rows,
-          _ <- 1..min(max(round(weight.(d)), 1), 4),
-          do: {d.pod, row}
+    picks = for d <- drafts, row <- d.rows, do: {d.pod, Map.put(row, :weight, better.(d))}
 
     {he, tr} = split(picks)
 
     {pick, pick_note} =
       part(DeckFit.pick(bots.ctx.cards, draft.pick, tr, he, seed: turn), draft.pick)
 
-    # Which of its pool's cards the decks that won played.
+    # Which of its pool's cards the decks that won played, and those that lost didn't.
     builds =
       for d <- drafts,
-          d.rate >= usual,
-          row <- build_rows(d, ratings, bots.ctx.values),
-          _ <- 1..min(max(round(weight.(d)), 1), 4),
-          do: {d.pod, row}
+          {x, in?, pod} <- build_rows(d, ratings, bots.ctx.values),
+          do: {d.pod, {x, in?, pod, better.(d)}}
 
     {he, tr} = split(builds)
 
@@ -332,6 +324,18 @@ defmodule Doppelgang.WholeDeck do
 
   defp own_decks(g, id), do: for({^id, deck} <- Enum.zip(g.ids, g.decks), do: deck)
 
+  @luck 0.35
+
+  @doc "How much better or worse than usual for its type a draft of `drafts` went, -1 to 1: on average 0."
+  def advantage(drafts) do
+    usual =
+      drafts
+      |> Enum.group_by(& &1.id, & &1.rate)
+      |> Map.new(fn {id, rates} -> {id, mean(rates)} end)
+
+    fn d -> ((d.rate - usual[d.id]) / @luck) |> max(-1.0) |> min(1.0) end
+  end
+
   defp part({:ok, net, i}, _old), do: {net, "#{r3(i.before)} -> #{r3(i.after)}"}
   defp part({:skip, _}, old), do: {old, "as they were"}
 
@@ -340,8 +344,8 @@ defmodule Doppelgang.WholeDeck do
     {Enum.map(he, &elem(&1, 1)), Enum.map(tr, &elem(&1, 1))}
   end
 
-  # One pod in five is kept out of the fits, for all parts the same ones.
-  defp held?(pod), do: rem(:erlang.phash2(pod), 5) == 0
+  @doc "Whether the practice draft `pod` is kept out of the fits: one in five is, for all parts the same ones."
+  def held?(pod), do: rem(:erlang.phash2(pod), 5) == 0
 
   defp build_rows(d, ratings, values) do
     left = Enum.frequencies(d.deck)

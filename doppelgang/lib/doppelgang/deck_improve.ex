@@ -10,7 +10,8 @@ defmodule Doppelgang.DeckImprove do
     2. the deck that won least gets more: which cards win in it is found by playing whole decks of its colours against
        a fixed field (`Doppelgang.DeckSearch`). It rests a turn or more afterwards, so that others get theirs;
     3. all decks as they are now against as they were, in the same seats of the same drafts. A deck stays as it is
-       now, with everything, unless it is clearly worse; then all of it goes back. Every third turn the decks are held
+       now, with everything, unless it is clearly worse; then all of it goes back. If all
+       decks together are, only those stay that clearly gained. Every third turn the decks are held
        against how they were when last proven better instead, so that small losses can't add up unseen.
 
   Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
@@ -188,8 +189,7 @@ defmodule Doppelgang.DeckImprove do
       "\nas they were#{if against == :proven, do: " last proven"} against as they are now:\n\n#{gains(result, bots)}"
     )
 
-    {back, stay} =
-      Map.split_with(decks, fn {id, _} -> match?(%{worse: true}, result.types[id]) end)
+    {back, stay} = Map.split_with(decks, fn {id, _} -> back?(result, id) end)
 
     for {id, parts} <- stay, r = result.types[id], do: WholeDeck.save(cfg.dirs, id, parts, r)
 
@@ -219,6 +219,18 @@ defmodule Doppelgang.DeckImprove do
     }
 
     state |> note(id, outcome) |> Map.put(:standing, rates)
+  end
+
+  @doc """
+  Whether deck `id` goes back to how it was after a check (`Doppelgang.WholeDeck.compare/5`): it does clearly worse, or all
+  decks together do, each by too little to be seen, and it isn't one that clearly does better.
+  """
+  def back?(result, id) do
+    case result.types[id] do
+      %{worse: true} -> true
+      %{gain: gain, half: half} when gain - half > 0 -> false
+      _ -> result.gain + result.half < 0
+    end
   end
 
   defp publish(cfg) do

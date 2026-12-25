@@ -5,6 +5,8 @@ defmodule Doppelgang.TimingLoop do
   counting a little too, as when a card comes back is the same for all. `trial/5` tells how sets of networks do.
   """
 
+  alias Doppelgang.WholeDeck
+
   alias Doppelgang.{
     DeckImprove,
     Personality,
@@ -15,7 +17,6 @@ defmodule Doppelgang.TimingLoop do
   }
 
   @others 0.25
-  @sharpness 0.15
 
   # The drafter steered into type `id`, whose entry `change` alters.
   defp with_entry(bots, id, change),
@@ -47,35 +48,37 @@ defmodule Doppelgang.TimingLoop do
 
   ## Learning
 
-  @doc "Each type's network moved towards the drafts that ended well for their type (`practice/5`)."
-  def learn(nets, drafts, before \\ [], seed \\ 1) do
-    all = weighed(drafts, 1.0) ++ weighed(before, 0.5)
-    picks = for {d, _} <- all, pick <- d.picks, do: pick
+  @doc """
+  Each type's network moved by what drafts that went better than usual for their type did and those that went worse
+  didn't (`Doppelgang.WholeDeck.advantage/1`), the type's own counting most. One draft table in five is held out: a
+  network that doesn't tell good from bad drafts better there stays as it was.
+  """
+  def learn(nets, drafts, seed \\ 1) do
+    better = WholeDeck.advantage(drafts)
+    {held, taught} = Enum.split_with(drafts, &WholeDeck.held?(&1.pod))
+    data = fn drafts -> drafts |> Enum.flat_map(& &1.picks) |> PickTiming.data() end
 
-    if picks == [] do
-      nets
-    else
-      data = PickTiming.data(picks)
+    if Enum.all?([held, taught], fn of -> Enum.any?(of, &(&1.picks != [])) end) do
+      {seen, unseen} = {data.(taught), data.(held)}
+
+      weights = fn drafts, id ->
+        for d <- drafts,
+            w = better.(d) * if(d.id == id, do: 1.0, else: @others),
+            _ <- d.picks,
+            do: w
+      end
 
       Map.new(nets, fn {id, net} ->
-        weights =
-          for {d, w} <- all,
-              share = if(d.id == id, do: w, else: w * @others),
-              _ <- d.picks,
-              do: share
-
-        {id, PickTiming.fit(net, data, weights, seed: seed, epochs: 6)}
+        {id,
+         PickTiming.fit(net, seen, weights.(taught, id),
+           seed: seed,
+           epochs: 6,
+           held: {unseen, weights.(held, id)}
+         )}
       end)
+    else
+      nets
     end
-  end
-
-  # How much a draft is worth following: by its win rate against its type's mean, so that a strong type's
-  # habits don't pass for good ones.
-  defp weighed(drafts, share) do
-    usual =
-      drafts |> Enum.group_by(& &1.id, & &1.rate) |> Map.new(fn {id, r} -> {id, mean(r)} end)
-
-    for d <- drafts, do: {d, share * :math.exp((d.rate - usual[d.id]) / @sharpness)}
   end
 
   ## The trial

@@ -134,7 +134,7 @@ defmodule Doppelgang.BuildStudent do
   def train(examples, held, opts \\ []) do
     tensor = fn rows ->
       {Nx.tensor(Enum.map(rows, &elem(&1, 0)), type: :f32),
-       Nx.tensor(Enum.map(rows, &if(elem(&1, 1), do: 1.0, else: 0.0)), type: :f32)}
+       Nx.tensor(Enum.map(rows, &share(elem(&1, 1))), type: :f32)}
     end
 
     {x, y} = tensor.(examples)
@@ -150,6 +150,11 @@ defmodule Doppelgang.BuildStudent do
     )
   end
 
+  # In the deck or not, or how much so.
+  defp share(true), do: 1.0
+  defp share(false), do: 0.0
+  defp share(y), do: y
+
   @doc "Held-out log loss of `model` on `rows` (`[{features, in_deck?}]`)."
   def log_loss(_model, []), do: 0.0
 
@@ -157,7 +162,8 @@ defmodule Doppelgang.BuildStudent do
     Enum.sum(
       for {x, y} <- rows do
         p = model |> MLP.predict(x) |> min(1 - 1.0e-6) |> max(1.0e-6)
-        if y, do: -:math.log(p), else: -:math.log(1 - p)
+        y = share(y)
+        -(y * :math.log(p) + (1 - y) * :math.log(1 - p))
       end
     ) / length(rows)
   end

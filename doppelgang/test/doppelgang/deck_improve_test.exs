@@ -276,4 +276,22 @@ defmodule Doppelgang.DeckImproveTest do
     assert Nx.to_flat_list(back) == [1.0, 2.0]
     assert kept["a"].names == ["x"] and kept["a"].n == [1.0, 2]
   end
+
+  test "a turn that did harm goes back as a whole, but for what clearly gained" do
+    types = %{
+      "worse" => %{worse: true, gain: -0.1, half: 0.05},
+      "a little" => %{worse: false, gain: -0.03, half: 0.06},
+      "better" => %{worse: false, gain: 0.08, half: 0.06}
+    }
+
+    harm = %{gain: -0.03, half: 0.02, types: types}
+
+    assert Enum.map(["worse", "a little", "better", "not seen"], &DeckImprove.back?(harm, &1)) ==
+             [true, true, false, true]
+
+    even = %{harm | gain: -0.01}
+
+    assert Enum.map(["worse", "a little", "better", "not seen"], &DeckImprove.back?(even, &1)) ==
+             [true, false, false, false]
+  end
 end

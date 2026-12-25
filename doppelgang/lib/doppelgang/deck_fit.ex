@@ -32,8 +32,22 @@ defmodule Doppelgang.DeckFit do
       cards = Enum.uniq_by(cards, & &1.name)
       base = if start, do: PickModel.with_cards(start, cards), else: fresh_pick(cards)
       tables = PickModel.tables(base)
-      td = DraftLoop.tensors(train, base.index)
-      hd = DraftLoop.tensors(held, base.index)
+
+      tensors = fn rows ->
+        data = DraftLoop.tensors(rows, base.index)
+
+        if Enum.any?(rows, &Map.has_key?(&1, :weight)),
+          do:
+            PickModel.weighed(
+              data,
+              base.params,
+              tables,
+              Enum.map(rows, &Map.get(&1, :weight, 1.0))
+            ),
+          else: data
+      end
+
+      {td, hd} = {tensors.(train), tensors.(held)}
       before = PickModel.loss(base.params, tables, hd)
 
       uniform =
@@ -42,7 +56,7 @@ defmodule Doppelgang.DeckFit do
       reference = if start, do: before, else: uniform
       {params, loss} = tune_pick(td, hd, tables, base.params, length(train), opts)
 
-      if loss < reference - if(start, do: @margin, else: 0.05) do
+      if loss < reference - if(start, do: margin(train), else: 0.05) do
         {:ok, PickModel.ready(%{base | params: params}),
          %{before: reference, after: loss, train: length(train), held: length(held)}}
       else
@@ -50,6 +64,11 @@ defmodule Doppelgang.DeckFit do
       end
     end
   end
+
+  # Rows weighed by how a draft went have little to gain on: most of it is luck, which moves nothing.
+  defp margin([%{weight: _} | _]), do: @margin / 20
+  defp margin([{_, _, _, _} | _]), do: @margin / 20
+  defp margin(_), do: @margin
 
   defp fresh_pick(cards) do
     keys = PickModel.feature_keys(cards)
@@ -101,7 +120,21 @@ defmodule Doppelgang.DeckFit do
     if length(train) < min or length(held) < 20 do
       {:skip, "#{length(train)} training and #{length(held)} held-out examples are too few"}
     else
-      strip = fn rows -> for {x, y, _} <- rows, do: {x, y} end
+      # A weighed row (`{features, in_deck?, pod, weight}`) moves what the student said by so much towards what was done,
+      # or away from it.
+      strip = fn rows ->
+        for row <- rows do
+          case row do
+            {x, y, _} ->
+              {x, y}
+
+            {x, y, _, w} ->
+              said = Doppelgang.Value.MLP.predict(start, x)
+              {x, (said + w * (if(y, do: 1.0, else: 0.0) - said)) |> max(0.0) |> min(1.0)}
+          end
+        end
+      end
+
       {tr, he} = {strip.(train), strip.(held)}
 
       new =
@@ -122,7 +155,7 @@ defmodule Doppelgang.DeckFit do
           -(base * :math.log(base) + (1 - base) * :math.log(1 - base))
         end
 
-      if after_ < before - @margin,
+      if after_ < before - margin(train),
         do: {:ok, new, %{before: before, after: after_, train: length(tr), held: length(he)}},
         else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
     end
