@@ -159,6 +159,19 @@ defmodule Doppelgang.TermsTest do
     end
   end
 
+  test "how much a card taxes and cheapens, and the vector kept with the traits" do
+    assert %{taxing: 1, cheapening: 0} = Traits.of(Card.get("Thalia, the Survivor"))
+    assert %{taxing: 0, cheapening: 1} = Traits.of(Card.get("Goblin Anarchomancer"))
+
+    assert %{taxing: 0, cheapening: 0, means: [], once: [], exhaust: []} =
+             Traits.of(Card.get("Grizzly Bears"))
+
+    card = Card.get("Kumano Faces Kakkazan")
+    assert :staged in Traits.of(card).means
+    assert Traits.vector(card) == Traits.of(card).vector
+    assert {"staged", 1.0} in Enum.zip(Traits.names(), Traits.vector(card))
+  end
+
   test "a plain creature has none of the newer traits" do
     traits = Traits.of(Card.get("Grizzly Bears"))
     for name <- @newer, do: assert(Map.fetch!(traits, String.to_existing_atom(name)) == false)
@@ -166,9 +179,10 @@ defmodule Doppelgang.TermsTest do
 
   test "the new traits are the last of the names, behind the ones saved networks know" do
     names = Traits.names()
-    assert Enum.take(names, -length(@newer)) == @newer
-    assert names |> Enum.drop(-length(@newer)) |> Enum.take(-length(@new)) == @new
-    assert length(names) == 54 + length(@new) + length(@newer)
+    assert Enum.take(names, -2) == ~w(taxing cheapening)
+    assert names |> Enum.drop(-2) |> Enum.take(-length(@newer)) == @newer
+    assert names |> Enum.drop(-2 - length(@newer)) |> Enum.take(-length(@new)) == @new
+    assert length(names) == 54 + length(@new) + length(@newer) + 2
     assert Enum.take(names, 3) == ~w(mv pips power)
     assert Enum.at(names, 53) == "tapped"
     assert length(Traits.vector(Card.get("Time Walk"))) == length(names)
@@ -176,7 +190,7 @@ defmodule Doppelgang.TermsTest do
 
   test "a network saved before the new traits reads them with weight 0 and says what it said" do
     names = Enum.map(Traits.names(), &"option: #{&1}")
-    old = names -- Enum.map(@new ++ @newer, &"option: #{&1}")
+    old = names -- Enum.map(@new ++ @newer ++ ~w(taxing cheapening), &"option: #{&1}")
     k = length(old)
 
     saved = %{
@@ -193,7 +207,7 @@ defmodule Doppelgang.TermsTest do
 
     for row <- wide.w1 do
       assert Enum.take(row, k) in saved.w1
-      assert Enum.drop(row, k) == List.duplicate(0.0, length(@new ++ @newer))
+      assert Enum.drop(row, k) == List.duplicate(0.0, length(@new ++ @newer) + 2)
     end
   end
 

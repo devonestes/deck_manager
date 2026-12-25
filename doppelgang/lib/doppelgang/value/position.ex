@@ -32,7 +32,26 @@ defmodule Doppelgang.Value.Position do
     deck_mana_value deck_creatures deck_removal deck_counterspells deck_sweepers deck_tricks deck_draw deck_fast
     deck_fliers deck_lands deck_worth_spread
   )a
-  @side Enum.map(@side_keys, &Atom.to_string/1)
+
+  # Keyword abilities of a side's creatures, printed or granted (`Characteristics.keywords/2`): how many have
+  # each, where no older input counts them, and their power together.
+  @board_keywords ~w(flying first_strike double_strike deathtouch haste hexproof indestructible lifelink menace reach
+                     trample vigilance defender prowess ward shroud protection unblockable infect toxic shadow
+                     cant_block cant_attack doesnt_untap attacks_each_combat exalted fear intimidate skulk landwalk
+                     horsemanship)a
+  @counted_before ~w(flying reach haste vigilance defender double_strike unblockable)a
+  @keyword_counts for k <- @board_keywords, k not in @counted_before, do: {k, :"with_#{k}"}
+  @keyword_powers for k <- @board_keywords, do: {k, :"power_with_#{k}"}
+  # What a side's permanents mean (`Doppelgang.Terms`, by `Traits.meanings/0`): how many tax, cheapen, copy, let
+  # cards be played from elsewhere, force combat, go through stages, have a drawback, ...
+  @meanings for m <- Traits.meanings(), do: {m, :"board_#{m}"}
+  # How far the staged ones are, what waits in exile, what can be used once and wasn't yet, and how much is taxed.
+  @stage_keys ~w(saga_chapters class_levels level_counters exile_playable exile_suspended exile_size once_unused
+                 exhaust_unused tax_amount discount_amount toxic_total)a
+  @more_keys Enum.map(@keyword_counts, &elem(&1, 1)) ++
+               Enum.map(@keyword_powers, &elem(&1, 1)) ++
+               Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys
+  @side Enum.map(@side_keys ++ @more_keys, &Atom.to_string/1)
 
   @shared [
     "upkeep or draw",
@@ -122,7 +141,7 @@ defmodule Doppelgang.Value.Position do
       to_come(state, {me, boards[me], mine}, {them, boards[them], theirs})
   end
 
-  defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1))
+  defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1)) ++ side.more
 
   defp number(true), do: 1.0
   defp number(false), do: 0.0
@@ -162,7 +181,9 @@ defmodule Doppelgang.Value.Position do
       lands: lands,
       others: others,
       creatures: creatures,
-      traits: Enum.map(others, &{&1, Traits.of(&1.card)})
+      traits: Enum.map(others, &{&1, Traits.of(&1.card)}),
+      # Lands that do more than make mana are read for what they mean too.
+      land_traits: for(o <- lands, :basic not in o.card.supertypes, do: {o, Traits.of(o.card)})
     }
   end
 
@@ -352,6 +373,62 @@ defmodule Doppelgang.Value.Position do
       deck_lands: Enum.count(deck, fn {t, _} -> t.land end) / max(length(deck), 1),
       deck_worth_spread: spread(Enum.map(deck_spells, &elem(&1, 1)))
     }
+    |> then(&Map.put(&1, :more, more(s, player, b)))
+  end
+
+  # The inputs added after the first ones (`@more_keys`, in that order): all from what lies open (the
+  # battlefield, exile, counters).
+  defp more(s, player, b) do
+    keywords =
+      Enum.reduce(b.creatures, %{}, fn c, acc ->
+        heads = Enum.map(c.keywords, &if(is_tuple(&1), do: elem(&1, 0), else: &1))
+        heads = if c.o.card.ward, do: [:ward | heads], else: heads
+
+        Enum.reduce(Enum.uniq(heads), acc, fn k, acc ->
+          case acc do
+            %{^k => {n, power}} -> %{acc | k => {n + 1, power + c.power}}
+            _ -> Map.put(acc, k, {1, c.power})
+          end
+        end)
+      end)
+
+    permanents = b.traits ++ b.land_traits
+
+    means =
+      Enum.reduce(permanents, %{}, fn {_, t}, acc ->
+        Enum.reduce(t.means, acc, fn m, acc -> Map.update(acc, m, 1, &(&1 + 1)) end)
+      end)
+
+    counters = fn kind -> sum(for o <- b.own, n = o.counters[kind], is_integer(n), do: n) end
+
+    stages = [
+      # @stage_keys, in order.
+      counters.(:lore),
+      sum(for o <- b.own, o.class_level > 1, do: o.class_level - 1),
+      counters.(:level),
+      Enum.count(player.exile, &(&1.may_cast != nil)),
+      Enum.count(player.exile, &(is_integer(&1.counters[:time]) and &1.counters[:time] > 0)),
+      cap(length(player.exile), 30),
+      sum(
+        for {o, %{once: [_ | _] = once}} <- permanents,
+            a <- once,
+            {:once, o.id, a} not in s.activated,
+            do: 1
+      ),
+      sum(
+        for {o, %{exhaust: [_ | _] = lines}} <- permanents,
+            line <- lines,
+            {o.id, line} not in s.exhausted,
+            do: 1
+      ),
+      sum(for {_, t} <- permanents, do: t.taxing),
+      sum(for {_, t} <- permanents, do: t.cheapening),
+      sum(for c <- b.creatures, {:toxic, n} <- c.keywords, is_integer(n), do: n)
+    ]
+
+    Enum.map(@keyword_counts, fn {k, _} -> elem(Map.get(keywords, k, {0, 0}), 0) end) ++
+      Enum.map(@keyword_powers, fn {k, _} -> elem(Map.get(keywords, k, {0, 0}), 1) end) ++
+      Enum.map(@meanings, fn {m, _} -> Map.get(means, m, 0) end) ++ stages
   end
 
   defp best_worth(b),

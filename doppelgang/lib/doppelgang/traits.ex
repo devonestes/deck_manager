@@ -31,7 +31,7 @@ defmodule Doppelgang.Traits do
 
     case :persistent_term.get(key, nil) do
       nil ->
-        traits = work_out(card)
+        traits = card |> work_out() |> with_lookups(card)
         :persistent_term.put(key, traits)
         traits
 
@@ -56,15 +56,37 @@ defmodule Doppelgang.Traits do
             changes_type cheapens taxes drawback kicks ends_game
             amplifies changes_life spends_counters redirects player_rules gives_flash spells_gain attack_bonus
             tap_to_pay untaps chooses companion defends scales random peeks refills attaches_free)a
-  @vector @numbers ++ @flags
+  # Numbers that came after the flags: how much it makes the opponent's spells dearer and its
+  # controller's cheaper.
+  @later [:taxing, :cheapening]
+  @vector @numbers ++ @flags ++ @later
+
+  # The keyword abilities the play and position networks read of a card or a permanent, printed or
+  # granted. New ones go at the end.
+  @keywords ~w(flying first_strike double_strike deathtouch haste hexproof indestructible lifelink menace reach
+               trample vigilance defender flash prowess ward shroud protection unblockable infect toxic shadow
+               cant_block cant_attack doesnt_untap attacks_each_combat convoke delve storm cant_be_countered
+               exalted extort improvise fear intimidate skulk landwalk horsemanship phantom)a
+
+  @doc "The keyword abilities with an input of their own (`keyword_flags/1`). New ones go at the end."
+  def keywords, do: @keywords
+
+  @doc "The meanings (`Doppelgang.Terms`) a card has or hasn't, each a flag of `of/1`; `of(card).means` lists those it has."
+  def meanings, do: @meant ++ [:conditional]
+
+  @doc "For each of `keywords/0`, 1.0 if it is among these keyword abilities (as a permanent has them), else 0.0."
+  def keyword_flags(keywords) do
+    heads = Enum.map(keywords, &head/1)
+    Enum.map(@keywords, &if(&1 in heads, do: 1.0, else: 0.0))
+  end
 
   @doc "The names of `vector/1`'s numbers. New ones go at the end."
   def names, do: Enum.map(@vector, &Atom.to_string/1)
 
   @doc "A card's traits as numbers (`names/0`), flags as 0 and 1; `#{inspect(@lists)}` are only in `of/1`."
-  def vector(%Card{} = card) do
-    traits = of(card)
+  def vector(%Card{} = card), do: of(card).vector
 
+  defp vector_of(traits) do
     Enum.map(@vector, fn key ->
       case Map.fetch!(traits, key) do
         true -> 1.0
@@ -72,6 +94,21 @@ defmodule Doppelgang.Traits do
         n -> n * 1.0
       end
     end)
+  end
+
+  # What is looked up many times a game, worked out once with the traits: the vector, the meanings
+  # the card has, its printed keywords as flags, and its abilities that can be used once.
+  defp with_lookups(traits, card) do
+    printed = if card.ward, do: [:ward | card.keywords], else: card.keywords
+    abilities = Card.abilities(card)
+
+    Map.merge(traits, %{
+      vector: vector_of(traits),
+      means: Enum.filter(meanings(), &Map.fetch!(traits, &1)),
+      keyword_flags: keyword_flags(printed),
+      once: Enum.filter(abilities, &(Map.get(&1, :once_each_turn, false) == true)),
+      exhaust: for(a <- abilities, line = Map.get(a, :exhaust), do: line)
+    })
   end
 
   @doc "The sum of `vector/1` over `cards`: what a hand, a pool or a deck has of everything."
@@ -201,6 +238,10 @@ defmodule Doppelgang.Traits do
     |> Map.merge(Map.new(@meant, &{&1, &1 in meant}))
     # Something it does or has depends on a condition.
     |> Map.put(:conditional, Enum.any?(used, &match?({:condition, _}, &1)))
+    |> Map.merge(%{
+      taxing: dues |> Enum.filter(&(&1 > 0)) |> Enum.sum(),
+      cheapening: -(dues |> Enum.filter(&(&1 < 0)) |> Enum.sum())
+    })
   end
 
   defp other_faces(card) do

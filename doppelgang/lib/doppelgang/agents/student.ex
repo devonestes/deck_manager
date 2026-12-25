@@ -46,7 +46,10 @@ defmodule Doppelgang.Agents.Student do
               stuck_usually wastes_mana uses_all_mana last_card) ++
            ~w(is_search is_x is_may is_mode is_copy is_sacrifice is_look is_other yes no amount amount_left
               option_place options_there would_be_land lands_wanted copies_held copies_in_play
-              this_kind_has_won nothing_has_won over_doing_nothing)
+              this_kind_has_won nothing_has_won over_doing_nothing) ++
+           Enum.map(Traits.keywords(), &"option has: #{&1}")
+
+  @no_keywords List.duplicate(0.0, length(Traits.keywords()))
 
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
@@ -159,7 +162,24 @@ defmodule Doppelgang.Agents.Student do
         creatures.(opp) / 6,
         b(view.active == me),
         b(view.step in [:declare_blockers, :end])
-      ] ++ more(view, choice, obj, me, opp)
+      ] ++ more(view, choice, obj, me, opp) ++ has(view, obj)
+  end
+
+  # The keyword abilities of the option's card: as printed, or as its permanent has them now (702; granted
+  # ones too, none if it lost its abilities).
+  defp has(_view, nil), do: @no_keywords
+
+  defp has(view, %{card: card} = obj) do
+    printed = Traits.of(card).keyword_flags
+
+    if Enum.any?(view.battlefield, &(&1.id == obj.id)) do
+      case Characteristics.keywords(view, obj) do
+        now when now == card.keywords -> printed
+        now -> Traits.keyword_flags(if(card.ward, do: [:ward | now], else: now))
+      end
+    else
+      printed
+    end
   end
 
   defp more(view, choice, obj, me, opp) do
