@@ -432,7 +432,39 @@ defmodule Doppelgang.Archetypes do
     if :haste in kw, do: put(acc, :enabler, :attack, 0.5), else: acc
   end
 
+  # Whatever its shape, a term that does what an older one does (`Doppelgang.Terms`).
+  defp effect_term(acc, term, _) when tuple_size(term) > 0, do: effect_head(acc, elem(term, 0))
   defp effect_term(acc, _, _), do: acc
+
+  defp effect_head(acc, k) when k in [:create_role, :empower, :manifest_dread, :manifest_top],
+    do: acc |> put(:enabler, :creature_enters, 1.0) |> put(:enabler, :counters, 0.5)
+
+  defp effect_head(acc, k)
+       when k in [
+              :put_source_counters,
+              :move_counters,
+              :move_all_counters,
+              :distribute,
+              :earthbend
+            ],
+       do: put(acc, :enabler, :counters, 1.0)
+
+  defp effect_head(acc, :sacrifice_each), do: put(acc, :enabler, :sacrifice, 0.3)
+  defp effect_head(acc, :choose_from_hand), do: put(acc, :enabler, :discard, 0.5)
+
+  defp effect_head(acc, k)
+       when k in [:enchant_put, :graveyard_take, :unearth, :graveyard_adventure],
+       do: put(acc, :payoff, :graveyard, 0.8)
+
+  defp effect_head(acc, :get_energy), do: put(acc, :enabler, :energy, 1.0)
+
+  defp effect_head(acc, k) when k in [:copy_spell, :chain_copy],
+    do: put(acc, :payoff, :spells, 1.0)
+
+  defp effect_head(acc, k) when k in [:extra_turns, :saddle, :mobilize, :must_attack],
+    do: put(acc, :enabler, :attack, 0.6)
+
+  defp effect_head(acc, _), do: acc
 
   defp token_made(acc, t, name) do
     count = if is_integer(elem(t, 1)), do: elem(t, 1), else: 1
@@ -724,6 +756,16 @@ defmodule Doppelgang.Archetypes do
   defp removal_term(acc, {k, _, _}, _, _) when k in [:blink_at_end, :flicker],
     do: role(acc, :tempo, 0.4)
 
+  defp removal_term(acc, {k, i}, ts, s)
+       when k in [:exile_until, :top_or_bottom, :shuffle_into_library] and is_integer(i),
+       do: target_removal(acc, Enum.at(ts, i), if(k == :exile_until, do: 0.9 * s, else: 0.8 * s))
+
+  defp removal_term(acc, {:sacrifice_each, _, _}, _, s), do: role(acc, :removal, 0.6 * s)
+
+  defp removal_term(acc, {k, i}, ts, s) when k in [:detain, :skip_untap] and is_integer(i) do
+    if target_kind(Enum.at(ts, i)) == :creature, do: role(acc, :tempo, 0.5 * s), else: acc
+  end
+
   defp removal_term(acc, _, _, _), do: acc
 
   defp negative?(n) when is_integer(n), do: n < 0
@@ -779,6 +821,17 @@ defmodule Doppelgang.Archetypes do
   defp term_roles(acc, {:create_tokens, n, name}, _)
        when is_integer(n) and n >= 2 and is_binary(name),
        do: role(acc, :card_adv, 0.5)
+
+  defp term_roles(acc, term, _)
+       when tuple_size(term) > 0 and
+              elem(term, 0) in [
+                :may_play_exiled,
+                :put_from_among,
+                :cascade,
+                :discover,
+                :reveal_top_to_hand
+              ],
+       do: role(acc, :card_adv, 0.7)
 
   defp term_roles(acc, _, _), do: acc
 

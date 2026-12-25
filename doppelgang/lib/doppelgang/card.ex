@@ -1106,8 +1106,19 @@ defmodule Doppelgang.Card do
 
   # Destroying, exiling or bouncing something other than itself ("return this card to its
   # owner's hand" isn't removal), shrinking a creature or putting -1/-1 counters on it.
-  defp removal?({kind, what}) when kind in [:destroy, :exile, :return_to_hand],
-    do: what not in [:source, :source_card, :self]
+  defp removal?({kind, what})
+       when kind in [
+              :destroy,
+              :exile,
+              :return_to_hand,
+              :exile_until,
+              :top_or_bottom,
+              :shuffle_into_library
+            ],
+       do: what not in [:source, :source_card, :self]
+
+  # "Each player sacrifices a creature."
+  defp removal?({:sacrifice_each, _, _}), do: true
 
   defp removal?({:pump, _, t, _}) when is_integer(t) and t < 0, do: true
   defp removal?({:put_counters, :m1m1, _, _}), do: true
@@ -1141,7 +1152,7 @@ defmodule Doppelgang.Card do
       Enum.any?(effects, &removal?/1) -> :removal
       Enum.any?(kinds, &(&1 in [:choose_from_hand, :discard])) -> :discard
       Enum.any?(kinds, &(&1 in [:pump, :grant, :put_counters, :distribute])) -> :pump
-      :tap in kinds -> :tap
+      Enum.any?(kinds, &(&1 in [:tap, :detain, :skip_untap])) -> :tap
       :draw in kinds -> :draw
       :create_tokens in kinds or :create_tapped_tokens in kinds -> :tokens
       :gain_life in kinds -> :lifegain

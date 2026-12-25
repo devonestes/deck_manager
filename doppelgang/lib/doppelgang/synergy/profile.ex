@@ -1399,6 +1399,73 @@ defmodule Doppelgang.Synergy.Profile do
   defp eff(acc, {:become_monarch}), do: cause(acc, [:draw], nil, :you)
 
   # Effects that hold others
+  # Terms that make happen what an older one does (`Doppelgang.Terms` has what each means).
+  defp eff(acc, {:becomes_monarch, who, _}), do: by_player(acc, [:draw], who, 1)
+
+  defp eff(acc, {:choose_from_hand, who, _, :discard}), do: discarded(acc, player(acc, who), 1)
+
+  defp eff(acc, {:create_role, name, _}) when is_binary(name), do: tokens(acc, 1, name, :you)
+
+  # Empower N: a planeswalker token if there is none, and N loyalty counters on it.
+  defp eff(acc, {:empower, name, _}) when is_binary(name), do: tokens(acc, 1, name, :you)
+
+  defp eff(acc, {head, ref}) when head in [:put_source_counters, :move_counters] do
+    obj = ref(acc, ref)
+    counters_on(acc, :any, obj, side(obj, :you), 1)
+  end
+
+  defp eff(acc, {:move_all_counters, _, ref}), do: eff(acc, {:move_counters, ref})
+
+  defp eff(acc, {:earthbend, n, ref}) do
+    obj = ref(acc, ref)
+    counters_on(acc, :p1p1, obj, side(obj, :you), amount(n))
+  end
+
+  defp eff(acc, {:distribute, kind, n, req}) when is_atom(kind) do
+    case Filter.from(req) do
+      nil -> acc
+      filter -> counters_on(acc, kind, {:fit, filter}, :you, amount(n))
+    end
+  end
+
+  # "Each player sacrifices a nontoken creature": a requirement the filters can't read is at least
+  # a creature or a permanent.
+  defp eff(acc, {:sacrifice_each, n, req}) do
+    req =
+      cond do
+        Filter.from(req) != nil -> req
+        is_atom(req) and String.contains?(Atom.to_string(req), "creature") -> :creature
+        true -> :permanent
+      end
+
+    eff(acc, {:sacrifice_n, n, req, :each_player})
+  end
+
+  defp eff(acc, {:exile_until, ref}) when is_integer(ref) or is_list(ref),
+    do: on(acc, [:leaves, :exiled], ref, :opp)
+
+  defp eff(acc, {head, ref})
+       when head in [:top_or_bottom, :shuffle_into_library] and is_integer(ref),
+       do: on(acc, [:leaves], ref, :opp)
+
+  defp eff(acc, {:unearth}), do: eff(acc, {:return_source_to_battlefield, nil, nil})
+
+  defp eff(acc, {:enchant_put, _}), do: regrow(acc, Filter.of_types([:creature]), true)
+  defp eff(acc, {:graveyard_take, _}), do: regrow(acc, Filter.of_types([:creature]), false)
+
+  defp eff(acc, {:become_copy, ref, _, _, _}) when is_integer(ref),
+    do: on(acc, [:copy_obj], ref, :you)
+
+  defp eff(acc, {:extra_turns, _, :you}), do: eff(acc, {:additional_combat})
+
+  defp eff(acc, {head}) when head in [:cascade],
+    do: cause(acc, [:cast], {:fit, Filter.any(:spell)}, :you)
+
+  defp eff(acc, {:discover, _}), do: cause(acc, [:cast], {:fit, Filter.any(:spell)}, :you)
+
+  defp eff(acc, {:cast_among, _, _, :free}),
+    do: cause(acc, [:cast], {:fit, Filter.any(:spell)}, :you)
+
   defp eff(acc, {:may, _who, action, done, otherwise}) do
     inner = %{acc | ctx: %{acc.ctx | opt: true}}
 
