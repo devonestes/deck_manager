@@ -31,6 +31,48 @@ defmodule DoppelgangWeb.SessionsTest do
     assert Enum.all?(d.pools, fn {_, pool} -> length(pool) == 45 end)
   end
 
+  # A draft of `env` to its end, the first card taken every time.
+  defp draft(seed, env) do
+    Enum.reduce_while(1..60, DraftSession.new(seed, env), fn _, d ->
+      if DraftSession.done?(d), do: {:halt, d}, else: {:cont, DraftSession.take(d, 0)}
+    end)
+  end
+
+  test "the new cubes and sets are drafted, and a game of one plays with every option labelled" do
+    drafts =
+      for env <- [:peasant, :temur, :fra, :fin], into: %{} do
+        d = draft(2, env)
+        assert DraftSession.done?(d)
+        packs = if Doppelgang.Environment.kind(env) == :set, do: 14, else: 15
+        assert length(DraftSession.picks(d)) == 3 * packs
+        assert Enum.all?(d.pools, fn {_, pool} -> length(pool) == 3 * packs end)
+        {env, d}
+      end
+
+    d = drafts.fra
+    mine = d |> DraftSession.picks() |> Deckbuilder.build(d.values) |> Deckbuilder.decklist()
+    [{_, bot} | _] = DraftSession.bot_decks(d)
+    game = new_game(mine, Deckbuilder.decklist(bot), "bot", 2)
+
+    # A short game: the first choices, enough to cast spells and attack.
+    Enum.reduce_while(1..150, {game, :rand.seed_s(:exsss, 2)}, fn _, {g, rng} ->
+      case GameSession.decision(g) do
+        nil ->
+          {:halt, {g, rng}}
+
+        decision ->
+          for o <- decision.options do
+            assert {text, _} = Labels.option(o, decision, g.state)
+            refute text =~ ~r/card \d+|\{:/, "#{inspect(o)} reads #{text}"
+          end
+
+          assert is_binary(Labels.prompt(decision, g.state))
+          {i, rng} = :rand.uniform_s(length(decision.options), rng)
+          {:cont, {act(g, i - 1), rng}}
+      end
+    end)
+  end
+
   test "a whole game against the bot plays through with any choices, every option labelled" do
     for seed <- [1] do
       d = draft(seed)

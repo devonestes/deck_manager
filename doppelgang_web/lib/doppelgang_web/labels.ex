@@ -217,6 +217,100 @@ defmodule DoppelgangWeb.Labels do
         "#{word(kind)} #{length(ctx.cards)}: which cards stay on top, in what order (the first " <>
           "on top), and which go to #{away}"
 
+      kind when kind in [:card_type, :creature_type, :colour, :land_type] ->
+        what = %{card_type: "card type", land_type: "basic land type"}[kind] || word(kind)
+        "Choose a #{String.downcase(what)} for #{name(objects(state), ctx.permanent)}"
+
+      :choose_permanent ->
+        "Choose a permanent for #{name(objects(state), ctx.permanent)} as it enters"
+
+      :enter_with ->
+        "Choose what #{name(objects(state), ctx.permanent)} enters with"
+
+      :choose_host ->
+        "Choose what #{name(objects(state), ctx.permanent)} is attached to"
+
+      :enter_as_copy ->
+        "Choose a permanent for it to enter as a copy of, or none"
+
+      kind when kind in [:choose_kind, :choose_quality] ->
+        "Choose one"
+
+      :damage_one_of ->
+        "Choose who or what is dealt the #{ctx.damage} damage"
+
+      :exert_attacker ->
+        "Exert #{name(objects(state), ctx.attacker)} as it attacks? " <>
+          "(It won't untap during your next untap step)"
+
+      :pay_life_amount ->
+        "Pay how much life?"
+
+      :pay_energy_amount ->
+        "Pay how much energy?"
+
+      :remove_a_counter ->
+        "Remove a counter from #{name(objects(state), ctx.permanent)} " <>
+          "(#{ctx.left} more at most), or stop"
+
+      kind when kind in [:kicker, :buyback, :offspring] ->
+        "Pay the #{kind} cost" <> for_spell(ctx || %{}, state) <> "?"
+
+      :bargain ->
+        "Bargain" <>
+          for_spell(ctx || %{}, state) <> "? (Sacrifice an artifact, enchantment or token)"
+
+      :gift ->
+        "Promise your opponent the gift" <> for_spell(ctx || %{}, state) <> "?"
+
+      kind when kind in [:squad, :replicate] ->
+        "Pay the #{kind} cost" <> for_spell(ctx || %{}, state) <> " how many times?"
+
+      :discard_cost ->
+        "Discard which card" <> for_spell(ctx, state)
+
+      :divide ->
+        "How much for this target" <> for_spell(ctx, state) <> "?"
+
+      :endure ->
+        "Endure #{ctx.n}: put that many +1/+1 counters on it, or create a Spirit token?"
+
+      :explore ->
+        "Explore: keep the revealed card on top of your library, or put it into your graveyard?"
+
+      :manifest ->
+        "Choose a card to put onto the battlefield face down"
+
+      :pay_unless ->
+        "Pay the cost, or decline"
+
+      :proliferate ->
+        "Proliferate: choose what gets another of each kind of counter it has, then Done"
+
+      :put_back ->
+        "Put a card from your hand on top of your library"
+
+      :separate_piles ->
+        "Separate the cards into two piles: choose the face-up pile's cards"
+
+      :choose_pile ->
+        "Choose a pile"
+
+      :tap_or_untap ->
+        "Tap it or untap it?"
+
+      :untap_lands ->
+        "Choose #{ctx.n} lands to untap"
+
+      :dredge ->
+        "Draw a card, or dredge a card from your graveyard instead?"
+
+      :exile_from_hand ->
+        "Exile which card from your hand?"
+
+      :vote ->
+        "Vote"
+
       other ->
         other |> to_string() |> String.replace("_", " ") |> String.capitalize()
     end
@@ -259,6 +353,14 @@ defmodule DoppelgangWeb.Labels do
     do: "Put #{article(type)} #{type} card from your hand onto the battlefield"
 
   defp may(_action), do: "Do you want to,"
+
+  # One instruction in words, or the name of its kind.
+  defp choice_words(effect) do
+    case may([effect]) do
+      "Do you want to," -> word(elem(effect, 0))
+      text -> text
+    end
+  end
 
   defp article(word), do: if(to_string(word) =~ ~r/^[aeiou]/, do: "an", else: "a")
 
@@ -420,6 +522,10 @@ defmodule DoppelgangWeb.Labels do
       {:choose, id} when is_integer(id) ->
         {"Choose #{n.(id)}", id}
 
+      # An instruction to follow ("discard a card"), one of those an effect offers.
+      {:choose, effect} when is_tuple(effect) ->
+        {choice_words(effect), nil}
+
       {:choose, other} ->
         {"Choose #{word(other)}", nil}
 
@@ -576,6 +682,65 @@ defmodule DoppelgangWeb.Labels do
 
       {:harmonize, id} ->
         {"Tap #{n.(id)} to pay for it", id}
+
+      # A mana ability paid for with a permanent of the player's choice.
+      {:activate, id, i, chosen} ->
+        {"#{n.(id)}: #{o |> ability(id, i, state) |> String.replace("~", n.(id))} " <>
+           "(with #{Enum.map_join(List.wrap(chosen), ", ", n)})", id}
+
+      {:convoke, id} ->
+        {"Tap #{n.(id)} to help pay (convoke)", id}
+
+      {:convoke, id, symbol} ->
+        {"Tap #{n.(id)} to pay #{mana_symbol(symbol)} (convoke)", id}
+
+      {:delve, id} ->
+        {"Exile #{n.(id)} from your graveyard to pay {1} (delve)", id}
+
+      {:foretell, id} ->
+        {"Foretell #{n.(id)}: pay {2} and exile it face down, to cast later", id}
+
+      {:plot, id} ->
+        {"Plot #{n.(id)}: pay its plot cost and exile it, to cast free on a later turn", id}
+
+      {:suspend, id} ->
+        {"Suspend #{n.(id)}", id}
+
+      {:proliferate, {:player, @me}} ->
+        {"Another of each counter you have", nil}
+
+      {:proliferate, {:player, _}} ->
+        {"Another of each counter your opponent has", nil}
+
+      {:proliferate, {:permanent, id}} ->
+        {"Another of each counter on #{n.(id)}", id}
+
+      {:pile, []} ->
+        {"No card in the face-up pile", nil}
+
+      {:pile, ids} when is_list(ids) ->
+        {"Face up: " <> Enum.map_join(ids, ", ", n), nil}
+
+      {kind, 0} when kind in [:squad, :offspring] ->
+        {"Don't pay the #{kind} cost", nil}
+
+      {:offspring, 1} ->
+        {"Pay the offspring cost", nil}
+
+      {:squad, 1} ->
+        {"Pay the squad cost once", nil}
+
+      {:squad, k} ->
+        {"Pay the squad cost #{k} times", nil}
+
+      {:creature_type, type} ->
+        {word(type), nil}
+
+      {:energy, k} ->
+        {"Pay #{k} energy", nil}
+
+      {:dredge, id} ->
+        {"Dredge #{n.(id)}", id}
 
       other ->
         {inspect(other), nil}

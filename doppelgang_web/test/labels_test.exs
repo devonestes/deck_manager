@@ -25,6 +25,115 @@ defmodule DoppelgangWeb.LabelsTest do
     assert Labels.prompt(legend, s) =~ "legend rule"
   end
 
+  test "what a permanent is chosen as it enters, and choices as a creature attacks, have words" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [me, them] = Enum.sort(s.order)
+    {bear, s} = put(s, me, "Grizzly Bears", counters: %{p1p1: 1})
+    decision = &%Doppelgang.Decision{player: me, kind: &1, options: &2, context: &3}
+
+    for {kind, text} <- [
+          card_type: "Choose a card type for Grizzly Bears",
+          creature_type: "Choose a creature type for Grizzly Bears",
+          colour: "Choose a colour for Grizzly Bears",
+          land_type: "Choose a basic land type for Grizzly Bears",
+          choose_permanent: "Choose a permanent for Grizzly Bears as it enters",
+          enter_with: "Choose what Grizzly Bears enters with",
+          choose_host: "Choose what Grizzly Bears is attached to"
+        ] do
+      assert Labels.prompt(decision.(kind, [], %{permanent: bear}), s) == text
+    end
+
+    exert = decision.(:exert_attacker, [:exert, :decline], %{attacker: bear, declared: []})
+    assert Labels.prompt(exert, s) =~ "Exert Grizzly Bears as it attacks?"
+    assert {"Exert", nil} = Labels.option(:exert, exert, s)
+
+    damage = decision.(:damage_one_of, [{:target, {:player, them}}], %{damage: 3})
+    assert Labels.prompt(damage, s) == "Choose who or what is dealt the 3 damage"
+
+    life = decision.(:pay_life_amount, [{:life, 0}, {:life, 2}], %{effects: [], spell: nil})
+    assert Labels.prompt(life, s) == "Pay how much life?"
+    assert {"Pay 2 life", nil} = Labels.option({:life, 2}, life, s)
+
+    remove =
+      decision.(:remove_a_counter, [{:remove_counters, :p1p1}, :done], %{permanent: bear, left: 2})
+
+    assert Labels.prompt(remove, s) ==
+             "Remove a counter from Grizzly Bears (2 more at most), or stop"
+
+    assert {"Remove a +1/+1 counter", nil} = Labels.option({:remove_counters, :p1p1}, remove, s)
+
+    assert {"Creature", nil} =
+             Labels.option(
+               {:card_type, :creature},
+               decision.(:card_type, [], %{permanent: bear}),
+               s
+             )
+
+    assert {"Horror", nil} =
+             Labels.option(
+               {:creature_type, :horror},
+               decision.(:creature_type, [], %{permanent: bear}),
+               s
+             )
+  end
+
+  test "costs paid another way, optional costs and choices among instructions have words" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [me, them] = Enum.sort(s.order)
+    {bear, s} = put(s, me, "Grizzly Bears")
+    pay = %Doppelgang.Decision{player: me, kind: :pay, options: [], context: %{}}
+
+    assert {"Tap Grizzly Bears to help pay (convoke)", ^bear} =
+             Labels.option({:convoke, bear}, pay, s)
+
+    assert {"Tap Grizzly Bears to pay {G} (convoke)", ^bear} =
+             Labels.option({:convoke, bear, :G}, pay, s)
+
+    assert {"Foretell Grizzly Bears" <> _, ^bear} = Labels.option({:foretell, bear}, pay, s)
+    assert {"Plot Grizzly Bears" <> _, ^bear} = Labels.option({:plot, bear}, pay, s)
+    assert {"Suspend Grizzly Bears", ^bear} = Labels.option({:suspend, bear}, pay, s)
+
+    assert {"Exile Grizzly Bears from your graveyard to pay {1} (delve)", ^bear} =
+             Labels.option({:delve, bear}, pay, s)
+
+    assert {"Another of each counter on Grizzly Bears", ^bear} =
+             Labels.option({:proliferate, {:permanent, bear}}, pay, s)
+
+    assert {"Another of each counter you have", nil} =
+             Labels.option({:proliferate, {:player, me}}, pay, s)
+
+    assert {"Another of each counter your opponent has", nil} =
+             Labels.option({:proliferate, {:player, them}}, pay, s)
+
+    assert {"No card in the face-up pile", nil} =
+             Labels.option({:pile, []}, %{pay | kind: :separate_piles}, s)
+
+    assert {"Face up: Grizzly Bears", nil} =
+             Labels.option({:pile, [bear]}, %{pay | kind: :separate_piles}, s)
+
+    assert {"Don't pay the squad cost", nil} = Labels.option({:squad, 0}, pay, s)
+    assert {"Pay the squad cost 2 times", nil} = Labels.option({:squad, 2}, pay, s)
+    assert {"Pay the offspring cost", nil} = Labels.option({:offspring, 1}, pay, s)
+    assert {"Don't pay the offspring cost", nil} = Labels.option({:offspring, 0}, pay, s)
+
+    quality = %{pay | kind: :choose_quality, context: %{effect: nil}}
+    assert Labels.prompt(quality, s) == "Choose one"
+    assert {text, nil} = Labels.option({:choose, {:discard_one, :any}}, quality, s)
+    assert text =~ ~r/discard/i
+
+    for {kind, text} <- [
+          kicker: "Pay the kicker cost?",
+          gift: "Promise your opponent the gift?",
+          squad: "Pay the squad cost how many times?",
+          proliferate:
+            "Proliferate: choose what gets another of each kind of counter it has, then Done",
+          put_back: "Put a card from your hand on top of your library",
+          tap_or_untap: "Tap it or untap it?"
+        ] do
+      assert Labels.prompt(%{pay | kind: kind, context: %{}}, s) == text
+    end
+  end
+
   test "a search of another player's zones, Phyrexian mana and given ninjutsu have words" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
     card = hd(State.player(s, 1).library)
