@@ -260,5 +260,19 @@ defmodule Doppelgang.DeckImproveTest do
 
     {state, _} = turn.()
     assert length(state.history) == 2
+
+    # The third is held against the decks as last proven, from their file.
+    :erlang.garbage_collect()
+    {state, text} = turn.()
+    assert length(state.history) == 3
+    assert text =~ "last proven" and not (text =~ "FAILED")
+  end
+
+  test "what is kept in a file has its numbers in it, not references into the running program" do
+    t = Nx.tensor([1.0, 2.0], backend: {EXLA.Backend, []})
+    kept = Doppelgang.DeckImprove.numbers(%{"a" => %{pick: [{:w, t}], names: ["x"], n: [1.0, 2]}})
+    assert [{:w, %Nx.Tensor{data: %Nx.BinaryBackend{}} = back}] = kept["a"].pick
+    assert Nx.to_flat_list(back) == [1.0, 2.0]
+    assert kept["a"].names == ["x"] and kept["a"].n == [1.0, 2]
   end
 end
