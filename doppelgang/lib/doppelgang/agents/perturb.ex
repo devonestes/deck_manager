@@ -65,7 +65,8 @@ defmodule Doppelgang.Agents.Perturb do
       near =
         scored
         |> Enum.with_index()
-        |> Enum.filter(fn {{_, v}, _} -> v >= best * (1 - size) end)
+        # (Costs can take the best below 0: it is always near itself.)
+        |> Enum.filter(fn {{_, v}, _} -> v >= best - abs(best) * size end)
         |> Enum.map(&elem(&1, 1))
 
       {k, rng} = :rand.uniform_s(length(near), rng)
