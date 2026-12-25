@@ -15,6 +15,7 @@ defmodule Doppelgang.Agents.Student do
   """
 
   alias Doppelgang.{Card, Characteristics, Synergy, Traits, Worth}
+  alias Doppelgang.Agents.Ready
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
@@ -47,7 +48,9 @@ defmodule Doppelgang.Agents.Student do
            ~w(is_search is_x is_may is_mode is_copy is_sacrifice is_look is_other yes no amount amount_left
               option_place options_there would_be_land lands_wanted copies_held copies_in_play
               this_kind_has_won nothing_has_won over_doing_nothing) ++
-           Enum.map(Traits.keywords(), &"option has: #{&1}")
+           Enum.map(Traits.keywords(), &"option has: #{&1}") ++
+           ~w(readies_it ready_already ready_power ready_toughness ready_cost ready_taps_power
+              ready_taps_fighters ready_can_fight before_attackers before_blocks)
 
   @no_keywords List.duplicate(0.0, length(Traits.keywords()))
 
@@ -282,7 +285,52 @@ defmodule Doppelgang.Agents.Student do
       ) ++
       together(view, obj, on?, hand) ++
       follows(view, {obj, traits}, on?, {me, opp}, hand, deck, {mine, theirs}) ++
-      kind(view, choice, {obj, traits}, me) ++ has(view, obj, traits, on?)
+      kind(view, choice, {obj, traits}, me) ++
+      has(view, obj, traits, on?) ++ ready(view, choice, me)
+  end
+
+  # An option that readies its own permanent for combat (crew, saddle, a land that becomes a creature,
+  # `Doppelgang.Agents.Ready`): whether it still changes anything, the size it fights with, the crew cost, the power
+  # tapped for it and how much of that could have fought itself, and whether it can still attack or block this
+  # turn. For every option: whether attackers (its own turn) or blocks (the opponent's) are still to be declared.
+  defp ready(view, choice, me) do
+    mine? = view.active == me
+
+    steps = [
+      mine? and view.step in [:upkeep, :draw, :main1, :beginning_of_combat],
+      not mine? and
+        view.step in [:upkeep, :draw, :main1, :beginning_of_combat, :declare_attackers]
+    ]
+
+    own =
+      case Ready.ability(view, choice) do
+        nil ->
+          List.duplicate(0.0, 8)
+
+        {source, ability} ->
+          fresh? = Ready.fresh?(view, source, ability)
+          {power, toughness} = Ready.size(view, source, ability)
+          paid = Ready.payers(view, source, ability)
+
+          strength = fn list ->
+            Enum.sum(for o <- list, do: max(Characteristics.power(view, o) || 0, 0))
+          end
+
+          fighters = Enum.filter(paid, &(not mine? or not &1.summoning_sick))
+
+          [
+            b(fresh?),
+            b(not fresh?),
+            power / 6,
+            toughness / 6,
+            Ready.crew(ability) / 6,
+            strength.(paid) / 6,
+            strength.(fighters) / 6,
+            b(Ready.use?(view, source))
+          ]
+      end
+
+    own ++ Enum.map(steps, &b/1)
   end
 
   # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which

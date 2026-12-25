@@ -46,7 +46,7 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Perturb, Rules, Tactics}
+  alias Doppelgang.Agents.{Perturb, Ready, Rules, Tactics}
 
   @max_plays 4
 
@@ -137,11 +137,13 @@ defmodule Doppelgang.Agents.Consider do
       end
   end
 
-  # Plays worth imagining: one per card or ability, no land plays and no mana abilities.
+  # Plays worth imagining: one per card or ability, no land plays and no mana abilities, and nothing held for the
+  # beginning of combat (`Ready.later?/2`).
   @doc false
   def plays(view, options, config \\ nil) do
     options
     |> Enum.filter(&(config == nil or Tactics.imaginable?(view, &1, config)))
+    |> Enum.reject(&Ready.later?(view, &1))
     |> Enum.filter(fn
       {:cast, _} -> true
       {:cast_with, _, _} -> true
@@ -244,6 +246,8 @@ defmodule Doppelgang.Agents.Consider do
   (`:combat`) by the rules, judged by the value model; the value is nil if the actions
   can't be made. Raises nothing: `[]` if the hidden cards can't be guessed.
 
+  `:their_combat` plays on through the opponent's next combat, on `attack_worlds:` guesses, as attacks are judged.
+
   `:their_turn` plays on through the opponent's next turn, so that what mana held up does then
   (a counter, a creature with flash) counts against using it now; from the opponent's own turn
   it is `:step`. There `[:pass]` means waiting: no more plays of the player's own this turn, or
@@ -264,10 +268,15 @@ defmodule Doppelgang.Agents.Consider do
     do: score(view, config, action_lists, :step)
 
   def score(view, config, action_lists, horizon) do
-    rest = if horizon == :combat, do: &rest_of_combat/3, else: &rest_of_step/3
+    {rest, worlds} =
+      case horizon do
+        :combat -> {&rest_of_combat/3, config.consider_worlds}
+        :their_combat -> {&through_their_combat/3, config.attack_worlds}
+        _ -> {&rest_of_step/3, config.consider_worlds}
+      end
 
     try do
-      value = valuer(view, config, rest, config.consider_worlds)
+      value = valuer(view, config, rest, worlds)
       for l <- action_lists, do: {l, value.(l)}
     rescue
       _ -> []
@@ -362,7 +371,7 @@ defmodule Doppelgang.Agents.Consider do
 
     passing = value.([:pass])
 
-    case for(p <- plays, v = value.([p]), v != nil, do: {p, v}) do
+    case for(p <- plays, v = value.([p]), v != nil, do: {p, v - Ready.cost(view, p, config)}) do
       [] ->
         nil
 

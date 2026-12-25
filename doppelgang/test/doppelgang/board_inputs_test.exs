@@ -9,7 +9,7 @@ defmodule Doppelgang.BoardInputsTest do
 
   # The position's inputs that came with the keywords and meanings: the last hundred of each side.
   @side_count length(Position.side_names())
-  @new_side Enum.take(Position.side_names(), -100)
+  @new_side Position.side_names() |> Enum.take(-104) |> Enum.take(100)
 
   defp position(s, p), do: Map.new(Enum.zip(Position.names(), Position.features(s, p)))
   defp new_names, do: for(who <- ["my", "their"], name <- @new_side, do: "#{who} #{name}")
@@ -23,14 +23,21 @@ defmodule Doppelgang.BoardInputsTest do
 
   defp has(row), do: for({"option has: " <> k, 1.0} <- row, into: MapSet.new(), do: k)
 
-  test "the names: a hundred new ones at the end of each side's, the keywords at the end of the option's" do
-    assert @side_count == 215
+  test "the names: the newer ones at the end of each side's; the keywords, then what readies a permanent, at the end of the option's" do
+    assert @side_count == 219
     assert hd(@new_side) == "with_first_strike"
+
     assert List.last(@new_side) == "toxic_total"
+
+    assert Enum.take(Position.side_names(), -4) ==
+             ~w(dormant_fighters dormant_power dormant_crewable crew_power_open)
+
     assert Enum.at(Position.side_names(), 114) == "deck_worth_spread"
 
-    assert Enum.take(Student.names(), -length(Traits.keywords())) ==
-             Enum.map(Traits.keywords(), &"option has: #{&1}")
+    assert Enum.take(Student.names(), -length(Traits.keywords()) - 10) ==
+             Enum.map(Traits.keywords(), &"option has: #{&1}") ++
+               ~w(readies_it ready_already ready_power ready_toughness ready_cost ready_taps_power
+                  ready_taps_fighters ready_can_fight before_attackers before_blocks)
 
     assert length(Student.features(Doppelgang.view(elem(start(), 0), 0), :pass, true)) ==
              length(Student.names())

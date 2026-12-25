@@ -116,7 +116,17 @@ defmodule Doppelgang.Agents.Rules do
     Target
   }
 
-  alias Doppelgang.Agents.{Consider, Fight, Imitate, Learn, Leftovers, Plan, Spells, Tactics}
+  alias Doppelgang.Agents.{
+    Consider,
+    Fight,
+    Imitate,
+    Learn,
+    Leftovers,
+    Plan,
+    Ready,
+    Spells,
+    Tactics
+  }
 
   @impl true
   def init(_player, opts) do
@@ -175,6 +185,7 @@ defmodule Doppelgang.Agents.Rules do
           Learn.on?(%{learn: Keyword.get(opts, :learn, false)}, :block),
       learn_margin: Keyword.get(opts, :learn_margin, 0.02),
       play_horizon: Keyword.get(opts, :play_horizon, :step),
+      idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
       teach_worlds: Keyword.get(opts, :teach_worlds, 6),
@@ -513,7 +524,8 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
-  # Converge and sunburst count the colours spent: a colour not spent yet, if there is one.
+  # Converge and sunburst count the colours spent: a colour not spent yet, if there is one. A permanent that is
+  # being made a creature for the turn doesn't pay for that itself (`Ready.spare/2`).
   defp decide(
          view,
          %Decision{kind: :pay, options: options, context: %{cost: _, spell: id} = context} =
@@ -524,7 +536,11 @@ defmodule Doppelgang.Agents.Rules do
     counts? = spell != nil and spell.ability == nil and Spells.counts_colours?(spell.card)
 
     (counts? && Spells.pay_new_colour(view, spell, options)) ||
-      decide(view, %{decision | context: Map.delete(context, :spell)}, config)
+      decide(
+        view,
+        %{decision | options: Ready.spare(spell, options), context: Map.delete(context, :spell)},
+        config
+      )
   end
 
   defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
@@ -1358,7 +1374,18 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
-  # What it taps or returns for a cost (crew, ninjutsu): the one it would miss least, first one
+  # 702.122a: who crews, one at a time: those missed least this turn, and no more than it takes (`Ready.pay/3`).
+  defp decide(view, %Decision{kind: :tap_cost, options: options, context: %{crew: need}}, _config)
+       when is_integer(need) do
+    able = for {:tap, id} <- options, o = object(view.battlefield, id), do: o
+
+    case Ready.pay(view, able, need) do
+      [first | _] -> {:tap, first.id}
+      [] -> hd(options)
+    end
+  end
+
+  # What it taps or returns for a cost (ninjutsu): the one it would miss least, first one
   # that couldn't attack anyway.
   defp decide(view, %Decision{kind: kind, options: options}, _config)
        when kind in [:tap_cost, :return_cost] do
@@ -1850,9 +1877,49 @@ defmodule Doppelgang.Agents.Rules do
       (config.spells && Spells.to_cast(view, options)) ||
       (config.spells && Spells.to_activate(view, options)) ||
       graveyard_to_activate(view, options) || special_to_take(view, options) ||
-      companion_to_take(view, options) ||
+      companion_to_take(view, options) || ready_to_activate(view, options, config) ||
       Consider.play(view, options, paced(view, options, config)) ||
       (config.leftovers && Leftovers.to_cast(view, options, config)) || :pass
+  end
+
+  # 702.122, 702.171: an ability that readies its own permanent for combat (crew, saddle, a land or artifact that
+  # becomes a creature for the turn), at the last moment before the attack or the blocks it could join
+  # (`Ready.window/2`): when the permanent is then in the attack or among the blocks these rules would make, and
+  # either none of the creatures tapped for it was, or more power attacks (less damage comes through) than without.
+  defp ready_to_activate(view, options, config) do
+    Enum.find(Ready.window(view, options), fn option ->
+      {source, ability} = Ready.ability(view, option)
+      paid = for o <- Ready.payers(view, source, ability), do: o.id
+      payable? = paid != [] or not Enum.any?(ability.cost, &match?({:crew, _}, &1))
+
+      case payable? && Ready.imagine(view, source, ability) do
+        %{} = ready when view.active == view.player ->
+          now = attack_plan(view, config)
+          then = attack_plan(ready, config)
+
+          source.id in then and
+            (not Enum.any?(paid, &(&1 in now)) or
+               attack_power(ready, then) > attack_power(view, now))
+
+        %{} = ready ->
+          attackers = for id <- view.attackers, o = object(view.battlefield, id), do: o
+          now = block_plan(view, config)
+          then = block_plan(ready, config)
+
+          Enum.any?(then, fn {b, _} -> b == source.id end) and
+            (not Enum.any?(now, fn {b, _} -> b in paid end) or
+               damage_taken(ready, attackers, then) < damage_taken(view, attackers, now))
+
+        _ ->
+          false
+      end
+    end)
+  end
+
+  defp attack_power(view, ids) do
+    for id <- ids, o = object(view.battlefield, id), reduce: 0 do
+      sum -> sum + max(Characteristics.power(view, o) || 0, 0)
+    end
   end
 
   # A Room's locked door, or a face-down creature that's better face up: in its second main phase,

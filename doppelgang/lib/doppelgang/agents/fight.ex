@@ -46,7 +46,7 @@ defmodule Doppelgang.Agents.Fight do
   """
   def value(game, %{card: card} = o) when card.power == nil do
     cond do
-      animated?(game, o) -> 1.0 + body_value(game, o)
+      animated?(game, o) or o.id in made_creatures(game) -> 1.0 + body_value(game, o)
       Card.land?(card) -> 1.0
       # A planeswalker: about its mana value, and more the more loyalty it has.
       :planeswalker in card.types -> max(Card.mana_value(card), 1) + 0.5 * loyalty(o)
@@ -68,15 +68,27 @@ defmodule Doppelgang.Agents.Fight do
 
   def animates?(_card), do: false
 
-  @doc "The creatures `p` controls: by their card, or by an Aura on them."
-  def creatures(game, p),
-    do:
-      for(
-        o <- game.battlefield,
+  @doc """
+  The creatures `p` controls: by their card, by an Aura on them, or by an effect that makes them one (a crewed
+  Vehicle, 702.122; a land that became a creature for the turn).
+  """
+  def creatures(game, p) do
+    made = made_creatures(game)
+
+    for o <- game.battlefield,
         o.controller == p,
-        Card.creature?(o.card) or animated?(game, o),
+        Card.creature?(o.card) or animated?(game, o) or o.id in made,
         do: o
-      )
+  end
+
+  # The ids of the permanents an effect gives the creature type (most often none).
+  defp made_creatures(%{effects: effects}) do
+    for %{object: id} = effect <- effects,
+        :creature in (Map.get(effect, :add_types) || Map.get(effect, :set_types) || []),
+        do: id
+  end
+
+  defp made_creatures(_game), do: []
 
   defp body_value(game, creature) do
     power = Characteristics.power(game, creature)
