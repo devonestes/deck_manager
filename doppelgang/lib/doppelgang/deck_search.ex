@@ -82,7 +82,7 @@ defmodule Doppelgang.DeckSearch do
   Searches for the type's best cards. `task`: `env`, `colours`, `prior` (`%{spell name => worth}` in
   log-odds, the type's values now), `field` (a tuple of opponents' decks), `spells` (how many a deck
   plays) and `play` (`fn deck, opponent, seed -> points`). Options: `workers`, `scale` (of the games),
-  `seed`, `past` (games of earlier searches, as `:games` returned them), `say`, `open?` (`fn -> boolean`:
+  `seed`, `ideas` (more of them than `ideas/1` finds), `past` (games of earlier searches, as `:games` returned them), `say`, `open?` (`fn -> boolean`:
   whether to start another round).
 
   Returns `%{idea:, worth: %{name => worth}, games:, rate:, before:, after:, decks:}`: the winning idea and
@@ -92,7 +92,8 @@ defmodule Doppelgang.DeckSearch do
   def run(task, opts \\ []) do
     {spells, lands} = cards(task.env, task.colours)
     names = spells |> Enum.map(& &1.name) |> Enum.sort()
-    state = %{ideas: ideas(spells), beliefs: %{}, games: Keyword.get(opts, :past, []), left: nil}
+    ideas = Map.merge(ideas(spells), Keyword.get(opts, :ideas, %{}))
+    state = %{ideas: ideas, beliefs: %{}, games: Keyword.get(opts, :past, []), left: nil}
 
     ctx = %{
       names: names,

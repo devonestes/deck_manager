@@ -45,12 +45,16 @@ defmodule Doppelgang.WholeDeck do
   ## Practice
 
   @doc "Plays `pods` practice drafts (seeds from `base`). A list of pods."
-  def practice(cfg, bots, pods, base) do
+  def practice(cfg, bots, pods, base, eager \\ nil) do
     Student.init_table()
     Student.drain()
     builder = noisy(bots.builder)
 
-    pmap(1..pods, cfg, {bots, builder}, fn {bots, builder}, k ->
+    # In every second draft the bots eager for some cards, if any are.
+    trying = eager && {eager, noisy(eager.builder)}
+
+    pmap(1..pods, cfg, {{bots, builder}, trying}, fn {usual, trying}, k ->
+      {bots, builder} = if trying && rem(k, 2) == 0, do: trying, else: usual
       seed = base + k
       seats = DeckImprove.seats(bots, seed)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
@@ -82,6 +86,44 @@ defmodule Doppelgang.WholeDeck do
           end
       }
     end)
+  end
+
+  @eager 2.0
+
+  @doc """
+  `bots` whose types `ids` want the cards `what` names (`tried?/2`) more than they have learned to (`nil` without `what`):
+  they draft and play them, so that there are games to learn their worth from. Practice only.
+  """
+  def eager(_bots, _ids, nil), do: nil
+
+  def eager(bots, ids, what) do
+    decks =
+      for id <- ids, into: %{} do
+        parts = parts(bots, id)
+        cards = parts.draft.card_value
+
+        offsets =
+          Map.new(cards.offsets, fn {name, x} ->
+            {name, if(Card.card?(name) and tried?(Card.get(name), what), do: x + @eager, else: x)}
+          end)
+
+        {id,
+         Map.new(parts, fn {stage, nets} ->
+           {stage, %{nets | card_value: %{cards | offsets: offsets}}}
+         end)}
+      end
+
+    with_decks(bots, decks)
+  end
+
+  @doc "Whether `card` is of the kind `what`: a subtype (\"vehicle\") or a trait (`Doppelgang.Traits`)."
+  def tried?(_card, nil), do: false
+
+  def tried?(card, what) do
+    Enum.any?(card.subtypes, &(String.downcase(to_string(&1)) == what)) or
+      Enum.any?(Enum.zip(Doppelgang.Traits.names(), Doppelgang.Traits.vector(card)), fn {n, x} ->
+        to_string(n) == what and x > 0
+      end)
   end
 
   defp noisy(builder) do

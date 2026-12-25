@@ -211,6 +211,7 @@ defmodule Doppelgang.DeckImproveTest do
           dir: dir,
           decks: 1,
           only: ["UW"],
+          try: "equipment",
           scale: 0.004,
           practice_pods: 4,
           check_pods: 2,

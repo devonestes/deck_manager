@@ -98,6 +98,7 @@ defmodule Doppelgang.DeckImprove do
       hours: Keyword.get(opts, :hours, 3.0),
       decks: Keyword.get(opts, :decks),
       only: Enum.map(Keyword.get(opts, :only, []), &colour_key/1),
+      try: Keyword.get(opts, :try),
       workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
       # Practice teaches every deck, a search one: it gets the smaller part of a turn.
@@ -148,7 +149,8 @@ defmodule Doppelgang.DeckImprove do
   defp turn(cfg, state) do
     turn = state.turn
     bots = bots(cfg)
-    pods = WholeDeck.practice(cfg, bots, cfg.practice_pods, 100_000_000 + turn * 1000)
+    eager = WholeDeck.eager(bots, for({id, true} <- wanted(cfg, bots), do: id), cfg.try)
+    pods = WholeDeck.practice(cfg, bots, cfg.practice_pods, 100_000_000 + turn * 1000, eager)
     if pods == [], do: raise("no practice draft worked, see #{cfg.home}/crashes")
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
@@ -253,6 +255,12 @@ defmodule Doppelgang.DeckImprove do
       [] -> raise ArgumentError, "no deck of the colours #{inspect(pairs)} was measured"
       some -> some
     end
+  end
+
+  # Whether each type is of the colour pairs asked for (all are, if none were).
+  defp wanted(cfg, bots) do
+    for id <- bots.ids,
+        do: {id, cfg.only == [] or colour_key(bots.play.entries[id].meta.colours) in cfg.only}
   end
 
   # "WU", "uw" and `[:u, :w]` are the same pair.
@@ -395,17 +403,26 @@ defmodule Doppelgang.DeckImprove do
     }
 
     file = Path.join("games", id <> ".etf")
+    # Cards on trial are an idea of their own, and games from before say nothing of them.
+    tried = for c <- spells, WholeDeck.tried?(c, cfg.try), do: c.name
+
+    past =
+      Enum.reject(read(cfg, file) || [], fn g ->
+        before_trial?(cfg, g) and Enum.any?(g.spells, &(&1 in tried))
+      end)
 
     found =
       DeckSearch.run(task,
         workers: cfg.workers,
         scale: cfg.scale * cfg.search,
         seed: turn,
-        past: read(cfg, file) || [],
+        past: past,
+        ideas: if(tried == [], do: %{}, else: %{cfg.try => {tried, []}}),
         say: &say(cfg, &1)
       )
 
-    write(cfg, file, Enum.take(found.games, -12_000) |> Enum.map(&%{&1 | deck: nil, round: 0}))
+    now = &(&1 |> Map.merge(%{deck: nil, round: 0}) |> Map.put_new(:try, cfg.try))
+    write(cfg, file, found.games |> Enum.take(-12_000) |> Enum.map(now))
     moved = fn n -> Map.get(found.worth, n, prior[n]) - prior[n] end
     offsets = Map.new(names, &{&1, Map.get(old.cards.offsets, &1, 0.0) + moved.(&1)})
     best = names |> Enum.sort_by(&(-Map.get(found.worth, &1, 0.0))) |> Enum.take(8)
@@ -436,6 +453,9 @@ defmodule Doppelgang.DeckImprove do
         rem(seed, 2)
       )
       |> Trophy.points()
+
+  # Games of a search on trial for the same cards say so (`:try`).
+  defp before_trial?(cfg, game), do: cfg.try != nil and Map.get(game, :try) != cfg.try
 
   ## Small things
 
