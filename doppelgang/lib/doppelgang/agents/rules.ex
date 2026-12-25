@@ -22,7 +22,8 @@ defmodule Doppelgang.Agents.Rules do
     * Mana: never taps a land except to pay for a spell. For a coloured
       symbol it taps a source that makes only that colour if it has one
       (a basic before a dual land); for generic mana, the source whose
-      colours the rest of its hand needs least, keeping blue for last.
+      loss leaves the most of its hand castable with what stays untapped, this
+      turn and then on the opponent's.
     * Fetch lands: cracks one as soon as it can, unless that would cost its
       last life or its library has nothing left to find. Fetches a dual
       land before a basic, and otherwise the colour its hand is short of.
@@ -189,10 +190,11 @@ defmodule Doppelgang.Agents.Rules do
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
       compare: Keyword.get(opts, :compare, :odds),
-      refine_worlds: Keyword.get(opts, :refine_worlds, 2),
-      refine_band: Keyword.get(opts, :refine_band, 0.05),
       block_options: Keyword.get(opts, :block_options, :wide),
       swing_cost: Keyword.get(opts, :swing_cost, 0.1),
+      pay_keeps: Keyword.get(opts, :pay_keeps, :castable),
+      refine_worlds: Keyword.get(opts, :refine_worlds, 2),
+      refine_band: Keyword.get(opts, :refine_band, 0.05),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
@@ -567,7 +569,7 @@ defmodule Doppelgang.Agents.Rules do
       )
   end
 
-  defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
+  defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, config) do
     from_pool = for {:pay, colour} <- options, do: colour
     delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
@@ -587,7 +589,7 @@ defmodule Doppelgang.Agents.Rules do
         hd(options)
 
       true ->
-        tap_for(view, options, cost)
+        tap_for(view, options, cost, config)
     end
   end
 
@@ -3189,11 +3191,14 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Paying
 
-  # For the first coloured symbol some source can make, the source that makes it and the
-  # fewest other colours (a basic land before a dual); for generic mana, the source whose
-  # colours the rest of the hand needs least, keeping blue for last. The engine only offers
-  # taps that leave the rest of the cost payable.
-  defp tap_for(view, options, cost) do
+  # For the first coloured symbol some source can make, a source that makes it; for generic mana any source. Of
+  # those the one missed least: never one that is sacrificed for it or could fight if another will do, then the one
+  # whose loss leaves the most still castable from the hand with what stays untapped: this turn first (everything
+  # in hand in its own main phase, else what can be cast at instant speed), then on the opponent's turn. Then the
+  # one that makes the fewest colours (a basic land before a dual), and the fewest the hand wants.
+  # `pay_keeps: :demand` is the rule before it: colours wanted by the whole hand, and blue kept for last.
+  # The engine only offers taps that leave the rest of the cost payable.
+  defp tap_for(view, options, cost, config) do
     taps =
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
@@ -3204,13 +3209,20 @@ defmodule Doppelgang.Agents.Rules do
                 animated?(view, source), colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
+    wanted = fn colours -> Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))) end
 
-    # A source that's sacrificed (a Treasure, an Eldrazi Spawn) or that could fight last, then
-    # the one that makes the fewest colours, and the fewest the hand wants.
-    spare = fn {sacrificed?, colours} ->
-      {sacrificed?, length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))),
-       :U in colours}
-    end
+    spare =
+      if Map.get(config, :pay_keeps, :castable) == :demand do
+        fn {_, _, {sacrificed?, colours}} ->
+          {sacrificed?, length(colours), wanted.(colours), :U in colours}
+        end
+      else
+        missed = missed(view, taps, cost)
+
+        fn {{:activate, id, _}, _, {sacrificed?, colours}} ->
+          {sacrificed?, missed.(id), length(colours), wanted.(colours)}
+        end
+      end
 
     coloured =
       cost
@@ -3218,12 +3230,69 @@ defmodule Doppelgang.Agents.Rules do
       |> Enum.find_value(fn colour ->
         case Enum.filter(taps, fn {_, makes, _} -> colour in makes end) do
           [] -> nil
-          makers -> Enum.min_by(makers, fn {_, _, source} -> spare.(source) end)
+          makers -> Enum.min_by(makers, spare)
         end
       end)
 
-    {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, source} -> spare.(source) end)
+    {option, _, _} = coloured || Enum.min_by(taps, spare)
     option
+  end
+
+  # What tapping each source (by id) would leave uncastable: smaller is missed less. For each, the dearest card
+  # in hand that the other untapped sources could still pay for, and how many they could, once the rest of this
+  # cost is paid too: first of the cards castable in what is left of this turn, then of those for the opponent's.
+  defp missed(view, taps, cost) do
+    kinds = taps |> Enum.map(fn {_, makes, _} -> Enum.sort(makes) end) |> Enum.uniq()
+    spells = Enum.reject(view.hand, &Card.land?(&1.card))
+
+    if length(kinds) < 2 or spells == [] do
+      fn _ -> 0 end
+    else
+      sources =
+        for o <- view.battlefield,
+            o.controller == view.player and not o.tapped,
+            makes =
+              for(
+                %{kind: :mana, add: add} <- Characteristics.abilities(view, o),
+                c <- Map.keys(add),
+                colour <- Doppelgang.Mana.colours_of(c),
+                uniq: true,
+                do: colour
+              ),
+            makes != [],
+            do: {o.id, makes}
+
+      owed = Enum.sum(for c <- cost, do: if(is_integer(c), do: c, else: 1)) - 1
+      quick = Enum.filter(spells, &(Card.instant?(&1.card) or :flash in &1.card.keywords))
+      mine? = view.active == view.player and view.step in [:main1, :main2]
+      now = if mine?, do: spells, else: quick
+
+      fn id ->
+        rest = for {other, makes} <- sources, other != id, do: makes
+        room = length(rest) - owed
+        left = fn cards -> cards |> Enum.filter(&payable?(&1.card, rest, room)) |> kept() end
+        {left.(now), left.(quick)}
+      end
+    end
+  end
+
+  # (Negative, so that less is better: the dearest card still castable, then how many.)
+  defp kept([]), do: {0, 0}
+  defp kept(cards), do: {-Enum.max(Enum.map(cards, &Card.mana_value(&1.card))), -length(cards)}
+
+  # Whether sources making these colours (one mana each), `room` of them free, pay for the card: enough of them,
+  # and one of its own for each coloured symbol.
+  defp payable?(card, sources, room),
+    do: Card.mana_value(card) <= room and assignable?(Card.coloured_symbols(card), sources)
+
+  defp assignable?([], _sources), do: true
+
+  defp assignable?([colour | symbols], sources) do
+    sources
+    |> Enum.with_index()
+    |> Enum.any?(fn {makes, i} ->
+      colour in makes and assignable?(symbols, List.delete_at(sources, i))
+    end)
   end
 
   # A land an Aura makes a creature, or is about to (the spell being paid for).
