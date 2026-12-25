@@ -41,6 +41,12 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     File.mkdir_p!(dir)
 
     printings = SetImport.printings(data, set.booster)
+    # A card in two parts on one face ("A // B": adventures, towns) is known here by its first.
+    printings =
+      printings
+      |> Map.new(fn {n, p} -> {n |> String.split(" // ") |> hd(), p} end)
+      |> Map.merge(printings)
+
     cards = CardSet.cards(set)
 
     faces =
