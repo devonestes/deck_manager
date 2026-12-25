@@ -20,7 +20,9 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   use Mix.Task
 
   @impl Mix.Task
-  def run(args) do
+  def run(args), do: Doppelgang.Roomy.run(["doppelgang.improve" | args], fn -> improve(args) end)
+
+  defp improve(args) do
     {opts, names, _} =
       OptionParser.parse(args,
         strict: [

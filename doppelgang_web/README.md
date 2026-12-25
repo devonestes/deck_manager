@@ -6,7 +6,7 @@ in the browser. Runs on this laptop and needs no network once set up.
     cd doppelgang_web
     mix deps.get                  # once
     mix doppelgang_web.images     # once: card images from Scryfall (~46 MB, git-ignored)
-    mix run --no-halt             # then open http://localhost:4040
+    ELIXIR_ERL_OPTIONS="+MIscs 8192" mix run --no-halt   # room for all cubes' networks (`Doppelgang.Roomy`); then open http://localhost:4040
 
 - **Draft**: click a card to take it; the other seats are the draft bots (`Doppelgang.Draft`).
 - **Build**: starts from the deck builder's suggestion; click cards between deck and

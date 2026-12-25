@@ -35,8 +35,9 @@ defmodule Doppelgang.BuildStudent do
 
   @doc "`model` reading all of `names/0`, saying what it said (`Doppelgang.Widen`)."
   def widen(model) do
-    named = Map.put(model, :names, Enum.take(@names, length(model.mean)))
-    named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)
+    model
+    |> Map.put(:names, Doppelgang.Widen.names(model, @names))
+    |> Doppelgang.Widen.lists(@names, @units)
   end
 
   @doc "The rows of the cards of `pool` (cards), in order: `[features]`."

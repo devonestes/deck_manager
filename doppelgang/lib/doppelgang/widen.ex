@@ -43,6 +43,33 @@ defmodule Doppelgang.Widen do
     units(model, units)
   end
 
+  @doc """
+  The names of what `net` reads, of those a network of its kind reads today (`names`): a network says itself. Those
+  saved before they did have as many inputs as there were then: today's without the traits added since
+  (`Doppelgang.Traits.since/1`), which stand between others, up to their number.
+  """
+  def names(%{names: names}, _today), do: names
+
+  def names(%{mean: mean}, today) do
+    if length(mean) == length(today) do
+      today
+    else
+      new = MapSet.new(Doppelgang.Traits.since(:named_networks), &to_string/1)
+
+      # (Other blocks have names of their own that sound the same.)
+      added? = fn name ->
+        case name |> to_string() |> String.split(": ") do
+          [block, trait] when block in ~w(option card pool hand) -> MapSet.member?(new, trait)
+          _ -> false
+        end
+      end
+
+      before = Enum.reject(today, added?)
+      true = length(before) >= length(mean)
+      Enum.take(before, length(mean))
+    end
+  end
+
   defp normals(rows, k, seed) do
     rng = :rand.seed_s(:exsss, {k, rows, seed})
 
@@ -110,6 +137,7 @@ defmodule Doppelgang.Widen do
 
     %{
       kind: :mlp,
+      names: names,
       mean: List.duplicate(0.0, k),
       sd: List.duplicate(1.0, k),
       w1: normals(units, k, seed),

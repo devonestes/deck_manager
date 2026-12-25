@@ -18,9 +18,9 @@ defmodule Doppelgang.Value.MLP do
 
   import Nx.Defn
 
-  @least_sd 1.0e-4
+  @least_sd 1.0e-3
 
-  @doc "A spread below this is that of an input that never changed: it counts as 1."
+  @doc "A spread below this is that of an input that (nearly) never changed: it counts as 1."
   def least_sd, do: @least_sd
 
   @doc """
@@ -130,6 +130,8 @@ defmodule Doppelgang.Value.MLP do
       w2: Nx.to_flat_list(w2),
       b2: Nx.to_number(b2)
     }
+    # What it reads is said by the network itself, so that it can be told from what later ones read.
+    |> Map.merge(Map.take(start || %{}, [:names]))
   end
 
   @least_share_sd 0.3

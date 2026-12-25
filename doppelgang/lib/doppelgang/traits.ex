@@ -80,6 +80,12 @@ defmodule Doppelgang.Traits do
     Enum.map(@keywords, &if(&1 in heads, do: 1.0, else: 0.0))
   end
 
+  @doc """
+  The traits added after networks began to say what they read (`Doppelgang.Widen.names/2`): the first 54 are from
+  before. Nothing needs adding here.
+  """
+  def since(:named_networks), do: Enum.drop(names(), 54)
+
   @doc "The names of `vector/1`'s numbers. New ones go at the end."
   def names, do: Enum.map(@vector, &Atom.to_string/1)
 

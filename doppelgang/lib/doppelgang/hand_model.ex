@@ -624,8 +624,9 @@ defmodule Doppelgang.HandModel do
   def widen(%{nets: nets} = model) do
     nets =
       for net <- nets do
-        named = Map.put(net, :names, Enum.take(@names, length(net.mean)))
-        named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)
+        net
+        |> Map.put(:names, Doppelgang.Widen.names(net, @names))
+        |> Doppelgang.Widen.lists(@names, @units)
       end
 
     %{model | nets: nets}

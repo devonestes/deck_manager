@@ -585,12 +585,18 @@ defmodule Doppelgang.PickTiming do
     path |> File.read!() |> :erlang.binary_to_term() |> current()
   end
 
-  @doc "`model` reading today's inputs (`names/0`), those it never read with weight 0 (new names go at the end)."
+  @doc "`model` reading today's inputs (`names/0`), each in its place, those it never read with weight 0."
   def current(%{names: @names} = model), do: model
 
   def current(%{names: names} = model) do
-    ^names = Enum.take(@names, length(names))
-    more = List.duplicate(0.0, @width - length(names))
-    %{model | names: @names, w1: Enum.map(model.w1, &(&1 ++ more))}
+    [] = names -- @names
+    at = names |> Enum.with_index() |> Map.new()
+
+    rows =
+      for row <- model.w1, row = List.to_tuple(row) do
+        for n <- @names, do: if(i = at[n], do: elem(row, i), else: 0.0)
+      end
+
+    %{model | names: @names, w1: rows}
   end
 end

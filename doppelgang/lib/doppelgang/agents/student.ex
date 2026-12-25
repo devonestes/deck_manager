@@ -63,8 +63,8 @@ defmodule Doppelgang.Agents.Student do
 
     known =
       for {piece, net} <- student || %{}, net != nil, into: %{} do
-        named = Map.put(net, :names, Enum.take(@names, length(net.mean)))
-        {piece, named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)}
+        named = Map.put(net, :names, Doppelgang.Widen.names(net, @names))
+        {piece, Doppelgang.Widen.lists(named, @names, @units)}
       end
 
     Map.merge(Map.new(@pieces, &{&1, fresh}), known)

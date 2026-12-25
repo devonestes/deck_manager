@@ -9,11 +9,23 @@ defmodule Doppelgang.MixProject do
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),
       deps: deps(),
-      aliases: ["test.all": "test --include slow"]
+      aliases: ["test.all": &test_all/1]
     ]
   end
 
   def cli, do: [preferred_envs: ["test.all": :test]]
+
+  # The slow tests load many networks at once: `Doppelgang.Roomy` (not compiled yet when this file is read).
+  defp test_all(args) do
+    {_, status} =
+      System.cmd("mix", ["test", "--include", "slow" | args],
+        env: [{"ELIXIR_ERL_OPTIONS", "+MIscs 8192"}, {"MIX_ENV", "test"}],
+        into: IO.stream(),
+        stderr_to_stdout: true
+      )
+
+    if status != 0, do: exit({:shutdown, status})
+  end
 
   defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_), do: ["lib"]

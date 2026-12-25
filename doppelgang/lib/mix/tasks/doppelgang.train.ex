@@ -111,7 +111,9 @@ defmodule Mix.Tasks.Doppelgang.Train do
   alias Doppelgang.{TrainCycle, TrainEnv}
 
   @impl Mix.Task
-  def run(args) do
+  def run(args), do: Doppelgang.Roomy.run(["doppelgang.train" | args], fn -> train(args) end)
+
+  defp train(args) do
     {opts, rest, _} = OptionParser.parse(args, strict: @switches)
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)

@@ -87,4 +87,54 @@ defmodule Doppelgang.WidenTest do
     for row <- Enum.take(rows, 20),
         do: assert_in_delta(MLP.predict(now, row), MLP.predict(wide, row), 1.0e-6)
   end
+
+  test "a pick timing network keeps each weight with its input when new ones come in between" do
+    alias Doppelgang.PickTiming
+    net = PickTiming.new()
+    names = PickTiming.names()
+    gone = [:pool_land, :card_removal]
+    [_, _] = gone -- gone -- names
+    keep = for n <- names, do: n not in gone
+    cut = fn row -> for {x, true} <- Enum.zip(row, keep), do: x end
+    old = %{net | names: cut.(names), w1: Enum.map(net.w1, cut)}
+    now = PickTiming.current(old)
+    assert now.names == names
+
+    for {was, row} <- Enum.zip(net.w1, now.w1),
+        {n, a, b} <- Enum.zip([names, was, row]),
+        do: assert(b == if(n in gone, do: 0.0, else: a))
+  end
+
+  test "networks saved before they said what they read keep each weight with its input" do
+    alias Doppelgang.{BuildStudent, HandModel, Traits, Widen}
+    alias Doppelgang.Agents.Student
+    new = Enum.map(Traits.since(:named_networks), &to_string/1)
+
+    for {names, blocks, widen} <- [
+          {BuildStudent.names(), ["card", "pool"], &BuildStudent.widen/1},
+          {HandModel.names(), ["hand"], &hd(HandModel.widen(%{nets: [&1]}).nets)},
+          {Student.names(), ["option"], &Student.widen(%{target: &1}).target}
+        ] do
+      added = for b <- blocks, t <- new, do: "#{b}: #{t}"
+      assert added -- names == []
+      # (The keywords of an option came last, with the later traits.)
+      before = Enum.reject(names, &(&1 in added or String.starts_with?(&1, "option has: ")))
+
+      full =
+        Widen.fresh(before, 32) |> Map.put(:w2, List.duplicate(1.0, 32)) |> Map.delete(:names)
+
+      now = widen.(full)
+      assert now.names == names
+      assert length(now.mean) == length(names)
+      x = for n <- before, into: %{}, do: {n, :erlang.phash2(n, 100) / 100}
+
+      # Whatever the new inputs are, it says what it said.
+      assert_in_delta Doppelgang.Value.MLP.predict(full, Enum.map(before, &x[&1])),
+                      Doppelgang.Value.MLP.predict(now, Enum.map(names, &Map.get(x, &1, 0.7))),
+                      1.0e-6
+
+      # And once it does say, that is what counts.
+      assert Widen.names(now, names) == names
+    end
+  end
 end
