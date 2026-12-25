@@ -1,0 +1,4678 @@
+booster|play
+variant|1512|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairAjani=2,rareMythic=1,thirdNotAjani=1,uncommon=1
+variant|378|common=6,commonUncommon=1,foil=1,foilLand=1,pairAjani=2,rareMythic=1,thirdNotAjani=1,uncommon=1
+variant|216|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairAjaniBorderless=2,rareMythic=1,thirdNotAjani=1,uncommon=1
+variant|54|common=6,commonUncommon=1,foil=1,foilLand=1,pairAjaniBorderless=2,rareMythic=1,thirdNotAjani=1,uncommon=1
+variant|1512|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairChandra=2,rareMythic=1,thirdNotChandra=1,uncommon=1
+variant|378|common=6,commonUncommon=1,foil=1,foilLand=1,pairChandra=2,rareMythic=1,thirdNotChandra=1,uncommon=1
+variant|216|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairChandraBorderless=2,rareMythic=1,thirdNotChandra=1,uncommon=1
+variant|54|common=6,commonUncommon=1,foil=1,foilLand=1,pairChandraBorderless=2,rareMythic=1,thirdNotChandra=1,uncommon=1
+variant|1512|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGarruk=2,rareMythic=1,thirdNotGarruk=1,uncommon=1
+variant|378|common=6,commonUncommon=1,foil=1,foilLand=1,pairGarruk=2,rareMythic=1,thirdNotGarruk=1,uncommon=1
+variant|216|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGarrukBorderless=2,rareMythic=1,thirdNotGarruk=1,uncommon=1
+variant|54|common=6,commonUncommon=1,foil=1,foilLand=1,pairGarrukBorderless=2,rareMythic=1,thirdNotGarruk=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGideon=2,rareMythic=1,thirdNotGideon=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairGideon=2,rareMythic=1,thirdNotGideon=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGideonBorderless=2,rareMythic=1,thirdNotGideon=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairGideonBorderless=2,rareMythic=1,thirdNotGideon=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairLiliana=2,rareMythic=1,thirdNotLiliana=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairLiliana=2,rareMythic=1,thirdNotLiliana=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairLilianaBorderless=2,rareMythic=1,thirdNotLiliana=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairLilianaBorderless=2,rareMythic=1,thirdNotLiliana=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairLyra=2,rareMythic=1,thirdNotLyra=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairLyra=2,rareMythic=1,thirdNotLyra=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairLyraBorderless=2,rareMythic=1,thirdNotLyra=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairLyraBorderless=2,rareMythic=1,thirdNotLyra=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairJaceTam=2,rareMythic=1,thirdNotJaceTam=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairJaceTam=2,rareMythic=1,thirdNotJaceTam=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairJaceTamBorderless=2,rareMythic=1,thirdNotJaceTam=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairJaceTamBorderless=2,rareMythic=1,thirdNotJaceTam=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairSamut=2,rareMythic=1,thirdNotSamut=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairSamut=2,rareMythic=1,thirdNotSamut=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairSamutBorderless=2,rareMythic=1,thirdNotSamut=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairSamutBorderless=2,rareMythic=1,thirdNotSamut=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairKarn=2,rareMythic=1,thirdNotKarn=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairKarn=2,rareMythic=1,thirdNotKarn=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairKarnBorderless=2,rareMythic=1,thirdNotKarn=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairKarnBorderless=2,rareMythic=1,thirdNotKarn=1,uncommon=1
+variant|3024|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairVraska=2,rareMythic=1,thirdNotVraska=1,uncommon=1
+variant|756|common=6,commonUncommon=1,foil=1,foilLand=1,pairVraska=2,rareMythic=1,thirdNotVraska=1,uncommon=1
+variant|432|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairVraskaBorderless=2,rareMythic=1,thirdNotVraska=1,uncommon=1
+variant|108|common=6,commonUncommon=1,foil=1,foilLand=1,pairVraskaBorderless=2,rareMythic=1,thirdNotVraska=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairDanitha=2,rareMythic=1,thirdNotDanitha=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairDanitha=2,rareMythic=1,thirdNotDanitha=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGhalta=2,rareMythic=1,thirdNotGhalta=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairGhalta=2,rareMythic=1,thirdNotGhalta=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairKoth=2,rareMythic=1,thirdNotKoth=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairKoth=2,rareMythic=1,thirdNotKoth=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairRescueGirl=2,rareMythic=1,thirdNotRescueGirl=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairRescueGirl=2,rareMythic=1,thirdNotRescueGirl=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairSaheeli=2,rareMythic=1,thirdNotSaheeli=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairSaheeli=2,rareMythic=1,thirdNotSaheeli=1,uncommon=1
+variant|7560|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTeyo=2,rareMythic=1,thirdNotTeyo=1,uncommon=1
+variant|1890|common=6,commonUncommon=1,foil=1,foilLand=1,pairTeyo=2,rareMythic=1,thirdNotTeyo=1,uncommon=1
+variant|1080|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTeyoBorderless=2,rareMythic=1,thirdNotTeyo=1,uncommon=1
+variant|270|common=6,commonUncommon=1,foil=1,foilLand=1,pairTeyoBorderless=2,rareMythic=1,thirdNotTeyo=1,uncommon=1
+variant|7560|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairThalia=2,rareMythic=1,thirdNotThalia=1,uncommon=1
+variant|1890|common=6,commonUncommon=1,foil=1,foilLand=1,pairThalia=2,rareMythic=1,thirdNotThalia=1,uncommon=1
+variant|1080|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairThaliaBorderless=2,rareMythic=1,thirdNotThalia=1,uncommon=1
+variant|270|common=6,commonUncommon=1,foil=1,foilLand=1,pairThaliaBorderless=2,rareMythic=1,thirdNotThalia=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTomik=2,rareMythic=1,thirdNotTomik=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairTomik=2,rareMythic=1,thirdNotTomik=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWayHealer=2,rareMythic=1,thirdNotWayHealer=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairWayHealer=2,rareMythic=1,thirdNotWayHealer=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWayMentor=2,rareMythic=1,thirdNotWayMentor=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairWayMentor=2,rareMythic=1,thirdNotWayMentor=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairYoshimaru=2,rareMythic=1,thirdNotYoshimaru=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairYoshimaru=2,rareMythic=1,thirdNotYoshimaru=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairYuriko=2,rareMythic=1,thirdNotYuriko=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairYuriko=2,rareMythic=1,thirdNotYuriko=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairArni=2,rareMythic=1,thirdNotArni=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairArni=2,rareMythic=1,thirdNotArni=1,uncommon=1
+variant|7560|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairFblthp=2,rareMythic=1,thirdNotFblthp=1,uncommon=1
+variant|1890|common=6,commonUncommon=1,foil=1,foilLand=1,pairFblthp=2,rareMythic=1,thirdNotFblthp=1,uncommon=1
+variant|1080|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairFblthpBorderless=2,rareMythic=1,thirdNotFblthp=1,uncommon=1
+variant|270|common=6,commonUncommon=1,foil=1,foilLand=1,pairFblthpBorderless=2,rareMythic=1,thirdNotFblthp=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairHapatra=2,rareMythic=1,thirdNotHapatra=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairHapatra=2,rareMythic=1,thirdNotHapatra=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairProft=2,rareMythic=1,thirdNotProft=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairProft=2,rareMythic=1,thirdNotProft=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairRuricThar=2,rareMythic=1,thirdNotRuricThar=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairRuricThar=2,rareMythic=1,thirdNotRuricThar=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTetsuko=2,rareMythic=1,thirdNotTetsuko=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairTetsuko=2,rareMythic=1,thirdNotTetsuko=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTraxos=2,rareMythic=1,thirdNotTraxos=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairTraxos=2,rareMythic=1,thirdNotTraxos=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWayCryomancer=2,rareMythic=1,thirdNotWayCryomancer=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairWayCryomancer=2,rareMythic=1,thirdNotWayCryomancer=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWayMindSculptor=2,rareMythic=1,thirdNotWayMindSculptor=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairWayMindSculptor=2,rareMythic=1,thirdNotWayMindSculptor=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairYargle=2,rareMythic=1,thirdNotYargle=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairYargle=2,rareMythic=1,thirdNotYargle=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairGallia=2,rareMythic=1,thirdNotGallia=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairGallia=2,rareMythic=1,thirdNotGallia=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairLoot=2,rareMythic=1,thirdNotLoot=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairLoot=2,rareMythic=1,thirdNotLoot=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairMabel=2,rareMythic=1,thirdNotMabel=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairMabel=2,rareMythic=1,thirdNotMabel=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairTinybones=2,rareMythic=1,thirdNotTinybones=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairTinybones=2,rareMythic=1,thirdNotTinybones=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWayDeathbringer=2,rareMythic=1,thirdNotWayDeathbringer=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairWayDeathbringer=2,rareMythic=1,thirdNotWayDeathbringer=1,uncommon=1
+variant|7560|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWinter=2,rareMythic=1,thirdNotWinter=1,uncommon=1
+variant|1890|common=6,commonUncommon=1,foil=1,foilLand=1,pairWinter=2,rareMythic=1,thirdNotWinter=1,uncommon=1
+variant|1080|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairWinterBorderless=2,rareMythic=1,thirdNotWinter=1,uncommon=1
+variant|270|common=6,commonUncommon=1,foil=1,foilLand=1,pairWinterBorderless=2,rareMythic=1,thirdNotWinter=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairJiangYanggu=2,rareMythic=1,thirdNotJiangYanggu=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairJiangYanggu=2,rareMythic=1,thirdNotJiangYanggu=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairKiora=2,rareMythic=1,thirdNotKiora=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairKiora=2,rareMythic=1,thirdNotKiora=1,uncommon=1
+variant|7560|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairMarwyn=2,rareMythic=1,thirdNotMarwyn=1,uncommon=1
+variant|1890|common=6,commonUncommon=1,foil=1,foilLand=1,pairMarwyn=2,rareMythic=1,thirdNotMarwyn=1,uncommon=1
+variant|1080|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairMarwynBorderless=2,rareMythic=1,thirdNotMarwyn=1,uncommon=1
+variant|270|common=6,commonUncommon=1,foil=1,foilLand=1,pairMarwynBorderless=2,rareMythic=1,thirdNotMarwyn=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairPia=2,rareMythic=1,thirdNotPia=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairPia=2,rareMythic=1,thirdNotPia=1,uncommon=1
+variant|8640|common=6,commonUncommon=1,foil=1,nonFoilLand=1,pairEdgar=2,rareMythic=1,thirdNotEdgar=1,uncommon=1
+variant|2160|common=6,commonUncommon=1,foil=1,foilLand=1,pairEdgar=2,rareMythic=1,thirdNotEdgar=1,uncommon=1
+variant|28|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairAjani=2,rareMythic=1,specialGuest=1,thirdNotAjani=1,uncommon=1
+variant|7|common=5,commonUncommon=1,foil=1,foilLand=1,pairAjani=2,rareMythic=1,specialGuest=1,thirdNotAjani=1,uncommon=1
+variant|4|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairAjaniBorderless=2,rareMythic=1,specialGuest=1,thirdNotAjani=1,uncommon=1
+variant|1|common=5,commonUncommon=1,foil=1,foilLand=1,pairAjaniBorderless=2,rareMythic=1,specialGuest=1,thirdNotAjani=1,uncommon=1
+variant|28|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairChandra=2,rareMythic=1,specialGuest=1,thirdNotChandra=1,uncommon=1
+variant|7|common=5,commonUncommon=1,foil=1,foilLand=1,pairChandra=2,rareMythic=1,specialGuest=1,thirdNotChandra=1,uncommon=1
+variant|4|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairChandraBorderless=2,rareMythic=1,specialGuest=1,thirdNotChandra=1,uncommon=1
+variant|1|common=5,commonUncommon=1,foil=1,foilLand=1,pairChandraBorderless=2,rareMythic=1,specialGuest=1,thirdNotChandra=1,uncommon=1
+variant|28|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGarruk=2,rareMythic=1,specialGuest=1,thirdNotGarruk=1,uncommon=1
+variant|7|common=5,commonUncommon=1,foil=1,foilLand=1,pairGarruk=2,rareMythic=1,specialGuest=1,thirdNotGarruk=1,uncommon=1
+variant|4|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGarrukBorderless=2,rareMythic=1,specialGuest=1,thirdNotGarruk=1,uncommon=1
+variant|1|common=5,commonUncommon=1,foil=1,foilLand=1,pairGarrukBorderless=2,rareMythic=1,specialGuest=1,thirdNotGarruk=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGideon=2,rareMythic=1,specialGuest=1,thirdNotGideon=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairGideon=2,rareMythic=1,specialGuest=1,thirdNotGideon=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGideonBorderless=2,rareMythic=1,specialGuest=1,thirdNotGideon=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairGideonBorderless=2,rareMythic=1,specialGuest=1,thirdNotGideon=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairLiliana=2,rareMythic=1,specialGuest=1,thirdNotLiliana=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairLiliana=2,rareMythic=1,specialGuest=1,thirdNotLiliana=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairLilianaBorderless=2,rareMythic=1,specialGuest=1,thirdNotLiliana=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairLilianaBorderless=2,rareMythic=1,specialGuest=1,thirdNotLiliana=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairLyra=2,rareMythic=1,specialGuest=1,thirdNotLyra=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairLyra=2,rareMythic=1,specialGuest=1,thirdNotLyra=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairLyraBorderless=2,rareMythic=1,specialGuest=1,thirdNotLyra=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairLyraBorderless=2,rareMythic=1,specialGuest=1,thirdNotLyra=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairJaceTam=2,rareMythic=1,specialGuest=1,thirdNotJaceTam=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairJaceTam=2,rareMythic=1,specialGuest=1,thirdNotJaceTam=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairJaceTamBorderless=2,rareMythic=1,specialGuest=1,thirdNotJaceTam=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairJaceTamBorderless=2,rareMythic=1,specialGuest=1,thirdNotJaceTam=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairSamut=2,rareMythic=1,specialGuest=1,thirdNotSamut=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairSamut=2,rareMythic=1,specialGuest=1,thirdNotSamut=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairSamutBorderless=2,rareMythic=1,specialGuest=1,thirdNotSamut=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairSamutBorderless=2,rareMythic=1,specialGuest=1,thirdNotSamut=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairKarn=2,rareMythic=1,specialGuest=1,thirdNotKarn=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairKarn=2,rareMythic=1,specialGuest=1,thirdNotKarn=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairKarnBorderless=2,rareMythic=1,specialGuest=1,thirdNotKarn=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairKarnBorderless=2,rareMythic=1,specialGuest=1,thirdNotKarn=1,uncommon=1
+variant|56|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairVraska=2,rareMythic=1,specialGuest=1,thirdNotVraska=1,uncommon=1
+variant|14|common=5,commonUncommon=1,foil=1,foilLand=1,pairVraska=2,rareMythic=1,specialGuest=1,thirdNotVraska=1,uncommon=1
+variant|8|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairVraskaBorderless=2,rareMythic=1,specialGuest=1,thirdNotVraska=1,uncommon=1
+variant|2|common=5,commonUncommon=1,foil=1,foilLand=1,pairVraskaBorderless=2,rareMythic=1,specialGuest=1,thirdNotVraska=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairDanitha=2,rareMythic=1,specialGuest=1,thirdNotDanitha=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairDanitha=2,rareMythic=1,specialGuest=1,thirdNotDanitha=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGhalta=2,rareMythic=1,specialGuest=1,thirdNotGhalta=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairGhalta=2,rareMythic=1,specialGuest=1,thirdNotGhalta=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairKoth=2,rareMythic=1,specialGuest=1,thirdNotKoth=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairKoth=2,rareMythic=1,specialGuest=1,thirdNotKoth=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairRescueGirl=2,rareMythic=1,specialGuest=1,thirdNotRescueGirl=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairRescueGirl=2,rareMythic=1,specialGuest=1,thirdNotRescueGirl=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairSaheeli=2,rareMythic=1,specialGuest=1,thirdNotSaheeli=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairSaheeli=2,rareMythic=1,specialGuest=1,thirdNotSaheeli=1,uncommon=1
+variant|140|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTeyo=2,rareMythic=1,specialGuest=1,thirdNotTeyo=1,uncommon=1
+variant|35|common=5,commonUncommon=1,foil=1,foilLand=1,pairTeyo=2,rareMythic=1,specialGuest=1,thirdNotTeyo=1,uncommon=1
+variant|20|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTeyoBorderless=2,rareMythic=1,specialGuest=1,thirdNotTeyo=1,uncommon=1
+variant|5|common=5,commonUncommon=1,foil=1,foilLand=1,pairTeyoBorderless=2,rareMythic=1,specialGuest=1,thirdNotTeyo=1,uncommon=1
+variant|140|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairThalia=2,rareMythic=1,specialGuest=1,thirdNotThalia=1,uncommon=1
+variant|35|common=5,commonUncommon=1,foil=1,foilLand=1,pairThalia=2,rareMythic=1,specialGuest=1,thirdNotThalia=1,uncommon=1
+variant|20|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairThaliaBorderless=2,rareMythic=1,specialGuest=1,thirdNotThalia=1,uncommon=1
+variant|5|common=5,commonUncommon=1,foil=1,foilLand=1,pairThaliaBorderless=2,rareMythic=1,specialGuest=1,thirdNotThalia=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTomik=2,rareMythic=1,specialGuest=1,thirdNotTomik=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairTomik=2,rareMythic=1,specialGuest=1,thirdNotTomik=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWayHealer=2,rareMythic=1,specialGuest=1,thirdNotWayHealer=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairWayHealer=2,rareMythic=1,specialGuest=1,thirdNotWayHealer=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWayMentor=2,rareMythic=1,specialGuest=1,thirdNotWayMentor=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairWayMentor=2,rareMythic=1,specialGuest=1,thirdNotWayMentor=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairYoshimaru=2,rareMythic=1,specialGuest=1,thirdNotYoshimaru=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairYoshimaru=2,rareMythic=1,specialGuest=1,thirdNotYoshimaru=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairYuriko=2,rareMythic=1,specialGuest=1,thirdNotYuriko=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairYuriko=2,rareMythic=1,specialGuest=1,thirdNotYuriko=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairArni=2,rareMythic=1,specialGuest=1,thirdNotArni=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairArni=2,rareMythic=1,specialGuest=1,thirdNotArni=1,uncommon=1
+variant|140|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairFblthp=2,rareMythic=1,specialGuest=1,thirdNotFblthp=1,uncommon=1
+variant|35|common=5,commonUncommon=1,foil=1,foilLand=1,pairFblthp=2,rareMythic=1,specialGuest=1,thirdNotFblthp=1,uncommon=1
+variant|20|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairFblthpBorderless=2,rareMythic=1,specialGuest=1,thirdNotFblthp=1,uncommon=1
+variant|5|common=5,commonUncommon=1,foil=1,foilLand=1,pairFblthpBorderless=2,rareMythic=1,specialGuest=1,thirdNotFblthp=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairHapatra=2,rareMythic=1,specialGuest=1,thirdNotHapatra=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairHapatra=2,rareMythic=1,specialGuest=1,thirdNotHapatra=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairProft=2,rareMythic=1,specialGuest=1,thirdNotProft=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairProft=2,rareMythic=1,specialGuest=1,thirdNotProft=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairRuricThar=2,rareMythic=1,specialGuest=1,thirdNotRuricThar=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairRuricThar=2,rareMythic=1,specialGuest=1,thirdNotRuricThar=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTetsuko=2,rareMythic=1,specialGuest=1,thirdNotTetsuko=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairTetsuko=2,rareMythic=1,specialGuest=1,thirdNotTetsuko=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTraxos=2,rareMythic=1,specialGuest=1,thirdNotTraxos=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairTraxos=2,rareMythic=1,specialGuest=1,thirdNotTraxos=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWayCryomancer=2,rareMythic=1,specialGuest=1,thirdNotWayCryomancer=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairWayCryomancer=2,rareMythic=1,specialGuest=1,thirdNotWayCryomancer=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWayMindSculptor=2,rareMythic=1,specialGuest=1,thirdNotWayMindSculptor=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairWayMindSculptor=2,rareMythic=1,specialGuest=1,thirdNotWayMindSculptor=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairYargle=2,rareMythic=1,specialGuest=1,thirdNotYargle=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairYargle=2,rareMythic=1,specialGuest=1,thirdNotYargle=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairGallia=2,rareMythic=1,specialGuest=1,thirdNotGallia=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairGallia=2,rareMythic=1,specialGuest=1,thirdNotGallia=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairLoot=2,rareMythic=1,specialGuest=1,thirdNotLoot=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairLoot=2,rareMythic=1,specialGuest=1,thirdNotLoot=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairMabel=2,rareMythic=1,specialGuest=1,thirdNotMabel=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairMabel=2,rareMythic=1,specialGuest=1,thirdNotMabel=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairTinybones=2,rareMythic=1,specialGuest=1,thirdNotTinybones=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairTinybones=2,rareMythic=1,specialGuest=1,thirdNotTinybones=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWayDeathbringer=2,rareMythic=1,specialGuest=1,thirdNotWayDeathbringer=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairWayDeathbringer=2,rareMythic=1,specialGuest=1,thirdNotWayDeathbringer=1,uncommon=1
+variant|140|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWinter=2,rareMythic=1,specialGuest=1,thirdNotWinter=1,uncommon=1
+variant|35|common=5,commonUncommon=1,foil=1,foilLand=1,pairWinter=2,rareMythic=1,specialGuest=1,thirdNotWinter=1,uncommon=1
+variant|20|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairWinterBorderless=2,rareMythic=1,specialGuest=1,thirdNotWinter=1,uncommon=1
+variant|5|common=5,commonUncommon=1,foil=1,foilLand=1,pairWinterBorderless=2,rareMythic=1,specialGuest=1,thirdNotWinter=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairJiangYanggu=2,rareMythic=1,specialGuest=1,thirdNotJiangYanggu=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairJiangYanggu=2,rareMythic=1,specialGuest=1,thirdNotJiangYanggu=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairKiora=2,rareMythic=1,specialGuest=1,thirdNotKiora=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairKiora=2,rareMythic=1,specialGuest=1,thirdNotKiora=1,uncommon=1
+variant|140|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairMarwyn=2,rareMythic=1,specialGuest=1,thirdNotMarwyn=1,uncommon=1
+variant|35|common=5,commonUncommon=1,foil=1,foilLand=1,pairMarwyn=2,rareMythic=1,specialGuest=1,thirdNotMarwyn=1,uncommon=1
+variant|20|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairMarwynBorderless=2,rareMythic=1,specialGuest=1,thirdNotMarwyn=1,uncommon=1
+variant|5|common=5,commonUncommon=1,foil=1,foilLand=1,pairMarwynBorderless=2,rareMythic=1,specialGuest=1,thirdNotMarwyn=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairPia=2,rareMythic=1,specialGuest=1,thirdNotPia=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairPia=2,rareMythic=1,specialGuest=1,thirdNotPia=1,uncommon=1
+variant|160|common=5,commonUncommon=1,foil=1,nonFoilLand=1,pairEdgar=2,rareMythic=1,specialGuest=1,thirdNotEdgar=1,uncommon=1
+variant|40|common=5,commonUncommon=1,foil=1,foilLand=1,pairEdgar=2,rareMythic=1,specialGuest=1,thirdNotEdgar=1,uncommon=1
+sheet|common|plain|false
+card|Academic Ascent|1
+card|Afterthought Sentry|1
+card|Apex Witchstalker|1
+card|Arcane Amphisbaena|1
+card|Artifist Acumen|1
+card|Awaken the Inferno|1
+card|Bestial Incursion|1
+card|Blazing Crescendo|1
+card|Blessed Ghoul|1
+card|Blossom-Blessed Angel|1
+card|Budding Insurgent|1
+card|Campus Crier|1
+card|Cast Away Doubt|1
+card|Chandra's Emberling|1
+card|Charge the Sanctum|1
+card|Compel Brutality|1
+card|Cryotheory Adept|1
+card|Divining Duelist|1
+card|Eardrum Rattler|1
+card|Emergency Phytomedic|1
+card|Extended Absence|1
+card|Fatehold Chronologist|1
+card|Fateshaper Aspirant|1
+card|Ferocity of the Hunt|1
+card|Graft Surgeon|1
+card|Greenhouse Propagator|1
+card|Hallway Heckler|1
+card|Heartstring Puller|1
+card|Hexhaven Battalion|1
+card|Icy Reception|1
+card|Infinite Coursework|1
+card|Inspired Tethermage|1
+card|Keeper of the Quiet Hour|1
+card|Konstrari Improviser|1
+card|Last Gasp|1
+card|Living Library|1
+card|Medic's Kitesail|1
+card|Memory Trap|1
+card|Mindseeker Oculus|1
+card|Murmuring Volume|1
+card|No Admittance|1
+card|Predictive Preparations|1
+card|Protege's Awakening|1
+card|Rampart Hunter|1
+card|Rank Rat|1
+card|Room of Refuge|1
+card|Screeching Soulbreaker|1
+card|Semester Foreseer|1
+card|Shatterwing Pegasus|1
+card|Silence the Echo|1
+card|Skilled Battlecarver|1
+card|Solve for Disappointment|1
+card|Something Worth Saving|1
+card|Sphinx's Approach|1
+card|Sureshot Sower|1
+card|Surgical Precision|1
+card|Surveillance Phantasm|1
+card|Tam's Resistance|1
+card|Tether Technician|1
+card|Tethermage's Advantage|1
+card|Theoretical Necromancer|1
+card|Theorix Metamage|1
+card|Twinned Vision|1
+card|Undulating Witness|1
+card|Unflinching Hortimancer|1
+card|Unsummon|1
+card|Vinelasher Adept|1
+card|Void Extrapolator|1
+card|Whiplash Wordsmith|1
+card|Wrath of the Bloodmane|1
+card|Wrecking Gecko|1
+sheet|commonUncommon|plain|false
+card|Academic Ascent|2967
+card|Afterthought Sentry|2967
+card|Apex Witchstalker|2967
+card|Arcane Amphisbaena|2967
+card|Archive Arbiter|16401
+card|Artifist Acumen|2967
+card|Awaken the Inferno|2967
+card|Bestial Incursion|2967
+card|Blazing Crescendo|2967
+card|Blessed Ghoul|2967
+card|Bloombrute|16401
+card|Blossom-Blessed Angel|2967
+card|Break Under Pressure|16401
+card|Budding Insurgent|2967
+card|Campus Crier|2967
+card|Cast Away Doubt|2967
+card|Chandra's Emberling|2967
+card|Charge the Sanctum|2967
+card|Clash of Elements|16401
+card|Command the Stage|16401
+card|Compel Brutality|2967
+card|Countersculpt|16401
+card|Craftwork Crusher|16401
+card|Cryotheory Adept|2967
+card|Desperate Futurescribe|16401
+card|Divining Duelist|2967
+card|Eardrum Rattler|2967
+card|Emergency Phytomedic|2967
+card|Essence Burn|16401
+card|Extended Absence|2967
+card|Eye of Jace|16401
+card|Fatehold Charm|16401
+card|Fatehold Chronologist|2967
+card|Fateshaper Aspirant|2967
+card|Ferocity of the Hunt|2967
+card|Flourishing Grapple|16401
+card|Fulminous Forte|16401
+card|Generous Revival|16401
+card|Graft Surgeon|2967
+card|Greenhouse Propagator|2967
+card|Grim Repriser|16401
+card|Hallway Heckler|2967
+card|Heartstring Puller|2967
+card|Heartwood Crafter|16401
+card|Hexhaven Battalion|2967
+card|Hexhaven Dueling Arena|16401
+card|Hunter's Axe|16401
+card|Icy Reception|2967
+card|Infinite Coursework|2967
+card|Inspired Tethermage|2967
+card|Keeper of the Quiet Hour|2967
+card|Konstrari Charm|16401
+card|Konstrari Improviser|2967
+card|Last Gasp|2967
+card|Living Library|2967
+card|Medic's Kitesail|2967
+card|Memory Trap|2967
+card|Mind Meanderer|16401
+card|Mindseeker Oculus|2967
+card|Multiply by Zero|16401
+card|Murmuring Volume|2967
+card|No Admittance|2967
+card|Paradox Shaper|16401
+card|Perfected Theory|16401
+card|Plan for All Outcomes|16401
+card|Precise Redaction|16401
+card|Predictive Preparations|2967
+card|Primal Witchstalker|16401
+card|Prophesied End|16401
+card|Protege's Awakening|2967
+card|Prudent Fateseer|16401
+card|Rampart Hunter|2967
+card|Rank Rat|2967
+card|Recursive Recruitment|16401
+card|Refute Destiny|16401
+card|Restore with Empathy|16401
+card|Rewrite Regrets|16401
+card|Room of Refuge|2967
+card|Screeching Soulbreaker|2967
+card|Semester Foreseer|2967
+card|Shatterwing Pegasus|2967
+card|Silence the Echo|2967
+card|Skilled Battlecarver|2967
+card|Solve for Disappointment|2967
+card|Something Worth Saving|2967
+card|Sphinx's Approach|2967
+card|Stingerquill Charm|16401
+card|Stingerquill Voxmancer|16401
+card|Sureshot Sower|2967
+card|Surgical Precision|2967
+card|Surveillance Phantasm|2967
+card|Tam's Resistance|2967
+card|Terminal Criticism|16401
+card|Tether Technician|2967
+card|Tethermage's Advantage|2967
+card|Theoretical Necromancer|2967
+card|Theorix Charm|16401
+card|Theorix Metamage|2967
+card|Twinned Vision|2967
+card|Twisted Fates|16401
+card|Undulating Witness|2967
+card|Unflinching Hortimancer|2967
+card|Unsummon|2967
+card|Vigorbloom Charm|16401
+card|Vigorbloom Vanguard|16401
+card|Vinelasher Adept|2967
+card|Violent Echoes|16401
+card|Void Extrapolator|2967
+card|Warrior's Blades|16401
+card|Whiplash Wordsmith|2967
+card|Woodwork Prodigy|16401
+card|Wrath of the Bloodmane|2967
+card|Wrecking Gecko|2967
+card|Your Fate Ends Here|16401
+sheet|foil|foil|false
+card|Academic Ascent|960
+card|Aerid Konstrari|72
+card|Afterthought Sentry|960
+card|Ajani Resolute|72
+card|Ajani Unrelenting|72
+card|Ajani's Anguish|144
+card|Apex Witchstalker|960
+card|Arcane Amphisbaena|960
+card|Archive Arbiter|528
+card|Arni, Humble Scribe|528
+card|Arni, Renowned Champion|528
+card|Artifist Acumen|960
+card|Avatar of Burgeoning Echoes|72
+card|Awaken the Inferno|960
+card|Bestial Incursion|960
+card|Blazing Crescendo|960
+card|Blessed Ghoul|960
+card|Bloodline Recollector|72
+card|Bloombrute|528
+card|Blossom-Blessed Angel|960
+card|Break Under Pressure|528
+card|Budding Insurgent|960
+card|Campus Crier|960
+card|Carnivorous Cultivator|144
+card|Cast Away Doubt|960
+card|Chandra's Emberling|960
+card|Chandra, Chill of Compliance|72
+card|Chandra, Torch of Defiance|72
+card|Charge the Sanctum|960
+card|Clash of Elements|528
+card|Codie, Ravenous Codex|144
+card|Command the Stage|528
+card|Compel Brutality|960
+card|Countersculpt|528
+card|Craftwork Crusher|528
+card|Craterclaw Colossus|72
+card|Cruel Calculations|144
+card|Cryotheory Adept|960
+card|Curse-Marred Demon|144
+card|Danitha, Spear of Agony|528
+card|Danitha, Sword of Hope|528
+card|Dark Matter Manipulator|144
+card|Darklight Phoenix|72
+card|Denzilore Fatehold|72
+card|Deserted Beach|144
+card|Desperate Futurescribe|528
+card|Diviner of Victory|144
+card|Divining Duelist|960
+card|Draconic Visitor|144
+card|Eardrum Rattler|960
+card|Edgar, Ancient Bloodlord|528
+card|Edgar, Moonlit Sovereign|528
+card|Emergency Phytomedic|960
+card|Emrakul, the Exigent Doom|72
+card|Enlightened Confidant|72
+card|Entrust the Spark|144
+card|Essence Burn|528
+card|Extended Absence|960
+card|Extrapolate the Impossible|144
+card|Eye of Jace|528
+card|Face Yourself|144
+card|Fatehold Charm|528
+card|Fatehold Chronologist|960
+card|Fateshaper Aspirant|960
+card|Fblthp, Impossibly Lost|528
+card|Fblthp, Knows the Way|528
+card|Ferocity of the Hunt|960
+card|Flickering Hound|144
+card|Flourishing Grapple|528
+card|Frostbite Pyromental|144
+card|Fulminous Forte|528
+card|Gallia, Tragic Host|528
+card|Gallia, the Merrymaker|528
+card|Gardenize|144
+card|Garruk, Curse Breaker|72
+card|Garruk, Veiled Butcher|72
+card|Geist of Saint Thalia|528
+card|Generous Revival|528
+card|Germinate Recruits|144
+card|Ghalta the Immovable|528
+card|Ghalta the Unstoppable|528
+card|Gideon the Oathless|144
+card|Gideon's Memorial|144
+card|Graft Surgeon|960
+card|Greenhouse Propagator|960
+card|Grim Repriser|528
+card|Guiding Hydra|144
+card|Hall of Echoes|144
+card|Hallway Heckler|960
+card|Hapatra, the Desert Fang|528
+card|Hapatra, the Desert Frost|528
+card|Haunted Ridge|144
+card|Heartstring Puller|960
+card|Heartwood Crafter|528
+card|Hexhaven Battalion|960
+card|Hexhaven Dueling Arena|528
+card|Hexhaven Invigorator|72
+card|Hungering Puppetbeast|144
+card|Hunter's Axe|528
+card|Icy Reception|960
+card|Identity Echo|144
+card|Infinite Coursework|960
+card|Ingris Stingerquill|72
+card|Inspired Tethermage|960
+card|Jace's Machinations|144
+card|Jace, Reality Sculptor|144
+card|Jiang Yanggu, Alone|528
+card|Jiang Yanggu, Never Alone|528
+card|Karn, Argent Defender|144
+card|Karn, Gilded Guardian|144
+card|Keeper of the Quiet Hour|960
+card|Kindred Judgment|144
+card|Kiora of Fire and Ashes|528
+card|Kiora of Salt and Sand|528
+card|Konstrari Charm|528
+card|Konstrari Improviser|960
+card|Koth of the Homestead|528
+card|Koth, the Geomancer|528
+card|Kwia Vigorbloom|72
+card|Last Gasp|960
+card|Lich's Relic|144
+card|Liliana the Faultless|144
+card|Liliana the Repentant|144
+card|Living Library|960
+card|Loot, the Anomaly|528
+card|Loot, the Nexus|528
+card|Loyal Tutor|144
+card|Lyra, Archangel of Dawn|144
+card|Lyra, Tolarian Archangel|144
+card|Mabel, Bitter Recluse|528
+card|Mabel, Valley Hero|528
+card|Marwyn, the Clearcutter|528
+card|Marwyn, the Preserver|528
+card|Massacre Girl, Most Wanted|528
+card|Master of Barbs|144
+card|Medic's Kitesail|960
+card|Memory Trap|960
+card|Mind Meanderer|528
+card|Mindseeker Oculus|960
+card|Multiply by Zero|528
+card|Murmuring Volume|960
+card|No Admittance|960
+card|Null Summoner|144
+card|Omnipresence|72
+card|Overgrown Farmland|144
+card|Overwrite the Multiverse|72
+card|Paradox Shaper|528
+card|Perfected Theory|528
+card|Pia, Aether Ascetic|528
+card|Pia, Determined Rebuilder|528
+card|Plan for All Outcomes|528
+card|Pompous Battlemage|144
+card|Precise Redaction|528
+card|Predictive Preparations|960
+card|Primal Witchstalker|528
+card|Proctor of Potential|144
+card|Proft, Consulting Detective|528
+card|Proft, Sinister Mastermind|528
+card|Prophesied End|528
+card|Protege's Awakening|960
+card|Prudent Fateseer|528
+card|Puppet Crafting|144
+card|Pyre Rhymer|144
+card|Rampart Hunter|960
+card|Rank Rat|960
+card|Recursive Recruitment|528
+card|Refute Destiny|528
+card|Repurposed Enforcer|144
+card|Rescue Girl, First Responder|528
+card|Restore with Empathy|528
+card|Return to the Light Realms|72
+card|Rewrite Regrets|528
+card|Rise of the Deathbringer|144
+card|Rockfall Vale|144
+card|Roiling Canopy|144
+card|Room of Refuge|960
+card|Ruric Thar, Biomagus|528
+card|Ruric Thar, Magecrusher|528
+card|Saheeli, Consul of Oversight|528
+card|Saheeli, Jewel of Avishkar|528
+card|Samut, Hazoret's Champion|144
+card|Samut, Tyrant of Naktamun|144
+card|Sanctum Lurker|144
+card|Screeching Soulbreaker|960
+card|Seasoned Cryomancer|72
+card|Semester Foreseer|960
+card|Shatterwing Pegasus|960
+card|Shipwreck Marsh|144
+card|Silence the Echo|960
+card|Simulacrum Shaper|144
+card|Skilled Battlecarver|960
+card|Solarium Sentry|144
+card|Solitary Cell|144
+card|Solve for Disappointment|960
+card|Something Worth Saving|960
+card|Sphinx of False Conclusions|144
+card|Sphinx's Approach|960
+card|Stingcaster Mage|72
+card|Stingerquill Charm|528
+card|Stingerquill Voxmancer|528
+card|Stinging Vitriol|144
+card|Sureshot Sower|960
+card|Surgical Precision|960
+card|Surveillance Phantasm|960
+card|Tam's Resistance|960
+card|Tam, the Possibility|144
+card|Tarmogoyf|72
+card|Tenured Tethermage|144
+card|Terminal Criticism|528
+card|Tether Technician|960
+card|Tethermage's Advantage|960
+card|Tetsuko Umezawa, Fugitive|528
+card|Tetsuko Umezawa, Pursuer|528
+card|Teyo, Diamondblade Mage|528
+card|Teyo, Lightshield Expert|528
+card|Thalia, the Survivor|528
+card|The Echoverse Fulcrum|72
+card|The Theorist, Jace Beleren|72
+card|Theoretical Necromancer|960
+card|Theorist's Proxy|144
+card|Theorist's Sanctum|144
+card|Theorix Charm|528
+card|Theorix Metamage|960
+card|Tinybones, Pocket Nuisance|528
+card|Titanbones, Towering Heart|528
+card|Tomik, Izzet Sparkmage|528
+card|Tomik, Orzhov Lawmage|528
+card|Traxos, Academy Guardian|528
+card|Traxos, Scourge Eternal|528
+card|Twinned Vision|960
+card|Twisted Fates|528
+card|Uldaros Theorix|72
+card|Undulating Witness|960
+card|Unflinching Hortimancer|960
+card|Unsummon|960
+card|Variable Chaser|144
+card|Verdant Kraken|144
+card|Vigorbloom Charm|528
+card|Vigorbloom Vanguard|528
+card|Vindictive Triumph|144
+card|Vinelasher Adept|960
+card|Violent Echoes|528
+card|Void Extrapolator|960
+card|Vraska's Final Mercy|144
+card|Vraska, Soul of Stone|144
+card|Vraska, the Cutting Glare|144
+card|Warrior's Blades|528
+card|Way of the Cryomancer|528
+card|Way of the Deathbringer|528
+card|Way of the Healer|528
+card|Way of the Mentor|528
+card|Way of the Mind Sculptor|528
+card|Way of the Necromancer|528
+card|Way of the Paradox|528
+card|Way of the Pyromancer|528
+card|Way of the Warlord|528
+card|Way of the Wildspeaker|528
+card|Whiplash Wordsmith|960
+card|Winter, Team Player|528
+card|Winter, Tormented Loner|528
+card|Woodwork Prodigy|528
+card|Wrath of the Bloodmane|960
+card|Wrecking Gecko|960
+card|Yargle, Glutton of Urborg|528
+card|Yargle, Goliath of Otaria|528
+card|Yoshimaru, Beloved Companion|528
+card|Yoshimaru, Scrappy Stray|528
+card|Your Fate Ends Here|528
+card|Yuriko, Blade of the Mighty|528
+card|Yuriko, Hope from the Shadows|528
+sheet|foilLand|foil|false
+card|Dedicated Commons|3
+card|Fatehold Annex|3
+card|Forest|5
+card|Formidable Commons|3
+card|Innovative Commons|3
+card|Island|5
+card|Konstrari Annex|3
+card|Meticulous Commons|3
+card|Mountain|5
+card|Plains|5
+card|Stingerquill Annex|3
+card|Swamp|5
+card|Theorix Annex|3
+card|Transformative Commons|3
+card|Vigorbloom Annex|3
+sheet|nonFoilLand|plain|false
+card|Dedicated Commons|3
+card|Fatehold Annex|3
+card|Forest|5
+card|Formidable Commons|3
+card|Innovative Commons|3
+card|Island|5
+card|Konstrari Annex|3
+card|Meticulous Commons|3
+card|Mountain|5
+card|Plains|5
+card|Stingerquill Annex|3
+card|Swamp|5
+card|Theorix Annex|3
+card|Transformative Commons|3
+card|Vigorbloom Annex|3
+sheet|pairAjani|plain|false
+card|Ajani Resolute|1
+card|Ajani Unrelenting|1
+sheet|pairAjaniBorderless|plain|false
+card|Ajani Resolute|1
+card|Ajani Unrelenting|1
+sheet|pairArni|plain|false
+card|Arni, Humble Scribe|1
+card|Arni, Renowned Champion|1
+sheet|pairChandra|plain|false
+card|Chandra, Chill of Compliance|1
+card|Chandra, Torch of Defiance|1
+sheet|pairChandraBorderless|plain|false
+card|Chandra, Chill of Compliance|1
+card|Chandra, Torch of Defiance|1
+sheet|pairDanitha|plain|false
+card|Danitha, Spear of Agony|1
+card|Danitha, Sword of Hope|1
+sheet|pairEdgar|plain|false
+card|Edgar, Ancient Bloodlord|1
+card|Edgar, Moonlit Sovereign|1
+sheet|pairFblthp|plain|false
+card|Fblthp, Impossibly Lost|1
+card|Fblthp, Knows the Way|1
+sheet|pairFblthpBorderless|plain|false
+card|Fblthp, Impossibly Lost|1
+card|Fblthp, Knows the Way|1
+sheet|pairGallia|plain|false
+card|Gallia, Tragic Host|1
+card|Gallia, the Merrymaker|1
+sheet|pairGarruk|plain|false
+card|Garruk, Curse Breaker|1
+card|Garruk, Veiled Butcher|1
+sheet|pairGarrukBorderless|plain|false
+card|Garruk, Curse Breaker|1
+card|Garruk, Veiled Butcher|1
+sheet|pairGhalta|plain|false
+card|Ghalta the Immovable|1
+card|Ghalta the Unstoppable|1
+sheet|pairGideon|plain|false
+card|Gideon the Oathless|1
+card|Gideon's Memorial|1
+sheet|pairGideonBorderless|plain|false
+card|Gideon the Oathless|1
+card|Gideon's Memorial|1
+sheet|pairHapatra|plain|false
+card|Hapatra, the Desert Fang|1
+card|Hapatra, the Desert Frost|1
+sheet|pairJaceTam|plain|false
+card|Jace, Reality Sculptor|1
+card|Tam, the Possibility|1
+sheet|pairJaceTamBorderless|plain|false
+card|Jace, Reality Sculptor|1
+card|Tam, the Possibility|1
+sheet|pairJiangYanggu|plain|false
+card|Jiang Yanggu, Alone|1
+card|Jiang Yanggu, Never Alone|1
+sheet|pairKarn|plain|false
+card|Karn, Argent Defender|1
+card|Karn, Gilded Guardian|1
+sheet|pairKarnBorderless|plain|false
+card|Karn, Argent Defender|1
+card|Karn, Gilded Guardian|1
+sheet|pairKiora|plain|false
+card|Kiora of Fire and Ashes|1
+card|Kiora of Salt and Sand|1
+sheet|pairKoth|plain|false
+card|Koth of the Homestead|1
+card|Koth, the Geomancer|1
+sheet|pairLiliana|plain|false
+card|Liliana the Faultless|1
+card|Liliana the Repentant|1
+sheet|pairLilianaBorderless|plain|false
+card|Liliana the Faultless|1
+card|Liliana the Repentant|1
+sheet|pairLoot|plain|false
+card|Loot, the Anomaly|1
+card|Loot, the Nexus|1
+sheet|pairLyra|plain|false
+card|Lyra, Archangel of Dawn|1
+card|Lyra, Tolarian Archangel|1
+sheet|pairLyraBorderless|plain|false
+card|Lyra, Archangel of Dawn|1
+card|Lyra, Tolarian Archangel|1
+sheet|pairMabel|plain|false
+card|Mabel, Bitter Recluse|1
+card|Mabel, Valley Hero|1
+sheet|pairMarwyn|plain|false
+card|Marwyn, the Clearcutter|1
+card|Marwyn, the Preserver|1
+sheet|pairMarwynBorderless|plain|false
+card|Marwyn, the Clearcutter|1
+card|Marwyn, the Preserver|1
+sheet|pairPia|plain|false
+card|Pia, Aether Ascetic|1
+card|Pia, Determined Rebuilder|1
+sheet|pairProft|plain|false
+card|Proft, Consulting Detective|1
+card|Proft, Sinister Mastermind|1
+sheet|pairRescueGirl|plain|false
+card|Massacre Girl, Most Wanted|1
+card|Rescue Girl, First Responder|1
+sheet|pairRuricThar|plain|false
+card|Ruric Thar, Biomagus|1
+card|Ruric Thar, Magecrusher|1
+sheet|pairSaheeli|plain|false
+card|Saheeli, Consul of Oversight|1
+card|Saheeli, Jewel of Avishkar|1
+sheet|pairSamut|plain|false
+card|Samut, Hazoret's Champion|1
+card|Samut, Tyrant of Naktamun|1
+sheet|pairSamutBorderless|plain|false
+card|Samut, Hazoret's Champion|1
+card|Samut, Tyrant of Naktamun|1
+sheet|pairTetsuko|plain|false
+card|Tetsuko Umezawa, Fugitive|1
+card|Tetsuko Umezawa, Pursuer|1
+sheet|pairTeyo|plain|false
+card|Teyo, Diamondblade Mage|1
+card|Teyo, Lightshield Expert|1
+sheet|pairTeyoBorderless|plain|false
+card|Teyo, Diamondblade Mage|1
+card|Teyo, Lightshield Expert|1
+sheet|pairThalia|plain|false
+card|Geist of Saint Thalia|1
+card|Thalia, the Survivor|1
+sheet|pairThaliaBorderless|plain|false
+card|Geist of Saint Thalia|1
+card|Thalia, the Survivor|1
+sheet|pairTinybones|plain|false
+card|Tinybones, Pocket Nuisance|1
+card|Titanbones, Towering Heart|1
+sheet|pairTomik|plain|false
+card|Tomik, Izzet Sparkmage|1
+card|Tomik, Orzhov Lawmage|1
+sheet|pairTraxos|plain|false
+card|Traxos, Academy Guardian|1
+card|Traxos, Scourge Eternal|1
+sheet|pairVraska|plain|false
+card|Vraska, Soul of Stone|1
+card|Vraska, the Cutting Glare|1
+sheet|pairVraskaBorderless|plain|false
+card|Vraska, Soul of Stone|1
+card|Vraska, the Cutting Glare|1
+sheet|pairWayCryomancer|plain|false
+card|Way of the Cryomancer|1
+card|Way of the Pyromancer|1
+sheet|pairWayDeathbringer|plain|false
+card|Way of the Deathbringer|1
+card|Way of the Wildspeaker|1
+sheet|pairWayHealer|plain|false
+card|Way of the Healer|1
+card|Way of the Necromancer|1
+sheet|pairWayMentor|plain|false
+card|Way of the Mentor|1
+card|Way of the Warlord|1
+sheet|pairWayMindSculptor|plain|false
+card|Way of the Mind Sculptor|1
+card|Way of the Paradox|1
+sheet|pairWinter|plain|false
+card|Winter, Team Player|1
+card|Winter, Tormented Loner|1
+sheet|pairWinterBorderless|plain|false
+card|Winter, Team Player|1
+card|Winter, Tormented Loner|1
+sheet|pairYargle|plain|false
+card|Yargle, Glutton of Urborg|1
+card|Yargle, Goliath of Otaria|1
+sheet|pairYoshimaru|plain|false
+card|Yoshimaru, Beloved Companion|1
+card|Yoshimaru, Scrappy Stray|1
+sheet|pairYuriko|plain|false
+card|Yuriko, Blade of the Mighty|1
+card|Yuriko, Hope from the Shadows|1
+sheet|rareMythic|plain|false
+card|Aerid Konstrari|8
+card|Ajani's Anguish|16
+card|Avatar of Burgeoning Echoes|8
+card|Bloodline Recollector|8
+card|Carnivorous Cultivator|16
+card|Codie, Ravenous Codex|16
+card|Craterclaw Colossus|8
+card|Cruel Calculations|16
+card|Curse-Marred Demon|16
+card|Dark Matter Manipulator|16
+card|Darklight Phoenix|8
+card|Denzilore Fatehold|8
+card|Deserted Beach|16
+card|Diviner of Victory|16
+card|Draconic Visitor|16
+card|Emrakul, the Exigent Doom|8
+card|Enlightened Confidant|8
+card|Entrust the Spark|16
+card|Extrapolate the Impossible|16
+card|Face Yourself|16
+card|Flickering Hound|16
+card|Frostbite Pyromental|16
+card|Gardenize|16
+card|Germinate Recruits|16
+card|Guiding Hydra|16
+card|Hall of Echoes|16
+card|Haunted Ridge|16
+card|Hexhaven Invigorator|8
+card|Hungering Puppetbeast|16
+card|Identity Echo|16
+card|Ingris Stingerquill|8
+card|Jace's Machinations|16
+card|Kindred Judgment|16
+card|Kwia Vigorbloom|8
+card|Lich's Relic|16
+card|Loyal Tutor|16
+card|Master of Barbs|16
+card|Null Summoner|16
+card|Omnipresence|8
+card|Overgrown Farmland|16
+card|Overwrite the Multiverse|8
+card|Pompous Battlemage|16
+card|Proctor of Potential|16
+card|Puppet Crafting|16
+card|Pyre Rhymer|16
+card|Repurposed Enforcer|16
+card|Return to the Light Realms|8
+card|Rise of the Deathbringer|16
+card|Rockfall Vale|16
+card|Roiling Canopy|16
+card|Sanctum Lurker|16
+card|Seasoned Cryomancer|8
+card|Shipwreck Marsh|16
+card|Simulacrum Shaper|16
+card|Solarium Sentry|16
+card|Solitary Cell|16
+card|Sphinx of False Conclusions|16
+card|Stingcaster Mage|8
+card|Stinging Vitriol|16
+card|Tarmogoyf|8
+card|Tenured Tethermage|16
+card|The Echoverse Fulcrum|8
+card|The Theorist, Jace Beleren|8
+card|Theorist's Proxy|16
+card|Theorist's Sanctum|16
+card|Uldaros Theorix|8
+card|Variable Chaser|16
+card|Verdant Kraken|16
+card|Vindictive Triumph|16
+card|Vraska's Final Mercy|16
+sheet|specialGuest|plain|false
+card|Austere Command|1
+card|Consider|1
+card|Consign to Memory|1
+card|Eye of Ugin|1
+card|Flesh Duplicate|1
+card|Mind Twist|1
+card|Necrodominance|1
+card|Root Maze|1
+card|Splinter Twin|1
+card|Sublime Epiphany|1
+sheet|thirdNotAjani|plain|false
+card|Arni, Humble Scribe|80
+card|Arni, Renowned Champion|80
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|80
+card|Danitha, Sword of Hope|80
+card|Edgar, Ancient Bloodlord|80
+card|Edgar, Moonlit Sovereign|80
+card|Fblthp, Impossibly Lost|80
+card|Fblthp, Knows the Way|80
+card|Gallia, Tragic Host|80
+card|Gallia, the Merrymaker|80
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|80
+card|Ghalta the Immovable|80
+card|Ghalta the Unstoppable|80
+card|Gideon the Oathless|32
+card|Gideon's Memorial|32
+card|Hapatra, the Desert Fang|80
+card|Hapatra, the Desert Frost|80
+card|Jace, Reality Sculptor|32
+card|Jiang Yanggu, Alone|80
+card|Jiang Yanggu, Never Alone|80
+card|Karn, Argent Defender|32
+card|Karn, Gilded Guardian|32
+card|Kiora of Fire and Ashes|80
+card|Kiora of Salt and Sand|80
+card|Koth of the Homestead|80
+card|Koth, the Geomancer|80
+card|Liliana the Faultless|32
+card|Liliana the Repentant|32
+card|Loot, the Anomaly|80
+card|Loot, the Nexus|80
+card|Lyra, Archangel of Dawn|32
+card|Lyra, Tolarian Archangel|32
+card|Mabel, Bitter Recluse|80
+card|Mabel, Valley Hero|80
+card|Marwyn, the Clearcutter|80
+card|Marwyn, the Preserver|80
+card|Massacre Girl, Most Wanted|80
+card|Pia, Aether Ascetic|80
+card|Pia, Determined Rebuilder|80
+card|Proft, Consulting Detective|80
+card|Proft, Sinister Mastermind|80
+card|Rescue Girl, First Responder|80
+card|Ruric Thar, Biomagus|80
+card|Ruric Thar, Magecrusher|80
+card|Saheeli, Consul of Oversight|80
+card|Saheeli, Jewel of Avishkar|80
+card|Samut, Hazoret's Champion|32
+card|Samut, Tyrant of Naktamun|32
+card|Tam, the Possibility|32
+card|Tetsuko Umezawa, Fugitive|80
+card|Tetsuko Umezawa, Pursuer|80
+card|Teyo, Diamondblade Mage|80
+card|Teyo, Lightshield Expert|80
+card|Thalia, the Survivor|80
+card|Tinybones, Pocket Nuisance|80
+card|Titanbones, Towering Heart|80
+card|Tomik, Izzet Sparkmage|80
+card|Tomik, Orzhov Lawmage|80
+card|Traxos, Academy Guardian|80
+card|Traxos, Scourge Eternal|80
+card|Vraska, Soul of Stone|32
+card|Vraska, the Cutting Glare|32
+card|Way of the Cryomancer|80
+card|Way of the Deathbringer|80
+card|Way of the Healer|80
+card|Way of the Mentor|80
+card|Way of the Mind Sculptor|80
+card|Way of the Necromancer|80
+card|Way of the Paradox|80
+card|Way of the Pyromancer|80
+card|Way of the Warlord|80
+card|Way of the Wildspeaker|80
+card|Winter, Team Player|80
+card|Winter, Tormented Loner|80
+card|Yargle, Glutton of Urborg|80
+card|Yargle, Goliath of Otaria|80
+card|Yoshimaru, Beloved Companion|80
+card|Yoshimaru, Scrappy Stray|80
+card|Yuriko, Blade of the Mighty|80
+card|Yuriko, Hope from the Shadows|80
+sheet|thirdNotArni|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotChandra|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|80
+card|Arni, Renowned Champion|80
+card|Danitha, Spear of Agony|80
+card|Danitha, Sword of Hope|80
+card|Edgar, Ancient Bloodlord|80
+card|Edgar, Moonlit Sovereign|80
+card|Fblthp, Impossibly Lost|80
+card|Fblthp, Knows the Way|80
+card|Gallia, Tragic Host|80
+card|Gallia, the Merrymaker|80
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|80
+card|Ghalta the Immovable|80
+card|Ghalta the Unstoppable|80
+card|Gideon the Oathless|32
+card|Gideon's Memorial|32
+card|Hapatra, the Desert Fang|80
+card|Hapatra, the Desert Frost|80
+card|Jace, Reality Sculptor|32
+card|Jiang Yanggu, Alone|80
+card|Jiang Yanggu, Never Alone|80
+card|Karn, Argent Defender|32
+card|Karn, Gilded Guardian|32
+card|Kiora of Fire and Ashes|80
+card|Kiora of Salt and Sand|80
+card|Koth of the Homestead|80
+card|Koth, the Geomancer|80
+card|Liliana the Faultless|32
+card|Liliana the Repentant|32
+card|Loot, the Anomaly|80
+card|Loot, the Nexus|80
+card|Lyra, Archangel of Dawn|32
+card|Lyra, Tolarian Archangel|32
+card|Mabel, Bitter Recluse|80
+card|Mabel, Valley Hero|80
+card|Marwyn, the Clearcutter|80
+card|Marwyn, the Preserver|80
+card|Massacre Girl, Most Wanted|80
+card|Pia, Aether Ascetic|80
+card|Pia, Determined Rebuilder|80
+card|Proft, Consulting Detective|80
+card|Proft, Sinister Mastermind|80
+card|Rescue Girl, First Responder|80
+card|Ruric Thar, Biomagus|80
+card|Ruric Thar, Magecrusher|80
+card|Saheeli, Consul of Oversight|80
+card|Saheeli, Jewel of Avishkar|80
+card|Samut, Hazoret's Champion|32
+card|Samut, Tyrant of Naktamun|32
+card|Tam, the Possibility|32
+card|Tetsuko Umezawa, Fugitive|80
+card|Tetsuko Umezawa, Pursuer|80
+card|Teyo, Diamondblade Mage|80
+card|Teyo, Lightshield Expert|80
+card|Thalia, the Survivor|80
+card|Tinybones, Pocket Nuisance|80
+card|Titanbones, Towering Heart|80
+card|Tomik, Izzet Sparkmage|80
+card|Tomik, Orzhov Lawmage|80
+card|Traxos, Academy Guardian|80
+card|Traxos, Scourge Eternal|80
+card|Vraska, Soul of Stone|32
+card|Vraska, the Cutting Glare|32
+card|Way of the Cryomancer|80
+card|Way of the Deathbringer|80
+card|Way of the Healer|80
+card|Way of the Mentor|80
+card|Way of the Mind Sculptor|80
+card|Way of the Necromancer|80
+card|Way of the Paradox|80
+card|Way of the Pyromancer|80
+card|Way of the Warlord|80
+card|Way of the Wildspeaker|80
+card|Winter, Team Player|80
+card|Winter, Tormented Loner|80
+card|Yargle, Glutton of Urborg|80
+card|Yargle, Goliath of Otaria|80
+card|Yoshimaru, Beloved Companion|80
+card|Yoshimaru, Scrappy Stray|80
+card|Yuriko, Blade of the Mighty|80
+card|Yuriko, Hope from the Shadows|80
+sheet|thirdNotDanitha|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotEdgar|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotFblthp|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotGallia|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotGarruk|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|80
+card|Arni, Renowned Champion|80
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|80
+card|Danitha, Sword of Hope|80
+card|Edgar, Ancient Bloodlord|80
+card|Edgar, Moonlit Sovereign|80
+card|Fblthp, Impossibly Lost|80
+card|Fblthp, Knows the Way|80
+card|Gallia, Tragic Host|80
+card|Gallia, the Merrymaker|80
+card|Geist of Saint Thalia|80
+card|Ghalta the Immovable|80
+card|Ghalta the Unstoppable|80
+card|Gideon the Oathless|32
+card|Gideon's Memorial|32
+card|Hapatra, the Desert Fang|80
+card|Hapatra, the Desert Frost|80
+card|Jace, Reality Sculptor|32
+card|Jiang Yanggu, Alone|80
+card|Jiang Yanggu, Never Alone|80
+card|Karn, Argent Defender|32
+card|Karn, Gilded Guardian|32
+card|Kiora of Fire and Ashes|80
+card|Kiora of Salt and Sand|80
+card|Koth of the Homestead|80
+card|Koth, the Geomancer|80
+card|Liliana the Faultless|32
+card|Liliana the Repentant|32
+card|Loot, the Anomaly|80
+card|Loot, the Nexus|80
+card|Lyra, Archangel of Dawn|32
+card|Lyra, Tolarian Archangel|32
+card|Mabel, Bitter Recluse|80
+card|Mabel, Valley Hero|80
+card|Marwyn, the Clearcutter|80
+card|Marwyn, the Preserver|80
+card|Massacre Girl, Most Wanted|80
+card|Pia, Aether Ascetic|80
+card|Pia, Determined Rebuilder|80
+card|Proft, Consulting Detective|80
+card|Proft, Sinister Mastermind|80
+card|Rescue Girl, First Responder|80
+card|Ruric Thar, Biomagus|80
+card|Ruric Thar, Magecrusher|80
+card|Saheeli, Consul of Oversight|80
+card|Saheeli, Jewel of Avishkar|80
+card|Samut, Hazoret's Champion|32
+card|Samut, Tyrant of Naktamun|32
+card|Tam, the Possibility|32
+card|Tetsuko Umezawa, Fugitive|80
+card|Tetsuko Umezawa, Pursuer|80
+card|Teyo, Diamondblade Mage|80
+card|Teyo, Lightshield Expert|80
+card|Thalia, the Survivor|80
+card|Tinybones, Pocket Nuisance|80
+card|Titanbones, Towering Heart|80
+card|Tomik, Izzet Sparkmage|80
+card|Tomik, Orzhov Lawmage|80
+card|Traxos, Academy Guardian|80
+card|Traxos, Scourge Eternal|80
+card|Vraska, Soul of Stone|32
+card|Vraska, the Cutting Glare|32
+card|Way of the Cryomancer|80
+card|Way of the Deathbringer|80
+card|Way of the Healer|80
+card|Way of the Mentor|80
+card|Way of the Mind Sculptor|80
+card|Way of the Necromancer|80
+card|Way of the Paradox|80
+card|Way of the Pyromancer|80
+card|Way of the Warlord|80
+card|Way of the Wildspeaker|80
+card|Winter, Team Player|80
+card|Winter, Tormented Loner|80
+card|Yargle, Glutton of Urborg|80
+card|Yargle, Goliath of Otaria|80
+card|Yoshimaru, Beloved Companion|80
+card|Yoshimaru, Scrappy Stray|80
+card|Yuriko, Blade of the Mighty|80
+card|Yuriko, Hope from the Shadows|80
+sheet|thirdNotGhalta|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotGideon|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotHapatra|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotJaceTam|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotJiangYanggu|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotKarn|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotKiora|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotKoth|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotLiliana|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotLoot|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotLyra|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotMabel|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotMarwyn|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotPia|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotProft|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotRescueGirl|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotRuricThar|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotSaheeli|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotSamut|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Vraska, Soul of Stone|56
+card|Vraska, the Cutting Glare|56
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotTetsuko|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotTeyo|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotThalia|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotTinybones|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotTomik|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotTraxos|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotVraska|plain|false
+card|Ajani Resolute|24
+card|Ajani Unrelenting|24
+card|Arni, Humble Scribe|120
+card|Arni, Renowned Champion|120
+card|Chandra, Chill of Compliance|24
+card|Chandra, Torch of Defiance|24
+card|Danitha, Spear of Agony|120
+card|Danitha, Sword of Hope|120
+card|Edgar, Ancient Bloodlord|120
+card|Edgar, Moonlit Sovereign|120
+card|Fblthp, Impossibly Lost|120
+card|Fblthp, Knows the Way|120
+card|Gallia, Tragic Host|120
+card|Gallia, the Merrymaker|120
+card|Garruk, Curse Breaker|24
+card|Garruk, Veiled Butcher|24
+card|Geist of Saint Thalia|120
+card|Ghalta the Immovable|120
+card|Ghalta the Unstoppable|120
+card|Gideon the Oathless|56
+card|Gideon's Memorial|56
+card|Hapatra, the Desert Fang|120
+card|Hapatra, the Desert Frost|120
+card|Jace, Reality Sculptor|56
+card|Jiang Yanggu, Alone|120
+card|Jiang Yanggu, Never Alone|120
+card|Karn, Argent Defender|56
+card|Karn, Gilded Guardian|56
+card|Kiora of Fire and Ashes|120
+card|Kiora of Salt and Sand|120
+card|Koth of the Homestead|120
+card|Koth, the Geomancer|120
+card|Liliana the Faultless|56
+card|Liliana the Repentant|56
+card|Loot, the Anomaly|120
+card|Loot, the Nexus|120
+card|Lyra, Archangel of Dawn|56
+card|Lyra, Tolarian Archangel|56
+card|Mabel, Bitter Recluse|120
+card|Mabel, Valley Hero|120
+card|Marwyn, the Clearcutter|120
+card|Marwyn, the Preserver|120
+card|Massacre Girl, Most Wanted|120
+card|Pia, Aether Ascetic|120
+card|Pia, Determined Rebuilder|120
+card|Proft, Consulting Detective|120
+card|Proft, Sinister Mastermind|120
+card|Rescue Girl, First Responder|120
+card|Ruric Thar, Biomagus|120
+card|Ruric Thar, Magecrusher|120
+card|Saheeli, Consul of Oversight|120
+card|Saheeli, Jewel of Avishkar|120
+card|Samut, Hazoret's Champion|56
+card|Samut, Tyrant of Naktamun|56
+card|Tam, the Possibility|56
+card|Tetsuko Umezawa, Fugitive|120
+card|Tetsuko Umezawa, Pursuer|120
+card|Teyo, Diamondblade Mage|120
+card|Teyo, Lightshield Expert|120
+card|Thalia, the Survivor|120
+card|Tinybones, Pocket Nuisance|120
+card|Titanbones, Towering Heart|120
+card|Tomik, Izzet Sparkmage|120
+card|Tomik, Orzhov Lawmage|120
+card|Traxos, Academy Guardian|120
+card|Traxos, Scourge Eternal|120
+card|Way of the Cryomancer|120
+card|Way of the Deathbringer|120
+card|Way of the Healer|120
+card|Way of the Mentor|120
+card|Way of the Mind Sculptor|120
+card|Way of the Necromancer|120
+card|Way of the Paradox|120
+card|Way of the Pyromancer|120
+card|Way of the Warlord|120
+card|Way of the Wildspeaker|120
+card|Winter, Team Player|120
+card|Winter, Tormented Loner|120
+card|Yargle, Glutton of Urborg|120
+card|Yargle, Goliath of Otaria|120
+card|Yoshimaru, Beloved Companion|120
+card|Yoshimaru, Scrappy Stray|120
+card|Yuriko, Blade of the Mighty|120
+card|Yuriko, Hope from the Shadows|120
+sheet|thirdNotWayCryomancer|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotWayDeathbringer|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotWayHealer|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotWayMentor|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotWayMindSculptor|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Necromancer|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotWinter|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotYargle|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotYoshimaru|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yuriko, Blade of the Mighty|1320
+card|Yuriko, Hope from the Shadows|1320
+sheet|thirdNotYuriko|plain|false
+card|Ajani Resolute|256
+card|Ajani Unrelenting|256
+card|Arni, Humble Scribe|1320
+card|Arni, Renowned Champion|1320
+card|Chandra, Chill of Compliance|256
+card|Chandra, Torch of Defiance|256
+card|Danitha, Spear of Agony|1320
+card|Danitha, Sword of Hope|1320
+card|Edgar, Ancient Bloodlord|1320
+card|Edgar, Moonlit Sovereign|1320
+card|Fblthp, Impossibly Lost|1320
+card|Fblthp, Knows the Way|1320
+card|Gallia, Tragic Host|1320
+card|Gallia, the Merrymaker|1320
+card|Garruk, Curse Breaker|256
+card|Garruk, Veiled Butcher|256
+card|Geist of Saint Thalia|1320
+card|Ghalta the Immovable|1320
+card|Ghalta the Unstoppable|1320
+card|Gideon the Oathless|512
+card|Gideon's Memorial|512
+card|Hapatra, the Desert Fang|1320
+card|Hapatra, the Desert Frost|1320
+card|Jace, Reality Sculptor|512
+card|Jiang Yanggu, Alone|1320
+card|Jiang Yanggu, Never Alone|1320
+card|Karn, Argent Defender|512
+card|Karn, Gilded Guardian|512
+card|Kiora of Fire and Ashes|1320
+card|Kiora of Salt and Sand|1320
+card|Koth of the Homestead|1320
+card|Koth, the Geomancer|1320
+card|Liliana the Faultless|512
+card|Liliana the Repentant|512
+card|Loot, the Anomaly|1320
+card|Loot, the Nexus|1320
+card|Lyra, Archangel of Dawn|512
+card|Lyra, Tolarian Archangel|512
+card|Mabel, Bitter Recluse|1320
+card|Mabel, Valley Hero|1320
+card|Marwyn, the Clearcutter|1320
+card|Marwyn, the Preserver|1320
+card|Massacre Girl, Most Wanted|1320
+card|Pia, Aether Ascetic|1320
+card|Pia, Determined Rebuilder|1320
+card|Proft, Consulting Detective|1320
+card|Proft, Sinister Mastermind|1320
+card|Rescue Girl, First Responder|1320
+card|Ruric Thar, Biomagus|1320
+card|Ruric Thar, Magecrusher|1320
+card|Saheeli, Consul of Oversight|1320
+card|Saheeli, Jewel of Avishkar|1320
+card|Samut, Hazoret's Champion|512
+card|Samut, Tyrant of Naktamun|512
+card|Tam, the Possibility|512
+card|Tetsuko Umezawa, Fugitive|1320
+card|Tetsuko Umezawa, Pursuer|1320
+card|Teyo, Diamondblade Mage|1320
+card|Teyo, Lightshield Expert|1320
+card|Thalia, the Survivor|1320
+card|Tinybones, Pocket Nuisance|1320
+card|Titanbones, Towering Heart|1320
+card|Tomik, Izzet Sparkmage|1320
+card|Tomik, Orzhov Lawmage|1320
+card|Traxos, Academy Guardian|1320
+card|Traxos, Scourge Eternal|1320
+card|Vraska, Soul of Stone|512
+card|Vraska, the Cutting Glare|512
+card|Way of the Cryomancer|1320
+card|Way of the Deathbringer|1320
+card|Way of the Healer|1320
+card|Way of the Mentor|1320
+card|Way of the Mind Sculptor|1320
+card|Way of the Necromancer|1320
+card|Way of the Paradox|1320
+card|Way of the Pyromancer|1320
+card|Way of the Warlord|1320
+card|Way of the Wildspeaker|1320
+card|Winter, Team Player|1320
+card|Winter, Tormented Loner|1320
+card|Yargle, Glutton of Urborg|1320
+card|Yargle, Goliath of Otaria|1320
+card|Yoshimaru, Beloved Companion|1320
+card|Yoshimaru, Scrappy Stray|1320
+sheet|uncommon|plain|false
+card|Archive Arbiter|3
+card|Bloombrute|3
+card|Break Under Pressure|3
+card|Clash of Elements|3
+card|Command the Stage|3
+card|Countersculpt|3
+card|Craftwork Crusher|3
+card|Desperate Futurescribe|3
+card|Essence Burn|3
+card|Eye of Jace|3
+card|Fatehold Charm|3
+card|Flourishing Grapple|3
+card|Fulminous Forte|3
+card|Generous Revival|3
+card|Grim Repriser|3
+card|Heartwood Crafter|3
+card|Hexhaven Dueling Arena|3
+card|Hunter's Axe|3
+card|Konstrari Charm|3
+card|Mind Meanderer|3
+card|Multiply by Zero|3
+card|Paradox Shaper|3
+card|Perfected Theory|3
+card|Plan for All Outcomes|3
+card|Precise Redaction|3
+card|Primal Witchstalker|3
+card|Prophesied End|3
+card|Prudent Fateseer|3
+card|Recursive Recruitment|3
+card|Refute Destiny|3
+card|Restore with Empathy|3
+card|Rewrite Regrets|3
+card|Stingerquill Charm|3
+card|Stingerquill Voxmancer|3
+card|Terminal Criticism|3
+card|Theorix Charm|3
+card|Twisted Fates|3
+card|Vigorbloom Charm|3
+card|Vigorbloom Vanguard|3
+card|Violent Echoes|3
+card|Warrior's Blades|3
+card|Woodwork Prodigy|3
+card|Your Fate Ends Here|3

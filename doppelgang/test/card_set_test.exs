@@ -112,6 +112,79 @@ defmodule Doppelgang.CardSetTest do
     assert CardSet.pack_size(Environment.set(:neo)) == 15
   end
 
+  defp missing(id) do
+    parsed = "priv/sets/#{id}.txt" |> File.read!() |> CardSet.parse()
+    listed = parsed.sheets |> Map.values() |> List.flatten() |> Enum.map(&elem(&1, 0))
+    playable = MapSet.new(CardSet.cards(Environment.set(id)), & &1.name)
+    listed |> Enum.uniq() |> Enum.reject(&(&1 in playable)) |> Enum.sort()
+  end
+
+  test "Final Fantasy is a Play Booster of 14 cards, as Wizards lists its slots" do
+    parsed = "priv/sets/fin.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "play"
+    assert Enum.map(parsed.variants, &elem(&1, 0)) == [8, 2, 4, 1]
+
+    for {_, counts} <- parsed.variants do
+      assert Enum.map(~w(rareMythic uncommon wildcard foil), &counts[&1]) == [1, 3, 1, 1]
+      assert Map.get(counts, "nonFoilLand", 0) + Map.get(counts, "foilLand", 0) == 1
+      # In a third of the packs a Through the Ages card replaces a common.
+      assert counts["common"] + Map.get(counts, "throughTheAges", 0) == 7
+      assert counts |> Map.values() |> Enum.sum() == 14
+    end
+
+    set = Environment.set(:fin)
+    assert Environment.title(:fin) == "Final Fantasy"
+    assert CardSet.pack_size(set) == 14
+    {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 6))
+    assert length(pack) == 14
+    assert Enum.all?(pack, &match?(%Card{}, &1))
+  end
+
+  test "Reality Fracture is a Play Booster of 14 cards with two versions of one character" do
+    parsed = "priv/sets/fra.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "play"
+
+    for {_, counts} <- parsed.variants do
+      assert Enum.map(~w(rareMythic uncommon commonUncommon foil), &counts[&1]) == [1, 1, 1, 1]
+      assert Map.get(counts, "nonFoilLand", 0) + Map.get(counts, "foilLand", 0) == 1
+      # A Special Guest replaces a common in some packs.
+      assert counts["common"] + Map.get(counts, "specialGuest", 0) == 6
+      assert counts |> Map.values() |> Enum.sum() == 14
+
+      # Both versions of one character, and a third card that is some other character's.
+      assert [{"pair" <> who, 2}] = Enum.filter(counts, &String.starts_with?(elem(&1, 0), "pair"))
+      who = String.replace_suffix(who, "Borderless", "")
+      assert counts["thirdNot" <> who] == 1
+      assert length(parsed.sheets["pair" <> who]) == 2
+      pair = Enum.map(parsed.sheets["pair" <> who], &elem(&1, 0))
+      refute Enum.any?(parsed.sheets["thirdNot" <> who], &(elem(&1, 0) in pair))
+    end
+
+    set = Environment.set(:fra)
+    assert Environment.title(:fra) == "Reality Fracture"
+    assert CardSet.pack_size(set) == 14
+
+    for seed <- 1..20 do
+      {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, seed))
+      assert length(pack) == 14
+      names = Enum.map(pack, & &1.name)
+
+      assert Enum.any?(set.sheets, fn {sheet, cards} ->
+               String.starts_with?(sheet, "pair") and
+                 Enum.all?(cards, fn {card, _} -> card.name in names end)
+             end)
+    end
+  end
+
+  # Left out of the packs until the engine plays them (`CardSet.load/4`).
+  test "the new sets are opened without the cards the engine can't play yet" do
+    assert missing(:fra) == ["Extrapolate the Impossible", "Uldaros Theorix"]
+    assert Environment.ready(:fra) == {293, 295}
+
+    assert missing(:fin) == ["Mizzix's Mastery", "The Masamune", "Ultima, Origin of Oblivion"]
+    assert Environment.ready(:fin) == {360, 363}
+  end
+
   # Five cards of one colour each, a second red one, a gold one and an artifact.
   @balanced """
   booster|draft
@@ -186,7 +259,20 @@ defmodule Doppelgang.CardSetTest do
 
   @tag :slow
   test "environments: cubes and sets, with sources and ratings" do
-    assert Environment.all() == [:pauper, :on_a_stick, :ornithopters, :vintage, :fdn, :neo]
+    assert Environment.all() ==
+             [
+               :pauper,
+               :on_a_stick,
+               :ornithopters,
+               :vintage,
+               :peasant,
+               :temur,
+               :fdn,
+               :fin,
+               :fra,
+               :neo
+             ]
+
     assert Environment.kind(:fdn) == :set
     assert Environment.kind(:pauper) == :cube
     assert Environment.title(:fdn) == "Foundations"

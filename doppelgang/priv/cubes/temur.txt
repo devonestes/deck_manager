@@ -1,0 +1,451 @@
+# The Temur Cube, the copies of a card and its name on each line, the front face for two-faced cards.
+1 Delver of Secrets
+1 Hedron Crab
+1 Ruin Crab
+1 Tamiyo, Inquisitive Student
+1 Academy Loremaster
+1 Blighted Agent
+1 Faerie Mastermind
+1 Malcolm, Alluring Scoundrel
+1 Silent Hallcreeper
+1 Snapcaster Mage
+1 Surge Engine
+1 Thing in the Ice
+1 Thrummingbird
+1 Abhorrent Oculus
+1 Akal Pakal, First Among Equals
+1 Brazen Borrower
+1 Bruvac the Grandiloquent
+1 Chrome Host Seedshark
+1 Emry, Lurker of the Loch
+1 Flux Channeler
+1 Forensic Gadgeteer
+1 The Mindskinner
+1 Tishana's Tidebinder
+1 Vendilion Clique
+1 Zellix, Sanity Flayer
+1 Archaeomancer
+1 Reservoir Kraken
+1 Sower of Temptation
+1 Stoic Sphinx
+1 Subtlety
+1 Tekuthal, Inquiry Dominus
+1 Urza, Lord High Artificer
+1 Viral Drake
+1 Iymrith, Desert Doom
+1 Voracious Greatshark
+1 Yorion, Sky Nomad
+1 Gyruda, Doom of Depths
+1 Horned Loch-Whale
+1 Kappa Cannoneer
+1 Summon: Leviathan
+1 Torrential Gearhulk
+1 Murktide Regent
+1 Jace, the Mind Sculptor
+1 Teferi, Temporal Pilgrim
+1 Aspirant's Ascent
+1 Brainstorm
+1 Consider
+1 Opt
+1 Slip Out the Back
+1 Spell Pierce
+1 Thought Scour
+1 Bring the Ending
+1 Counterspell
+1 Cyclonic Rift
+1 Daze
+1 Impulse
+1 Jwari Disruption
+1 Mana Drain
+1 Mana Leak
+1 Memory Lapse
+1 Negate
+1 Prologue to Phyresis
+1 Serum Snare
+1 Snap
+1 Force of Negation
+1 Frantic Search
+1 Behold the Multiverse
+1 Cryptic Command
+1 Memory Deluge
+1 Force of Will
+1 Intrude on the Mind
+1 Spell Swindle
+1 Sublime Epiphany
+1 Dig Through Time
+1 Gitaxian Probe
+1 Ponder
+1 Contentious Plan
+1 Tasha's Hideous Laughter
+1 Tinker
+1 Lórien Revealed
+1 Time Warp
+1 River's Rebuke
+1 Aether Spellbomb
+1 Astrologian's Planisphere
+1 Riverchurn Monument
+1 Subterranean Schooner
+1 Cryptic Coat
+1 Midnight Clock
+1 Simulacrum Synthesizer
+1 The Water Crystal
+1 Unable to Scream
+1 Eaten by Piranhas
+1 Fresh Start
+1 Psychic Corrosion
+1 Treachery
+1 Jidoor, Aristocratic Capital
+1 Otawara, Soaring City
+1 Akoum Hellhound
+1 Dragon's Rage Channeler
+1 Ghitu Lavarunner
+1 Goblin Guide
+1 Grim Lavamancer
+1 Kird Ape
+1 Monastery Swiftspear
+1 Orcish Lumberjack
+1 Ragavan, Nimble Pilferer
+1 Shivan Devastator
+1 Soul-Scar Mage
+1 Voldaren Epicure
+1 Zurgo Bellstriker
+1 Abbot of Keral Keep
+1 Coruscation Mage
+1 Dreadhorde Arcanist
+1 Electrostatic Infantry
+1 Generous Plunderer
+1 Inti, Seneschal of the Sun
+1 Ivora, Insatiable Heir
+1 Kari Zev, Skyship Raider
+1 Kiln Fiend
+1 Magda, Brazen Outlaw
+1 Piggy Bank
+1 Runaway Steam-Kin
+1 Slickshot Show-Off
+1 Smoldering Egg
+1 Terrapact Intimidator
+1 Young Pyromancer
+1 Anax, Hardened in the Forge
+1 Birgi, God of Storytelling
+1 Bonecrusher Giant
+1 Broadside Bombardiers
+1 Death-Greeter's Champion
+1 Goblin Rabblemaster
+1 Gut, True Soul Zealot
+1 Guttersnipe
+1 Kolaghan Warmonger
+1 Laelia, the Blade Reforged
+1 Reckless Stormseeker
+1 Zell Dincht
+1 Zirda, the Dawnwaker
+1 Atsushi, the Blazing Sky
+1 Headliner Scarlett
+1 Pyrogoyf
+1 Stingerback Terror
+1 Storm-Kiln Artist
+1 Torbran, Thane of Red Fell
+1 Dragonhawk, Fate's Tempest
+1 Fury
+1 Glorybringer
+1 Goldspan Dragon
+1 Ilharg, the Raze-Boar
+1 Nesting Dragon
+1 Obosh, the Preypiercer
+1 Terror of the Peaks
+1 Zealous Conscripts
+1 Ancient Copper Dragon
+1 Calamity, Galloping Inferno
+1 Inferno Titan
+1 Lathliss, Dragon Queen
+1 Oliphaunt
+1 Trumpeting Carnosaur
+1 Etali, Primal Conqueror
+1 Skitterbeam Battalion
+1 Chandra, Torch of Defiance
+1 Koth of the Hammer
+1 Chandra, Awakened Inferno
+1 Brute Force
+1 Lightning Bolt
+1 Play with Fire
+1 Shard Volley
+1 Unholy Heat
+1 Wild Slash
+1 Abrade
+1 Lightning Strike
+1 Ghostfire Slice
+1 Kazuul's Fury
+1 Mine Collapse
+1 Fireblast
+1 Boltwave
+1 Chain Lightning
+1 Faithless Looting
+1 Flame Slash
+1 Forked Bolt
+1 Lava Spike
+1 Strangle
+1 Choco-Comet
+1 Reckless Impulse
+1 Suplex
+1 Skewer the Critics
+1 Slagstorm
+1 Wheel of Fortune
+1 Fiery Confluence
+1 Burn Down the House
+1 Kumano Faces Kakkazan
+1 Fable of the Mirror-Breaker
+1 Invasion of Tarkir
+1 Arena of Glory
+1 Birds of Paradise
+1 Delighted Halfling
+1 Elvish Mystic
+1 Evolving Adaptive
+1 Fyndhorn Elves
+1 Glistener Elf
+1 Hexdrinker
+1 Llanowar Elves
+1 Sazh's Chocobo
+1 Venerated Rotpriest
+1 Blight Mamba
+1 Bristly Bill, Spine Sower
+1 Cankerbloom
+1 Fanatic of Rhonas
+1 Frenzied Baloth
+1 Fynn, the Fangbearer
+1 Gyre Sage
+1 Keen-Eyed Curator
+1 Lotus Cobra
+1 Outland Liberator
+1 Rattleclaw Mystic
+1 Scythecat Cub
+1 Springheart Nantuko
+1 Tifa Lockhart
+1 Werewolf Pack Leader
+1 Wildborn Preserver
+1 Augur of Autumn
+1 Bloated Contaminator
+1 Eternal Witness
+1 Evolution Sage
+1 Evolution Witness
+1 Kaheera, the Orphanguard
+1 Kazandu Mammoth
+1 Lovestruck Beast
+1 Mossborn Hydra
+1 Nissa, Resurgent Animist
+1 Old-Growth Troll
+1 Scute Swarm
+1 Sentinel of the Nameless City
+1 Steel Leaf Champion
+1 Tireless Provisioner
+1 Traveling Chocobo
+1 Undergrowth Champion
+1 Ursine Monstrosity
+1 Viridian Corrupter
+1 Beast Whisperer
+1 Nightpack Ambusher
+1 Oracle of Mul Daya
+1 Ouroboroid
+1 Questing Beast
+1 Toski, Bearer of Secrets
+1 Umori, the Collector
+1 Yeva, Nature's Herald
+1 Ashaya, Soul of the Wild
+1 Bloomvine Regent
+1 Defiler of Vigor
+1 Elder Gargaroth
+1 Railway Brawler
+1 Tyrranax Atrocity
+1 Generous Ent
+1 Phyrexian Swarmlord
+1 Primeval Titan
+1 Rampaging Baloths
+1 Cultivator Colossus
+1 Vaultborn Tyrant
+1 Craterhoof Behemoth
+1 Vivien, Champion of the Wilds
+1 Nissa, Who Shakes the World
+1 Nissa, Ascended Animist
+1 Blossoming Defense
+1 Mutagenic Growth
+1 Snakeskin Veil
+1 Vines of Vastwood
+1 Cosmic Hunger
+1 Infectious Bite
+1 Once Upon a Time
+1 Ram Through
+1 Green Sun's Zenith
+1 Hard-Hitting Question
+1 Pest Infestation
+1 Primal Might
+1 Thirsting Roots
+1 Explore
+1 Finale of Devastation
+1 Malevolent Rumble
+1 Smell Fear
+1 Unnatural Restoration
+1 Animist's Might
+1 Cultivate
+1 Natural Order
+1 Scapeshift
+1 Triumph of the Hordes
+1 Invoke the Ancients
+1 Ozolith, the Shattered Spire
+1 Esika's Chariot
+1 The Great Henge
+1 Meltstrider's Resolve
+1 Utopia Sprawl
+1 Wild Growth
+1 Hunter's Talent
+1 Innkeeper's Talent
+1 Garruk's Uprising
+1 Jugan Defends the Temple
+1 Tribute to the World Tree
+1 Boseiju, Who Endures
+1 Bard Class
+1 Brushfire Elemental
+1 Burning-Tree Emissary
+1 Goblin Anarchomancer
+1 Hajar, Loyal Bodyguard
+1 Manamorphose
+1 Mawloc
+1 Wrenn and Six
+1 Living Twister
+1 Migloz, Maze Crusher
+1 Rhythm of the Wild
+1 Ashroot Animist
+1 Bloodbraid Elf
+1 Dragonborn Champion
+1 Halana and Alena, Partners
+1 Minsc & Boo, Timeless Heroes
+1 Escape to the Wilds
+1 Jegantha, the Wellspring
+1 Roxanne, Starfall Savant
+1 Gladiolus Amicitia
+1 Phylath, World Sculptor
+1 Omnath, Locus of Rage
+1 Balmor, Battlemage Captain
+1 Enthusiastic Mechanaut
+1 Expressive Iteration
+1 Sprite Dragon
+1 Stormcatch Mentor
+1 Third Path Iconoclast
+1 Baral and Kari Zev
+1 Dack Fayden
+1 Invert Polarity
+1 Lutri, the Spellchaser
+1 Saheeli, Sublime Artificer
+1 Vivi Ornitier
+1 Wandering Mind
+1 Bria, Riptide Rogue
+1 Crackling Drake
+1 Fire
+1 Ill-Timed Explosion
+1 Roaring Furnace
+1 Magma Opus
+1 Doppelgang
+1 Genemorph Imago
+1 Growth Spiral
+1 Kinnan, Bonder Prodigy
+1 Merfolk Skydiver
+1 Planar Genesis
+1 Repulsive Mutation
+1 Bounding Krasis
+1 Nadu, Winged Wisdom
+1 Oko, Thief of Crowns
+1 Tainted Observer
+1 Uro, Titan of Nature's Wrath
+1 Frilled Mystic
+1 Inga and Esika
+1 Mystic Snake
+1 Plasm Capture
+1 Keruga, the Macrosage
+1 Murkfiend Liege
+1 Sab-Sunen, Luxa Embodied
+1 Tatyova, Benthic Druid
+1 Koma, Cosmos Serpent
+1 Eshki, Temur's Roar
+1 Songcrafter Mage
+1 Temur Ascendancy
+1 Temur Battlecrier
+1 Eshki Dragonclaw
+1 Loot, the Pathfinder
+1 Roar of Endless Song
+1 Surrak Dragonclaw
+1 The First Tyrannic War
+1 Dragonback Assault
+1 Dragonclaw Strike
+1 Miirym, Sentinel Wyrm
+1 Genesis Ultimatum
+1 Walking Ballista
+1 Ichorclaw Myr
+1 Myr Convert
+1 Ornithopter of Paradise
+1 Plague Myr
+1 Virulent Silencer
+1 Solemn Simulacrum
+1 Steel Hellkite
+1 Wurmcoil Engine
+1 Myr Battlesphere
+1 Blightsteel Colossus
+1 Cityscape Leveler
+1 Triplicate Titan
+1 Karn, Scion of Urza
+1 Karn Liberated
+1 Mishra's Bauble
+1 Urza's Bauble
+1 Altar of the Brood
+1 Retrofitter Foundry
+1 Sensei's Divining Top
+1 Skullclamp
+1 The Ozolith
+1 Wayfarer's Bauble
+1 Lightning Greaves
+1 Mind Stone
+1 Reckoner Bankbuster
+1 Smuggler's Copter
+1 Talisman of Creativity
+1 Talisman of Curiosity
+1 Talisman of Impulse
+1 Umezawa's Jitte
+1 Basalt Monolith
+1 Nettlecyst
+1 Palantír of Orthanc
+1 Relic of Sauron
+1 The One Ring
+1 Thran Dynamo
+1 Skysovereign, Consul Flagship
+1 The Endstone
+1 Portal to Phyrexia
+1 Gruul Turf
+1 Karplusan Forest
+1 Rockfall Vale
+1 Rootbound Crag
+1 Stomping Ground
+1 Taiga
+1 Thornspire Verge
+1 Wooded Ridgeline
+1 Izzet Boilerworks
+1 Molten Tributary
+1 Riverpyre Verge
+1 Shivan Reef
+1 Steam Vents
+1 Stormcarved Coast
+1 Sulfur Falls
+1 Volcanic Island
+1 Breeding Pool
+1 Dreamroot Cascade
+1 Hinterland Harbor
+1 Simic Growth Chamber
+1 Tangled Islet
+1 Tropical Island
+1 Willowrush Verge
+1 Yavimaya Coast
+1 Frontier Bivouac
+1 Ketria Triome
+1 Fabled Passage
+1 Field of the Dead
+1 Misty Rainforest
+1 Scalding Tarn
+1 Strip Mine
+1 Urza's Saga
+1 Wasteland
+1 Wooded Foothills

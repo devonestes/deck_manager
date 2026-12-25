@@ -9,6 +9,8 @@ defmodule Doppelgang.Environment do
 
   @sets %{
     fdn: %{title: "Foundations", file: Path.expand("../../priv/sets/fdn.txt", __DIR__)},
+    fin: %{title: "Final Fantasy", file: Path.expand("../../priv/sets/fin.txt", __DIR__)},
+    fra: %{title: "Reality Fracture", file: Path.expand("../../priv/sets/fra.txt", __DIR__)},
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)

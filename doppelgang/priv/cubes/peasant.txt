@@ -1,0 +1,541 @@
+# The Peasant Cube, the copies of a card and its name on each line, the front face for two-faced cards.
+1 Cheeky House-Mouse
+1 Dauntless Bodyguard
+1 Descendant of Storms
+1 Indebted Spirit
+1 Law-Rune Enforcer
+1 Miner's Guidewing
+1 Nurturing Pixie
+1 Recruitment Officer
+1 Thraben Inspector
+1 Usher of the Fallen
+1 Adanto Vanguard
+1 Anafenza, Kin-Tree Spirit
+1 Cathar Commando
+1 Fortress Kin-Guard
+1 Gary Clone
+1 Gloryheath Lynx
+1 Glyph Elemental
+1 Helpful Hunter
+1 Kor Skyfisher
+1 Outlaw Medic
+1 Seeker of the Way
+1 Shepherd of the Flock
+1 Sun-Blessed Healer
+1 Sunhome Stalwart
+1 Tax Collector
+1 Wall of Omens
+1 Archetype of Courage
+1 Ardenvale Tactician
+1 Combat Thresher
+1 Fiend Hunter
+1 Flickerwisp
+1 Hammers of Moradin
+1 Inspiring Overseer
+1 Mage's Attendant
+1 Militia Bugler
+1 Porcelain Legionnaire
+1 Prava of the Steel Legion
+1 Rosie Cotton of South Lane
+1 Shrike Force
+1 Summon: Choco/Mog
+1 Aerie Auxiliary
+1 Glimmerpoint Stag
+1 Master Splicer
+1 Rhox Veteran
+1 Visionary Augmenter
+1 Witch Enchanter
+1 Cloudgoat Ranger
+1 Elite Scaleguard
+1 Githzerai Monk
+1 Grey Knight Paragon
+1 Lionheart Glimmer
+1 Shepherd of the Clouds
+1 Atraxi Warden
+1 Guarded Heir
+1 Ephemerate
+1 Getaway Glamer
+1 Mana Tithe
+1 Path to Exile
+1 Swords to Plowshares
+1 Reprieve
+1 Rally the Peasants
+1 You're Confronted by Robbers
+1 Requisition Raid
+1 Dewdrop Cure
+1 Lingering Souls
+1 Battle Screech
+1 Imperial Oath
+1 Spectral Procession
+1 Mandibular Kite
+1 Barbed Spike
+1 Essence Reliquary
+1 Oketra's Monument
+1 Journey to Nowhere
+1 Sheltered by Ghosts
+1 Seal from Existence
+1 Touch the Spirit Realm
+1 Cast Out
+1 Surgical Suite
+1 Faerie Seer
+1 Harrier Strix
+1 Spyglass Siren
+1 Canyon Crab
+1 Faerie Vandal
+1 Fallaji Archaeologist
+1 Floodpits Drowner
+1 Hypnotic Sprite
+1 Mischievous Mystic
+1 Oracle of Tragedy
+1 Picklock Prankster
+1 Plumecreed Escort
+1 Eldrazi Skyspawner
+1 Frost Trickster
+1 Pestermite
+1 Serum Visionary
+1 Sicarian Infiltrator
+1 Slickshot Lockpicker
+1 Tandem Lookout
+1 Winter Eladrin
+1 Cynette, Jelly Drover
+1 Mist Raven
+1 Murmuring Mystic
+1 Ninja of the Deep Hours
+1 Organ Hoarder
+1 Splash Lasher
+1 Whirler Rogue
+1 Mulldrifter
+1 Riftwing Cloudskate
+1 Shipwreck Dowser
+1 Thryx, the Sudden Storm
+1 Archive Dragon
+1 Eddymurk Crab
+1 Mirrorshell Crab
+1 Sapphire Dragon
+1 Striped Riverwinder
+1 Waker of Waves
+1 Kasmina, Enigmatic Mentor
+1 Brainstorm
+1 Consider
+1 Phantom Interference
+1 Counterspell
+1 Daze
+1 Echoing Truth
+1 Into the Roil
+1 Lose Focus
+1 Mana Leak
+1 Memory Lapse
+1 Miscalculation
+1 Moment of Truth
+1 Remand
+1 Brainsurge
+1 Confounding Riddle
+1 Faebloom Trick
+1 Ghostly Flicker
+1 Sink into Stupor
+1 Fact or Fiction
+1 Hieroglyphic Illumination
+1 Condescend
+1 Psychic Spiral
+1 Hard Evidence
+1 Ponder
+1 Preordain
+1 Chart a Course
+1 Start the TARDIS
+1 Stock Up
+1 Unnerving Grasp
+1 Talrand's Invocation
+1 Lórien Revealed
+1 Rise from the Tides
+1 Crystal Shard
+1 Curiosity
+1 Unable to Scream
+1 Omen of the Sea
+1 Control Magic
+1 Behold the Unspeakable
+1 Meat Locker
+1 Carrion Feeder
+1 Cult Conscript
+1 Faerie Dreamthief
+1 Forsaken Miner
+1 Putrid Imp
+1 Accursed Marauder
+1 Blood Artist
+1 Butch DeLoria, Tunnel Snake
+1 Deep-Cavern Bat
+1 Gifted Aetherborn
+1 Lampad of Death's Vigil
+1 Marionette Apprentice
+1 Mire Triton
+1 Order of Midnight
+1 Reassembling Skeleton
+1 Sinister Starfish
+1 Triarch Praetorian
+1 Vampire Gourmand
+1 Fell Stinger
+1 Grimdancer
+1 Liliana's Devotee
+1 Lord Skitter's Butcher
+1 Morbid Opportunist
+1 Popular Egotist
+1 Thought-Stalker Warlock
+1 Undead Gladiator
+1 Vampire Nighthawk
+1 Yahenni, Undying Partisan
+1 Gonti, Lord of Luxury
+1 Ravenous Chupacabra
+1 Testament Bearer
+1 Priest of the Blood Rite
+1 Shriekmaw
+1 Syr Konrad, the Grim
+1 Vampire Sovereign
+1 Wurmcoil Larva
+1 Goremand
+1 Troll of Khazad-dûm
+1 Archfiend of Sorrows
+1 Huskburster Swarm
+1 Cut Down
+1 Disfigure
+1 Fatal Push
+1 Undying Malice
+1 Bitter Triumph
+1 Eviscerator's Insight
+1 Go for the Throat
+1 Power Word Kill
+1 Sheoldred's Edict
+1 Dismember
+1 Fell the Profane
+1 Live or Die
+1 Bone Shards
+1 Duress
+1 Inquisition of Kozilek
+1 Raven's Crime
+1 Reanimate
+1 Unearth
+1 Agonizing Remorse
+1 Demonic Tutor
+1 Fell
+1 Hymn to Tourach
+1 Life
+1 Lively Dirge
+1 Night's Whisper
+1 Resentful Revelation
+1 Call of the Death-Dweller
+1 Diresight
+1 Drown in Sorrow
+1 Victimize
+1 Arms of Hadar
+1 Unburial Rites
+1 Blood Fountain
+1 Animate Dead
+1 Dance of the Dead
+1 Bastion of Remembrance
+1 Necromancy
+1 The Eldest Reborn
+1 Cacophony Scamp
+1 Dragon's Rage Channeler
+1 Embereth Veteran
+1 Goblin Banneret
+1 Monastery Swiftspear
+1 Norin, Swift Survivalist
+1 Rabbit Battery
+1 Reinforced Ronin
+1 Voldaren Epicure
+1 Brazen Collector
+1 Coruscation Mage
+1 Electrostatic Infantry
+1 Embereth Shieldbreaker
+1 Flametongue Yearling
+1 Heartfire Immolator
+1 Irreverent Gremlin
+1 Khenra Spellspear
+1 Mogg War Marshal
+1 Reckless Pyrosurfer
+1 Rimrock Knight
+1 Scrapwork Mutt
+1 Shock Brigade
+1 Thermo-Alchemist
+1 Young Pyromancer
+1 Ahn-Crop Crasher
+1 Anax, Hardened in the Forge
+1 Coastline Marauders
+1 Gut, True Soul Zealot
+1 Imodane's Recruiter
+1 Skittering Precursor
+1 Spiteful Prankster
+1 Beetleback Chief
+1 Flametongue Kavu
+1 Geological Appraiser
+1 Iraxxa, Empress of Mars
+1 Mad Ratter
+1 Twinshot Sniper
+1 Charging Monstrosaur
+1 Dragon Trainer
+1 Noise Marine
+1 Pinnacle Monk
+1 Razorkin Hordecaller
+1 Sontaran General
+1 Amethyst Dragon
+1 Hearth Elemental
+1 Oliphaunt
+1 Skoa, Embermage
+1 Burst Lightning
+1 Fire Magic
+1 Lightning Bolt
+1 Play with Fire
+1 Abrade
+1 Temur Battle Rage
+1 Brimstone Volley
+1 Ghostfire Slice
+1 Goblin Surprise
+1 Staggershock
+1 Fireblast
+1 Chain Lightning
+1 Faithless Looting
+1 Firebolt
+1 Reckless Charge
+1 Arc Trail
+1 Choco-Comet
+1 Fanged Flames
+1 Highway Robbery
+1 Rally at the Hornburg
+1 Hordeling Outburst
+1 Rift Bolt
+1 Shrine of Burning Rage
+1 Samurai's Katana
+1 Kumano Faces Kakkazan
+1 Weaponize the Monsters
+1 Bitter Reunion
+1 Goblin Bombardment
+1 Origin of the Hidden Ones
+1 Painter's Studio
+1 Rite of the Raging Storm
+1 Arbor Elf
+1 Avacyn's Pilgrim
+1 Chainweb Aracnir
+1 Elves of Deep Shadow
+1 Elvish Mystic
+1 Fyndhorn Elves
+1 Joraga Treespeaker
+1 Llanowar Elves
+1 Rubblebelt Maverick
+1 Aftermath Analyst
+1 Ambush Viper
+1 Devoted Druid
+1 Duskwatch Recruiter
+1 Paradise Druid
+1 Poison Dart Frog
+1 Quirion Dryad
+1 Sakura-Tribe Elder
+1 Satyr Wayfinder
+1 Untamed Kavu
+1 Wall of Blossoms
+1 Wall of Roots
+1 Eldrazi Repurposer
+1 Eternal Witness
+1 Imperious Perfect
+1 Jewel Thief
+1 Reclamation Sage
+1 Rishkar, Peema Renegade
+1 Scurry Oak
+1 Sutina, Speaker of the Tajuru
+1 Thrashing Brontodon
+1 Bannerhide Krushok
+1 Hazard of the Dunes
+1 Pack Guardian
+1 Renata, Called to the Hunt
+1 Surrak, the Hunt Caller
+1 Temur Sabertooth
+1 Timeless Witness
+1 Agatha's Champion
+1 Blossom Prancer
+1 Crested Herdcaller
+1 Hivespine Wolverine
+1 Ridgescale Tusker
+1 Spinewoods Paladin
+1 Territory Culler
+1 Great Oak Guardian
+1 Stormkeld Vanguard
+1 Beanstalk Giant
+1 Bramble Wurm
+1 Howling Giant
+1 Krosan Tusker
+1 Pelakka Wurm
+1 Nyxborn Hydra
+1 Cache Grab
+1 Collective Resistance
+1 Sprout Swarm
+1 Beast Within
+1 Predator's Howl
+1 Abundant Harvest
+1 Dance of the Tumbleweeds
+1 Malevolent Rumble
+1 Rampant Growth
+1 Call of the Herd
+1 Under the Skin
+1 Harmonize
+1 Trumpeting Herd
+1 Grizzly Fate
+1 Overwhelming Encounter
+1 Spider Spawning
+1 Rise of the Ants
+1 Roar of the Wurm
+1 Rancor
+1 Utopia Sprawl
+1 Wild Growth
+1 Fertile Ground
+1 Hunter's Talent
+1 Wolfwillow Haven
+1 Curse of Predation
+1 Empyrean Eagle
+1 Reflector Mage
+1 Soulherder
+1 Sharae of Numbing Depths
+1 Cloudblazer
+1 Baleful Strix
+1 Halo Forager
+1 Intimidation Campaign
+1 Obsessive Stitcher
+1 Dinrova Horror
+1 Judith, the Scourge Diva
+1 Mayhem Devil
+1 Sawblade Skinripper
+1 Murderous Redcap
+1 Pyretic Rebirth
+1 Grumgully, the Generous
+1 Bloodbraid Elf
+1 General Marhault Elsdragon
+1 Ghor-Clan Rampager
+1 Writhing Chrysalis
+1 Vitu-Ghazi Guildmage
+1 Good-Fortune Unicorn
+1 Kitchen Finks
+1 Veteran Beastrider
+1 Trostani's Summoner
+1 Bartolomé del Presidio
+1 Elas il-Kor, Sadistic Pilgrim
+1 Graceful Restoration
+1 Hero of the Dunes
+1 Shroudstomper
+1 Expressive Iteration
+1 Improbable Alliance
+1 Sprite Dragon
+1 Third Path Iconoclast
+1 Crackling Drake
+1 Grisly Salvage
+1 Honest Rutstein
+1 Binding the Old Gods
+1 Rise of the Witch-king
+1 Young Deathclaws
+1 Arabella, Abandoned Doll
+1 Craig Boone, Novac Guard
+1 Goblin Trenches
+1 Heroic Reinforcements
+1 Shadowfax, Lord of Horses
+1 Vilespawn Spider
+1 Kiora, Behemoth Beckoner
+1 Scuttling Sentinel
+1 Make Your Own Luck
+1 Colossal Skyturtle
+1 Dragonbroods' Relic
+1 Gingerbrute
+1 Signal Pest
+1 Epochrasite
+1 Lesser Masticore
+1 Metallic Mimic
+1 Ornithopter of Paradise
+1 Perilous Myr
+1 Atraxa's Skitterfang
+1 Circuit Mender
+1 Pilgrim's Eye
+1 Cogwork Librarian
+1 Peace Strider
+1 Pierce Strider
+1 Snare Thopter
+1 Treasure Keeper
+1 Thopter Squadron
+1 Eldrazi Ravager
+1 Bane of Bala Ged
+1 Meteor Golem
+1 Sandstone Oracle
+1 Artisan of Kozilek
+1 Breaker of Creation
+1 Everflowing Chalice
+1 Barrow-Blade
+1 Bonesplitter
+1 Cliffhaven Kitesail
+1 Flayer Husk
+1 The Underworld Cookbook
+1 Wayfarer's Bauble
+1 Collector's Vault
+1 High-Speed Hoverbike
+1 Mask of Memory
+1 Mind Stone
+1 Noble's Purse
+1 Prophetic Prism
+1 Spawning Pit
+1 Talisman of Creativity
+1 Talisman of Curiosity
+1 Talisman of Dominance
+1 Talisman of Progress
+1 Ashnod's Altar
+1 Basalt Monolith
+1 Bonder's Ornament
+1 Grafted Wargear
+1 Heirloom Blade
+1 Loxodon Warhammer
+1 Night Scythe
+1 Sonic Screwdriver
+1 Icy Manipulator
+1 Thran Dynamo
+1 Untethered Express
+1 Hallowed Fountain
+1 Irrigated Farmland
+1 Meticulous Archive
+1 Fetid Pools
+1 Undercity Sewers
+1 Watery Grave
+1 Blackcleave Cliffs
+1 Blood Crypt
+1 Sulfurous Springs
+1 Rootbound Crag
+1 Sheltered Thicket
+1 Stomping Ground
+1 Horizon Canopy
+1 Lush Portico
+1 Scattered Groves
+1 Godless Shrine
+1 Isolated Chapel
+1 Silent Clearing
+1 Fiery Islet
+1 Prismari Campus
+1 Steam Vents
+1 Golgari Rot Farm
+1 Overgrown Tomb
+1 Underground Mortuary
+1 Inspiring Vantage
+1 Sacred Foundry
+1 Sunbaked Canyon
+1 Breeding Pool
+1 Quandrix Campus
+1 Simic Growth Chamber
+1 Tranquil Landscape
+1 Contaminated Landscape
+1 Seething Landscape
+1 Twisted Landscape
+1 Sheltering Landscape
+1 Shattered Landscape
+1 Bountiful Landscape
+1 Deceptive Landscape
+1 Perilous Landscape
+1 Foreboding Landscape
+1 Ash Barrens
+1 City of Brass
+1 Eden, Seat of the Sanctum
+1 Escape Tunnel
+1 Fabled Passage
+1 Faerie Conclave
+1 Mishra's Factory
+1 Ominous Cemetery
+1 Prismatic Vista
+1 Treetop Village

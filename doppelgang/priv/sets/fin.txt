@@ -1,0 +1,958 @@
+booster|play
+variant|8|common=7,foil=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|2|common=7,foil=1,foilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|4|common=6,foil=1,nonFoilLand=1,rareMythic=1,throughTheAges=1,uncommon=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythic=1,throughTheAges=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|Adventurer's Airship|1
+card|Adventurer's Inn|1
+card|Aerith Rescue Mission|1
+card|Ahriman|1
+card|Airship Crash|1
+card|Balamb T-Rexaur|1
+card|Bard's Bow|1
+card|Black Mage's Rod|1
+card|Blazing Bomb|1
+card|Blitzball|1
+card|Blitzball Shot|1
+card|Call the Mountain Chocobo|1
+card|Chocobo Kick|1
+card|Cloudbound Moogle|1
+card|Coeurl|1
+card|Combat Tutorial|1
+card|Commune with Beavers|1
+card|Cornered by Black Mages|1
+card|Crossroads Village|1
+card|Dragoon's Wyvern|1
+card|Dreams of Laguna|1
+card|Dwarven Castle Guard|1
+card|Fate of the Sun-Cryst|1
+card|Fight On!|1
+card|Gaelicat|1
+card|Gigantoad|1
+card|Goobbue Gardener|1
+card|Gran Pulse Ochu|1
+card|Gysahl Greens|1
+card|Haste Magic|1
+card|Hecteyes|1
+card|Hill Gigas|1
+card|Ice Flan|1
+card|Ice Magic|1
+card|Instant Ramen|1
+card|Iron Giant|1
+card|Item Shopkeep|1
+card|Laughing Mad|1
+card|Light of Judgment|1
+card|Loporrit Scout|1
+card|Lunatic Pandora|1
+card|Magic Damper|1
+card|Magic Pot|1
+card|Magitek Infantry|1
+card|Malboro|1
+card|Monk's Fist|1
+card|Mysidian Elder|1
+card|Namazu Trader|1
+card|Paladin's Arms|1
+card|Prishe's Wanderings|1
+card|Qiqirn Merchant|1
+card|Qutrub Forayer|1
+card|Red Mage's Rapier|1
+card|Resentful Revelation|1
+card|Retrieve the Esper|1
+card|Rook Turret|1
+card|Sabotender|1
+card|Sage's Nouliths|1
+card|Sahagin|1
+card|Scorpion Sentinel|1
+card|Sephiroth's Intervention|1
+card|Shinra Reinforcements|1
+card|Slash of Light|1
+card|Stuck in Summoner's Sanctum|1
+card|Summon: Choco/Mog|1
+card|Summon: Fat Chocobo|1
+card|Summon: G.F. Ifrit|1
+card|Suplex|1
+card|Syncopate|1
+card|Thunder Magic|1
+card|Town Greeter|1
+card|Undercity Dire Rat|1
+card|Vayne's Treachery|1
+card|Vincent's Limit Break|1
+card|Warrior's Sword|1
+card|Weapons Vendor|1
+card|White Auracite|1
+card|White Mage's Staff|1
+card|World Map|1
+card|You're Not Alone|1
+sheet|foil|foil|false
+card|A Realm Reborn|6138000
+card|Absolute Virtue|2505492
+card|Adelbert Steiner|22209176
+card|Adventurer's Airship|46560393
+card|Adventurer's Inn|46560393
+card|Aerith Gainsborough|6138000
+card|Aerith Rescue Mission|46560393
+card|Aettir and Priwen|3264732
+card|Ahriman|46560393
+card|Airship Crash|46560393
+card|Al Bhed Salvagers|22209176
+card|Ambrosia Whiteheart|23322728
+card|Ancient Adamantoise|2505492
+card|Ardyn, the Usurper|7310160
+card|Ashe, Princess of Dalmasca|22209176
+card|Astrologian's Planisphere|4965840
+card|Auron's Inspiration|22209176
+card|Balamb Garden, SeeD Academy|6138000
+card|Balamb T-Rexaur|46560393
+card|Balthier and Fran|7310160
+card|Bard's Bow|46560393
+card|Barret Wallace|22209176
+card|Bartz and Boko|4965840
+card|Battle Menu|22209176
+card|Black Mage's Rod|46560393
+card|Black Waltz No. 3|22209176
+card|Blazing Bomb|46560393
+card|Blitzball|46560393
+card|Blitzball Shot|46560393
+card|Buster Sword|3264732
+card|Cactuar|22209176
+card|Call the Mountain Chocobo|46560393
+card|Capital City|22209176
+card|Cargo Ship|22209176
+card|Cecil, Dark Knight|6138000
+card|Choco, Seeker of Paradise|4965840
+card|Choco-Comet|22209176
+card|Chocobo Kick|46560393
+card|Chocobo Racetrack|22209176
+card|Cid, Timeless Artificer|32293008
+card|Circle of Power|22209176
+card|Clash of the Eikons|23322728
+card|Clive's Hideaway|4965840
+card|Clive, Ifrit's Dominant|4023972
+card|Cloud of Darkness|22209176
+card|Cloud, Midgar Mercenary|3264732
+card|Cloudbound Moogle|46560393
+card|Coeurl|46560393
+card|Coliseum Behemoth|22209176
+card|Combat Tutorial|46560393
+card|Commune with Beavers|46560393
+card|Coral Sword|22209176
+card|Cornered by Black Mages|46560393
+card|Crossroads Village|46560393
+card|Crystal Fragments|23322728
+card|Dark Confidant|3264732
+card|Dark Knight's Greatsword|22209176
+card|Delivery Moogle|22209176
+card|Demon Wall|22209176
+card|Diamond Weapon|22209176
+card|Dion, Bahamut's Dominant|6138000
+card|Dragoon's Lance|22209176
+card|Dragoon's Wyvern|46560393
+card|Dreams of Laguna|46560393
+card|Dwarven Castle Guard|46560393
+card|Eden, Seat of the Sanctum|23322728
+card|Edgar, King of Figaro|4965840
+card|Eject|22209176
+card|Elixir|22209176
+card|Emet-Selch, Unsundered|3264732
+card|Esper Origins|6138000
+card|Ether|22209176
+card|Evil Reawakened|22209176
+card|Excalibur II|6138000
+card|Exdeath, Void Warlock|22209176
+card|Fang, Fearless l'Cie|23322728
+card|Fate of the Sun-Cryst|46560393
+card|Fight On!|46560393
+card|Fire Magic|22209176
+card|Firion, Wild Rose Warrior|6138000
+card|Freya Crescent|22209176
+card|From Father to Son|4965840
+card|G'raha Tia|22209176
+card|Gaelicat|46560393
+card|Gaius van Baelsar|22209176
+card|Galuf's Final Act|22209176
+card|Garland, Knight of Cornelia|22209176
+card|Garnet, Princess of Alexandria|22209176
+card|Genji Glove|4965840
+card|Gigantoad|46560393
+card|Gilgamesh, Master-at-Arms|6138000
+card|Giott, King of the Dwarves|22209176
+card|Gladiolus Amicitia|22209176
+card|Gogo, Master of Mimicry|3264732
+card|Golbez, Crystal Collector|6138000
+card|Goobbue Gardener|46560393
+card|Gran Pulse Ochu|46560393
+card|Gysahl Greens|46560393
+card|Haste Magic|46560393
+card|Hecteyes|46560393
+card|Hill Gigas|46560393
+card|Hope Estheim|6138000
+card|Ice Flan|46560393
+card|Ice Magic|46560393
+card|Ignis Scientia|22209176
+card|Il Mheg Pixie|22209176
+card|Instant Ramen|46560393
+card|Iron Giant|46560393
+card|Ishgard, the Holy See|6138000
+card|Item Shopkeep|46560393
+card|Jecht, Reluctant Guardian|6138000
+card|Jenova, Ancient Calamity|6138000
+card|Jidoor, Aristocratic Capital|6138000
+card|Jill, Shiva's Dominant|6138000
+card|Joshua, Phoenix's Dominant|6138000
+card|Judge Magister Gabranth|22209176
+card|Jumbo Cactuar|6138000
+card|Kain, Traitorous Dragoon|6138000
+card|Kefka, Court Mage|4023972
+card|Kuja, Genome Sorcerer|6138000
+card|Laughing Mad|46560393
+card|Light of Judgment|46560393
+card|Lightning, Army of One|4023972
+card|Lindblum, Industrial Regency|6138000
+card|Lion Heart|22209176
+card|Locke Cole|22209176
+card|Loporrit Scout|46560393
+card|Louisoix's Sacrifice|4965840
+card|Lunatic Pandora|46560393
+card|Machinist's Arsenal|4965840
+card|Magic Damper|46560393
+card|Magic Pot|46560393
+card|Magitek Armor|22209176
+card|Magitek Infantry|46560393
+card|Malboro|46560393
+card|Matoya, Archon Elder|4965840
+card|Memories Returning|6138000
+card|Midgar, City of Mako|6138000
+card|Minwu, White Mage|4965840
+card|Monk's Fist|46560393
+card|Moogles' Valor|6138000
+card|Mysidian Elder|46560393
+card|Namazu Trader|46560393
+card|Nibelheim Aflame|3264732
+card|Ninja's Blades|4965840
+card|Noctis, Prince of Lucis|6138000
+card|Omega, Heartless Evolution|23322728
+card|Opera Love Song|22209176
+card|Overkill|22209176
+card|Paladin's Arms|46560393
+card|Phantom Train|22209176
+card|Phoenix Down|22209176
+card|Poison the Waters|22209176
+card|Prishe's Wanderings|46560393
+card|Prompto Argentum|23322728
+card|PuPu UFO|22209176
+card|Qiqirn Merchant|46560393
+card|Queen Brahne|22209176
+card|Quina, Qu Gourmet|22209176
+card|Quistis Trepe|22209176
+card|Qutrub Forayer|46560393
+card|Random Encounter|22209176
+card|Raubahn, Bull of Ala Mhigo|6138000
+card|Reach the Horizon|22209176
+card|Red Mage's Rapier|46560393
+card|Relentless X-ATM092|22209176
+card|Relm's Sketching|22209176
+card|Reno and Rude|22209176
+card|Resentful Revelation|46560393
+card|Restoration Magic|22209176
+card|Retrieve the Esper|46560393
+card|Ride the Shoopuf|22209176
+card|Ring of the Lucii|22209176
+card|Rinoa Heartilly|22209176
+card|Rook Turret|46560393
+card|Rufus Shinra|22209176
+card|Rydia's Return|22209176
+card|Rydia, Summoner of Mist|22209176
+card|Sabotender|46560393
+card|Sage's Nouliths|46560393
+card|Sahagin|46560393
+card|Samurai's Katana|22209176
+card|Sandworm|22209176
+card|Sazh Katzroy|4965840
+card|Sazh's Chocobo|22209176
+card|Scorpion Sentinel|46560393
+card|Seifer Almasy|6138000
+card|Self-Destruct|22209176
+card|Sephiroth's Intervention|46560393
+card|Sephiroth, Fabled SOLDIER|4023972
+card|Serah Farron|4965840
+card|Shambling Cie'th|22209176
+card|Shantotto, Tactician Magician|22209176
+card|Shinra Reinforcements|46560393
+card|Sidequest: Card Collection|22209176
+card|Sidequest: Catch a Fish|22209176
+card|Sidequest: Hunt the Mark|22209176
+card|Sidequest: Play Blitzball|22209176
+card|Sidequest: Raise a Chocobo|22209176
+card|Sin, Spira's Punishment|6138000
+card|Slash of Light|46560393
+card|Sleep Magic|22209176
+card|Snow Villiers|22209176
+card|Sorceress's Schemes|22209176
+card|Squall, SeeD Mercenary|6138000
+card|Starting Town|4965840
+card|Stiltzkin, Moogle Merchant|6138000
+card|Stolen Uniform|23322728
+card|Stuck in Summoner's Sanctum|46560393
+card|Summon: Anima|23322728
+card|Summon: Bahamut|3264732
+card|Summon: Brynhildr|6138000
+card|Summon: Choco/Mog|48787497
+card|Summon: Esper Ramuh|23322728
+card|Summon: Fat Chocobo|48787497
+card|Summon: Fenrir|23322728
+card|Summon: G.F. Cerberus|6138000
+card|Summon: G.F. Ifrit|48787497
+card|Summon: Knights of Round|3264732
+card|Summon: Leviathan|6138000
+card|Summon: Primal Garuda|23322728
+card|Summon: Primal Odin|6138000
+card|Summon: Shiva|23322728
+card|Summon: Titan|6138000
+card|Summoner's Grimoire|4965840
+card|Suplex|46560393
+card|Swallowed by Leviathan|22209176
+card|Syncopate|46560393
+card|Tellah, Great Sage|6138000
+card|Terra, Magical Adept|3264732
+card|The Crystal's Chosen|22209176
+card|The Darkness Crystal|6138000
+card|The Earth Crystal|6138000
+card|The Emperor of Palamecia|22209176
+card|The Final Days|22209176
+card|The Fire Crystal|6138000
+card|The Gold Saucer|22209176
+card|The Lunar Whale|4965840
+card|The Masamune|6138000
+card|The Prima Vista|22209176
+card|The Regalia|4965840
+card|The Wandering Minstrel|6138000
+card|The Water Crystal|6138000
+card|The Wind Crystal|6138000
+card|Thief's Knife|22209176
+card|Thunder Magic|46560393
+card|Tidus, Blitzball Star|22209176
+card|Tifa Lockhart|6138000
+card|Tifa's Limit Break|22209176
+card|Tonberry|22209176
+card|Torgal, A Fine Hound|23322728
+card|Town Greeter|46560393
+card|Travel the Overworld|22209176
+card|Traveling Chocobo|3264732
+card|Triple Triad|6138000
+card|Ultima|6138000
+card|Ultima, Origin of Oblivion|6138000
+card|Ultimecia, Time Sorceress|22209176
+card|Ultros, Obnoxious Octopus|22209176
+card|Undercity Dire Rat|46560393
+card|Unexpected Request|22209176
+card|Vaan, Street Thief|6138000
+card|Valkyrie Aerial Unit|22209176
+card|Vanille, Cheerful l'Cie|23322728
+card|Vayne's Treachery|46560393
+card|Venat, Heart of Hydaelyn|6138000
+card|Vincent Valentine|6138000
+card|Vincent's Limit Break|46560393
+card|Vivi Ornitier|3264732
+card|Warrior's Sword|46560393
+card|Weapons Vendor|46560393
+card|White Auracite|46560393
+card|White Mage's Staff|46560393
+card|World Map|46560393
+card|Y'shtola Rhul|3264732
+card|You're Not Alone|46560393
+card|Yuna, Hope of Spira|3264732
+card|Zack Fair|22209176
+card|Zanarkand, Ancient Metropolis|6138000
+card|Zell Dincht|4965840
+card|Zenos yae Galvus|6138000
+card|Zidane, Tantalus Thief|23322728
+card|Zodiark, Umbral God|6138000
+sheet|foilLand|foil|false
+card|Baron, Airship Kingdom|88
+card|Forest|135
+card|Gohn, Town of Ruin|88
+card|Gongaga, Reactor Town|88
+card|Guadosalam, Farplane Gateway|88
+card|Insomnia, Crown City|88
+card|Island|135
+card|Mountain|135
+card|Plains|135
+card|Rabanastre, Royal City|88
+card|Sharlayan, Nation of Scholars|88
+card|Swamp|135
+card|Treno, Dark City|88
+card|Vector, Imperial Capital|88
+card|Wastes|45
+card|Windurst, Federation Center|88
+sheet|nonFoilLand|plain|false
+card|Baron, Airship Kingdom|88
+card|Forest|135
+card|Gohn, Town of Ruin|88
+card|Gongaga, Reactor Town|88
+card|Guadosalam, Farplane Gateway|88
+card|Insomnia, Crown City|88
+card|Island|135
+card|Mountain|135
+card|Plains|135
+card|Rabanastre, Royal City|88
+card|Sharlayan, Nation of Scholars|88
+card|Swamp|135
+card|Treno, Dark City|88
+card|Vector, Imperial Capital|88
+card|Wastes|45
+card|Windurst, Federation Center|88
+sheet|rareMythic|plain|false
+card|A Realm Reborn|396704
+card|Absolute Virtue|162393
+card|Aerith Gainsborough|396704
+card|Aettir and Priwen|177156
+card|Ancient Adamantoise|162393
+card|Ardyn, the Usurper|496419
+card|Astrologian's Planisphere|351120
+card|Balamb Garden, SeeD Academy|396704
+card|Balthier and Fran|496419
+card|Bartz and Boko|351120
+card|Buster Sword|177156
+card|Cecil, Dark Knight|396704
+card|Choco, Seeker of Paradise|351120
+card|Clive's Hideaway|351120
+card|Clive, Ifrit's Dominant|215118
+card|Cloud, Midgar Mercenary|177156
+card|Dark Confidant|177156
+card|Dion, Bahamut's Dominant|396704
+card|Edgar, King of Figaro|351120
+card|Emet-Selch, Unsundered|177156
+card|Esper Origins|396704
+card|Excalibur II|396704
+card|Firion, Wild Rose Warrior|396704
+card|From Father to Son|351120
+card|Genji Glove|351120
+card|Gilgamesh, Master-at-Arms|396704
+card|Gogo, Master of Mimicry|177156
+card|Golbez, Crystal Collector|396704
+card|Hope Estheim|396704
+card|Ishgard, the Holy See|396704
+card|Jecht, Reluctant Guardian|396704
+card|Jenova, Ancient Calamity|396704
+card|Jidoor, Aristocratic Capital|396704
+card|Jill, Shiva's Dominant|396704
+card|Joshua, Phoenix's Dominant|396704
+card|Jumbo Cactuar|396704
+card|Kain, Traitorous Dragoon|450835
+card|Kefka, Court Mage|215118
+card|Kuja, Genome Sorcerer|396704
+card|Lightning, Army of One|215118
+card|Lindblum, Industrial Regency|396704
+card|Louisoix's Sacrifice|351120
+card|Machinist's Arsenal|351120
+card|Matoya, Archon Elder|351120
+card|Memories Returning|396704
+card|Midgar, City of Mako|396704
+card|Minwu, White Mage|351120
+card|Moogles' Valor|396704
+card|Nibelheim Aflame|177156
+card|Ninja's Blades|351120
+card|Noctis, Prince of Lucis|396704
+card|Raubahn, Bull of Ala Mhigo|396704
+card|Sazh Katzroy|351120
+card|Seifer Almasy|396704
+card|Sephiroth, Fabled SOLDIER|215118
+card|Serah Farron|351120
+card|Sin, Spira's Punishment|396704
+card|Squall, SeeD Mercenary|396704
+card|Starting Town|351120
+card|Stiltzkin, Moogle Merchant|396704
+card|Summon: Bahamut|177156
+card|Summon: Brynhildr|396704
+card|Summon: G.F. Cerberus|396704
+card|Summon: Knights of Round|177156
+card|Summon: Leviathan|396704
+card|Summon: Primal Odin|396704
+card|Summon: Titan|396704
+card|Summoner's Grimoire|351120
+card|Tellah, Great Sage|396704
+card|Terra, Magical Adept|200355
+card|The Darkness Crystal|396704
+card|The Earth Crystal|396704
+card|The Fire Crystal|396704
+card|The Lunar Whale|351120
+card|The Masamune|396704
+card|The Regalia|351120
+card|The Wandering Minstrel|396704
+card|The Water Crystal|396704
+card|The Wind Crystal|396704
+card|Tifa Lockhart|396704
+card|Traveling Chocobo|177156
+card|Triple Triad|396704
+card|Ultima|396704
+card|Ultima, Origin of Oblivion|396704
+card|Vaan, Street Thief|396704
+card|Venat, Heart of Hydaelyn|396704
+card|Vincent Valentine|396704
+card|Vivi Ornitier|200355
+card|Y'shtola Rhul|200355
+card|Yuna, Hope of Spira|177156
+card|Zanarkand, Ancient Metropolis|396704
+card|Zell Dincht|351120
+card|Zenos yae Galvus|396704
+card|Zodiark, Umbral God|396704
+sheet|throughTheAges|plain|false
+card|Adeline, Resplendent Cathar|30345
+card|Akroma's Will|15232
+card|Ancient Copper Dragon|15232
+card|Atraxa, Grand Unifier|15232
+card|Azusa, Lost but Seeking|30345
+card|Bolas's Citadel|30345
+card|Brainstorm|121440
+card|Bruse Tarl, Boorish Herder|30345
+card|Captain Lannery Storm|121440
+card|Carpet of Flowers|30345
+card|Chromatic Lantern|30345
+card|Command Beacon|30345
+card|Counterspell|121440
+card|Cryptic Command|30345
+card|Danitha Capashen, Paragon|121440
+card|Dark Ritual|30345
+card|Deadly Dispute|121440
+card|Diabolic Intent|30345
+card|Dovin's Veto|121440
+card|Farseek|121440
+card|Fatal Push|121440
+card|Fynn, the Fangbearer|121440
+card|Gix, Yawgmoth Praetor|15232
+card|Godo, Bandit Warlord|30345
+card|Inalla, Archmage Ritualist|30345
+card|Ishai, Ojutai Dragonspeaker|30345
+card|Isshin, Two Heavens as One|30345
+card|Jodah, the Unifier|30345
+card|K'rrik, Son of Yawgmoth|30345
+card|Kenrith, the Returned King|30345
+card|Kinnan, Bonder Prodigy|15232
+card|Kraum, Ludevic's Opus|30345
+card|Laboratory Maniac|121440
+card|Light Up the Stage|121440
+card|Lightning Bolt|121440
+card|Loran of the Third Path|30345
+card|Mangara, the Diplomat|30345
+card|Mizzix's Mastery|30345
+card|Muldrotha, the Gravetide|30345
+card|Najeela, the Blade-Blossom|15232
+card|Nature's Claim|121440
+card|Nyxbloom Ancient|15232
+card|Primeval Titan|30345
+card|Purphoros, God of the Forge|15232
+card|Ragavan, Nimble Pilferer|15232
+card|Ranger-Captain of Eos|15232
+card|Rhystic Study|15232
+card|Smuggler's Copter|30345
+card|Sram, Senior Edificer|30345
+card|Strixhaven Stadium|121440
+card|Stroke of Midnight|121440
+card|Syr Konrad, the Grim|121440
+card|Teferi, Mage of Zhalfir|30345
+card|Thrasios, Triton Hero|15232
+card|Traxos, Scourge of Kroog|30345
+card|Tymna the Weaver|30345
+card|Urza, Lord High Artificer|15232
+card|Varragoth, Bloodsky Sire|30345
+card|Venser, Shaper Savant|30345
+card|Vial Smasher the Fierce|15232
+card|Wall of Omens|121440
+card|Winota, Joiner of Forces|30345
+card|Yawgmoth, Thran Physician|15232
+card|Yuriko, the Tiger's Shadow|30345
+sheet|uncommon|plain|false
+card|Adelbert Steiner|14955
+card|Al Bhed Salvagers|14955
+card|Ambrosia Whiteheart|14955
+card|Ashe, Princess of Dalmasca|14955
+card|Auron's Inspiration|14955
+card|Barret Wallace|14955
+card|Battle Menu|14955
+card|Black Waltz No. 3|14955
+card|Cactuar|14955
+card|Capital City|14955
+card|Cargo Ship|14955
+card|Choco-Comet|14955
+card|Chocobo Racetrack|14955
+card|Cid, Timeless Artificer|14955
+card|Circle of Power|14955
+card|Clash of the Eikons|14955
+card|Cloud of Darkness|14955
+card|Coliseum Behemoth|14955
+card|Coral Sword|14955
+card|Crystal Fragments|16590
+card|Dark Knight's Greatsword|14955
+card|Delivery Moogle|14955
+card|Demon Wall|14955
+card|Diamond Weapon|14955
+card|Dragoon's Lance|14955
+card|Eden, Seat of the Sanctum|14955
+card|Eject|14955
+card|Elixir|14955
+card|Ether|14955
+card|Evil Reawakened|14955
+card|Exdeath, Void Warlock|14955
+card|Fang, Fearless l'Cie|16590
+card|Fire Magic|14955
+card|Freya Crescent|14955
+card|G'raha Tia|14955
+card|Gaius van Baelsar|14955
+card|Galuf's Final Act|14955
+card|Garland, Knight of Cornelia|14955
+card|Garnet, Princess of Alexandria|14955
+card|Giott, King of the Dwarves|14955
+card|Gladiolus Amicitia|14955
+card|Ignis Scientia|14955
+card|Il Mheg Pixie|14955
+card|Judge Magister Gabranth|14955
+card|Lion Heart|14955
+card|Locke Cole|14955
+card|Magitek Armor|14955
+card|Omega, Heartless Evolution|14955
+card|Opera Love Song|14955
+card|Overkill|14955
+card|Phantom Train|14955
+card|Phoenix Down|14955
+card|Poison the Waters|14955
+card|Prompto Argentum|14955
+card|PuPu UFO|14955
+card|Queen Brahne|14955
+card|Quina, Qu Gourmet|14955
+card|Quistis Trepe|14955
+card|Random Encounter|14955
+card|Reach the Horizon|14955
+card|Relentless X-ATM092|14955
+card|Relm's Sketching|14955
+card|Reno and Rude|14955
+card|Restoration Magic|14955
+card|Ride the Shoopuf|14955
+card|Ring of the Lucii|14955
+card|Rinoa Heartilly|14955
+card|Rufus Shinra|14955
+card|Rydia's Return|14955
+card|Rydia, Summoner of Mist|14955
+card|Samurai's Katana|14955
+card|Sandworm|14955
+card|Sazh's Chocobo|14955
+card|Self-Destruct|14955
+card|Shambling Cie'th|14955
+card|Shantotto, Tactician Magician|14955
+card|Sidequest: Card Collection|14955
+card|Sidequest: Catch a Fish|14955
+card|Sidequest: Hunt the Mark|14955
+card|Sidequest: Play Blitzball|14955
+card|Sidequest: Raise a Chocobo|14955
+card|Sleep Magic|14955
+card|Snow Villiers|14955
+card|Sorceress's Schemes|14955
+card|Stolen Uniform|14955
+card|Summon: Anima|14955
+card|Summon: Esper Ramuh|14955
+card|Summon: Fenrir|14955
+card|Summon: Primal Garuda|14955
+card|Summon: Shiva|14955
+card|Swallowed by Leviathan|14955
+card|The Crystal's Chosen|14955
+card|The Emperor of Palamecia|14955
+card|The Final Days|14955
+card|The Gold Saucer|14955
+card|The Prima Vista|14955
+card|Thief's Knife|14955
+card|Tidus, Blitzball Star|14955
+card|Tifa's Limit Break|14955
+card|Tonberry|14955
+card|Torgal, A Fine Hound|14955
+card|Travel the Overworld|14955
+card|Ultimecia, Time Sorceress|14955
+card|Ultros, Obnoxious Octopus|14955
+card|Unexpected Request|14955
+card|Valkyrie Aerial Unit|14955
+card|Vanille, Cheerful l'Cie|16590
+card|Zack Fair|14955
+card|Zidane, Tantalus Thief|14955
+sheet|wildcard|plain|false
+card|A Realm Reborn|361060145600
+card|Absolute Virtue|147801988950
+card|Adelbert Steiner|943910936430
+card|Adventurer's Airship|369504972375
+card|Adventurer's Inn|369504972375
+card|Aerith Gainsborough|361060145600
+card|Aerith Rescue Mission|369504972375
+card|Aettir and Priwen|161238533400
+card|Ahriman|369504972375
+card|Airship Crash|369504972375
+card|Al Bhed Salvagers|943910936430
+card|Ambrosia Whiteheart|1574503254555
+card|Ancient Adamantoise|147801988950
+card|Ardyn, the Usurper|451815752850
+card|Ashe, Princess of Dalmasca|943910936430
+card|Astrologian's Planisphere|319571868000
+card|Auron's Inspiration|943910936430
+card|Balamb Garden, SeeD Academy|361060145600
+card|Balamb T-Rexaur|369504972375
+card|Balthier and Fran|451815752850
+card|Bard's Bow|369504972375
+card|Barret Wallace|943910936430
+card|Bartz and Boko|319571868000
+card|Battle Menu|943910936430
+card|Black Mage's Rod|369504972375
+card|Black Waltz No. 3|943910936430
+card|Blazing Bomb|369504972375
+card|Blitzball|369504972375
+card|Blitzball Shot|369504972375
+card|Buster Sword|161238533400
+card|Cactuar|943910936430
+card|Call the Mountain Chocobo|369504972375
+card|Capital City|943910936430
+card|Cargo Ship|943910936430
+card|Cecil, Dark Knight|361060145600
+card|Choco, Seeker of Paradise|319571868000
+card|Choco-Comet|943910936430
+card|Chocobo Kick|369504972375
+card|Chocobo Racetrack|943910936430
+card|Cid, Timeless Artificer|943910936430
+card|Circle of Power|943910936430
+card|Clash of the Eikons|1574503254555
+card|Clive's Hideaway|319571868000
+card|Clive, Ifrit's Dominant|195789647700
+card|Cloud of Darkness|943910936430
+card|Cloud, Midgar Mercenary|161238533400
+card|Cloudbound Moogle|369504972375
+card|Coeurl|369504972375
+card|Coliseum Behemoth|943910936430
+card|Combat Tutorial|369504972375
+card|Commune with Beavers|369504972375
+card|Coral Sword|943910936430
+card|Cornered by Black Mages|369504972375
+card|Crossroads Village|369504972375
+card|Crystal Fragments|1677699134265
+card|Dark Confidant|161238533400
+card|Dark Knight's Greatsword|943910936430
+card|Delivery Moogle|943910936430
+card|Demon Wall|943910936430
+card|Diamond Weapon|943910936430
+card|Dion, Bahamut's Dominant|361060145600
+card|Dragoon's Lance|943910936430
+card|Dragoon's Wyvern|369504972375
+card|Dreams of Laguna|369504972375
+card|Dwarven Castle Guard|369504972375
+card|Eden, Seat of the Sanctum|1574503254555
+card|Edgar, King of Figaro|319571868000
+card|Eject|943910936430
+card|Elixir|943910936430
+card|Emet-Selch, Unsundered|161238533400
+card|Esper Origins|361060145600
+card|Ether|943910936430
+card|Evil Reawakened|943910936430
+card|Excalibur II|361060145600
+card|Exdeath, Void Warlock|943910936430
+card|Fang, Fearless l'Cie|1677699134265
+card|Fate of the Sun-Cryst|369504972375
+card|Fight On!|369504972375
+card|Fire Magic|943910936430
+card|Firion, Wild Rose Warrior|361060145600
+card|Freya Crescent|943910936430
+card|From Father to Son|319571868000
+card|G'raha Tia|943910936430
+card|Gaelicat|369504972375
+card|Gaius van Baelsar|943910936430
+card|Galuf's Final Act|943910936430
+card|Garland, Knight of Cornelia|943910936430
+card|Garnet, Princess of Alexandria|943910936430
+card|Genji Glove|319571868000
+card|Gigantoad|369504972375
+card|Gilgamesh, Master-at-Arms|361060145600
+card|Giott, King of the Dwarves|943910936430
+card|Gladiolus Amicitia|943910936430
+card|Gogo, Master of Mimicry|161238533400
+card|Golbez, Crystal Collector|361060145600
+card|Goobbue Gardener|369504972375
+card|Gran Pulse Ochu|369504972375
+card|Gysahl Greens|369504972375
+card|Haste Magic|369504972375
+card|Hecteyes|369504972375
+card|Hill Gigas|369504972375
+card|Hope Estheim|361060145600
+card|Ice Flan|369504972375
+card|Ice Magic|369504972375
+card|Ignis Scientia|943910936430
+card|Il Mheg Pixie|943910936430
+card|Instant Ramen|369504972375
+card|Iron Giant|369504972375
+card|Ishgard, the Holy See|361060145600
+card|Item Shopkeep|369504972375
+card|Jecht, Reluctant Guardian|361060145600
+card|Jenova, Ancient Calamity|361060145600
+card|Jidoor, Aristocratic Capital|361060145600
+card|Jill, Shiva's Dominant|361060145600
+card|Joshua, Phoenix's Dominant|361060145600
+card|Judge Magister Gabranth|943910936430
+card|Jumbo Cactuar|361060145600
+card|Kain, Traitorous Dragoon|410327475250
+card|Kefka, Court Mage|195789647700
+card|Kuja, Genome Sorcerer|361060145600
+card|Laughing Mad|369504972375
+card|Light of Judgment|369504972375
+card|Lightning, Army of One|195789647700
+card|Lindblum, Industrial Regency|361060145600
+card|Lion Heart|943910936430
+card|Locke Cole|943910936430
+card|Loporrit Scout|369504972375
+card|Louisoix's Sacrifice|319571868000
+card|Lunatic Pandora|369504972375
+card|Machinist's Arsenal|319571868000
+card|Magic Damper|369504972375
+card|Magic Pot|369504972375
+card|Magitek Armor|943910936430
+card|Magitek Infantry|369504972375
+card|Malboro|369504972375
+card|Matoya, Archon Elder|319571868000
+card|Memories Returning|361060145600
+card|Midgar, City of Mako|361060145600
+card|Minwu, White Mage|319571868000
+card|Monk's Fist|369504972375
+card|Moogles' Valor|361060145600
+card|Mysidian Elder|369504972375
+card|Namazu Trader|369504972375
+card|Nibelheim Aflame|161238533400
+card|Ninja's Blades|319571868000
+card|Noctis, Prince of Lucis|361060145600
+card|Omega, Heartless Evolution|1574503254555
+card|Opera Love Song|943910936430
+card|Overkill|943910936430
+card|Paladin's Arms|369504972375
+card|Phantom Train|943910936430
+card|Phoenix Down|943910936430
+card|Poison the Waters|943910936430
+card|Prishe's Wanderings|369504972375
+card|Prompto Argentum|1574503254555
+card|PuPu UFO|943910936430
+card|Qiqirn Merchant|369504972375
+card|Queen Brahne|943910936430
+card|Quina, Qu Gourmet|943910936430
+card|Quistis Trepe|943910936430
+card|Qutrub Forayer|369504972375
+card|Random Encounter|943910936430
+card|Raubahn, Bull of Ala Mhigo|361060145600
+card|Reach the Horizon|943910936430
+card|Red Mage's Rapier|369504972375
+card|Relentless X-ATM092|943910936430
+card|Relm's Sketching|943910936430
+card|Reno and Rude|943910936430
+card|Resentful Revelation|369504972375
+card|Restoration Magic|943910936430
+card|Retrieve the Esper|369504972375
+card|Ride the Shoopuf|943910936430
+card|Ring of the Lucii|943910936430
+card|Rinoa Heartilly|943910936430
+card|Rook Turret|369504972375
+card|Rufus Shinra|943910936430
+card|Rydia's Return|943910936430
+card|Rydia, Summoner of Mist|943910936430
+card|Sabotender|369504972375
+card|Sage's Nouliths|369504972375
+card|Sahagin|369504972375
+card|Samurai's Katana|943910936430
+card|Sandworm|943910936430
+card|Sazh Katzroy|319571868000
+card|Sazh's Chocobo|943910936430
+card|Scorpion Sentinel|369504972375
+card|Seifer Almasy|361060145600
+card|Self-Destruct|943910936430
+card|Sephiroth's Intervention|369504972375
+card|Sephiroth, Fabled SOLDIER|195789647700
+card|Serah Farron|319571868000
+card|Shambling Cie'th|943910936430
+card|Shantotto, Tactician Magician|943910936430
+card|Shinra Reinforcements|369504972375
+card|Sidequest: Card Collection|943910936430
+card|Sidequest: Catch a Fish|943910936430
+card|Sidequest: Hunt the Mark|943910936430
+card|Sidequest: Play Blitzball|943910936430
+card|Sidequest: Raise a Chocobo|943910936430
+card|Sin, Spira's Punishment|361060145600
+card|Slash of Light|369504972375
+card|Sleep Magic|943910936430
+card|Snow Villiers|943910936430
+card|Sorceress's Schemes|943910936430
+card|Squall, SeeD Mercenary|361060145600
+card|Starting Town|319571868000
+card|Stiltzkin, Moogle Merchant|361060145600
+card|Stolen Uniform|1574503254555
+card|Stuck in Summoner's Sanctum|369504972375
+card|Summon: Anima|1574503254555
+card|Summon: Bahamut|161238533400
+card|Summon: Brynhildr|361060145600
+card|Summon: Choco/Mog|1903577512375
+card|Summon: Esper Ramuh|1574503254555
+card|Summon: Fat Chocobo|1903577512375
+card|Summon: Fenrir|1574503254555
+card|Summon: G.F. Cerberus|361060145600
+card|Summon: G.F. Ifrit|1903577512375
+card|Summon: Knights of Round|161238533400
+card|Summon: Leviathan|361060145600
+card|Summon: Primal Garuda|1574503254555
+card|Summon: Primal Odin|361060145600
+card|Summon: Shiva|1574503254555
+card|Summon: Titan|361060145600
+card|Summoner's Grimoire|319571868000
+card|Suplex|369504972375
+card|Swallowed by Leviathan|943910936430
+card|Syncopate|369504972375
+card|Tellah, Great Sage|361060145600
+card|Terra, Magical Adept|182353103250
+card|The Crystal's Chosen|943910936430
+card|The Darkness Crystal|361060145600
+card|The Earth Crystal|361060145600
+card|The Emperor of Palamecia|943910936430
+card|The Final Days|943910936430
+card|The Fire Crystal|361060145600
+card|The Gold Saucer|943910936430
+card|The Lunar Whale|319571868000
+card|The Masamune|361060145600
+card|The Prima Vista|943910936430
+card|The Regalia|319571868000
+card|The Wandering Minstrel|361060145600
+card|The Water Crystal|361060145600
+card|The Wind Crystal|361060145600
+card|Thief's Knife|943910936430
+card|Thunder Magic|369504972375
+card|Tidus, Blitzball Star|943910936430
+card|Tifa Lockhart|361060145600
+card|Tifa's Limit Break|943910936430
+card|Tonberry|943910936430
+card|Torgal, A Fine Hound|1574503254555
+card|Town Greeter|369504972375
+card|Travel the Overworld|943910936430
+card|Traveling Chocobo|161238533400
+card|Triple Triad|361060145600
+card|Ultima|361060145600
+card|Ultima, Origin of Oblivion|361060145600
+card|Ultimecia, Time Sorceress|943910936430
+card|Ultros, Obnoxious Octopus|943910936430
+card|Undercity Dire Rat|369504972375
+card|Unexpected Request|943910936430
+card|Vaan, Street Thief|361060145600
+card|Valkyrie Aerial Unit|943910936430
+card|Vanille, Cheerful l'Cie|1677699134265
+card|Vayne's Treachery|369504972375
+card|Venat, Heart of Hydaelyn|361060145600
+card|Vincent Valentine|361060145600
+card|Vincent's Limit Break|369504972375
+card|Vivi Ornitier|182353103250
+card|Warrior's Sword|369504972375
+card|Weapons Vendor|369504972375
+card|White Auracite|369504972375
+card|White Mage's Staff|369504972375
+card|World Map|369504972375
+card|Y'shtola Rhul|182353103250
+card|You're Not Alone|369504972375
+card|Yuna, Hope of Spira|161238533400
+card|Zack Fair|943910936430
+card|Zanarkand, Ancient Metropolis|361060145600
+card|Zell Dincht|319571868000
+card|Zenos yae Galvus|361060145600
+card|Zidane, Tantalus Thief|1574503254555
+card|Zodiark, Umbral God|361060145600
