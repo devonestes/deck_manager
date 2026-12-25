@@ -49,7 +49,12 @@ defmodule Doppelgang.HandPractice do
           for {{side, d, _, _}, p} <- Enum.with_index(sides) do
             %{offers: offers, kept: kept} = opening[p]
             won = if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0)
+            {_, against, _, _} = Enum.at(sides, 1 - p)
+            # What the other had sent back by the time this player kept.
+            theirs = min(length(opening[1 - p].offers), length(offers)) - 1
+
             %{side: side, game: i, deck: d, on_play: p == 0, offers: offers, kept: kept, won: won}
+            |> Map.merge(%{against: against, their_mulligans: max(theirs, 0)})
           end
 
         :failed ->
@@ -120,7 +125,10 @@ defmodule Doppelgang.HandPractice do
   `Doppelgang.Game.run/3` takes them and `opening` `%{player => %{offers:, kept:}}`. Player 0 goes first.
   """
   def opening([deck_a, deck_b], [opts_a, opts_b], seed) do
-    state = Doppelgang.new([deck_a, deck_b], seed: seed)
+    state =
+      [deck_a, deck_b]
+      |> Doppelgang.new(seed: seed)
+      |> Doppelgang.Worth.put([{0, [deck: deck_a] ++ opts_a}, {1, [deck: deck_b] ++ opts_b}])
 
     seats =
       for {p, deck, their, opts} <- [{0, deck_a, deck_b, opts_a}, {1, deck_b, deck_a, opts_b}],
@@ -204,7 +212,10 @@ defmodule Doppelgang.HandPractice do
     do:
       Map.new([:train, :held, :test], fn k -> {k, Enum.flat_map(folds, &Map.get(&1, k, []))} end)
 
-  @doc "Records as `%{train:, held:, test:}` rows for `Doppelgang.HandModel.fit/3`, by whole games."
+  @doc """
+  Records as `%{train:, held:, test:}` rows for `Doppelgang.HandModel.fit/3`, by whole games. `agents:` are the agent
+  options by side (`%{deck:, opponent:}`), which say what the cards are worth in each deck (`Doppelgang.Worth`).
+  """
   def rows(records, decks, opponents, opts \\ []) do
     sides = Keyword.get(opts, :sides, [:deck, :opponent])
     lists = %{deck: List.to_tuple(decks), opponent: List.to_tuple(opponents)}
@@ -214,10 +225,29 @@ defmodule Doppelgang.HandPractice do
     |> Enum.group_by(&{&1.side, &1.deck})
     |> Task.async_stream(
       fn {{side, d}, records} ->
-        deck = HandModel.deck(elem(lists[side], d))
+        names = elem(lists[side], d)
+        other = if side == :deck, do: :opponent, else: :deck
+        agents = Keyword.get(opts, :agents, %{})
 
-        for r <- records,
-            do: {fold(r.game), {HandModel.features(deck, r.kept, r.on_play), r.won}}
+        worth = fn side, names ->
+          names && Doppelgang.Worth.ratings([deck: names] ++ Map.get(agents, side, []))
+        end
+
+        ratings = worth.(side, names)
+
+        for {against, records} <- Enum.group_by(records, & &1[:against]), r <- records do
+          theirs = against && elem(lists[other], against)
+
+          deck =
+            HandModel.deck(names,
+              ratings: ratings,
+              against: theirs,
+              against_ratings: worth.(other, theirs),
+              their_mulligans: r[:their_mulligans] || 0
+            )
+
+          {fold(r.game), {HandModel.features(deck, r.kept, r.on_play), r.won}}
+        end
       end,
       max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       timeout: :infinity

@@ -27,7 +27,7 @@ defmodule Doppelgang.Value.Logistic do
     y = Nx.as_type(y, type)
     mean = Nx.mean(x, axes: [0])
     sd = Nx.standard_deviation(x, axes: [0])
-    sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
+    sd = Nx.select(Nx.greater(sd, Doppelgang.Value.MLP.least_sd()), sd, 1.0)
     weights = newton(x, y, mean, sd, lambda, iterations: iterations)
 
     %{

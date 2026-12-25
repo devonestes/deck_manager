@@ -88,13 +88,14 @@ defmodule Doppelgang.ValueTest do
     Enum.map_reduce(1..n, rng, fn _, rng -> :rand.uniform_s(rng) end)
   end
 
-  test "every candidate feature is named; the first are features/2 and a model picks its columns" do
+  test "every feature is named, once, and a model picks its columns" do
     s = Doppelgang.new([List.duplicate("Mountain", 60), List.duplicate("Forest", 60)], seed: 3)
-    all = Value.all_features(s, 0)
-    assert length(all) == length(Value.all_names())
-    assert Enum.take(all, length(Value.names())) == Value.features(s, 0)
+    all = Value.features(s, 0)
+    assert length(all) == length(Value.names())
+    assert Value.names() == Enum.uniq(Value.names())
+    assert Enum.all?(all, &is_float/1)
 
-    life = Enum.find_index(Value.all_names(), &(&1 == "life difference"))
+    life = Enum.find_index(Value.names(), &(&1 == "life difference"))
     assert Enum.at(all, life) == 0.0
 
     # A model fitted on chosen columns sees just those.

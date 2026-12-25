@@ -365,7 +365,9 @@ defmodule Doppelgang.Archetypes do
   defp effect_term(acc, {k, _, _} = t, _) when k in @token_makers or k == :mobilize,
     do: token_made(acc, t, nil)
 
-  defp effect_term(acc, {:sacrifice_n, _, _, _}, _), do: put(acc, :enabler, :sacrifice, 0.3)
+  defp effect_term(acc, {k, _, _, _}, _) when k in [:sacrifice_n, :sacrifice_half],
+    do: put(acc, :enabler, :sacrifice, 0.3)
+
   defp effect_term(acc, {:sacrifice, _}, _), do: put(acc, :enabler, :sacrifice, 0.3)
   defp effect_term(acc, {:exploit, _}, _), do: put(acc, :enabler, :sacrifice, 0.8)
 
@@ -376,7 +378,14 @@ defmodule Doppelgang.Archetypes do
     do: acc |> put(:enabler, :counters, 1.0) |> put(:payoff, :counters, 0.6)
 
   defp effect_term(acc, {k, _, _}, _)
-       when k in [:proliferate, :adapt, :endure, :double_counters, :move_counters],
+       when k in [
+              :proliferate,
+              :adapt,
+              :endure,
+              :double_counters,
+              :move_counters,
+              :move_all_counters
+            ],
        do: acc |> put(:enabler, :counters, 1.0) |> put(:payoff, :counters, 0.6)
 
   defp effect_term(acc, {:proliferate}, _), do: put(acc, :enabler, :counters, 1.0)
@@ -661,6 +670,9 @@ defmodule Doppelgang.Archetypes do
     do: target_removal(acc, Enum.at(ts, i), 0.8 * s)
 
   defp removal_term(acc, {:bite, i, _, _}, ts, s) when is_integer(i),
+    do: target_removal(acc, Enum.at(ts, i), 0.8 * s)
+
+  defp removal_term(acc, {:bites, _, i}, ts, s) when is_integer(i),
     do: target_removal(acc, Enum.at(ts, i), 0.8 * s)
 
   defp removal_term(acc, {:pump, p, t, i}, ts, s)

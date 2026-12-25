@@ -160,6 +160,7 @@ defmodule Doppelgang.DeckSearch do
     %{
       idea: idea,
       worth: worth,
+      bends: s.bends,
       games: s.games,
       rate: rate,
       played: length(mine),
@@ -178,10 +179,30 @@ defmodule Doppelgang.DeckSearch do
   # Every idea's games of a round side by side, so that a slow game holds up nothing.
   defp play(ctx, s, round, n, floor, opts) do
     seed0 = Keyword.get(opts, :seed, 1)
+    pairs = for idea <- s.left, i <- 1..n, do: {idea, i}
 
-    for(idea <- s.left, i <- 1..n, do: {idea, i})
+    # What the games read (all decks' networks are in `task.play`) is shared: each would copy it into its process, and
+    # ten of them then need more memory than the machine has.
+    key = {__MODULE__, make_ref()}
+    :persistent_term.put(key, {ctx, Map.drop(s, [:games, :fit])})
+
+    try do
+      games(
+        pairs,
+        key,
+        {seed0, round, floor},
+        Keyword.get(opts, :workers, Doppelgang.Workers.default())
+      )
+    after
+      :persistent_term.erase(key)
+    end
+  end
+
+  defp games(pairs, key, {seed0, round, floor}, workers) do
+    pairs
     |> Task.async_stream(
       fn {idea, i} ->
+        {ctx, s} = :persistent_term.get(key)
         seed = :erlang.phash2({seed0, idea, round}, 200_000) * 10_000 + i
         :rand.seed(:exsss, {seed, 5, 1})
         spells = draw(ctx, s, idea, round, floor)
@@ -199,7 +220,7 @@ defmodule Doppelgang.DeckSearch do
           points: points
         }
       end,
-      max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
+      max_concurrency: workers,
       timeout: :infinity,
       ordered: false
     )
@@ -321,16 +342,18 @@ defmodule Doppelgang.DeckSearch do
 
     # What the prior alone predicts of the games left out (the opponents learned all the same).
     left_out = fn pull ->
-      for k <- 0..2, reduce: 0.0 do
-        sum ->
+      misses =
+        beside(0..2, fn k ->
           test = Nx.as_type(Nx.equal(fold, k), :f64)
           b = solve(x, y, offset, penalty.(pull), Nx.subtract(1.0, test))
-          sum + Nx.to_number(misses(x, y, offset, b, test))
-      end / max(length(games), 1)
+          Nx.to_number(misses(x, y, offset, b, test))
+        end)
+
+      Enum.sum(misses) / max(length(games), 1)
     end
 
     before = left_out.(1.0e9)
-    {after_, pull} = @pulls |> Enum.map(&{left_out.(&1), &1}) |> Enum.min()
+    {after_, pull} = @pulls |> beside(&{left_out.(&1), &1}) |> Enum.min()
 
     ones = Nx.broadcast(Nx.tensor(1.0, type: :f64), {length(games)})
     all = solve(x, y, offset, penalty.(pull), ones)
@@ -350,7 +373,10 @@ defmodule Doppelgang.DeckSearch do
       |> Map.new(fn {n, b} -> {n, min(b / @pair, 0.0)} end)
 
     beliefs =
-      for idea <- games |> Enum.map(& &1.idea) |> Enum.uniq(), into: %{} do
+      games
+      |> Enum.map(& &1.idea)
+      |> Enum.uniq()
+      |> beside(fn idea ->
         mask = f64.(for g <- games, do: if(g.idea == idea, do: 1.0, else: 0.0))
         d = solve(x, y, base, own, mask)
         sds = x |> spread(base, d, own, mask) |> Nx.to_flat_list() |> Enum.take(p)
@@ -360,7 +386,8 @@ defmodule Doppelgang.DeckSearch do
          [names, start, shared, moved, sds]
          |> Enum.zip_with(fn [n, s, a, m, sd] -> {n, {s + a + m, sd}} end)
          |> Map.new()}
-      end
+      end)
+      |> Map.new()
 
     %{beliefs: beliefs, bends: bends, before: before, after: after_, pull: pull}
   end
@@ -372,7 +399,20 @@ defmodule Doppelgang.DeckSearch do
   # with the least loss is taken (none at all, if every other is worse or no number).
   defp solve(x, y, offset, penalty, mask) do
     zero = Nx.broadcast(Nx.tensor(0.0, type: :f64), {Nx.axis_size(x, 1)})
-    Enum.reduce(1..12, zero, fn _, b -> newton(x, y, offset, penalty, mask, b) end)
+
+    # Once it doesn't move any more it is there.
+    Enum.reduce_while(1..12, zero, fn _, b ->
+      now = newton(x, y, offset, penalty, mask, b)
+      moved = now |> Nx.subtract(b) |> Nx.abs() |> Nx.reduce_max() |> Nx.to_number()
+      {if(is_number(moved) and moved < 1.0e-8, do: :halt, else: :cont), now}
+    end)
+  end
+
+  # The same sum for several things at once, a few on their own cores, in their order.
+  defp beside(items, fun) do
+    items
+    |> Task.async_stream(fun, max_concurrency: 4, timeout: :infinity)
+    |> Enum.map(fn {:ok, r} -> r end)
   end
 
   import Nx.Defn

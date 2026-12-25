@@ -4,11 +4,11 @@ defmodule Doppelgang.DeckSet do
   the environment:
 
     * `:draft`: a pick network, card values and when to take what (`Doppelgang.PickTiming`),
-    * `:build`: a deck value network and card values (and a student, once there is a shared one),
-    * `:play`: a play value network and an opening-hand network.
+    * `:build`: a deck value network, card values and a student that picks the cards of the deck,
+    * `:play`: a play value network, an opening-hand network and card values (`Doppelgang.Worth`).
 
-  `complete/3` gives a type what it lacks as a copy of the stage's shared network, which is only
-  there to get it started: from then on the type's copy changes by itself (the per-deck loops,
+  `complete/4` gives a new type copies of the networks of the type most like it (`relative/3`), and only where
+  there is none the stage's shared ones, which are there to get it started: from then on the type's copy changes by itself (the per-deck loops,
   `Doppelgang.DeckDraftLoop`, `Doppelgang.DeckBuildLoop` and `Doppelgang.DeckPlayLoop`), and
   nothing overwrites it. The training cycle (`Doppelgang.TrainCycle`) calls it in every draft,
   build and play turn, so a new environment has the whole set after its first cycle, and a type
@@ -19,13 +19,14 @@ defmodule Doppelgang.DeckSet do
   cards do, never their names.
   """
 
-  alias Doppelgang.{Builder, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
+  alias Doppelgang.Agents.Student
+  alias Doppelgang.{Builder, BuildStudent, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
   alias Doppelgang.{Environment, HandModel, PickModel, PickTiming, Value}
 
   @networks %{
     draft: [:pick, :card_value, :timing],
-    build: [:deck_value, :card_value],
-    play: [:value, :hand_value]
+    build: [:deck_value, :card_value, :student],
+    play: [:value, :hand_value, :card_value]
   }
 
   @doc "The networks a type has in `stage`."
@@ -63,18 +64,36 @@ defmodule Doppelgang.DeckSet do
   end
 
   # Today's shape of a network, saying what it said: whatever one environment's networks read, all do.
-  defp wide(env, :value, net), do: Value.widen(net, to_string(env))
+  # The position network carries the networks that rank options.
+  defp wide(env, :value, net),
+    do:
+      net
+      |> Value.widen(to_string(env))
+      |> Map.update(:student, Student.widen(%{}), &Student.widen/1)
+
   defp wide(_env, :deck_value, net), do: DeckModel.widen(net)
+  defp wide(_env, :hand_value, net), do: HandModel.widen(net)
+  defp wide(_env, :student, net), do: BuildStudent.widen(net)
   defp wide(_env, :card_value, net), do: CardModel.widen(net)
   defp wide(_env, _key, net), do: net
+
+  # A type's card values know which cards they are among: those of the environment its colours can play.
+  defp placed(net, :card_value, env, meta) do
+    colours = Map.get(meta, :colours) || []
+    net = CardModel.placed(net, env, colours)
+    # Lands are valued like any card, from 0 on.
+    %{net | offsets: env |> lands(colours) |> Map.new(&{&1, 0.0}) |> Map.merge(net.offsets)}
+  end
+
+  defp placed(net, _key, _env, _meta), do: net
 
   defp widen(env, base, id) do
     entry = DeckNets.entry(base, id)
 
     changed =
-      for key <- [:value, :deck_value, :card_value],
+      for key <- [:value, :deck_value, :card_value, :hand_value, :student],
           net = entry[key],
-          now = wide(env, key, net),
+          now = env |> wide(key, net) |> placed(key, env, entry.meta),
           now != net,
           into: %{},
           do: {key, now}
@@ -94,6 +113,14 @@ defmodule Doppelgang.DeckSet do
       net = module.load(file)
       now = wide(env, key, net)
       if now != net, do: module.save(now, file)
+    end
+
+    hands = Path.join(dir, "hand_value.etf")
+
+    if stage == :play and File.exists?(hands) do
+      net = HandModel.load(hands)
+      now = wide(env, :hand_value, net)
+      if now != net, do: HandModel.save(now, hands)
     end
   end
 
@@ -173,8 +200,8 @@ defmodule Doppelgang.DeckSet do
   end
 
   @doc """
-  The card values the build stage learned for each type, given to the draft stage's entry of the
-  type: a type drafts by what cards are worth in the decks it builds.
+  The card values the build stage learned for each type, given to another stage's entry of the type: a type drafts
+  by what cards are worth in the decks it builds, and plays by it too.
   """
   def share_cards(build_dir, draft_dir) do
     {from, to} = {DeckNets.dir(build_dir), DeckNets.dir(draft_dir)}
@@ -185,7 +212,7 @@ defmodule Doppelgang.DeckSet do
         File.exists?(file) and File.dir?(Path.dirname(target)),
         not File.exists?(target) or File.read!(file) != File.read!(target) do
       # What the type thought of its cards until now stays as an earlier version, if it had learned anything.
-      if (DeckNets.meta(to, id)[:gen] || 0) > 0,
+      if (DeckNets.meta(to, id)[:gen] || 0) > 0 and DeckNets.entry(to, id)[:timing] != nil,
         do: DeckNets.remember(to, id, DeckNets.entry(to, id))
 
       File.cp!(file, target)
@@ -200,7 +227,11 @@ defmodule Doppelgang.DeckSet do
   type doesn't draft them (`Doppelgang.DeckNets.rate/3`).
   """
   def cards(env, colours) do
-    model = CardModel.saved(to_string(env)) || CardModel.load()
+    model =
+      (CardModel.saved(to_string(env)) || CardModel.load())
+      |> CardModel.widen()
+      |> CardModel.placed(env, colours)
+
     was = Map.get(model, :offsets, %{})
 
     spells =
@@ -209,31 +240,74 @@ defmodule Doppelgang.DeckSet do
           colours == [] or Card.colours(c) -- colours == [],
           do: c.name
 
-    Map.put(model, :offsets, Map.new(spells, &{&1, Map.get(was, &1, 0.0)}))
+    Map.put(model, :offsets, Map.new(spells ++ lands(env, colours), &{&1, Map.get(was, &1, 0.0)}))
+  end
+
+  # The lands beyond the basics that a deck of `colours` may play: those that make one of its colours, or none at all.
+  defp lands(env, colours) do
+    for c <- env |> Environment.source() |> Environment.cards(),
+        Cube.land?(c),
+        :basic not in c.supertypes,
+        makes = Card.land_colours(c),
+        colours == [] or makes == [] or makes -- colours != makes,
+        uniq: true,
+        do: c.name
   end
 
   defp add(env, stage, base, id, index, shared) do
     entry = DeckNets.entry(base, id)
+    colours = colours((entry && entry.meta) || %{}, id, Map.get(index, :colours, %{}))
+    relative = if entry == nil, do: relative(index, id, colours)
+    kin = relative && index.entries[relative]
 
     if entry == nil do
+      label = Map.get(index.labels, id, id)
+
       DeckNets.put_entry(base, id, %{
-        params: shared.params,
+        params: if(kin, do: kin.params, else: shared.params),
         value: nil,
-        meta: %{gen: 0, promotions: [], parent: nil, label: Map.get(index.labels, id, id)}
+        meta: %{gen: 0, promotions: [], parent: relative, label: label}
       })
     end
 
-    meta = DeckNets.meta(base, id)
-    colours = colours(meta, id, Map.get(index, :colours, %{}))
-
     # A type is the deck of these colours from now on, whatever the identify stage makes of it
     # later: its networks learn it. `colours: []` sends no deck here by its colours.
-    if not Map.has_key?(meta, :colours),
+    if not Map.has_key?(DeckNets.meta(base, id), :colours),
       do: DeckNets.update_meta(base, id, &Map.put(&1, :colours, colours))
 
-    missing = Enum.filter(networks(stage) ++ [:student], &(entry == nil or entry[&1] == nil))
-    missing = if stage == :build, do: missing, else: missing -- [:student]
-    DeckNets.fill(base, id, Map.new(missing, &{&1, copy(env, &1, shared, colours)}))
+    missing = Enum.filter(networks(stage), &(entry == nil or entry[&1] == nil))
+    DeckNets.fill(base, id, Map.new(missing, &{&1, copy(env, &1, shared, colours, kin)}))
+  end
+
+  @doc """
+  The type of `index` (`DeckNets.get/1`) most like a new type `id` of `colours`, among those that have learned
+  something: a controlling blue-red deck found later starts from what the aggressive one knows, not from nothing. Nearest
+  in colours first (at least one shared), then in the cards the identify stage found both to play. Nil without any.
+  """
+  def relative(index, id, colours) do
+    at = Map.new(index.ids, fn {i, id} -> {id, i} end)
+
+    kin =
+      for {other, %{meta: %{gen: gen, colours: [_ | _] = theirs}}} <- index.entries,
+          other != id,
+          gen > 0,
+          common = length(theirs) - length(theirs -- colours),
+          common > 0,
+          do:
+            {{common - length(theirs -- colours), alike(index.table, at[id], at[other]), other},
+             other}
+
+    if kin != [], do: kin |> Enum.max() |> elem(1)
+  end
+
+  # How far two types of the identify stage lean to the same cards.
+  defp alike(_table, a, b) when a == nil or b == nil, do: 0.0
+
+  defp alike(table, a, b) do
+    pairs = for {_, lifts} <- table.lift, do: {Enum.at(lifts, a), Enum.at(lifts, b)}
+    dot = fn f -> pairs |> Enum.map(f) |> Enum.sum() end
+    size = :math.sqrt(dot.(fn {x, _} -> x * x end) * dot.(fn {_, y} -> y * y end))
+    if size > 0, do: dot.(fn {x, y} -> x * y end) / size, else: 0.0
   end
 
   defp colours(meta, id, measured \\ %{})
@@ -242,8 +316,17 @@ defmodule Doppelgang.DeckSet do
   defp colours(meta, id, measured),
     do: measured[id] || DeckNets.label_colours(Map.get(meta, :label) || id)
 
-  defp copy(env, :card_value, _shared, colours), do: cards(env, colours)
-  defp copy(_env, key, shared, _colours), do: Map.get(shared, key)
+  defp copy(env, key, shared, colours, kin \\ nil)
+
+  # What a relative has learned of the cards both can play; the others as the environment has them.
+  defp copy(env, :card_value, _shared, colours, %{card_value: %{offsets: learned} = theirs}) do
+    own = cards(env, colours)
+    known = Map.take(learned, Map.keys(own.offsets))
+    %{theirs | offsets: Map.merge(own.offsets, known)}
+  end
+
+  defp copy(env, :card_value, _shared, colours, _kin), do: cards(env, colours)
+  defp copy(_env, key, shared, _colours, kin), do: (kin && kin[key]) || Map.get(shared, key)
 
   defp shared(env, :draft, dir) do
     d = Drafter.load(dir, decks: false)
@@ -252,7 +335,12 @@ defmodule Doppelgang.DeckSet do
 
   defp shared(_env, :build, dir) do
     b = Builder.load(dir, [], decks: false)
-    %{params: b.params, deck_value: b.value || DeckModel.load(), student: b.student}
+
+    %{
+      params: b.params,
+      deck_value: b.value || DeckModel.load(),
+      student: b.student || BuildStudent.fresh()
+    }
   end
 
   defp shared(_env, :play, dir) do
@@ -318,7 +406,11 @@ defmodule Doppelgang.DeckSet do
   end
 
   # Networks hold tensors, which compare by what they contain only as binaries.
-  defp same?(a, b), do: plain(a) == plain(b)
+  defp same?(a, b), do: plain(bare(a)) == plain(bare(b))
+
+  # A deck judge carries its deck's card values, which are no part of the network.
+  defp bare(%{kind: :deck_mlp} = net), do: Map.drop(net, [:ratings, :environment])
+  defp bare(net), do: net
 
   defp plain(%Nx.Tensor{} = t), do: {Nx.shape(t), Nx.type(t), Nx.to_binary(t)}
   defp plain(%{__struct__: _} = s), do: s

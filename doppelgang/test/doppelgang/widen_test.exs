@@ -61,4 +61,30 @@ defmodule Doppelgang.WidenTest do
   test "an environment without deck types borrows nobody's" do
     assert Value.Archetype.size("no such place") == 0
   end
+
+  test "an input that never changed in training doesn't drown the others when it does" do
+    alias Doppelgang.Value.MLP
+    # Rounding leaves such an input a spread of about 1.0e-7.
+    rows = for i <- 1..400, do: [17 / 40, rem(i, 7) / 7]
+    won = for i <- 1..400, do: if(rem(i, 7) > 3, do: 1.0, else: 0.0)
+    net = MLP.fit(Nx.tensor(rows, type: :f32), Nx.tensor(won, type: :f32), epochs: 20)
+    assert Enum.all?(net.sd, &(&1 > 0.01))
+    # Networks learned before that are mended when they are brought up to date.
+    old = %{net | sd: [1.2e-7, Enum.at(net.sd, 1)]} |> Map.put(:names, ["lands", "x"])
+    assert Doppelgang.Widen.lists(old, ["lands", "x"], 1).sd == [1.0, Enum.at(net.sd, 1)]
+  end
+
+  test "inputs not used yet are measured by the rows learned from, and the network says what it said" do
+    alias Doppelgang.Value.MLP
+    rows = for i <- 1..300, do: [rem(i, 5) / 5, rem(i * 7, 31) * 1.0]
+    won = for i <- 1..300, do: if(rem(i, 5) > 2, do: 1.0, else: 0.0)
+    x = Nx.tensor(rows, type: :f32)
+    old = MLP.fit(Nx.slice_along_axis(x, 0, 1, axis: 1), Nx.tensor(won, type: :f32), epochs: 5)
+    wide = old |> Map.put(:names, ["a"]) |> Doppelgang.Widen.lists(["a", "b"], 24)
+    now = Doppelgang.Widen.settle(wide, x)
+    assert hd(now.sd) == hd(wide.sd) and List.last(now.sd) > 5 and List.last(now.mean) > 10
+
+    for row <- Enum.take(rows, 20),
+        do: assert_in_delta(MLP.predict(now, row), MLP.predict(wide, row), 1.0e-6)
+  end
 end

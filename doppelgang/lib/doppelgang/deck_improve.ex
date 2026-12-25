@@ -1,41 +1,29 @@
 defmodule Doppelgang.DeckImprove do
   @moduledoc """
-  Improves the decks of an environment one at a time, always the worst one next, for as long as it
-  is given (`mix doppelgang.improve <env>`). It goes on from an environment whose deck types have
-  their networks (`mix doppelgang.train <env> --bootstrap`, `Doppelgang.DeckSet`).
+  Improves the decks of an environment for as long as it is given (`mix doppelgang.improve <env>`), all of them in every
+  turn and every part of each, as one system (`Doppelgang.WholeDeck`). It goes on from an environment whose deck types
+  have their networks (`mix doppelgang.train <env> --bootstrap`, `Doppelgang.DeckSet`).
 
   Each turn:
 
-    1. `measure/3`: whole drafts in which every seat is steered into another deck type and every
-       pair of decks plays, so the decks are judged against each other as they are now;
-    2. the worst type is improved with all others left as they are. One that was just worked on
-       rests a while (longer when it gained nothing), so one hopeless deck doesn't take all the time;
-    3. back to 1.
+    1. practice drafts of all decks, the seats being all sorts of people, whose games teach every network of every deck;
+    2. the deck that won least gets more: which cards win in it is found by playing whole decks of its colours against
+       a fixed field (`Doppelgang.DeckSearch`). It rests a turn or more afterwards, so that others get theirs;
+    3. all decks as they are now against as they were, in the same seats of the same drafts. A deck stays as it is
+       now, with everything, unless it is clearly worse; then all of it goes back. Every third turn the decks are held
+       against how they were when last proven better instead, so that small losses can't add up unseen.
 
-  A type is improved in the order that worked for the first one, blue-green in On a Stick:
-
-    * which cards win in it is found by playing whole decks of its colours against a fixed field
-      (`Doppelgang.DeckSearch`), which corrects its card values;
-    * its player learns on the best of those decks: judging a play through the opponent's
-      next turn, opening hands, and a value network carried on from its own games;
-    * real drafts decide (`check/4`): the same pods with the type as it was, with only its new player,
-      and with everything new. The new networks stay unless they are clearly worse (`choose/1`):
-      what they learned may be too little to measure yet and grow in later turns. So that many
-      small losses can't add up unseen, they are held against the type's last proven networks too
-      (its anchor). A type is only ever compared with itself.
-
-  Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was),
-  `field.etf` (the fixed field: decks drafted before the first turn), `games/<id>.etf` (a type's search
-  games, which its next turn learns from too), `anchors/<id>.etf`, `tried/<id>-<turn>.etf` (what each turn
-  made, kept or not) and `log.md`, a line for each turn.
+  Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
+  field), `games/<id>.etf` (a type's search games, which its next search learns from too), `proven.etf` (the decks as last
+  proven), `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
   """
 
   alias Doppelgang.{
     Builder,
     CardModel,
+    CardStats,
     Champion,
     CrashLog,
-    DeckFit,
     DeckNets,
     DeckSearch,
     DeckSet
@@ -43,24 +31,22 @@ defmodule Doppelgang.DeckImprove do
 
   alias Doppelgang.{
     Drafter,
-    Personality,
     Pod,
     Practice,
     StageLoop,
     TrainCycle,
     TrainEnv,
     Trophy,
-    Value
+    WholeDeck,
+    Worth
   }
 
-  @games_a_deck 6
-
   @doc """
-  Runs turns until `hours` have passed or `decks` types had a turn. Options: `dir` (default
-  `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: the others are measured but have no
-  turns), `workers` (one for each core), `scale` (1.0, of all the numbers of games),
-  `measure_pods` (100), `check_pods` (90), `publish` (true: each improvement goes to the table's
-  folders), `say`, `clock` (seconds). Returns the state.
+  Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
+  `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
+  decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
+  `check_pods` (150), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
     cfg = config(env, opts)
@@ -81,6 +67,10 @@ defmodule Doppelgang.DeckImprove do
            )
 
     for {stage, dir} <- cfg.dirs, do: DeckSet.complete(env, stage, dir)
+    for stage <- [:draft, :play], do: DeckSet.share_cards(cfg.dirs.build, cfg.dirs[stage])
+
+    # The networks read what earlier turns showed.
+    CardStats.save(CardStats.load(env, cfg.dirs.draft), env, cfg.dirs.draft)
 
     state = read(cfg, "state.etf") || %{turn: 0, types: %{}, history: []}
     cfg = Map.put(cfg, :field, field(cfg))
@@ -110,12 +100,12 @@ defmodule Doppelgang.DeckImprove do
       only: Enum.map(Keyword.get(opts, :only, []), &colour_key/1),
       workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       scale: scale,
+      # Practice teaches every deck, a search one: it gets the smaller part of a turn.
+      search: Keyword.get(opts, :search, 0.5),
       field_pods: sized.(40, 2),
-      measure_pods: Keyword.get(opts, :measure_pods, sized.(100, 2)),
-      check_pods: Keyword.get(opts, :check_pods, sized.(90, 2)),
-      selfplay: sized.(3000, 20),
-      hand_games: sized.(600, 20),
-      test_games: sized.(500, 6),
+      practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
+      check_pods: Keyword.get(opts, :check_pods, sized.(150, 2)),
+      router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
       publish: Keyword.get(opts, :publish, true),
       say: Keyword.get(opts, :say, &IO.puts/1),
       clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end)
@@ -125,42 +115,122 @@ defmodule Doppelgang.DeckImprove do
   defp loop(cfg, state, deadline, first) do
     started = cfg.clock.()
 
-    if started >= deadline or (cfg.decks && state.turn - first >= cfg.decks) do
-      say(cfg, "stopped after #{state.turn - first} turns: #{standing_line(state)}")
-      state
-    else
-      state = %{state | turn: state.turn + 1}
-      bots = bots(cfg)
-      rates = measure(cfg, bots, 60_000 * state.turn)
-      state = Map.put(state, :standing, rates)
-      say(cfg, "\n### Turn #{state.turn}\n\n#{table(rates, bots)}")
-      id = worst(state, only(rates, bots, cfg.only))
-      write(cfg, "state.etf", state)
+    cond do
+      started >= deadline or (cfg.decks && state.turn - first >= cfg.decks) ->
+        say(cfg, "stopped after #{state.turn - first} turns")
+        state
 
       # A turn that couldn't be finished would only cost its time.
-      if deadline - cfg.clock.() < Map.get(state, :seconds, 0) * 0.8 do
-        say(cfg, "no time for another deck: #{standing_line(state)}")
+      state.turn > first and deadline - started < Map.get(state, :seconds, 0) * 0.8 ->
+        say(cfg, "no time for another turn")
         state
-      else
-        begun = cfg.clock.()
-        before = Enum.find(rates, &(&1.id == id))
-        say(cfg, "worst: #{label(bots, id)} (#{pc(before.rate)} +-#{pc(before.half)})")
-        outcome = guarded(cfg, fn -> improve(cfg, bots, id, state.turn) end)
-        state = note(state, id, outcome, cfg.clock.() - begun)
+
+      true ->
+        state = %{state | turn: state.turn + 1}
+        write(cfg, "state.etf", state)
+        state = guarded(cfg, state, fn -> turn(cfg, state) end)
+        state = Map.put(state, :seconds, max(Map.get(state, :seconds, 0), cfg.clock.() - started))
         write(cfg, "state.etf", state)
         loop(cfg, state, deadline, first)
-      end
     end
   end
 
-  # Whatever breaks is recorded and costs the type its turn, not the run.
-  defp guarded(cfg, fun) do
+  # Whatever breaks is recorded and costs a turn, not the run.
+  defp guarded(cfg, state, fun) do
     fun.()
   rescue
     e ->
       CrashLog.record(:crash, e, __STACKTRACE__, %{stage: :improve, env: cfg.env})
       say(cfg, "FAILED, recorded in crashes/: #{Exception.message(e) |> String.slice(0, 200)}")
-      %{kept: :failed, gain: 0.0}
+      state
+  end
+
+  defp turn(cfg, state) do
+    turn = state.turn
+    bots = bots(cfg)
+    pods = WholeDeck.practice(cfg, bots, cfg.practice_pods, 100_000_000 + turn * 1000)
+    if pods == [], do: raise("no practice draft worked, see #{cfg.home}/crashes")
+    rates = standing(pods)
+    say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
+
+    learned = WholeDeck.learn(cfg, bots, pods, turn)
+
+    # What the drafts and games showed, for the next ones to read: only now, as nothing may learn from its own result.
+    champion = cfg.dirs.draft
+
+    cfg.env
+    |> CardStats.load(champion)
+    |> CardStats.collect(pods)
+    |> CardStats.save(cfg.env, champion)
+
+    for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")
+    say(cfg, "- router: #{learned.router_note}")
+
+    id = worst(state, only(rates, bots, cfg.only))
+    say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
+    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, turn))
+    write(cfg, Path.join("tried", "#{turn}.etf"), decks)
+    now = WholeDeck.with_decks(bots, decks, learned.router)
+
+    # Every third turn against the decks as they were last proven.
+    proven = read(cfg, "proven.etf")
+    against = if proven != nil and rem(turn, 3) == 0, do: :proven, else: :before
+    was = if against == :proven, do: WholeDeck.with_decks(bots, proven), else: bots
+    result = WholeDeck.compare(cfg, was, now, cfg.check_pods)
+
+    say(
+      cfg,
+      "\nas they were#{if against == :proven, do: " last proven"} against as they are now:\n\n#{gains(result, bots)}"
+    )
+
+    {back, stay} =
+      Map.split_with(decks, fn {id, _} -> match?(%{worse: true}, result.types[id]) end)
+
+    for {id, parts} <- stay, r = result.types[id], do: WholeDeck.save(cfg.dirs, id, parts, r)
+
+    if against == :proven,
+      do: for({id, _} <- back, do: WholeDeck.save(cfg.dirs, id, proven[id], result.types[id]))
+
+    DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
+    if cfg.publish, do: publish(cfg)
+
+    better = for {id, r} <- result.types, r.gain - r.half > 0, stay[id], do: id
+    parts = &WholeDeck.parts(bots, &1)
+    proven = proven || Map.new(bots.ids, &{&1, parts.(&1)})
+    write(cfg, "proven.etf", Map.merge(proven, Map.take(decks, better)))
+
+    if back != %{},
+      do:
+        say(cfg, "went back as a whole: #{Enum.map_join(Map.keys(back), ", ", &label(bots, &1))}")
+
+    r = result.types[id] || %{gain: 0.0, half: 1.0, old: nil, new: nil}
+
+    outcome = %{
+      kept: if(stay[id], do: :all, else: :old),
+      gain: r.gain,
+      half: r.half,
+      old: r.old,
+      new: r.new
+    }
+
+    state |> note(id, outcome) |> Map.put(:standing, rates)
+  end
+
+  defp publish(cfg) do
+    TrainCycle.publish_decks(cfg.dirs.draft, TrainEnv.dir(cfg.env, :draft))
+    TrainCycle.publish_decks(cfg.dirs.build, TrainEnv.dir(cfg.env, :build))
+    TrainCycle.publish_decks(cfg.dirs.play, Champion.dir(cfg.env))
+  end
+
+  # How each type did in the practice drafts, the worst first; a deck's games hang together, so a draft counts as one.
+  defp standing(pods) do
+    pods
+    |> Enum.flat_map(& &1.seats)
+    |> Enum.group_by(& &1.id, & &1.rate)
+    |> Enum.map(fn {id, rates} ->
+      %{id: id, rate: mean(rates), half: half(rates), drafts: length(rates)}
+    end)
+    |> Enum.sort_by(&{&1.rate, &1.id})
   end
 
   @doc """
@@ -186,16 +256,15 @@ defmodule Doppelgang.DeckImprove do
   defp colour_key(colours) when is_list(colours), do: colours |> Enum.join() |> colour_key()
   defp colour_key(text), do: text |> String.upcase() |> String.graphemes() |> Enum.sort()
 
-  @doc "`state` with the outcome of a type's turn, which took `seconds`."
-  def note(state, id, outcome, seconds) do
-    gained? = outcome.kept in [:player, :all] and outcome.gain > 0
-    rest = if gained?, do: 1, else: 3
+  @doc "`state` with the outcome of the search a type had."
+  def note(state, id, outcome) do
+    gained? = outcome.kept == :all and outcome.gain > 0
     was = Map.get(state.types, id, %{turns: 0, gains: 0})
 
     now = %{
       turns: was.turns + 1,
       gains: was.gains + if(gained?, do: 1, else: 0),
-      rest_until: state.turn + rest
+      rest_until: state.turn + if(gained?, do: 1, else: 3)
     }
 
     line =
@@ -203,10 +272,7 @@ defmodule Doppelgang.DeckImprove do
       |> Map.take([:kept, :gain, :half, :old, :new])
       |> Map.merge(%{id: id, turn: state.turn})
 
-    longest = max(Map.get(state, :seconds, 0), seconds)
-
     %{state | types: Map.put(state.types, id, now), history: state.history ++ [line]}
-    |> Map.put(:seconds, longest)
   end
 
   ## The bots as they are
@@ -234,7 +300,7 @@ defmodule Doppelgang.DeckImprove do
       ctx: TrainEnv.new(cfg.env, champions: Map.put(cfg.dirs, :identify, cfg.identify)),
       drafter: %{drafter | deck_nets: draft},
       builder: %{builder | deck_nets: build},
-      shared: Keyword.delete(play, :deck_nets),
+      shared: play |> Keyword.delete(:deck_nets) |> Keyword.put(:worth_nets, own),
       play: own,
       ids: ids
     }
@@ -247,7 +313,13 @@ defmodule Doppelgang.DeckImprove do
   @doc false
   def player(shared, entry) do
     own = entry.params |> Champion.skilled() |> Keyword.delete(:perturb)
-    nets = [consider_model: entry.value, hand_model: entry.hand_value]
+
+    nets = [
+      consider_model: entry.value,
+      hand_model: entry.hand_value,
+      card_worth: entry[:ratings]
+    ]
+
     shared |> Keyword.merge(own) |> Keyword.merge(Enum.reject(nets, &(elem(&1, 1) == nil)))
   end
 
@@ -275,56 +347,6 @@ defmodule Doppelgang.DeckImprove do
     |> List.to_tuple()
   end
 
-  ## Measuring
-
-  @doc """
-  Every type's win rate in whole drafts of these bots, each seat steered into another type, every other seat drafting as
-  its type does now and the rest as anybody (`Doppelgang.Personality`), playing each other once: `[%{id:, rate:, half:, drafts:}]`, the worst first.
-  """
-  def measure(cfg, bots, base) do
-    pmap(1..cfg.measure_pods, cfg, fn k ->
-      seed = base + k
-      seats = seats(bots, seed)
-      # Every other seat is measured, drafting as its type does now; the rest are anybody.
-      measured? = &(rem(&1 + seed, 2) == 0)
-
-      drafters =
-        Map.new(seats, fn {i, id} ->
-          drafter = steered(bots, id)
-          {i, if(measured?.(i), do: Personality.exact(drafter), else: drafter)}
-        end)
-
-      drafts = Pod.draft(bots.ctx, seed, drafters)
-      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
-      players = Map.new(seats, fn {i, id} -> {i, player(bots.shared, bots.play.entries[id])} end)
-
-      for a <- 0..7,
-          b <- (a + 1)..7//1,
-          seats[a] != seats[b],
-          measured?.(a) or measured?.(b) do
-        game = seed * 100 + a * 8 + b
-
-        points =
-          decks[a]
-          |> Trophy.play(players[a], decks[b], players[b], game, rem(game, 2))
-          |> Trophy.points()
-
-        for {i, p} <- [{a, points}, {b, 1.0 - points}], measured?.(i), do: {seats[i], seed, p}
-      end
-    end)
-    |> List.flatten()
-    |> tap(&if(&1 == [], do: raise("no measuring draft worked, see #{cfg.home}/crashes")))
-    |> Enum.group_by(&elem(&1, 0))
-    |> Enum.map(fn {id, games} ->
-      # A deck's games hang together, so a draft counts as one.
-      drafts =
-        for {_, gs} <- Enum.group_by(games, &elem(&1, 1)), do: mean(Enum.map(gs, &elem(&1, 2)))
-
-      %{id: id, rate: mean(drafts), half: half(drafts), drafts: length(drafts)}
-    end)
-    |> Enum.sort_by(&{&1.rate, &1.id})
-  end
-
   # Which type each seat of a pod is steered into. With fewer types than seats some are there twice.
   @doc false
   def seats(bots, seed) do
@@ -338,51 +360,12 @@ defmodule Doppelgang.DeckImprove do
     |> Map.new(fn {id, i} -> {i, id} end)
   end
 
-  ## Improving one type
+  ## More for one type
 
-  defp improve(cfg, bots, id, turn) do
-    old = %{
-      cards: bots.builder.deck_nets.entries[id].card_value,
-      play: bots.play.entries[id]
-    }
-
+  # What wins in decks of these colours, as corrections of the type's card values, which all its parts then share.
+  defp search(cfg, bots, id, parts, turn) do
     colours = bots.play.entries[id].meta[:colours] || []
-    {found, cards} = learn_cards(cfg, bots, id, old, colours, turn)
-    {play, what} = learn_play(cfg, bots, old.play, found.decks, turn)
-    new = %{cards: cards, play: play}
-    write(cfg, Path.join("tried", "#{id}-#{turn}.etf"), new)
-    anchor = read(cfg, Path.join("anchors", id <> ".etf"))
-    r = check(cfg, bots, id, {old, new, anchor}, 5_000_000 + turn * 10_000)
-
-    say(
-      cfg,
-      "real drafts (#{r.pods}): as it was #{pc(r.old)}, new player #{pc(r.player)}, all new #{pc(r.all)}" <>
-        if(anchor, do: ", last proven #{pc(r.anchor)}", else: "") <>
-        "; #{%{old: "clearly worse, not kept", player: "the new player kept", all: "everything kept", anchor: "back to the last proven"}[r.kept]}, " <>
-        "#{signed(r.gain)} +-#{pc(r.half)}"
-    )
-
-    now =
-      case r.kept do
-        :all -> new
-        :player -> %{new | cards: old.cards}
-        :anchor -> anchor
-        :old -> old
-      end
-
-    what = if r.kept == :anchor, do: "back to the last proven", else: what
-    if r.kept != :old, do: install(cfg, bots, id, r, now, what)
-
-    # The first turn's anchor is what the type began with, unless what it made is proven better.
-    if r.proven or anchor == nil do
-      write(cfg, Path.join("anchors", id <> ".etf"), if(r.proven, do: now, else: old))
-    end
-
-    %{kept: r.kept, gain: r.gain, half: r.half, old: r.old, new: r[r.kept]}
-  end
-
-  # What wins in decks of these colours, as corrections of the type's card values.
-  defp learn_cards(cfg, bots, id, old, colours, turn) do
+    old = %{cards: parts.draft.card_value, play: Map.merge(bots.play.entries[id], parts.play)}
     {spells, _} = DeckSearch.cards(cfg.env, colours)
     names = Enum.map(spells, & &1.name)
 
@@ -391,7 +374,13 @@ defmodule Doppelgang.DeckImprove do
 
     middle = mean(Map.values(worth))
     prior = Map.new(worth, fn {n, v} -> {n, v - middle} end)
-    mine = player(bots.shared, old.play)
+    mine = Keyword.delete(player(bots.shared, old.play), :worth_nets)
+
+    # What the field's cards are worth in their decks, found once: the games then need no other deck's networks.
+    shared = Keyword.delete(bots.shared, :worth_nets)
+    field = cfg.field |> Tuple.to_list() |> Enum.uniq()
+    worths = Map.new(field, &{&1, Worth.settle(bots.shared, &1)[:card_worth]})
+    theirs = fn deck -> Keyword.put(shared, :card_worth, worths[deck]) end
 
     task = %{
       env: cfg.env,
@@ -399,7 +388,7 @@ defmodule Doppelgang.DeckImprove do
       prior: prior,
       field: cfg.field,
       spells: bots.builder.deck_nets.entries[id].params[:spells] || 23,
-      play: fn deck, opponent, seed -> versus(deck, mine, opponent, bots.shared, seed) end
+      play: fn deck, opponent, seed -> versus(deck, mine, opponent, theirs.(opponent), seed) end
     }
 
     file = Path.join("games", id <> ".etf")
@@ -407,7 +396,7 @@ defmodule Doppelgang.DeckImprove do
     found =
       DeckSearch.run(task,
         workers: cfg.workers,
-        scale: cfg.scale,
+        scale: cfg.scale * cfg.search,
         seed: turn,
         past: read(cfg, file) || [],
         say: &say(cfg, &1)
@@ -424,228 +413,13 @@ defmodule Doppelgang.DeckImprove do
         "card values: loss #{r4(found.before)} -> #{r4(found.after)}; best #{Enum.join(best, ", ")}"
     )
 
-    {found, %{old.cards | offsets: offsets}}
-  end
+    # (The search tries spells only; what is known of lands stays.)
+    cards =
+      old.cards
+      |> Map.put(:offsets, Map.merge(old.cards.offsets, offsets))
+      |> Map.put(:bends, Map.merge(Map.get(old.cards, :bends, %{}), Map.get(found, :bends, %{})))
 
-  # The type's player taught on half of the search's best decks and tried on the other half.
-  defp learn_play(cfg, bots, old, decks, turn) do
-    {learn, test} = decks |> Enum.split(max(div(length(decks), 2), 1))
-    test = if test == [], do: learn, else: test
-    field = Tuple.to_list(cfg.field)
-    learn = Enum.take(learn, 320)
-    skilled = %{old | params: Champion.skilled(old.params)}
-
-    {hands, hands_line} =
-      case DeckFit.hand_value(
-             old.hand_value,
-             learn,
-             field,
-             player(bots.shared, skilled),
-             cfg.hand_games,
-             workers: cfg.workers,
-             seed: 900 + turn,
-             opponent_agent: bots.shared
-           ) do
-        {:ok, net, i} ->
-          {%{skilled | hand_value: net}, "opening hands #{r4(i.before)} -> #{r4(i.after)}"}
-
-        {:skip, _} ->
-          {skilled, "opening hands unchanged"}
-      end
-
-    {valued, value_line} = learn_value(cfg, bots, hands, learn, field, turn)
-    tries = [old: old, hands: hands] ++ if(valued, do: [value: valued], else: [])
-    test = List.to_tuple(test)
-
-    rows =
-      pmap(1..cfg.test_games, cfg, fn i ->
-        seed = 7_000_000 + turn * 10_000 + i
-        :rand.seed(:exsss, {seed, 4, 4})
-        deck = elem(test, :rand.uniform(tuple_size(test)) - 1)
-        opponent = elem(cfg.field, :rand.uniform(tuple_size(cfg.field)) - 1)
-
-        for {k, e} <- tries,
-            do: {k, versus(deck, player(bots.shared, e), opponent, bots.shared, seed)}
-      end)
-      |> List.flatten()
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Map.new(fn {k, ps} -> {k, mean(ps)} end)
-
-    # The search's decks say which of the new players goes to the real drafts.
-    best = tries |> Keyword.delete(:old) |> Enum.max_by(fn {k, _} -> rows[k] end) |> elem(0)
-
-    say(
-      cfg,
-      "player: #{hands_line}, #{value_line}; on its best lists #{Enum.map_join(tries, ", ", fn {k, _} -> "#{%{old: "as it was", hands: "new hands", value: "own value network too"}[k]} #{pc(rows[k])}" end)}"
-    )
-
-    {tries[best], if(best == :value, do: "player and value network", else: "player")}
-  end
-
-  defp learn_value(cfg, bots, entry, learn, field, turn) do
-    net = entry.value
-
-    named = fn tag, decks ->
-      for {d, i} <- Enum.with_index(decks), do: %{id: "#{tag}#{i}", cards: d}
-    end
-
-    mine = named.("m", learn)
-    agent = Keyword.merge(player(bots.shared, entry), perturb: 0.15, explore_hand: 0.1)
-
-    data =
-      Trophy.selfplay(
-        %{trophy: %{train: mine ++ mine ++ named.("f", field), eval: []}},
-        agent,
-        cfg.selfplay,
-        workers: cfg.workers,
-        seed: 70_000 + turn,
-        # A network that reads which type a deck is needs that in the positions it learns from.
-        archetype: net[:archetype]
-      )
-
-    width = length(Value.names())
-
-    cut = fn pack ->
-      if Map.has_key?(net, :archetype), do: pack, else: Value.slice(pack, width)
-    end
-
-    [train, held, test] = for k <- [:train, :held, :test], do: cut.(data[k])
-
-    if train.n < 100 or held.n == 0 or test.n == 0 do
-      {nil, "value network unchanged"}
-    else
-      new =
-        train
-        |> Value.restrict(net)
-        |> Value.train(
-          model: :mlp,
-          start: net,
-          epochs: 30,
-          rate: 0.0005,
-          validation: Value.restrict(held, net)
-        )
-        |> Map.merge(Map.take(net, [:names, :picks, :columns, :archetype, :student]))
-
-      loss = fn n -> r4(Value.evaluate(n, test).log_loss) end
-      {%{entry | value: new}, "value network #{loss.(net)} -> #{loss.(new)}"}
-    end
-  end
-
-  @doc """
-  The type in real drafts, in the same pods and against the same decks: as it was (`old`), its old
-  decks with the new player (`player`), and drafted, built and played anew (`all`), and as it last was
-  proven (`anchor`, may be nil). The other seats draft as they like. Returns the win rates, which
-  one stays (`kept`, `choose/1`), its gain on `old` with the 95% half width, and whether it is
-  `proven`: clearly better than the anchor (than `old` without one).
-  """
-  def check(cfg, bots, id, {old, new, anchor}, base) do
-    fresh = with_cards(bots, id, new.cards)
-    players = {player(bots.shared, old.play), player(bots.shared, new.play)}
-
-    proven =
-      if anchor, do: {with_cards(bots, id, anchor.cards), player(bots.shared, anchor.play)}
-
-    rows =
-      pmap(1..cfg.check_pods, cfg, fn k ->
-        seed = base + k
-        seat = rem(k, 8)
-        table = Map.new(0..7, &{&1, bots.drafter})
-
-        draft = fn b ->
-          Pod.draft(bots.ctx, seed, Map.put(table, seat, Personality.exact(steered(b, id))))
-        end
-
-        one = draft.(bots)
-        decks = Pod.decks(bots.ctx, one, Map.new(0..7, &{&1, bots.builder}))
-
-        anew = fn b ->
-          mine = draft.(b) |> Enum.find(&(&1.seat == seat))
-          Pod.decks(bots.ctx, [mine], %{seat => b.builder})[seat]
-        end
-
-        fourth =
-          case proven do
-            nil -> []
-            {b, me} -> [{:anchor, anew.(b), me}]
-          end
-
-        rivals = for t <- 1..@games_a_deck, do: {rem(seat + 1 + rem(t, 7), 8), seed * 10 + t}
-
-        for {arm, deck, me} <-
-              [
-                {:old, decks[seat], elem(players, 0)},
-                {:player, decks[seat], elem(players, 1)},
-                {:all, anew.(fresh), elem(players, 1)}
-              ] ++ fourth,
-            into: %{} do
-          {arm,
-           mean(
-             for {o, s} <- rivals, do: versus(deck, me, decks[o], field_player(bots, decks[o]), s)
-           )}
-        end
-      end)
-
-    arms = [:old, :player, :all] ++ if(proven, do: [:anchor], else: [])
-    rate = Map.new(arms, fn arm -> {arm, mean(Enum.map(rows, & &1[arm]))} end)
-    kept = choose(rows)
-    gains = Enum.map(rows, &(&1[kept] - &1.old))
-
-    Map.merge(rate, %{
-      kept: kept,
-      gain: mean(gains),
-      half: half(gains),
-      pods: length(rows),
-      proven: worse?(rows, if(proven, do: :anchor, else: :old), kept)
-    })
-  end
-
-  @doc """
-  Which networks stay, from the win rates of the same pods (`[%{old:, player:, all:, anchor:}]`, the
-  anchor only if there is one): the new ones, unless they are clearly worse than the old ones or
-  the anchor (the whole 95% interval of the difference below zero). Everything new goes before the
-  new player alone, unless that is clearly better. With neither: the old ones, or the anchor if they
-  have become clearly worse than it.
-  """
-  def choose(rows) do
-    anchor? = match?([%{anchor: _} | _], rows)
-
-    sound? = fn arm ->
-      not worse?(rows, arm, :old) and not (anchor? and worse?(rows, arm, :anchor))
-    end
-
-    cond do
-      rows == [] -> :old
-      sound?.(:all) and not (sound?.(:player) and worse?(rows, :all, :player)) -> :all
-      sound?.(:player) -> :player
-      anchor? and worse?(rows, :old, :anchor) -> :anchor
-      true -> :old
-    end
-  end
-
-  # Whether `a` is clearly worse than `b`.
-  defp worse?(rows, a, b) do
-    gaps = Enum.map(rows, &(&1[a] - &1[b]))
-    mean(gaps) + half(gaps) < 0
-  end
-
-  # Whoever drafted a deck plays it with its type's networks.
-  defp field_player(bots, deck) do
-    case DeckNets.route(bots.play, deck) do
-      {id, _} -> player(bots.shared, bots.play.entries[id])
-      nil -> bots.shared
-    end
-  end
-
-  # The bots with other card values for one type, in the draft and the build.
-  defp with_cards(bots, id, cards) do
-    ratings = DeckNets.ratings(cards)
-
-    swap =
-      &update_in(&1.deck_nets.entries[id], fn e ->
-        Map.merge(e, %{card_value: cards, ratings: ratings})
-      end)
-
-    %{bots | drafter: swap.(bots.drafter), builder: swap.(bots.builder)}
+    Map.new(parts, fn {stage, nets} -> {stage, %{nets | card_value: cards}} end)
   end
 
   defp versus(deck, mine, opponent, theirs, seed),
@@ -659,49 +433,6 @@ defmodule Doppelgang.DeckImprove do
         rem(seed, 2)
       )
       |> Trophy.points()
-
-  defp install(cfg, bots, id, r, new, what) do
-    cards? = r.kept in [:all, :anchor]
-    what = if r.kept == :all, do: "card values, " <> what, else: what
-
-    for stage <- [:draft, :build, :play] do
-      base = DeckNets.dir(cfg.dirs[stage])
-      entry = DeckNets.entry(base, id)
-
-      if stage == :play or cards? do
-        meta =
-          Doppelgang.DeckLoop.promoted(Map.merge(%{gen: 0, promotions: []}, entry.meta), what, %{
-            mean: 0.5 + r.gain / 2,
-            low: 0.5 + (r.gain - r.half) / 2,
-            pairs: r.pods
-          })
-
-        changes =
-          if stage == :play,
-            do: Map.take(new.play, [:params, :value, :hand_value]),
-            else: %{card_value: new.cards}
-
-        if stage == :draft, do: DeckNets.remember(base, id, entry)
-
-        DeckNets.put_entry(
-          base,
-          id,
-          entry
-          |> Map.take([:params, :value])
-          |> Map.merge(changes)
-          |> Map.put(:meta, Map.delete(meta, :tried))
-        )
-      end
-    end
-
-    if cfg.publish do
-      TrainCycle.publish_decks(cfg.dirs.draft, TrainEnv.dir(cfg.env, :draft))
-      TrainCycle.publish_decks(cfg.dirs.build, TrainEnv.dir(cfg.env, :build))
-      TrainCycle.publish_decks(cfg.dirs.play, Champion.dir(cfg.env))
-    end
-
-    say(cfg, "#{label(bots, id)} has its new networks")
-  end
 
   ## Small things
 
@@ -725,9 +456,16 @@ defmodule Doppelgang.DeckImprove do
       end) <> "\n"
   end
 
-  defp standing_line(state) do
-    done = Enum.map_join(state.history, "; ", fn h -> "#{h.id} #{h.kept} #{signed(h.gain)}" end)
-    if done == "", do: "no deck had a turn", else: done
+  defp gains(result, bots) do
+    rows =
+      result.types
+      |> Enum.sort_by(&(-elem(&1, 1).gain))
+      |> Enum.map_join("\n", fn {id, t} ->
+        "| #{label(bots, id)} | #{pc(t.old)} | #{pc(t.new)} | #{signed(t.gain)} +-#{pc(t.half)}#{if t.worse, do: ", clearly worse"} | #{t.pods} |"
+      end)
+
+    "| Deck | Before | Now | Gain | Drafts |\n|---|---|---|---|---|\n#{rows}\n\n" <>
+      "all decks #{pc(result.old)} -> #{pc(result.new)}, #{signed(result.gain)} +-#{pc(result.half)}\n"
   end
 
   defp pc(x), do: "#{Float.round(100.0 * x, 1)}%"

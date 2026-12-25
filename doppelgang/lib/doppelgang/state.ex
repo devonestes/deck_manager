@@ -143,7 +143,9 @@ defmodule Doppelgang.State do
             loop_resolutions: 0,
             loop_log: nil,
             loop_offer: nil,
-            minimum_deck: 40
+            minimum_deck: 40,
+            worths: %{},
+            environment: nil
 
   @type t :: %__MODULE__{}
 

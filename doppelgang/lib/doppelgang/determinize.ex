@@ -95,10 +95,35 @@ defmodule Doppelgang.Determinize do
       activated: view.activated,
       exhausted: Map.get(view, :exhausted, []),
       loop_offer: Map.get(view, :loop_offer),
-      minimum_deck: Map.get(view, :minimum_deck, 40)
+      minimum_deck: Map.get(view, :minimum_deck, 40),
+      worths: Map.get(view, :worths, %{}),
+      environment: Map.get(view, :environment),
+      most_turns: Map.get(view, :most_turns, 120)
     }
 
-    {state, rng}
+    {known(state, view.player, Map.get(view, :shown, [])), rng}
+  end
+
+  # The cards a choice shows the deciding player (`shown`: found in the library, looked at) are really there, under
+  # their own ids, so that the choice can be made in the guess too.
+  defp known(state, _p, []), do: state
+
+  defp known(state, p, shown) do
+    State.update_player(state, p, fn player ->
+      ids = MapSet.new(shown, & &1.id)
+
+      {library, _} =
+        Enum.map_reduce(player.library, shown, fn o, left ->
+          case Enum.find(left, &(&1.card.name == o.card.name and &1.owner == p)) do
+            nil -> {o, left}
+            it -> {%{o | id: it.id}, List.delete(left, it)}
+          end
+        end)
+
+      if Enum.any?(player.library, &(&1.id in ids)),
+        do: player,
+        else: %{player | library: library}
+    end)
   end
 
   defp player(view, p, deck, lands_in_hand, {next_id, rng}) do

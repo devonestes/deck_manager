@@ -165,6 +165,8 @@ defmodule Doppelgang.DeckNets do
           index
           |> Map.update!(:table, &Doppelgang.DraftRouter.prepare/1)
           |> Map.put(:entries, entries)
+          |> with_types()
+          |> with_about()
           |> Map.put(:router, router(base))
 
         :persistent_term.put(key, loaded)
@@ -177,8 +179,63 @@ defmodule Doppelgang.DeckNets do
 
   def get(%{entries: _} = nets), do: nets
 
+  # What the draft router reads of each type besides the identify stage's description: its colours, what cards are
+  # worth to it and how strong it is now.
+  defp with_types(%{table: table} = nets) do
+    types =
+      for i <- 0..(Map.get(table, :k, 0) - 1)//1 do
+        e = nets.entries[nets.ids[i]]
+
+        %{
+          colours: (e && e.meta && e.meta[:colours]) || [],
+          worth: Doppelgang.Worth.table(e && e[:ratings]),
+          strength:
+            (e && e.meta && e.meta[:strength]) || Enum.at(Map.get(table, :strength) || [], i) ||
+              0.0
+        }
+      end
+
+    %{nets | table: Map.put(table, :types, types)}
+  end
+
+  # What a seat knows of the cards whatever it drafts (`Doppelgang.PickTiming.rows/6`): how good each is in the deck that
+  # likes it best, among the environment's cards, and what drafts and games have shown of it (`Doppelgang.CardStats`).
+  defp with_about(nets) do
+    rated = for {_, e} <- nets.entries, table = Doppelgang.Worth.table(e[:ratings]), do: table
+
+    best =
+      for table <- rated, {name, _} <- table.ratings, reduce: %{} do
+        acc ->
+          Map.update(
+            acc,
+            name,
+            Doppelgang.Worth.over(table, name),
+            &max(&1, Doppelgang.Worth.over(table, name))
+          )
+      end
+
+    environment =
+      Enum.find_value(nets.entries, fn {_, e} ->
+        with %{place: {env, _}} <- e[:card_value], do: env, else: (_ -> nil)
+      end)
+
+    # What each further copy of a card has been worth less, on average over the decks that know (`Doppelgang.DeckSearch`).
+    copies =
+      for {_, e} <- nets.entries,
+          {name, x} <- Map.get(e[:card_value] || %{}, :bends, %{}),
+          do: {name, x}
+
+    copies =
+      copies
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {name, xs} -> {name, Enum.sum(xs) / length(xs)} end)
+
+    Map.put(nets, :about, %{best: best, copies: copies, place: environment && {environment, []}})
+  end
+
   @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
-  def router(base), do: read(Path.join(Path.dirname(base), "router.etf"))
+  def router(base),
+    do: Doppelgang.DraftRouter.widen(read(Path.join(Path.dirname(base), "router.etf")))
 
   @doc "Saves a router with the draft champion of `base` (its `decks/` folder)."
   def put_router(base, router) do
@@ -274,7 +331,12 @@ defmodule Doppelgang.DeckNets do
         versions: versions(folder)
       }
 
-      Map.put(entry, :ratings, ratings(entry.card_value))
+      ratings = ratings(entry.card_value)
+      # The deck judge knows what the cards are worth in this deck.
+      deck_value =
+        DeckModel.with_ratings(entry.deck_value, ratings, environment(entry.card_value))
+
+      Map.merge(entry, %{ratings: ratings, deck_value: deck_value})
     end
   end
 
@@ -283,8 +345,20 @@ defmodule Doppelgang.DeckNets do
 
   def ratings(%{offsets: offsets} = model) do
     cards = for name <- Map.keys(offsets), Card.card?(name), do: Card.get(name)
-    CardModel.values(model, cards, scale: Environment.network_scale()) |> Map.new()
+    {lands, spells} = Enum.split_with(cards, &Card.land?/1)
+    scale = Environment.network_scale()
+
+    rated =
+      model |> CardModel.values(spells, scale: scale) |> Map.take(Enum.map(spells, & &1.name))
+
+    # A land is worth an average card of the deck, more or less what its games showed of it: `rate/3` adds that to
+    # what the land is worth to any deck.
+    middle = mean(rated)
+    Map.merge(rated, Map.new(lands, &{&1.name, middle + scale * offsets[&1.name]}))
   end
+
+  defp environment(%{place: {environment, _}}), do: environment
+  defp environment(_), do: nil
 
   @versions 12
 
@@ -346,7 +420,7 @@ defmodule Doppelgang.DeckNets do
         {_, nil} -> File.rm(path)
         {:pick, net} -> PickModel.save(net, path)
         {:student, model} -> write(path, model)
-        {:deck_value, model} -> DeckModel.save(model, path)
+        {:deck_value, model} -> DeckModel.save(Map.drop(model, [:ratings, :environment]), path)
         {:card_value, model} -> CardModel.save(model, path)
         {:hand_value, model} -> HandModel.save(model, path)
         {:timing, model} -> PickTiming.save(model, path)
@@ -518,7 +592,8 @@ defmodule Doppelgang.DeckNets do
 
       params ++
         if(entry.value, do: [consider_model: entry.value], else: []) ++
-        if(entry[:hand_value], do: [hand_model: entry.hand_value], else: [])
+        if(entry[:hand_value], do: [hand_model: entry.hand_value], else: []) ++
+        if(entry[:ratings], do: [card_worth: entry.ratings], else: [])
     else
       _ -> []
     end
@@ -548,6 +623,8 @@ defmodule Doppelgang.DeckNets do
   def draft_style(nets, seat, pool), do: nets |> draft_view(seat, pool) |> elem(0)
 
   @router_top 3
+  # A type with less of a say in a pick than this isn't asked about its timing: it would only cost time.
+  @some_say 0.02
 
   @doc """
   The weights `[{id, p}]` with which the types' nets count for a seat holding `pool` (names), from
@@ -647,8 +724,16 @@ defmodule Doppelgang.DeckNets do
         # the part no type's values decide.
         say = Enum.sum(for {_, p} <- own, do: p)
         picks = min(max(rest, say), 1.0)
-        timings = for {e, p} <- entries, e[:timing] != nil, do: {e.timing, p}
-        extra = %{ratings: ratings, rest: rest, picks: picks, timings: timings}
+        timings = for {e, p} <- entries, e[:timing] != nil, p >= @some_say, do: {e.timing, p}
+
+        extra = %{
+          ratings: ratings,
+          rest: rest,
+          picks: picks,
+          timings: timings,
+          about: nets[:about]
+        }
+
         {if(ratings == [], do: seat, else: Map.merge(seat, extra)), own}
     end
   end
@@ -750,8 +835,13 @@ defmodule Doppelgang.DeckNets do
         name,
         Enum.reduce(ratings, shared, fn {own, p, mean}, r ->
           case own do
-            %{^name => rating} -> r + p * (rating - shared + @pull * (rating - mean))
-            _ -> if land?(card), do: r, else: r - p * @off
+            %{^name => rating} ->
+              if land?(card),
+                do: r + p * (rating - mean),
+                else: r + p * (rating - shared + @pull * (rating - mean))
+
+            _ ->
+              if land?(card), do: r, else: r - p * @off
           end
         end)
       )

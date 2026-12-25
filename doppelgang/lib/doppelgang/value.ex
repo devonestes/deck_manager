@@ -36,7 +36,7 @@ defmodule Doppelgang.Value do
 
   alias Doppelgang.{Card, Characteristics, State}
   alias Doppelgang.Agents.Fight
-  alias Doppelgang.Value.{Logistic, MLP}
+  alias Doppelgang.Value.{Logistic, MLP, Position}
 
   # Each feature is measured for both players, "my" and "their" versions. They describe
   # what cards do (their role, keywords and abilities), not which cards they are, so a
@@ -74,14 +74,48 @@ defmodule Doppelgang.Value do
     "counter spells in hand × spells among the opponent's hidden cards"
   ]
 
-  @names Enum.map(@side, &"my #{&1}") ++ Enum.map(@side, &"their #{&1}") ++ ["my turn", "turn"]
+  @counts Enum.map(@side, &"my #{&1}") ++ Enum.map(@side, &"their #{&1}") ++ ["my turn", "turn"]
 
-  @doc "The names of the features, in order."
+  # More of what a position holds, for each side, too: tokens, counters, attachments, the graveyard, keywords in play,
+  # what creatures are ready to attack, other permanents, energy, the monarch, and what
+  # kinds of cards are in hand.
+  @extra ~w(tokens p1p1_counters m1m1_counters attachments graveyard_creatures graveyard_cards
+            flying_power deathtouch first_strike trample_power menace protected biggest_power
+            biggest_toughness ready_power sick_creatures mana_creatures other_permanents energy
+            monarch hand_pump hand_draw hand_tokens hand_lifegain hand_tap hand_other hand_auras
+            hand_mana_value hand_castable activated_creatures)
+
+  # Built from the others: differences, thresholds, interactions and clocks.
+  @engineered [
+    "life difference",
+    "my life <= 5",
+    "their life <= 5",
+    "power difference",
+    "creature value difference",
+    "card difference",
+    "my ready power when they have no untapped creature",
+    "their ready power when I have no untapped creature",
+    "my removal × their creature value",
+    "their removal × my creature value",
+    "my clock",
+    "their clock",
+    "clock difference",
+    "my evasive power × turn",
+    "lands × castable cards in hand"
+  ]
+
+  @names @counts ++
+           Enum.map(@extra, &"my #{&1}") ++
+           Enum.map(@extra, &"their #{&1}") ++ @engineered ++ Position.names()
+
+  @doc "The names of the features, in order: counts, more of what each side has, what is built from them, and `Doppelgang.Value.Position`'s."
   def names, do: @names
 
   @doc "The features of the position in `state`, from player `me`'s side."
   @spec features(State.t(), non_neg_integer) :: [float]
-  def features(%State{} = state, me) do
+  def features(%State{} = state, me), do: all_features(state, me) ++ Position.features(state, me)
+
+  defp counts(state, me) do
     them = State.next_player(state, me)
     mine = side(state, me, them)
     theirs = side(state, them, me)
@@ -297,55 +331,16 @@ defmodule Doppelgang.Value do
 
   ## Candidate features
 
-  # More of what a position holds, for each side, that a model may choose among
-  # (`all_features/2`): tokens, counters, attachments, the graveyard, keywords in play,
-  # what creatures are ready to attack, other permanents, energy, the monarch, and what
-  # kinds of cards are in hand.
-  @extra ~w(tokens p1p1_counters m1m1_counters attachments graveyard_creatures graveyard_cards
-            flying_power deathtouch first_strike trample_power menace protected biggest_power
-            biggest_toughness ready_power sick_creatures mana_creatures other_permanents energy
-            monarch hand_pump hand_draw hand_tokens hand_lifegain hand_tap hand_other hand_auras
-            hand_mana_value hand_castable activated_creatures)
-
-  # Built from the others: differences, thresholds, interactions and clocks.
-  @engineered [
-    "life difference",
-    "my life <= 5",
-    "their life <= 5",
-    "power difference",
-    "creature value difference",
-    "card difference",
-    "my ready power when they have no untapped creature",
-    "their ready power when I have no untapped creature",
-    "my removal × their creature value",
-    "their removal × my creature value",
-    "my clock",
-    "their clock",
-    "clock difference",
-    "my evasive power × turn",
-    "lands × castable cards in hand"
-  ]
-
-  @all_names @names ++
-               Enum.map(@extra, &"my #{&1}") ++
-               Enum.map(@extra, &"their #{&1}") ++ @engineered
-
-  @doc "The names of every candidate feature, in `all_features/2`'s order."
-  def all_names, do: @all_names
-
-  @doc """
-  Every candidate feature of the position from `me`'s side: `features/2`,
-  then the extra ones for each side, then those built from them.
-  """
-  def all_features(%State{} = state, me) do
+  # The counts, then more of what each side has, then what is built from them.
+  defp all_features(%State{} = state, me) do
     them = State.next_player(state, me)
-    base = features(state, me)
+    base = counts(state, me)
     extra = Enum.map(extra(state, me) ++ extra(state, them), &(&1 * 1.0))
 
     named =
       Map.new(
         Enum.zip(
-          @names ++ Enum.map(@extra, &"my #{&1}") ++ Enum.map(@extra, &"their #{&1}"),
+          @counts ++ Enum.map(@extra, &"my #{&1}") ++ Enum.map(@extra, &"their #{&1}"),
           base ++ extra
         )
       )
@@ -455,7 +450,7 @@ defmodule Doppelgang.Value do
   end
 
   def inputs(%{columns: columns}, %State{} = state, me) do
-    all = List.to_tuple(all_features(state, me))
+    all = List.to_tuple(features(state, me))
     Enum.map(columns, &elem(all, &1))
   end
 
@@ -607,7 +602,6 @@ defmodule Doppelgang.Value do
   for a model fitted on some of them (an older one), its columns, found by name.
   """
   def for_model(%{names: @names}, x), do: x
-  def for_model(%{names: @all_names}, x), do: x
 
   def for_model(%{names: names}, x) do
     index = @names |> Enum.with_index() |> Map.new()
@@ -744,7 +738,7 @@ defmodule Doppelgang.Value do
       index = @names |> Enum.with_index() |> Map.new()
       Map.put(model, :picks, Enum.map(names, &Map.fetch!(index, &1)))
     else
-      index = @all_names |> Enum.with_index() |> Map.new()
+      index = @names |> Enum.with_index() |> Map.new()
       Map.put(model, :columns, Enum.map(names, &Map.fetch!(index, &1)))
     end
   end

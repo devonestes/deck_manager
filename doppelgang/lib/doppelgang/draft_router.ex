@@ -29,7 +29,7 @@ defmodule Doppelgang.DraftRouter do
   Data from 17lands.com, CC BY 4.0 (the human drafts it is first trained on).
   """
 
-  alias Doppelgang.ArchetypeLean
+  alias Doppelgang.{ArchetypeLean, Card, Synergy, Traits, Worth}
 
   @min_share 0.4
   @floor 0.004
@@ -37,13 +37,17 @@ defmodule Doppelgang.DraftRouter do
   @hand_full 0.8
   @recent 0.75
   @settle_packs 6
-  @type_features 10
-  @global_features 7
+  @type_features 36
+  @global_features 17
 
   def type_features, do: @type_features
   def global_features, do: @global_features
   def min_share, do: @min_share
   def floor_p, do: @floor
+
+  # A card worth this much more than a type's average is one of its key cards.
+  @key 1.0
+  @nothing %{keys: 0, recent: 0.0, late: 0, top: 0.0, mean: 0.0, opening: 0.0}
 
   ## State
 
@@ -63,7 +67,11 @@ defmodule Doppelgang.DraftRouter do
       base: base(table, k),
       packs: 0,
       recent: nil,
-      overall: List.duplicate(0.0, k)
+      overall: List.duplicate(0.0, k),
+      # What the packs held for each type: `{packs of this round so far, best cards seen, seen late, last pack}`.
+      kinds: List.duplicate(@nothing, k),
+      size: 0,
+      longest: 0
     }
   end
 
@@ -95,7 +103,59 @@ defmodule Doppelgang.DraftRouter do
   @doc "The seat looks at a pack (card names) before its pick."
   def see(%{k: 0} = state, _pack), do: state
 
-  def see(state, pack) do
+  def see(state, pack), do: state |> see_fits(pack) |> see_worth(pack_names(pack))
+
+  # What the pack has for each type by its own card values: cards far above its average are its key cards.
+  defp see_worth(state, names) do
+    size = length(names)
+    longest = max(state.longest, size)
+
+    kinds =
+      case state.table[:types] do
+        types when is_list(types) and length(types) == state.k ->
+          for {type, seen} <- Enum.zip(types, state.kinds) do
+            worths = for n <- names, castable?(n, type.colours), do: Worth.over(type.worth, n)
+            keys = Enum.count(worths, &(&1 > @key))
+            top = Enum.max(worths, fn -> 0.0 end)
+
+            %{
+              keys: seen.keys + keys,
+              recent: @recent * seen.recent + (1 - @recent) * keys,
+              late: seen.late + if(size <= longest - 6, do: keys, else: 0),
+              top: top,
+              mean:
+                seen.mean +
+                  (if(worths == [], do: 0.0, else: Enum.sum(worths) / length(worths)) - seen.mean) /
+                    (state.packs + 1),
+              opening: if(size == longest, do: top, else: seen.opening)
+            }
+          end
+
+        _ ->
+          state.kinds
+      end
+
+    %{state | kinds: kinds, size: size, longest: longest}
+  end
+
+  defp castable?(name, colours) do
+    key = {__MODULE__, :colours, name}
+
+    own =
+      case :persistent_term.get(key, nil) do
+        nil ->
+          own = if Card.card?(name), do: Card.colours(Card.get(name)), else: []
+          :persistent_term.put(key, own)
+          own
+
+        own ->
+          own
+      end
+
+    colours == [] or own -- colours == []
+  end
+
+  defp see_fits(state, pack) do
     fits = for n <- pack_names(pack), f = state.table.fit[n], is_list(f), do: f
 
     case fits do
@@ -147,6 +207,19 @@ defmodule Doppelgang.DraftRouter do
     flow? = state.recent != nil
     reliable = min(state.packs, @settle_packs) / @settle_packs
 
+    held =
+      for name <- names,
+          Card.card?(name),
+          card = Card.get(name),
+          do: {name, card, Traits.of(card)}
+
+    # What the pool's cards do for each other in each type's colours, once for types of the same.
+    together =
+      for %{colours: colours} <- t[:types] || [], uniq: true do
+        {colours, together(for {_, c, x} <- held, not x.land, x.colours -- colours == [], do: c)}
+      end
+      |> Map.new()
+
     per_type =
       for {j, s} <- Enum.with_index(mix) |> Enum.map(fn {s, j} -> {j, s} end) do
         other = if j == hd(ranked), do: second, else: top
@@ -166,22 +239,120 @@ defmodule Doppelgang.DraftRouter do
           :math.log(max(Enum.at(t.prior, j, 1.0 / k), 1.0e-3) * k),
           usable,
           clip(Enum.at(sums, j) / n)
-        ]
+        ] ++ kind(state, t, j, held, together)
       end
 
     entropy = -Enum.sum(for s <- mix, s > 0, do: s * :math.log(s)) / max(:math.log(k), 1.0e-9)
 
-    global = [
-      min(pos, 1.0),
-      min(length(names) / 45.0, 1.0),
-      top,
-      top - second,
-      entropy,
-      known / n,
-      if(flow?, do: min(state.packs / state.total, 1.0), else: 0.0)
-    ]
+    global =
+      [
+        min(pos, 1.0),
+        min(length(names) / 45.0, 1.0),
+        top,
+        top - second,
+        entropy,
+        known / n,
+        if(flow?, do: min(state.packs / state.total, 1.0), else: 0.0)
+      ] ++ overall(state, held)
 
     {per_type, global}
+  end
+
+  # The type by what its own cards are worth to it: what the pool already has for it, what the packs showed, how
+  # strong it is and what turning to it would cost.
+  @group Enum.map(
+           [
+             :strength_per_card,
+             :pair_1,
+             :hub_share,
+             :payoffs_unfed,
+             :enablers_unused,
+             :loops,
+             :loops_one_short
+           ],
+           fn name ->
+             Enum.find_index(Synergy.group_names(), &(&1 == name))
+           end
+         )
+
+  defp together(cards) when length(cards) < 3, do: List.duplicate(0.0, length(@group))
+
+  defp together(cards) do
+    group = cards |> Synergy.group() |> List.to_tuple()
+    Enum.map(@group, &elem(group, &1))
+  end
+
+  defp kind(state, table, j, held, together) do
+    case Enum.at(table[:types] || [], j) do
+      nil ->
+        List.duplicate(0.0, 26)
+
+      type ->
+        seen = Enum.at(state.kinds, j, @nothing)
+        spells = Enum.reject(held, fn {_, _, t} -> t.land end)
+
+        {mine, others} =
+          Enum.split_with(spells, fn {_, _, t} -> t.colours -- type.colours == [] end)
+
+        worths =
+          mine |> Enum.map(fn {n, _, _} -> Worth.over(type.worth, n) end) |> Enum.sort(:desc)
+
+        lands = for {_, c, %{land: true}} <- held, do: Card.land_colours(c)
+        count = fn keep? -> Enum.count(mine, fn {_, _, t} -> keep?.(t) end) end
+        same = Enum.count(table.types, &(Enum.sort(&1.colours) == Enum.sort(type.colours))) - 1
+        flexible = Enum.count(mine, fn {_, _, t} -> length(t.colours) < length(type.colours) end)
+
+        [
+          length(mine) / 23,
+          clip(Enum.sum(Enum.take(worths, 23)) / 10),
+          clip(Enum.at(worths, 0, 0.0)),
+          Enum.count(worths, &(&1 > @key)) / 5,
+          seen.keys / 15,
+          clip(seen.recent),
+          seen.late / 5,
+          clip(seen.top),
+          clip(seen.mean),
+          clip(seen.opening),
+          clip(type.strength * 1.0),
+          same / 3,
+          Enum.count(lands, &(&1 -- type.colours == [] and length(&1) > 1)) / 5,
+          length(type.colours) / 3,
+          flexible / 23,
+          length(others) / 23,
+          count.(& &1.removal) / 5,
+          count.(& &1.creature) / 13,
+          count.(& &1.cheap) / 8
+          | Map.fetch!(together, type.colours)
+        ]
+        |> Enum.map(&(&1 * 1.0))
+    end
+  end
+
+  defp overall(state, held) do
+    colours =
+      held
+      |> Enum.flat_map(fn {_, _, t} -> t.colours end)
+      |> Enum.frequencies()
+      |> Map.values()
+      |> Enum.sort(:desc)
+
+    total = max(Enum.sum(colours), 1)
+    size = max(state.longest, 1)
+    round = min(div(length(held), size), 2)
+    count = fn keep? -> Enum.count(held, fn {_, _, t} -> keep?.(t) end) / max(length(held), 1) end
+
+    [
+      if(round == 0, do: 1.0, else: 0.0),
+      if(round == 1, do: 1.0, else: 0.0),
+      if(round == 2, do: 1.0, else: 0.0),
+      1.0 - state.size / size,
+      length(colours) / 5,
+      Enum.sum(Enum.take(colours, 2)) / total,
+      Enum.at(colours, 2, 0) / total,
+      count.(& &1.land),
+      count.(&(length(&1.colours) > 1)),
+      count.(&(&1.colours == [] and not &1.land))
+    ]
   end
 
   defp top_two(mix) do
@@ -288,6 +459,22 @@ defmodule Doppelgang.DraftRouter do
   defp dot([x | xs], [y | ys], acc), do: dot(xs, ys, acc + x * y)
   defp dot(_, _, acc), do: acc
 
+  @doc "`router` reading today's features, those it never read with weight 0 (new ones go at the end)."
+  def widen(nil), do: nil
+
+  def widen(%{weights: w} = router) do
+    pad = fn rows, width -> Enum.map(rows, &(&1 ++ List.duplicate(0.0, width - length(&1)))) end
+
+    weights = %{
+      w
+      | wf: pad.(w.wf, @type_features),
+        wg: pad.(w.wg, @global_features),
+        uw: pad.(w.uw, @global_features)
+    }
+
+    %{router | weights: weights}
+  end
+
   ## Files
 
   @doc "The environment's router, else the base one, else nil."
@@ -302,7 +489,7 @@ defmodule Doppelgang.DraftRouter do
     with true <- File.exists?(path),
          {:ok, bin} <- File.read(path),
          %{weights: %{wf: _}} = router <- safe_decode(bin) do
-      router
+      widen(router)
     else
       _ -> nil
     end

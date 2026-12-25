@@ -62,7 +62,12 @@ defmodule Doppelgang.CardModel do
     "creature land",
     "draws cards"
   ]
-  @model_names @names ++ @extra_names ++ @land_names
+  # The card among the cards its deck could play (`CardModel.Context`).
+  @model_names @names ++
+                 @extra_names ++
+                 @land_names ++
+                 Enum.map(Doppelgang.Traits.names(), &"trait: #{&1}") ++
+                 Doppelgang.CardModel.Context.names()
 
   @doc "The names of a card's features, in `features/1`'s order."
   def names, do: @names
@@ -93,8 +98,13 @@ defmodule Doppelgang.CardModel do
   @doc "The names of the land features among `model_names/0`."
   def land_names, do: @land_names
 
-  @doc "A card's features as the value network reads them (`model_names/0`)."
-  def model_features(%Card{} = card) do
+  @no_context List.duplicate(0.0, length(Doppelgang.CardModel.Context.names()))
+
+  @doc """
+  A card's features as the value network reads them (`model_names/0`); `context` is the card's row among the
+  cards of its environment (`Doppelgang.CardModel.Context.row/2`), zeros where there is none.
+  """
+  def model_features(%Card{} = card, context \\ @no_context) do
     features(card) ++
       Enum.map(
         [
@@ -106,7 +116,7 @@ defmodule Doppelgang.CardModel do
           stats_over_cheapest_cost(card)
         ],
         &(&1 * 1.0)
-      ) ++ land_features(card)
+      ) ++ land_features(card) ++ Doppelgang.Traits.vector(card) ++ context
   end
 
   @doc """
@@ -114,6 +124,10 @@ defmodule Doppelgang.CardModel do
   itself rather than leaving them to `Doppelgang.Rating.heuristic/1`.
   """
   def reads_lands?(model), do: Map.get(model, :lands, "colours made" in model.names)
+
+  @doc "`model` knowing where its cards are played: an environment and a deck's colours (`[]` for all)."
+  def placed(model, environment, colours),
+    do: Map.put(model, :place, {environment, Enum.sort(colours)})
 
   @doc """
   `model` reading all of `model_names/0`, rating every card as it did (`Doppelgang.Widen`). One that
@@ -188,13 +202,16 @@ defmodule Doppelgang.CardModel do
     inspect([card.triggers, card.abilities, card.spell]) =~ ":divided"
   end
 
-  # The `names` columns of `features/1` for each card.
-  defp matrix(cards, names) do
+  # The `names` columns of `model_features/2` for each card, among the cards of `place` (`{environment, colours}`).
+  defp matrix(cards, names, place) do
     index = @model_names |> Enum.with_index() |> Map.new()
     picks = Enum.map(names, &Map.fetch!(index, &1))
 
     Enum.map(cards, fn card ->
-      card |> model_features() |> then(fn f -> Enum.map(picks, &Enum.at(f, &1)) end)
+      all =
+        card |> model_features(Doppelgang.CardModel.Context.row(place, card)) |> List.to_tuple()
+
+      Enum.map(picks, &elem(all, &1))
     end)
   end
 
@@ -208,7 +225,7 @@ defmodule Doppelgang.CardModel do
   tensor, every card in one batch.
   """
   def predict(model, cards, kind \\ nil) do
-    x = cards |> matrix(model.names) |> Nx.tensor(type: :f32)
+    x = cards |> matrix(model.names, model[:place]) |> Nx.tensor(type: :f32)
     values = card_values(model.params, Nx.divide(Nx.subtract(x, model.mean), model.sd))
 
     values =
@@ -373,8 +390,8 @@ defmodule Doppelgang.CardModel do
 
         model =
           cond do
-            tuned && File.exists?(tuned) -> load(tuned)
-            File.exists?(base) -> load(base)
+            tuned && File.exists?(tuned) -> tuned |> load() |> widen() |> placed(environment, [])
+            File.exists?(base) -> base |> load() |> widen() |> placed(environment, [])
             true -> nil
           end
 
@@ -450,7 +467,8 @@ defmodule Doppelgang.CardModel do
     rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 7, 11})
 
     fnames = if base, do: base.names, else: model_names()
-    x = cards |> matrix(fnames) |> Nx.tensor(type: :f32)
+    place = Keyword.get(opts, :place, base && base[:place])
+    x = cards |> matrix(fnames, place) |> Nx.tensor(type: :f32)
 
     {mean, sd} =
       if base,
@@ -515,6 +533,7 @@ defmodule Doppelgang.CardModel do
       names: fnames,
       environment: Keyword.get(opts, :environment),
       fine_tuned: base != nil,
+      place: place,
       mean: mean,
       sd: sd,
       params: params,

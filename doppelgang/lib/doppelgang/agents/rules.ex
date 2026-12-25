@@ -178,6 +178,7 @@ defmodule Doppelgang.Agents.Rules do
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
       teach_worlds: Keyword.get(opts, :teach_worlds, 6),
+      teach_as: Keyword.get(opts, :teach_as),
       student_weight: Keyword.get(opts, :student_weight, 0.0),
       imitate: Imitate.init(opts),
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
@@ -202,8 +203,25 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   @impl true
-  def choose(view, %Decision{} = decision, config),
-    do: choose_with(view |> engine(config) |> grown(config), decision, config)
+  def choose(view, %Decision{} = decision, config) do
+    view = view |> engine(config) |> grown(config) |> shown(decision)
+    {choice, config} = choose_with(view, decision, config)
+    {Learn.other(view, decision, choice, config), config}
+  end
+
+  # The cards a choice shows (found in a library, looked at, revealed): the lookahead deals those very ones.
+  defp shown(view, %Decision{context: context}) when is_map(context) do
+    case for(
+           key <- [:found, :cards, :revealed],
+           %{id: _, card: _} = o <- List.wrap(context[key]),
+           do: o
+         ) do
+      [] -> view
+      cards -> Map.put(view, :shown, cards)
+    end
+  end
+
+  defp shown(view, _decision), do: view
 
   # `tactics: [:worth]`: creatures that can grow or lift the rest are worth more
   # (`Fight.value/2`).
@@ -303,7 +321,7 @@ defmodule Doppelgang.Agents.Rules do
             on_play: hd(view.order) == view.player
           }
 
-          deck = HandModel.deck(config.deck)
+          deck = hand_deck(view, config)
           not HandModel.mulligan?(config.hand_model, deck, offer, margin: config.hand_margin)
 
         config.plan_mulligan ->
@@ -317,15 +335,33 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # The id of the next card to put on the bottom after a mulligan.
-  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck})
+  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck} = config)
        when model != nil and deck != nil do
     size = length(view.hand) - left
     on_play? = hd(view.order) == view.player
-    [name | _] = HandModel.bottom(model, HandModel.deck(deck), names(view.hand), size, on_play?)
+
+    [name | _] =
+      HandModel.bottom(model, hand_deck(view, config), names(view.hand), size, on_play?)
+
     Enum.find(view.hand, &(&1.card.name == name)).id
   end
 
   defp bottom(view, config), do: excess(view, config).id
+
+  # Both decks as the hand network reads them: each card worth what it is worth in its own deck.
+  defp hand_deck(view, config) do
+    them = Enum.find(view.order, &(&1 != view.player))
+    worths = Map.get(view, :worths, %{})
+    ratings = fn p -> with %{ratings: ratings} <- worths[p], do: ratings end
+
+    HandModel.deck(config.deck,
+      ratings: ratings.(view.player),
+      against: config.opponent_deck,
+      against_ratings: ratings.(them),
+      their_mulligans: view.players[them].mulligans,
+      environment: Map.get(view, :environment)
+    )
+  end
 
   defp names(objects), do: Enum.map(objects, & &1.card.name)
 

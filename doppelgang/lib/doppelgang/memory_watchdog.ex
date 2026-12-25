@@ -2,8 +2,8 @@ defmodule Doppelgang.MemoryWatchdog do
   @moduledoc """
   Keeps one VM from eating the machine. A process samples `:erlang.memory/1` (total, binary, ets)
   every `:watchdog_ms` (250). Over the limit (`:memory_limit_mb` in the `:doppelgang` env, default
-  3072) it finds the processes holding the most memory (heap, refc binaries, and the ETS tables
-  they own), kills the games responsible (those `Doppelgang.GameGuard.run/2` registered, and
+  10240: a whole training turn needs 3 to 4 GB) it finds the processes holding the most memory
+  (heap, refc binaries, and the ETS tables they own), kills the games responsible (those `Doppelgang.GameGuard.run/2` registered, and
   processes linked to them) and records each as a `:memory` crash with its seed, decks and agents
   (`Doppelgang.CrashLog`). If memory stays over the limit after that, it writes a crash note and
   stops the VM (`System.stop/1`, then `System.halt/1` if that hangs), so the cycle driver can
@@ -16,7 +16,7 @@ defmodule Doppelgang.MemoryWatchdog do
 
   @table :doppelgang_games
 
-  def limit_mb, do: Application.get_env(:doppelgang, :memory_limit_mb, 3072)
+  def limit_mb, do: Application.get_env(:doppelgang, :memory_limit_mb, 10_240)
 
   @doc "Starts the watchdog if it isn't running; returns its pid (another caller's, if that one won)."
   def ensure_started do

@@ -38,7 +38,7 @@ defmodule Doppelgang.StageLoopsTest do
   end
 
   describe "Drafter" do
-    test "draft options carry a network only when it has weight" do
+    test "draft options always carry the network a drafter has" do
       net = %{kind: :pick_net}
 
       d =
@@ -47,9 +47,9 @@ defmodule Doppelgang.StageLoopsTest do
           1 => Drafter.heuristic([net_weight: 1.5], net)
         })
 
-      assert d[:seat_networks] == %{1 => net}
+      assert d[:seat_networks] == %{0 => net, 1 => net}
       assert d[:seat_style][1].net_weight == 1.5
-      refute Map.has_key?(d[:seat_style][0], :net_weight)
+      assert d[:seat_style][0].net_weight > 0
     end
 
     test "saves and loads", %{} do

@@ -26,12 +26,15 @@ defmodule Doppelgang.Widen do
       Enum.map(names, &if(i = index[&1], do: elem(named, i), else: fill)) ++ rest
     end
 
+    least = Doppelgang.Value.MLP.least_sd()
+
     model =
       model
       |> Map.merge(%{
         names: names,
         mean: spread.(model.mean, 0.0),
-        sd: spread.(model.sd, 1.0),
+        # An input that never changed in training has no spread to be measured by (`Doppelgang.Value.MLP.least_sd/0`).
+        sd: model.sd |> spread.(1.0) |> Enum.map(&if(&1 > least, do: &1, else: 1.0)),
         w1: Enum.map(model.w1, &spread.(&1, 0.0))
       })
       |> Map.drop([:picks, :columns])
@@ -40,23 +43,80 @@ defmodule Doppelgang.Widen do
     units(model, units)
   end
 
-  defp units(%{w1: w1} = model, units) when length(w1) >= units, do: model
-
-  defp units(%{w1: w1} = model, units) do
-    more = units - length(w1)
-    k = length(hd(w1))
-    rng = :rand.seed_s(:exsss, {k, more, 43})
+  defp normals(rows, k, seed) do
+    rng = :rand.seed_s(:exsss, {k, rows, seed})
 
     {fresh, _} =
-      Enum.map_reduce(1..more, rng, fn _, rng ->
+      Enum.map_reduce(1..rows, rng, fn _, rng ->
         Enum.map_reduce(1..k, rng, fn _, rng ->
           {x, rng} = :rand.normal_s(rng)
           {x * :math.sqrt(2 / k), rng}
         end)
       end)
 
+    fresh
+  end
+
+  defp units(%{w1: w1} = model, units) when length(w1) >= units, do: model
+
+  defp units(%{w1: w1} = model, units) do
+    more = units - length(w1)
+    k = length(hd(w1))
+    fresh = normals(more, k, 43)
     zeros = List.duplicate(0.0, more)
     %{model | w1: w1 ++ fresh, b1: model.b1 ++ zeros, w2: model.w2 ++ zeros}
+  end
+
+  @doc """
+  Before a network learns from the rows `x`: inputs it doesn't use yet (weight 0 in every unit that counts) are measured
+  by the rows' mean and spread, like those of a new network. It says what it said, but an input that runs to 30 no
+  longer pushes thirty times as hard as one that runs to 1. From input `shares` on the spread has its floor
+  (`Doppelgang.Value.MLP.least_share_sd/0`).
+  """
+  def settle(%{mean: mean, sd: sd, w1: w1, w2: w2} = model, x, shares \\ nil) do
+    k = length(mean)
+    used = for {row, w} <- Enum.zip(w1, w2), w != 0.0, do: row
+    used = if u = model[:u], do: [u | used], else: used
+
+    free =
+      if used == [],
+        do: List.duplicate(true, k),
+        else: Enum.zip_with(used, fn column -> Enum.all?(column, &(&1 == 0.0)) end)
+
+    if Enum.any?(free) and Nx.axis_size(x, 1) == k do
+      x = Nx.as_type(x, :f32)
+      means = x |> Nx.mean(axes: [0]) |> Nx.to_flat_list()
+      spreads = x |> Nx.standard_deviation(axes: [0]) |> Nx.to_flat_list()
+
+      spreads =
+        for {s, i} <- Enum.with_index(spreads) do
+          s = if s > Doppelgang.Value.MLP.least_sd(), do: s, else: 1.0
+          if shares && i >= shares, do: max(s, Doppelgang.Value.MLP.least_share_sd()), else: s
+        end
+
+      pick = fn old, new ->
+        Enum.zip_with([free, old, new], fn [free?, o, n] -> if(free?, do: n, else: o) end)
+      end
+
+      %{model | mean: pick.(mean, means), sd: pick.(sd, spreads)}
+    else
+      model
+    end
+  end
+
+  @doc "A fresh network (as `lists/3` keeps them, `kind: :mlp`) reading `names` with `units` hidden units: whatever it reads, it says 0."
+  def fresh(names, units, seed \\ 1) do
+    k = length(names)
+
+    %{
+      kind: :mlp,
+      mean: List.duplicate(0.0, k),
+      sd: List.duplicate(1.0, k),
+      w1: normals(units, k, seed),
+      b1: List.duplicate(0.0, units),
+      w2: List.duplicate(0.0, units),
+      b2: 0.0
+    }
   end
 
   @doc "The tensor `t` with rows (of a vector: numbers) for `names` in place of `old`, `fill` for the new ones."

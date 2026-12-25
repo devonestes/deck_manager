@@ -144,20 +144,26 @@ defmodule Doppelgang.HandModelTest do
       assert Enum.count(actions, &(&1 == :mulligan)) in 15..60
     end
 
-    test "judges by its model when it has one", %{model: model, deck: deck} do
+    test "judges by its model when it has one", %{model: model} do
+      # It knows both decklists.
+      deck = HandModel.deck(@two_colours, against: @two_colours)
+
       for seed <- 1..25 do
         o = opening([hand_model: model], seed)
-
-        for {hand, size, action} <- o.offers do
-          offer = %{hand: hand, size: size, on_play: true}
-          assert action == if(HandModel.mulligan?(model, deck, offer), do: :mulligan, else: :keep)
-        end
-
-        {hand, size, :keep} = List.last(o.offers)
-
-        assert Enum.sort(o.kept) ==
-                 Enum.sort(hand -- HandModel.bottom(model, deck, hand, size, true))
+        # At its first hand nobody has sent one back yet.
+        [{hand, size, action} | later] = o.offers
+        offer = %{hand: hand, size: size, on_play: true}
+        assert action == if(HandModel.mulligan?(model, deck, offer), do: :mulligan, else: :keep)
+        if later == [], do: assert(Enum.sort(o.kept) == Enum.sort(hand))
       end
+    end
+
+    test "puts back the cards its model misses least", %{model: model} do
+      deck = HandModel.deck(@two_colours, against: @two_colours)
+      hand = Enum.take(Enum.shuffle(@two_colours), 7)
+      [out] = HandModel.bottom(model, deck, hand, 6, true)
+      left = fn card -> HandModel.value(model, HandModel.features(deck, hand -- [card], true)) end
+      assert Enum.all?(hand, &(left.(&1) <= left.(out) + 1.0e-9))
     end
 
     test "never sees the opponent's hand or the library's order", %{model: model} do

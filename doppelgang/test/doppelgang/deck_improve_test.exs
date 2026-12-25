@@ -1,7 +1,7 @@
 defmodule Doppelgang.DeckImproveTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{Card, DeckImprove, DeckSearch}
+  alias Doppelgang.{Card, DeckImprove, DeckSearch, WholeDeck}
 
   @moduletag timeout: 300_000
 
@@ -12,15 +12,14 @@ defmodule Doppelgang.DeckImproveTest do
       assert DeckImprove.worst(state, rates) == "a"
 
       # A gain: one turn's rest. Nothing gained: three, so one hopeless deck can't take all the time.
-      gained = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1}, 60)
+      gained = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1})
       assert DeckImprove.worst(%{gained | turn: 2}, rates) == "b"
       assert DeckImprove.worst(%{gained | turn: 3}, rates) == "a"
 
-      stuck = DeckImprove.note(state, "a", %{kept: :old, gain: 0.0}, 90)
+      stuck = DeckImprove.note(state, "a", %{kept: :old, gain: 0.0})
       for turn <- 2..4, do: assert(DeckImprove.worst(%{stuck | turn: turn}, rates) == "b")
       assert DeckImprove.worst(%{stuck | turn: 5}, rates) == "a"
       assert stuck.types["a"] == %{turns: 1, gains: 0, rest_until: 4}
-      assert stuck.seconds == 90
     end
 
     test "somebody's even when all of them rest" do
@@ -160,47 +159,34 @@ defmodule Doppelgang.DeckImproveTest do
     end
   end
 
-  describe "which networks stay" do
-    # The same 48 pods for each arm; `gaps` are the gains on `old`, give or take 0.3, each arm's
-    # noise its own.
-    defp pods(gaps) do
-      for k <- 0..47 do
-        noise = fn i -> if rem(div(k, 2 ** i), 2) == 0, do: 0.3, else: -0.3 end
-
-        Map.new(Enum.with_index([old: 0.0] ++ gaps), fn {{a, g}, i} ->
-          {a, 0.5 + g + noise.(i)}
-        end)
-      end
+  describe "a deck stays or goes back as a whole" do
+    defp seats(id, gain, n) do
+      for k <- 1..n,
+          do: %{id: id, old: 0.5, new: 0.5 + gain + if(rem(k, 2) == 0, do: 0.2, else: -0.2)}
     end
 
-    test "the new ones, though they measured a little worse" do
-      assert DeckImprove.choose(pods(player: -0.12, all: -0.03)) == :all
-      assert DeckImprove.choose(pods(player: 0.02, all: 0.0)) == :all
-      assert DeckImprove.choose(pods(player: 0.0, all: 0.1)) == :all
+    test "it stays though it measured a little worse, and goes back when it is clearly worse" do
+      result =
+        WholeDeck.verdicts(seats("a", -0.02, 40) ++ seats("b", -0.3, 40) ++ seats("c", 0.2, 40))
+
+      assert %{"a" => %{worse: false}, "b" => %{worse: true}, "c" => %{worse: false}} =
+               result.types
+
+      assert_in_delta result.types["c"].gain, 0.2, 1.0e-9
+      # A few drafts can't show it.
+      assert %{"b" => %{worse: false}} = WholeDeck.verdicts(seats("b", -0.4, 4)).types
     end
 
-    test "not when they are clearly worse" do
-      assert DeckImprove.choose(pods(player: -0.4, all: -0.4)) == :old
-      assert DeckImprove.choose(pods(player: 0.0, all: -0.4)) == :player
-      assert DeckImprove.choose([]) == :old
-    end
-
-    test "small losses don't add up: clearly worse than the last proven goes back to it" do
-      assert DeckImprove.choose(pods(player: -0.03, all: -0.03, anchor: 0.05)) == :all
-      assert DeckImprove.choose(pods(player: -0.03, all: -0.03, anchor: 0.4)) == :anchor
-    end
-
-    test "a deck whose new networks stayed without a gain rests like one that gained nothing" do
+    test "one that stayed without a gain rests like one that gained nothing" do
       state = %{turn: 1, types: %{}, history: []}
-      kept = DeckImprove.note(state, "a", %{kept: :all, gain: -0.02}, 60)
+      kept = DeckImprove.note(state, "a", %{kept: :all, gain: -0.02})
       assert %{gains: 0, rest_until: 4} = kept.types["a"]
     end
   end
 
-  # 100 Ornithopters' value networks also read which type a deck is, On a Stick's don't.
   @tag :slow
   @tag timeout: 900_000
-  test "a turn runs to its end in a cube with networks of either kind" do
+  test "a turn teaches every part of every deck, and its decks stay or go back whole" do
     dir = Path.join(System.tmp_dir!(), "improve_run_#{System.unique_integer([:positive])}")
     on_exit(fn -> File.rm_rf!(dir) end)
     env = :ornithopters
@@ -226,8 +212,9 @@ defmodule Doppelgang.DeckImproveTest do
           decks: 1,
           only: ["UW"],
           scale: 0.004,
-          measure_pods: 2,
+          practice_pods: 4,
           check_pods: 2,
+          router_pods: 1,
           workers: 4,
           publish: false,
           say: &:ets.insert(lines, {:line, &1})
@@ -239,17 +226,39 @@ defmodule Doppelgang.DeckImproveTest do
     end
 
     {state, text} = turn.()
-    assert text =~ "value network" and text =~ "real drafts"
-    assert [%{kept: kept}] = state.history
-    assert kept in [:old, :player, :all]
+    # Something is said of every part of every deck.
+    for part <- [
+          "card values",
+          "picks",
+          "building",
+          "deck judge",
+          "hands",
+          "positions",
+          "options"
+        ],
+        do: assert(length(String.split(text, part)) > 10)
 
-    # The next turn holds its deck against the last proven networks as well.
-    improve = Path.join(dir, "improve")
-    assert [_] = File.ls!(Path.join(improve, "anchors"))
-    assert [_] = File.ls!(Path.join(improve, "tried"))
+    assert text =~ "router" and text =~ "as they were against as they are now"
+    assert [%{kept: kept, id: id}] = state.history
+    assert kept in [:old, :all]
 
-    {state, text} = turn.()
-    assert [%{id: same}, %{id: same}] = state.history
-    assert text =~ "last proven"
+    # The searched deck's cards are worth the same at every stage.
+    tried =
+      Path.join([dir, "improve", "tried", "1.etf"]) |> File.read!() |> :erlang.binary_to_term()
+
+    parts = tried[id]
+
+    assert parts.draft.card_value == parts.build.card_value and
+             parts.draft.card_value == parts.play.card_value
+
+    worths =
+      for stage <- ["draft", "build", "play"],
+          do: Doppelgang.DeckNets.entry(Path.join([dir, stage, "champion", "decks"]), id).ratings
+
+    assert length(Enum.uniq(worths)) == 1
+    assert File.exists?(Path.join([dir, "improve", "proven.etf"]))
+
+    {state, _} = turn.()
+    assert length(state.history) == 2
   end
 end

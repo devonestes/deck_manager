@@ -268,8 +268,15 @@ defmodule Doppelgang.DeckFit do
   back against its judgement (`Doppelgang.HandPractice`). Judged on hands of games left out.
   """
   def hand_value(start, decks, field, agent, games, opts \\ []) do
+    start = HandModel.widen(start)
     records = HandPractice.games(decks, field, games, Keyword.put(opts, :agent, agent))
-    rows = HandPractice.rows(records, decks, field, sides: [:deck])
+
+    rows =
+      HandPractice.rows(records, decks, field,
+        sides: [:deck],
+        agents: %{deck: agent, opponent: Keyword.get(opts, :opponent_agent, agent)}
+      )
+
     {tr, he, te} = {rows[:train] || [], rows[:held] || [], rows[:test] || []}
 
     if length(tr) < 60 or length(he) < 8 or length(te) < 8 do
@@ -284,6 +291,20 @@ defmodule Doppelgang.DeckFit do
           {:ok, new, %{before: before, after: after_, train: length(tr), held: length(he ++ te)}},
         else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
     end
+  end
+
+  @doc "As `hand_value/6`, from hands of games already played: `train` and `held` are `{features, won}`."
+  def hands(_start, train, held) when length(train) < 60 or length(held) < 12,
+    do: {:skip, "#{length(train)} hands are too few"}
+
+  def hands(start, train, held) do
+    start = HandModel.widen(start)
+    new = HandModel.fit(train, held, start: start, rate: 0.0005, epochs: 20)
+    {before, after_} = {HandModel.log_loss(start, held), HandModel.log_loss(new, held)}
+
+    if after_ < before - @card_margin,
+      do: {:ok, new, %{before: before, after: after_, train: length(train), held: length(held)}},
+      else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
   end
 
   defp r(x), do: Float.round(x * 1.0, 4)

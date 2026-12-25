@@ -8,13 +8,19 @@ defmodule Doppelgang.Champion do
 
   # How every trained bot plays, whatever the environment and deck: a part of the player like its
   # networks, not something a loop finds for one deck.
-  @skills [learn: true, play_horizon: :their_turn]
+  @skills [learn: true, play_horizon: :their_turn, hand_value: true]
 
   @doc """
   Saved agent options as a trained bot plays them: with today's tactics and the skills every
   environment's bots have (all choices by the network, plays judged through the opponent's next turn).
   """
-  def skilled(params), do: params |> Doppelgang.Agents.Tactics.migrate() |> Keyword.merge(@skills)
+  def skilled(params) do
+    params = params |> Doppelgang.Agents.Tactics.migrate() |> Keyword.merge(@skills)
+    # The network that ranks options is never switched off.
+    if (params[:student_weight] || 0) > 0,
+      do: params,
+      else: Keyword.put(params, :student_weight, 0.3)
+  end
 
   @doc "The champion's folder for `env`."
   def dir(env), do: Path.join([:code.priv_dir(:doppelgang), "play_models", "#{env}_champion"])

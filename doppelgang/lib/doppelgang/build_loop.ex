@@ -43,7 +43,7 @@ defmodule Doppelgang.BuildLoop do
       {:spells, :int, 23, 20, 25},
       {:min_creatures, :int, 13, 8, 18},
       {:colour_cost, :float, 1.0, 0.0, 6.0},
-      {:polish, :int, 1, 0, 6},
+      {:polish, :int, 3, 1, 6},
       {:max_colours, :int, 3, 1, 5},
       {:curve, :float, 0.5, 0.0, 3.0},
       {:card_noise, :float, 0.5, 0.0, 3.0}

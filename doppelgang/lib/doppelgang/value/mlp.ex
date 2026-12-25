@@ -18,6 +18,11 @@ defmodule Doppelgang.Value.MLP do
 
   import Nx.Defn
 
+  @least_sd 1.0e-4
+
+  @doc "A spread below this is that of an input that never changed: it counts as 1."
+  def least_sd, do: @least_sd
+
   @doc """
   Fits `x` (rows × features) to `y` (rows of 0/1 outcomes or chances).
   Options: `hidden:` units (default 16), `epochs:` (default 40), `batch:`
@@ -47,12 +52,17 @@ defmodule Doppelgang.Value.MLP do
     y = Nx.as_type(y, :f32)
     start = Keyword.get(opts, :start)
 
+    start = start && Doppelgang.Widen.settle(start, x, Keyword.get(opts, :shares))
+
     {mean, sd} =
       if start do
         {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
       else
         sd = Nx.standard_deviation(x, axes: [0])
-        sd = Nx.select(Nx.greater(sd, 0), sd, 1.0)
+
+        # What was the same in every row has a spread of rounding only: divided by that, the first row that differs
+        # would drown everything else.
+        sd = Nx.select(Nx.greater(sd, @least_sd), sd, 1.0)
         {Nx.mean(x, axes: [0]), floor_shares(sd, Keyword.get(opts, :shares))}
       end
 
@@ -159,14 +169,26 @@ defmodule Doppelgang.Value.MLP do
 
   @doc "The chance of winning from one position's features (a list), in plain Elixir."
   def predict(model, features) do
-    z = Enum.zip_with([features, model.mean, model.sd], fn [x, m, s] -> (x - m) / s end)
+    z = scaled(features, model.mean, model.sd)
 
     out =
-      Enum.zip([model.w1, model.b1, model.w2])
-      |> Enum.reduce(model.b2, fn {row, b, w}, acc -> acc + w * max(dot(row, z, b), 0.0) end)
+      units(model.w1, model.b1, model.w2, z, model.b2)
 
     sigmoid(out)
   end
+
+  # Plain walks: a game asks this some hundred thousand times.
+  defp scaled([x | xs], [m | ms], [s | ss]), do: [(x - m) / s | scaled(xs, ms, ss)]
+  defp scaled(_, _, _), do: []
+
+  # A unit nothing listens to yet needn't be worked out.
+  defp units([_ | rows], [_ | bs], [w | ws], z, acc) when w == 0.0,
+    do: units(rows, bs, ws, z, acc)
+
+  defp units([row | rows], [b | bs], [w | ws], z, acc),
+    do: units(rows, bs, ws, z, acc + w * max(dot(row, z, b), 0.0))
+
+  defp units([], _, _, _, acc), do: acc
 
   defp dot([w | ws], [x | xs], acc), do: dot(ws, xs, acc + w * x)
   defp dot([], [], acc), do: acc

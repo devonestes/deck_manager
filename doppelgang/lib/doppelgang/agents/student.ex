@@ -14,12 +14,58 @@ defmodule Doppelgang.Agents.Student do
   student is the fast prior and the search the slow teacher.
   """
 
-  alias Doppelgang.{Card, Characteristics}
+  alias Doppelgang.{Card, Characteristics, Synergy, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
+  @made :doppelgang_choices_made
   # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
   @max_rows 3_000_000
+
+  @pieces [:priority, :target, :discard, :spell, :block, :choice]
+  @units 32
+  @names ~w(known mine cost power toughness creature spell land other tapped prior pass turn my_life their_life hand
+            lands my_creatures their_creatures my_turn late_step) ++
+           Enum.map(Traits.names(), &"option: #{&1}") ++
+           ~w(worth worth_over_hand worth_over_board best_in_hand best_on_their_board cost_over_open open_after
+              open_mana others_castable_after others_castable colours_ok can_wait their_open their_hand
+              their_instants their_counterspells their_tricks their_removal my_power their_power my_ready their_ready
+              power_over_their_life power_over_my_life biggest_mine biggest_theirs damage_on_it counters_on_it
+              worn_by_it is_token is_attacking is_blocking summoning_sick enchanted_or_equipped same_name_in_play
+              graveyard_mine graveyard_theirs stack_theirs stack_mine main_one main_two their_turn combat
+              legend_in_play cheapest_other lands_in_hand land_drop_left removal_in_hand
+              better_target_for_removal activated_option from_graveyard_option artifacts_mine enchantments_mine
+              tokens_mine) ++
+           Enum.map(Synergy.fit_names(), &"with my board: #{&1}") ++
+           Enum.map(Synergy.fit_names(), &"with my hand: #{&1}") ++
+           Enum.map(Synergy.key_names(), &"holds its board together: #{&1}") ++
+           ~w(reply_removal reply_fast reply_open best_next_turn best_next_worth two_plays_next order_with_hand
+              into_a_sweeper creatures_committed forces_an_answer answers_they_have opens_the_attack blockers_gone
+              damage_in_two_turns cards_left_after empties_hand keep_for_their_turn keep_for_bigger
+              behind_on_board ahead_on_board life_in_danger kills_the_option bomb_option bomb_target usual_with_card
+              stuck_usually wastes_mana uses_all_mana last_card) ++
+           ~w(is_search is_x is_may is_mode is_copy is_sacrifice is_look is_other yes no amount amount_left
+              option_place options_there would_be_land lands_wanted copies_held copies_in_play
+              this_kind_has_won nothing_has_won over_doing_nothing)
+
+  @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
+  def names, do: @names
+
+  @doc """
+  The networks by kind of choice, each kind there is (`#{inspect(@pieces)}`) and reading all of `names/0`: those of
+  `student` as they were, a missing one that finds all options alike.
+  """
+  def widen(student) do
+    fresh = Doppelgang.Widen.fresh(@names, @units)
+
+    known =
+      for {piece, net} <- student || %{}, net != nil, into: %{} do
+        named = Map.put(net, :names, Enum.take(@names, length(net.mean)))
+        {piece, named |> Doppelgang.Widen.lists(@names, @units) |> Map.delete(:names)}
+      end
+
+    Map.merge(Map.new(@pieces, &{&1, fresh}), known)
+  end
 
   @doc "The ETS table teacher rows are written to."
   def table, do: @table
@@ -64,7 +110,8 @@ defmodule Doppelgang.Agents.Student do
   @doc """
   Features of the position and an option: what the option's card or permanent is (mana value,
   size, type, whose), whether it is the rules' choice, and the position's turn, life, hand,
-  lands and creatures. 21 numbers.
+  lands and creatures; then what the card does and is worth in its deck, the mana, the hand and both boards
+  (`names/0`).
   """
   def features(view, choice, prior?) do
     obj = object(view, choice)
@@ -112,40 +159,395 @@ defmodule Doppelgang.Agents.Student do
         creatures.(opp) / 6,
         b(view.active == me),
         b(view.step in [:declare_blockers, :end])
-      ]
+      ] ++ more(view, choice, obj, me, opp)
+  end
+
+  defp more(view, choice, obj, me, opp) do
+    traits = obj && Traits.of(obj.card)
+
+    bodies = fn p ->
+      for o <- view.battlefield, o.controller == p, Card.creature?(o.card), do: o
+    end
+
+    {mine, theirs} = {bodies.(me), bodies.(opp)}
+    power = fn o -> max(Characteristics.power(view, o) || 0, 0) end
+    powers = fn list -> Enum.map(list, power) end
+    {my_powers, their_powers} = {powers.(mine), powers.(theirs)}
+    ready = fn list -> Enum.count(list, &(not &1.tapped and not &1.summoning_sick)) end
+
+    open = fn p ->
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == p and Card.land?(&1.card) and not &1.tapped)
+      )
+    end
+
+    {mana, theirs_open} = {open.(me), open.(opp)}
+    worth = fn o -> Worth.of(view, o.owner, o.card.name) end
+    hand = for o <- view.hand, not Card.land?(o.card), do: {o, Traits.of(o.card)}
+    others = for {o, t} <- hand, obj == nil or o.id != obj.id, do: t
+    cost = if traits, do: traits.mv, else: 0
+    board = for o <- view.battlefield, o.controller == opp, not Card.land?(o.card), do: worth.(o)
+    hand_worths = for {o, _} <- hand, do: worth.(o)
+    w = if obj, do: worth.(obj), else: 0.0
+    deck = deck_traits(view, opp)
+    on? = obj != nil and Enum.any?(view.battlefield, &(&1.id == obj.id))
+    count = fn list, keep? -> Enum.count(list, keep?) end
+
+    of_mine = fn key ->
+      count.(view.battlefield, &(&1.controller == me and Traits.of(&1.card)[key] == true))
+    end
+
+    in_hand = fn key -> count.(others, & &1[key]) end
+
+    if(traits, do: Traits.vector(obj.card), else: List.duplicate(0.0, length(Traits.names()))) ++
+      Enum.map(
+        [
+          w,
+          w - average(hand_worths),
+          w - average(board),
+          Enum.max(hand_worths, fn -> 0.0 end),
+          Enum.max(board, fn -> 0.0 end),
+          cost - mana,
+          max(mana - cost, 0),
+          mana,
+          count.(others, &(&1.mv <= mana - cost)),
+          count.(others, &(&1.mv <= mana)),
+          traits != nil and traits.colours -- colours(view, me) == [],
+          traits != nil and traits.fast,
+          theirs_open,
+          view.players[opp].hand / 7,
+          deck.fast,
+          deck.counterspell * min(theirs_open, 3),
+          deck.trick * min(theirs_open, 3),
+          deck.removal,
+          Enum.sum(my_powers),
+          Enum.sum(their_powers),
+          ready.(mine),
+          ready.(theirs),
+          Enum.sum(my_powers) / max(view.players[opp].life, 1),
+          Enum.sum(their_powers) / max(view.players[me].life, 1),
+          Enum.max(my_powers, fn -> 0 end),
+          Enum.max(their_powers, fn -> 0 end),
+          if(on?, do: obj.damage, else: 0),
+          if(on?,
+            do: obj.counters |> Map.values() |> Enum.filter(&is_number/1) |> Enum.sum(),
+            else: 0
+          ),
+          if(on?, do: count.(view.battlefield, &(&1.attached_to == obj.id)), else: 0),
+          on? and obj.token,
+          on? and obj.id in view.attackers,
+          on? and Enum.any?(view.blocks, &(elem(&1, 0) == obj.id)),
+          on? and obj.summoning_sick,
+          on? and obj.attached_to != nil,
+          if(obj, do: count.(view.battlefield, &(&1.card.name == obj.card.name)), else: 0),
+          length(view.players[me].graveyard) / 5,
+          length(view.players[opp].graveyard) / 5,
+          count.(view.stack, &(&1.controller == opp)),
+          count.(view.stack, &(&1.controller == me)),
+          view.step == :main1,
+          view.step == :main2,
+          view.active == opp,
+          view.step in [:beginning_of_combat, :declare_attackers, :declare_blockers],
+          traits != nil and traits.legendary and
+            Enum.any?(view.battlefield, &(&1.controller == me and &1.card.name == obj.card.name)),
+          others |> Enum.map(& &1.mv) |> Enum.min(fn -> 0 end),
+          count.(view.hand, &Card.land?(&1.card)),
+          view.lands_played == 0,
+          in_hand.(:removal),
+          traits != nil and traits.removal and
+            theirs != [] and Enum.max(their_powers) >= 4,
+          match?({:activate, _, _}, choice),
+          match?({:flashback, _}, choice),
+          of_mine.(:artifact),
+          of_mine.(:enchantment),
+          count.(view.battlefield, &(&1.controller == me and &1.token))
+        ],
+        &number/1
+      ) ++
+      together(view, obj, on?, hand) ++
+      follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) ++
+      kind(view, choice, obj, me)
+  end
+
+  # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
+  # piece of an opponent's combination to answer, which of ours to protect.
+  defp together(view, obj, on?, hand) do
+    cards = fn p ->
+      for o <- view.battlefield,
+          o.controller == p,
+          obj == nil or o.id != obj.id,
+          not Card.land?(o.card),
+          do: o.card
+    end
+
+    held = for {o, _} <- hand, obj == nil or o.id != obj.id, do: o.card
+    none = &List.duplicate(0.0, length(&1))
+
+    if obj == nil do
+      none.(Synergy.fit_names()) ++ none.(Synergy.fit_names()) ++ none.(Synergy.key_names())
+    else
+      own = cards.(obj.controller || view.player)
+      key = if on?, do: Synergy.key(obj.card, [obj.card | own]), else: none.(Synergy.key_names())
+      Synergy.fit(obj.card, cards.(view.player)) ++ Synergy.fit(obj.card, held) ++ key
+    end
+  end
+
+  # What kind of choice it is (`view.deciding`, for those of `Doppelgang.Agents.Learn.other/4`), and the option in it.
+  defp kind(view, choice, obj, me) do
+    kind = Map.get(view, :deciding)
+
+    kinds = [
+      search: [:search],
+      x: [:choose_x, :pay_times, :pay_energy_amount],
+      may: [:may, :kicker, :exploit, :explore],
+      mode: [:choose_modes, :choose_kind],
+      copy: [:enter_as_copy, :choose_host],
+      sacrifice: [:sacrifice, :sacrifice_pile, :exile_cost, :keep],
+      look: [:dig, :graveyard_take, :choose_from_hand, :top_or_bottom]
+    ]
+
+    flags = for {_, of} <- kinds, do: kind in of
+    n = with {_, n} when is_integer(n) and n < 100 <- choice, do: n, else: (_ -> nil)
+    lands = Enum.count(view.battlefield, &(&1.controller == me and Card.land?(&1.card)))
+
+    open =
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == me and Card.land?(&1.card) and not &1.tapped)
+      )
+
+    name = obj && obj.card.name
+    # How often plays of this kind were a winner's at this stage, and how often holding back was.
+    env = Map.get(view, :environment)
+
+    won =
+      Doppelgang.CardStats.play(
+        env,
+        Doppelgang.CardStats.kind(obj && Traits.of(obj.card), view.turn)
+      )
+
+    idle = Doppelgang.CardStats.play(env, Doppelgang.CardStats.kind(nil, view.turn))
+
+    (flags ++
+       [
+         kind != nil and not Enum.any?(flags),
+         choice == :yes,
+         choice in [:no, :decline, :fail_to_find],
+         if(n && kind in kinds[:x], do: min(n, 20) / 10, else: 0),
+         if(n && kind in kinds[:x], do: max(open - n, 0) / 5, else: 0),
+         0,
+         length(Map.get(view, :shown, [])) / 10,
+         obj != nil and Card.land?(obj.card),
+         max(5 - lands, 0) / 5,
+         if(name, do: Enum.count(view.hand, &(&1.card.name == name)), else: 0),
+         if(name,
+           do: Enum.count(view.battlefield, &(&1.controller == me and &1.card.name == name)),
+           else: 0
+         ),
+         won,
+         idle,
+         won - idle
+       ])
+    |> Enum.map(&number/1)
+  end
+
+  @doc "How much the network for other choices likes `option`, with what its card is worth in the deck to tell equals apart."
+  def liking(model, view, option) do
+    known = if is_map(model), do: predict(model, :choice, view, option, false), else: nil
+    obj = object(view, option)
+    (known || 0.5) + 0.01 * if(obj, do: Worth.of(view, obj.owner, obj.card.name), else: 0.0)
+  end
+
+  @doc """
+  Keeps a choice made in a game others learn from (`teach_as:`), until the game says how it went (`judge/2`): what a
+  search found or a mode did often shows only turns later, beyond what a lookahead sees.
+  """
+  def remember(piece, view, choice, prior, config) do
+    if Map.get(config, :teach_as) do
+      Process.put(@made, [
+        {view.player, piece, features(view, choice, choice == prior)} | Process.get(@made, [])
+      ])
+    end
+
+    :ok
+  end
+
+  @doc "Teaches from the choices kept in this process: `won` is a function of the player, 1.0 for the winner."
+  def judge(won) do
+    if :ets.whereis(@table) != :undefined,
+      do:
+        for({p, piece, x} <- Process.get(@made, []), do: :ets.insert(@table, {piece, x, won.(p)}))
+
+    Process.delete(@made)
+    :ok
+  end
+
+  # What follows the option: what the opponent could do about it, what is left for the next turn, what it opens, and
+  # whether it had better wait.
+  defp follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) do
+    t = obj && Traits.of(obj.card)
+    others = for {o, x} <- hand, obj == nil or o.id != obj.id, do: {o, x}
+
+    open = fn p ->
+      Enum.count(
+        view.battlefield,
+        &(&1.controller == p and Card.land?(&1.card) and not &1.tapped)
+      )
+    end
+
+    lands = Enum.count(view.battlefield, &(&1.controller == me and Card.land?(&1.card)))
+    more = if Enum.any?(view.hand, &Card.land?(&1.card)), do: 1, else: 0
+
+    next =
+      for {o, x} <- others, x.mv <= lands + more, do: {x, Worth.of(view, o.owner, o.card.name)}
+
+    costs = next |> Enum.map(fn {x, _} -> x.mv end) |> Enum.sort()
+    power = &max(Characteristics.power(view, &1) || 0, 0)
+    {mana, theirs_open} = {open.(me), open.(opp)}
+    cost = if t && not on?, do: t.mv, else: 0
+    body? = t != nil and t.creature and not on?
+    worth = if obj, do: Worth.of(view, obj.owner, obj.card.name), else: 0.0
+    blockers = Enum.count(theirs, &(not &1.tapped))
+    clears? = t != nil and (t.removal or t.sweeps or t.bounces) and not on?
+    big = theirs |> Enum.map(power) |> Enum.max(fn -> 0 end)
+    ours = Enum.sum(Enum.map(mine, power))
+    enemy = Enum.sum(Enum.map(theirs, power))
+
+    shown =
+      Map.get(Doppelgang.CardStats.get(Map.get(view, :environment)), obj && obj.card.name, %{})
+
+    alone? =
+      t != nil and (t.planeswalker or t.finisher >= 0.5 or t.damage_again or t.makes_tokens_again)
+
+    [
+      deck.removal * min(theirs_open, 4),
+      deck.fast * min(theirs_open, 4),
+      theirs_open > 0 and view.active == me,
+      next |> Enum.map(fn {x, _} -> x.mv end) |> Enum.max(fn -> 0 end),
+      next |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 0.0 end),
+      match?([a, b | _] when a + b <= lands + more, costs),
+      if(obj && not on?,
+        do:
+          Synergy.fit(obj.card, for({o, _} <- others, do: o.card)) |> Enum.take(2) |> Enum.sum(),
+        else: 0.0
+      ),
+      if(body?, do: Map.get(deck, :sweeps, 0.0) * length(mine), else: 0.0),
+      if(body?, do: length(mine) + 1, else: length(mine)) / 5,
+      alone? or (t != nil and t.creature and t.power >= 4),
+      if(alone?, do: deck.removal, else: 0.0),
+      clears? and blockers <= 1 and mine != [],
+      if(clears?, do: 1 / max(blockers, 1), else: 0.0),
+      if(t && t.creature, do: t.power * if(:haste in obj.card.keywords, do: 2, else: 1), else: 0) /
+        5,
+      max(length(view.hand) - if(on?, do: 0, else: 1), 0) / 7,
+      length(view.hand) <= 1 and not on?,
+      t != nil and t.fast and view.active == me and not on?,
+      t != nil and t.removal and not on? and big <= 2,
+      max(enemy - ours, 0) / 10,
+      max(ours - enemy, 0) / 10,
+      enemy >= view.players[me].life,
+      on? and obj.controller == opp and power.(obj) >= big,
+      not on? and worth > 1.5,
+      on? and worth > 1.5,
+      Map.get(shown, :drawn, 0.0),
+      Map.get(shown, :stuck, 0.0),
+      max(mana - cost, 0) / 5,
+      cost > 0 and cost == mana,
+      length(view.hand) == 1 and not on?
+    ]
+    |> Enum.map(&number/1)
+  end
+
+  defp number(true), do: 1.0
+  defp number(false), do: 0.0
+  defp number(n), do: n * 1.0
+  defp average([]), do: 0.0
+  defp average(xs), do: Enum.sum(xs) / length(xs)
+
+  defp colours(view, p) do
+    for o <- view.battlefield,
+        o.controller == p,
+        Card.land?(o.card),
+        c <- Card.land_colours(o.card),
+        uniq: true,
+        do: c
+  end
+
+  # What the opponent's deck has that can answer a play, as shares of its spells (decklists are open: its cards
+  # are the ones their deck has values for, else those seen).
+  defp deck_traits(view, p) do
+    names =
+      case Map.get(view, :worths, %{})[p] do
+        %{deck: [_ | _] = names} -> names
+        _ -> for o <- view.players[p].graveyard, do: o.card.name
+      end
+
+    key = {__MODULE__, :deck, names}
+
+    case Process.get(key) do
+      nil ->
+        traits =
+          for n <- names, Card.card?(n), c = Card.get(n), not Card.land?(c), do: Traits.of(c)
+
+        share = fn key -> Enum.count(traits, & &1[key]) / max(length(traits), 1) end
+        found = Map.new([:fast, :counterspell, :trick, :removal, :sweeps], &{&1, share.(&1)})
+        Process.put(key, found)
+        found
+
+      found ->
+        found
+    end
   end
 
   defp b(true), do: 1.0
   defp b(_), do: 0.0
 
   defp object(view, choice) do
-    id =
-      case choice do
-        {:target, {:permanent, id}} -> id
-        {:discard, id} -> id
-        {:cast, id} -> id
-        {:flashback, id} -> id
-        {:cast_with, id, _} -> id
-        {:activate, id, _} -> id
-        _ -> nil
-      end
+    zones =
+      view.hand ++
+        view.battlefield ++ view.players[view.player].graveyard ++ Map.get(view, :shown, [])
 
-    id &&
-      Enum.find(
-        view.hand ++ view.battlefield ++ view.players[view.player].graveyard,
-        &(&1.id == id)
-      )
+    case choice do
+      {:target, {:permanent, id}} ->
+        find(zones, id)
+
+      {:activate, id, _} ->
+        find(zones, id)
+
+      {kind, id} when kind in [:discard, :cast, :flashback] ->
+        find(zones, id)
+
+      {:cast_with, id, _} ->
+        find(zones, id)
+
+      {:take, [id | _]} ->
+        find(zones, id)
+
+      # Of another choice: whatever object its option names. (A number X is no id: those are of shown objects or big.)
+      {kind, id} when is_integer(id) and kind not in [:x, :times] ->
+        if Map.get(view, :deciding), do: find(zones, id)
+
+      _ ->
+        nil
+    end
   end
+
+  defp find(zones, id), do: Enum.find(zones, &(&1.id == id))
 
   @doc """
   One network per kind of choice from `rows` (`[{piece, features, value}]`), those kinds with
-  at least `min` rows: `%{piece => model}`.
+  at least `min` rows: `%{piece => model}`, each going on from its network in `start` if there is one.
   """
-  def train(rows, min \\ 400) do
+  def train(rows, min \\ 400, start \\ %{}) do
     for {piece, group} <- Enum.group_by(rows, &elem(&1, 0)), length(group) >= min, into: %{} do
       x = Nx.tensor(Enum.map(group, &elem(&1, 1)), type: :f32)
       y = Nx.tensor(Enum.map(group, &elem(&1, 2)), type: :f32)
-      {piece, MLP.fit(x, y, hidden: 8, epochs: 25, decay: 0.001)}
+
+      opts =
+        if start[piece], do: [start: start[piece], rate: 0.001, epochs: 12], else: [epochs: 25]
+
+      {piece, MLP.fit(x, y, [hidden: @units, decay: 0.001] ++ opts)}
     end
   end
 

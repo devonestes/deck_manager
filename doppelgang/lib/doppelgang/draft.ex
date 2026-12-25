@@ -315,10 +315,14 @@ defmodule Doppelgang.Draft do
                   Doppelgang.DeckNets.rate(values[seat], view[:ratings], pack ++ pools[seat])
 
                 {scored, rng} = scored(pack, pools[seat], rated, noise, rng, opts ++ blend)
-                looked = Enum.map(seen[seat], &elem(&1, 0))
+                looked = seen[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0))
                 timings = Map.get(view, :timings, [])
 
-                {card, note} = timed(scored, timings, pools[seat], rated, looked, pack_size)
+                about = about(view[:about], values[seat])
+
+                {card, note} =
+                  timed(scored, timings, pools[seat], rated, looked, pack_size, about)
+
                 {card, rstate, note, rng}
 
               {system, _, _} ->
@@ -436,16 +440,21 @@ defmodule Doppelgang.Draft do
   that has looked at the packs `seen` before, and what such a network can learn from the pick:
   `{card, %{rows:, base:, label:}}`, nil in its place without any.
   """
-  def timed(scored, [], _pool, _values, _seen, _pack_size),
+  def timed(scored, timings, pool, values, seen, pack_size, about \\ %{})
+
+  def timed(scored, [], _pool, _values, _seen, _pack_size, _about),
     do: {scored |> Enum.max_by(&elem(&1, 0)) |> elem(1), nil}
 
-  def timed(scored, timings, pool, values, seen, pack_size) do
+  def timed(scored, timings, pool, values, seen, pack_size, about) do
     {base, pack} = Enum.unzip(scored)
-    rows = PickTiming.rows(pack, pool, values, seen, pack_size)
+    rows = PickTiming.rows(pack, pool, values, seen, pack_size, about)
     added = PickTiming.added(timings, rows)
     {_, i} = base |> Enum.zip_with(added, &+/2) |> Enum.with_index() |> Enum.max_by(&elem(&1, 0))
     {Enum.at(pack, i), %{rows: rows, base: base, label: i}}
   end
+
+  @doc "What a seat knows of all cards (`Doppelgang.DeckNets`' `about`) with the environment's own values of them."
+  def about(known, values), do: Map.put(known || %{}, :set, values)
 
   @doc "The cards of `pack` with their scores for `pick/6`, `{[{score, card}], rng}`."
   def scored(pack, pool, values, noise, rng, opts \\ []) do
