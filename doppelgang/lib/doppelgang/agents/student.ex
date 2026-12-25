@@ -3,7 +3,7 @@ defmodule Doppelgang.Agents.Student do
   Expert iteration for the scored choices: a deeper search teaches small networks that rank
   options from cheap features.
 
-  The teacher is `Doppelgang.Agents.Consider.score/4` with several guesses of the hidden cards
+  The teacher is `Doppelgang.Agents.Consider.score/5` with several guesses of the hidden cards
   (`teach_worlds:`, default 6) instead of one, run on a small share of the scored decisions
   of self-play (`teach_rate:`, default 0 = off; the rows go to the ETS table `table/0`, which
   the loop creates). Each row is a kind of choice (`:priority`, `:target`, `:discard`), cheap

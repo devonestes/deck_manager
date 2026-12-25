@@ -136,6 +136,39 @@ defmodule Doppelgang.Agents.Ready do
     end)
   end
 
+  @doc """
+  The attacks to weigh together with `option` on its own turn, as lists of attackers' ids: with one of `window/2`'s
+  the permanent it readies beside everything that can attack and isn't tapped for it, and that permanent alone;
+  with `:pass` everything that can attack as things are. So what is readied, who pays for it and the attack are
+  one plan, not a ready permanent left to whatever attack the rules then make.
+  """
+  def attacks(view, :pass) do
+    case able(view) do
+      [] -> []
+      ids -> [ids]
+    end
+  end
+
+  def attacks(view, option) do
+    case ability(view, option) do
+      {source, ability} ->
+        paid = for o <- payers(view, source, ability), do: o.id
+        Enum.uniq([[source.id | able(view) -- [source.id | paid]], [source.id]])
+
+      nil ->
+        []
+    end
+  end
+
+  # Its creatures that could be declared as attackers now (508.1a).
+  defp able(view) do
+    for o <- Fight.creatures(view, view.player),
+        not o.tapped,
+        not o.summoning_sick or Characteristics.has?(view, o, :haste),
+        not Characteristics.has?(view, o, :defender),
+        do: o.id
+  end
+
   @doc "Whether `option` is held for the beginning of combat: in its own first main phase, one that can wait."
   def later?(%{step: :main1, active: me, player: me} = view, option) do
     case ability(view, option) do

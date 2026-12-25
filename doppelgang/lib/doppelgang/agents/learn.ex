@@ -11,7 +11,7 @@ defmodule Doppelgang.Agents.Learn do
   them.
 
   With `play_horizon: :their_turn` (default `:step`) plays are judged after the opponent's next
-  turn, against waiting with the mana up (`Consider.score/4`).
+  turn, against the rest of the turn without them (`Consider.score/5`).
 
   Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
   `consider_steps:` names; abilities that ready their own permanent for combat, such as crew, right before the
@@ -50,7 +50,16 @@ defmodule Doppelgang.Agents.Learn do
          true <- choice == :pass or choice in ready do
       horizon = if view.active == view.player, do: :their_combat, else: :combat
       candidates = Enum.uniq(Enum.take(ready, @max_choices - 1) ++ [choice, :pass])
-      pick(view, candidates, choice, config.attack_margin, config, 7, horizon, :priority)
+
+      # On its own turn each with the attacks it could be for, and worth the best of them.
+      lines =
+        if horizon == :their_combat and Map.get(config, :ready_plans, true),
+          do: &[[&1] | for(ids <- Ready.attacks(view, &1), do: [&1, {:then_attack, ids}])],
+          else: &[[&1]]
+
+      none = fn _ -> 0.0 end
+      margin = config.attack_margin
+      pick(view, candidates, choice, margin, config, 7, horizon, :priority, none, lines)
     else
       _ -> choice
     end
@@ -197,14 +206,15 @@ defmodule Doppelgang.Agents.Learn do
          salt,
          horizon,
          piece,
-         bonus \\ fn _ -> 0.0 end
+         bonus \\ fn _ -> 0.0 end,
+         lines \\ &[[&1]]
        ) do
-    lists = Enum.map(candidates, &[&1])
+    lists = Enum.flat_map(candidates, lines)
 
     scored =
-      for {[c], v} <- Consider.score(view, config, lists, horizon),
-          v != nil,
-          do: {c, v + bonus.(c)}
+      for {c, v} <-
+            best_lines(Consider.score(view, config, lists, horizon, refine: {[prior], margin})),
+          do: {c, Consider.on_scale(config, v) + bonus.(c)}
 
     # What can't be imagined (a choice the guess has no place for) is left to the network alone.
     scored =
@@ -217,8 +227,7 @@ defmodule Doppelgang.Agents.Learn do
     if Student.teach?(view, config, salt) do
       deep = %{config | consider_worlds: Map.get(config, :teach_worlds, 6), teach_rate: 0.0}
 
-      taught =
-        for {[c], v} <- Consider.score(view, deep, lists, horizon), v != nil, do: {c, v}
+      taught = best_lines(Consider.score(view, deep, lists, horizon))
 
       if length(taught) > 1, do: Student.record(tag(config, piece), view, taught, prior)
     end
@@ -232,6 +241,15 @@ defmodule Doppelgang.Agents.Learn do
       best
     else
       _ -> prior
+    end
+  end
+
+  # Each candidate (the first choice of a course) with the value of its best course that could be imagined.
+  defp best_lines(scored) do
+    scored = for {[c | _], v} <- scored, v != nil, do: {c, v}
+
+    for c <- scored |> Enum.map(&elem(&1, 0)) |> Enum.uniq() do
+      {c, scored |> Enum.filter(&(elem(&1, 0) == c)) |> Enum.map(&elem(&1, 1)) |> Enum.max()}
     end
   end
 

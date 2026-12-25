@@ -22,7 +22,8 @@ defmodule Doppelgang.Agents.Rules do
     * Mana: never taps a land except to pay for a spell. For a coloured
       symbol it taps a source that makes only that colour if it has one
       (a basic before a dual land); for generic mana, the source whose
-      colours the rest of its hand needs least, keeping blue for last.
+      loss leaves the most of its hand castable with what stays untapped, this
+      turn and then on the opponent's.
     * Fetch lands: cracks one as soon as it can, unless that would cost its
       last life or its library has nothing left to find. Fetches a dual
       land before a basic, and otherwise the colour its hand is short of.
@@ -185,6 +186,15 @@ defmodule Doppelgang.Agents.Rules do
           Learn.on?(%{learn: Keyword.get(opts, :learn, false)}, :block),
       learn_margin: Keyword.get(opts, :learn_margin, 0.02),
       play_horizon: Keyword.get(opts, :play_horizon, :step),
+      pass_line: Keyword.get(opts, :pass_line, :normal),
+      ready_plans: Keyword.get(opts, :ready_plans, true),
+      forced_attack: Keyword.get(opts, :forced_attack),
+      compare: Keyword.get(opts, :compare, :odds),
+      block_options: Keyword.get(opts, :block_options, :wide),
+      swing_cost: Keyword.get(opts, :swing_cost, 0.1),
+      pay_keeps: Keyword.get(opts, :pay_keeps, :castable),
+      refine_worlds: Keyword.get(opts, :refine_worlds, 2),
+      refine_band: Keyword.get(opts, :refine_band, 0.05),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
@@ -254,11 +264,25 @@ defmodule Doppelgang.Agents.Rules do
     spells / max(length(deck), 1)
   end
 
+  # An attack given from outside (`forced_attack: {turn, ids}`), those of the ids that can attack: how the lookahead
+  # imagines an attack it weighs as a whole, with what is readied for it (`Doppelgang.Agents.Ready.attacks/2`).
+  defp choose_with(
+         view,
+         %Decision{kind: :attack, context: %{declared: []}} = decision,
+         %{forced_attack: {turn, ids}} = config
+       )
+       when turn == view.turn do
+    plan = for {:attack, id} <- decision.options, id in ids, do: id
+    config = %{config | attack: {view.turn, aim(view, plan)}}
+    {decide(view, decision, config), config}
+  end
+
   # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
   # a better one the lookahead finds) and kept for the declarations after.
   defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     rules = attack_plan(view, config)
-    cost = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
+    thrown = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
+    cost = &(thrown.(&1) + swing_cost(view, config, &1))
     plan = Consider.attack(view, decision, rules, config, cost) || rules
     plan = trim_attack(view, plan, config)
 
@@ -268,7 +292,9 @@ defmodule Doppelgang.Agents.Rules do
         plan,
         config,
         &best_block(view, &1, &2),
-        &may_attack?(view, &1)
+        # (One that would open up the swing back does gain something by staying home.)
+        &(may_attack?(view, &1) and
+            swing_cost(view, config, [&1.id | plan]) <= swing_cost(view, config, plan))
       )
 
     plan =
@@ -543,7 +569,7 @@ defmodule Doppelgang.Agents.Rules do
       )
   end
 
-  defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, _config) do
+  defp decide(view, %Decision{kind: :pay, options: options, context: %{cost: cost}}, config) do
     from_pool = for {:pay, colour} <- options, do: colour
     delve = for {:delve, id} <- options, do: object(view.players[view.player].graveyard, id)
 
@@ -563,7 +589,7 @@ defmodule Doppelgang.Agents.Rules do
         hd(options)
 
       true ->
-        tap_for(view, options, cost)
+        tap_for(view, options, cost, config)
     end
   end
 
@@ -2865,6 +2891,96 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # What an attack with `ids` is charged for the swing back it leaves open (`swing_cost:`, in chances of winning on
+  # the scale options are compared on, default 0.1; 0 charges nothing). The rules keep creatures home against what
+  # the opponent's creatures on the table can do (`keep_defenders/3`), and the lookahead imagines the swing back
+  # on a few guesses of their hand. Neither counts all that can come back: here it is what is on the table with
+  # what their attack triggers add, and what one card could add with the mana they will have, a creature with
+  # haste or a pump spell. The whole cost when that kills for sure, the chance that they hold the card when it
+  # takes the card, and only as far as staying home would not leave the same: a cost, so an attack worth the risk
+  # is still made.
+  defp swing_cost(view, %{swing_cost: full} = config, [_ | _] = ids) when full > 0,
+    do: max(swing_risk(view, config, ids) - swing_risk(view, config, []), 0.0) * full
+
+  defp swing_cost(_view, _config, _ids), do: 0.0
+
+  defp swing_risk(view, config, ids) do
+    me = view.player
+    them = opponent(view)
+    life = view.players[me].life
+    theirs = for c <- creatures(view, them), not Characteristics.has?(view, c, :defender), do: c
+
+    home =
+      for c <- creatures(view, me),
+          c.id not in ids or Characteristics.has?(view, c, :vigilance),
+          do: c
+
+    sure = crack_back(view, theirs, home) + Enum.sum(Enum.map(theirs, &attack_bonus/1))
+
+    # A creature that comes from their hand is blocked while a blocker is left over, and a pump counts on what
+    # gets through.
+    counts? = fn
+      :haste -> length(home) <= length(theirs)
+      :pump -> sure > 0
+    end
+
+    if sure >= life do
+      1.0
+    else
+      for {kind, chance, more} <- surprises(view, config, them, length(theirs)),
+          counts?.(kind) and sure + more >= life,
+          reduce: 0.0,
+          do: (risk -> max(risk, chance))
+    end
+  end
+
+  # The power an attacker's own attack triggers add (508.1m, 603.2): pumps of a known size and damage they deal.
+  defp attack_bonus(%{card: card}) do
+    for %{when: event, effects: effects} <- card.triggers,
+        match?({:attacks, _, _}, event) or
+          (is_list(event) and Enum.any?(event, &match?({:attacks, _, _}, &1))),
+        effect <- effects,
+        reduce: 0 do
+      sum ->
+        case effect do
+          {:pump, p, _, _} when is_integer(p) and p > 0 -> sum + p
+          {:damage, n, _} when is_integer(n) -> sum + n
+          {:damage, n, _, _} when is_integer(n) -> sum + n
+          _ -> sum
+        end
+    end
+  end
+
+  # `{kind, chance they hold one, damage it adds}` for the kinds of card that make a swing back bigger than it looks:
+  # a creature with haste and a pump spell they could cast next turn (one land more than now).
+  defp surprises(view, %{opponent_deck: deck}, them, attackers) when deck != nil do
+    mana = length(lands(view, them)) + 1
+    castable? = &(not Card.land?(&1) and Card.mana_value(&1) <= mana)
+
+    haste? = &(castable?.(&1) and Card.creature?(&1) and :haste in &1.keywords)
+
+    pump? =
+      &(castable?.(&1) and (Card.instant?(&1) or :flash in &1.keywords) and Card.role(&1) == :pump)
+
+    pump = fn card ->
+      {power, _, _} = Spells.boost(card)
+      if Card.targets(card) == [], do: power * attackers, else: power
+    end
+
+    power = &if(is_integer(&1.power), do: max(&1.power, 0), else: 0)
+    kinds = [{:haste, haste?, power}, {:pump, pump?, pump}]
+    cards = deck |> Enum.uniq() |> Enum.map(&Card.get/1)
+
+    for {kind, match?, size} <- kinds,
+        more = cards |> Enum.filter(match?) |> Enum.map(size) |> Enum.max(fn -> 0 end),
+        is_integer(more) and more > 0,
+        do: {kind, Knowledge.chance_in_hand(view, them, deck, match?), more}
+  rescue
+    _ -> []
+  end
+
+  defp surprises(_view, _config, _them, _attackers), do: []
+
   # What an attacker is worth less what its trade takes with it (their creatures it kills).
   defp trade_value(view, attacker, outcome) do
     dead =
@@ -3075,11 +3191,14 @@ defmodule Doppelgang.Agents.Rules do
 
   ## Paying
 
-  # For the first coloured symbol some source can make, the source that makes it and the
-  # fewest other colours (a basic land before a dual); for generic mana, the source whose
-  # colours the rest of the hand needs least, keeping blue for last. The engine only offers
-  # taps that leave the rest of the cost payable.
-  defp tap_for(view, options, cost) do
+  # For the first coloured symbol some source can make, a source that makes it; for generic mana any source. Of
+  # those the one missed least: never one that is sacrificed for it or could fight if another will do, then the one
+  # whose loss leaves the most still castable from the hand with what stays untapped: this turn first (everything
+  # in hand in its own main phase, else what can be cast at instant speed), then on the opponent's turn. Then the
+  # one that makes the fewest colours (a basic land before a dual), and the fewest the hand wants.
+  # `pay_keeps: :demand` is the rule before it: colours wanted by the whole hand, and blue kept for last.
+  # The engine only offers taps that leave the rest of the cost payable.
+  defp tap_for(view, options, cost, config) do
     taps =
       for {:activate, id, i} = option <- options,
           source = object(view.battlefield, id),
@@ -3090,13 +3209,20 @@ defmodule Doppelgang.Agents.Rules do
                 animated?(view, source), colours(source)}}
 
     demand = view.hand |> Enum.flat_map(&Card.coloured_symbols(&1.card)) |> Enum.frequencies()
+    wanted = fn colours -> Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))) end
 
-    # A source that's sacrificed (a Treasure, an Eldrazi Spawn) or that could fight last, then
-    # the one that makes the fewest colours, and the fewest the hand wants.
-    spare = fn {sacrificed?, colours} ->
-      {sacrificed?, length(colours), Enum.sum(Enum.map(colours, &Map.get(demand, &1, 0))),
-       :U in colours}
-    end
+    spare =
+      if Map.get(config, :pay_keeps, :castable) == :demand do
+        fn {_, _, {sacrificed?, colours}} ->
+          {sacrificed?, length(colours), wanted.(colours), :U in colours}
+        end
+      else
+        missed = missed(view, taps, cost)
+
+        fn {{:activate, id, _}, _, {sacrificed?, colours}} ->
+          {sacrificed?, missed.(id), length(colours), wanted.(colours)}
+        end
+      end
 
     coloured =
       cost
@@ -3104,12 +3230,69 @@ defmodule Doppelgang.Agents.Rules do
       |> Enum.find_value(fn colour ->
         case Enum.filter(taps, fn {_, makes, _} -> colour in makes end) do
           [] -> nil
-          makers -> Enum.min_by(makers, fn {_, _, source} -> spare.(source) end)
+          makers -> Enum.min_by(makers, spare)
         end
       end)
 
-    {option, _, _} = coloured || Enum.min_by(taps, fn {_, _, source} -> spare.(source) end)
+    {option, _, _} = coloured || Enum.min_by(taps, spare)
     option
+  end
+
+  # What tapping each source (by id) would leave uncastable: smaller is missed less. For each, the dearest card
+  # in hand that the other untapped sources could still pay for, and how many they could, once the rest of this
+  # cost is paid too: first of the cards castable in what is left of this turn, then of those for the opponent's.
+  defp missed(view, taps, cost) do
+    kinds = taps |> Enum.map(fn {_, makes, _} -> Enum.sort(makes) end) |> Enum.uniq()
+    spells = Enum.reject(view.hand, &Card.land?(&1.card))
+
+    if length(kinds) < 2 or spells == [] do
+      fn _ -> 0 end
+    else
+      sources =
+        for o <- view.battlefield,
+            o.controller == view.player and not o.tapped,
+            makes =
+              for(
+                %{kind: :mana, add: add} <- Characteristics.abilities(view, o),
+                c <- Map.keys(add),
+                colour <- Doppelgang.Mana.colours_of(c),
+                uniq: true,
+                do: colour
+              ),
+            makes != [],
+            do: {o.id, makes}
+
+      owed = Enum.sum(for c <- cost, do: if(is_integer(c), do: c, else: 1)) - 1
+      quick = Enum.filter(spells, &(Card.instant?(&1.card) or :flash in &1.card.keywords))
+      mine? = view.active == view.player and view.step in [:main1, :main2]
+      now = if mine?, do: spells, else: quick
+
+      fn id ->
+        rest = for {other, makes} <- sources, other != id, do: makes
+        room = length(rest) - owed
+        left = fn cards -> cards |> Enum.filter(&payable?(&1.card, rest, room)) |> kept() end
+        {left.(now), left.(quick)}
+      end
+    end
+  end
+
+  # (Negative, so that less is better: the dearest card still castable, then how many.)
+  defp kept([]), do: {0, 0}
+  defp kept(cards), do: {-Enum.max(Enum.map(cards, &Card.mana_value(&1.card))), -length(cards)}
+
+  # Whether sources making these colours (one mana each), `room` of them free, pay for the card: enough of them,
+  # and one of its own for each coloured symbol.
+  defp payable?(card, sources, room),
+    do: Card.mana_value(card) <= room and assignable?(Card.coloured_symbols(card), sources)
+
+  defp assignable?([], _sources), do: true
+
+  defp assignable?([colour | symbols], sources) do
+    sources
+    |> Enum.with_index()
+    |> Enum.any?(fn {makes, i} ->
+      colour in makes and assignable?(symbols, List.delete_at(sources, i))
+    end)
   end
 
   # A land an Aura makes a creature, or is about to (the spell being paid for).
