@@ -52,6 +52,8 @@ defmodule Doppelgang.Value.Position do
                Enum.map(@keyword_powers, &elem(&1, 1)) ++
                Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys
   @side Enum.map(@side_keys ++ @more_keys, &Atom.to_string/1)
+  @no_keywords List.duplicate(0.0, length(@keyword_counts) + length(@keyword_powers))
+  @no_meanings List.duplicate(0.0, length(@meanings))
 
   @shared [
     "upkeep or draw",
@@ -134,14 +136,16 @@ defmodule Doppelgang.Value.Position do
     held = for o <- State.player(state, me).hand, not Card.land?(o.card), do: o.card
     here = on.(me)
 
-    Enum.map(list(mine) ++ list(theirs) ++ shared(state, me, mine, theirs), &number/1) ++
+    list(mine) ++
+      list(theirs) ++
+      Enum.map(shared(state, me, mine, theirs), &number/1) ++
       Synergy.group(here) ++
       Synergy.group(on.(them)) ++
       Synergy.group(here ++ held) ++
       to_come(state, {me, boards[me], mine}, {them, boards[them], theirs})
   end
 
-  defp list(side), do: Enum.map(@side_keys, &Map.fetch!(side, &1)) ++ side.more
+  defp list(side), do: Enum.map(@side_keys, &number(Map.fetch!(side, &1))) ++ side.more
 
   defp number(true), do: 1.0
   defp number(false), do: 0.0
@@ -399,7 +403,11 @@ defmodule Doppelgang.Value.Position do
         Enum.reduce(t.means, acc, fn m, acc -> Map.update(acc, m, 1, &(&1 + 1)) end)
       end)
 
-    counters = fn kind -> sum(for o <- b.own, n = o.counters[kind], is_integer(n), do: n) end
+    marked = for %{counters: counters} <- b.others, counters != %{}, do: counters
+
+    counters = fn kind ->
+      sum(for %{^kind => n} <- marked, is_integer(n), do: n)
+    end
 
     stages = [
       # @stage_keys, in order.
@@ -426,9 +434,37 @@ defmodule Doppelgang.Value.Position do
       sum(for c <- b.creatures, {:toxic, n} <- c.keywords, is_integer(n), do: n)
     ]
 
-    Enum.map(@keyword_counts, fn {k, _} -> elem(Map.get(keywords, k, {0, 0}), 0) end) ++
-      Enum.map(@keyword_powers, fn {k, _} -> elem(Map.get(keywords, k, {0, 0}), 1) end) ++
-      Enum.map(@meanings, fn {m, _} -> Map.get(means, m, 0) end) ++ stages
+    with_keywords =
+      if keywords == %{} do
+        @no_keywords
+      else
+        Enum.map(@keyword_counts, fn {k, _} ->
+          case keywords do
+            %{^k => {n, _}} -> n * 1.0
+            _ -> 0.0
+          end
+        end) ++
+          Enum.map(@keyword_powers, fn {k, _} ->
+            case keywords do
+              %{^k => {_, power}} -> power * 1.0
+              _ -> 0.0
+            end
+          end)
+      end
+
+    meant =
+      if means == %{} do
+        @no_meanings
+      else
+        Enum.map(@meanings, fn {m, _} ->
+          case means do
+            %{^m => n} -> n * 1.0
+            _ -> 0.0
+          end
+        end)
+      end
+
+    with_keywords ++ meant ++ Enum.map(stages, &number/1)
   end
 
   defp best_worth(b),

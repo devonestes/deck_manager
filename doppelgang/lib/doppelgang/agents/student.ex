@@ -162,23 +162,18 @@ defmodule Doppelgang.Agents.Student do
         creatures.(opp) / 6,
         b(view.active == me),
         b(view.step in [:declare_blockers, :end])
-      ] ++ more(view, choice, obj, me, opp) ++ has(view, obj)
+      ] ++ more(view, choice, obj, me, opp)
   end
 
   # The keyword abilities of the option's card: as printed, or as its permanent has them now (702; granted
   # ones too, none if it lost its abilities).
-  defp has(_view, nil), do: @no_keywords
+  defp has(_view, nil, _traits, _on?), do: @no_keywords
+  defp has(_view, _obj, traits, false), do: traits.keyword_flags
 
-  defp has(view, %{card: card} = obj) do
-    printed = Traits.of(card).keyword_flags
-
-    if Enum.any?(view.battlefield, &(&1.id == obj.id)) do
-      case Characteristics.keywords(view, obj) do
-        now when now == card.keywords -> printed
-        now -> Traits.keyword_flags(if(card.ward, do: [:ward | now], else: now))
-      end
-    else
-      printed
+  defp has(view, %{card: card} = obj, traits, true) do
+    case Characteristics.keywords(view, obj) do
+      now when now == card.keywords -> traits.keyword_flags
+      now -> Traits.keyword_flags(if(card.ward, do: [:ward | now], else: now))
     end
   end
 
@@ -220,7 +215,7 @@ defmodule Doppelgang.Agents.Student do
 
     in_hand = fn key -> count.(others, & &1[key]) end
 
-    if(traits, do: Traits.vector(obj.card), else: List.duplicate(0.0, length(Traits.names()))) ++
+    if(traits, do: traits.vector, else: List.duplicate(0.0, length(Traits.names()))) ++
       Enum.map(
         [
           w,
@@ -286,8 +281,8 @@ defmodule Doppelgang.Agents.Student do
         &number/1
       ) ++
       together(view, obj, on?, hand) ++
-      follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) ++
-      kind(view, choice, obj, me)
+      follows(view, {obj, traits}, on?, {me, opp}, hand, deck, {mine, theirs}) ++
+      kind(view, choice, {obj, traits}, me) ++ has(view, obj, traits, on?)
   end
 
   # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
@@ -314,7 +309,7 @@ defmodule Doppelgang.Agents.Student do
   end
 
   # What kind of choice it is (`view.deciding`, for those of `Doppelgang.Agents.Learn.other/4`), and the option in it.
-  defp kind(view, choice, obj, me) do
+  defp kind(view, choice, {obj, traits}, me) do
     kind = Map.get(view, :deciding)
 
     kinds = [
@@ -344,7 +339,7 @@ defmodule Doppelgang.Agents.Student do
     won =
       Doppelgang.CardStats.play(
         env,
-        Doppelgang.CardStats.kind(obj && Traits.of(obj.card), view.turn)
+        Doppelgang.CardStats.kind(traits, view.turn)
       )
 
     idle = Doppelgang.CardStats.play(env, Doppelgang.CardStats.kind(nil, view.turn))
@@ -405,8 +400,7 @@ defmodule Doppelgang.Agents.Student do
 
   # What follows the option: what the opponent could do about it, what is left for the next turn, what it opens, and
   # whether it had better wait.
-  defp follows(view, obj, on?, {me, opp}, hand, deck, {mine, theirs}) do
-    t = obj && Traits.of(obj.card)
+  defp follows(view, {obj, t}, on?, {me, opp}, hand, deck, {mine, theirs}) do
     others = for {o, x} <- hand, obj == nil or o.id != obj.id, do: {o, x}
 
     open = fn p ->
