@@ -878,7 +878,8 @@ defmodule Doppelgang.Casting do
                      after_life,
                      p,
                      card,
-                     mana ++ with_x(card.kicker, card.x_min),
+                     # A promised gift's other targets come at no cost (702.174).
+                     mana ++ with_x(card.kicker || [], card.x_min),
                      Card.targets(card, true)
                    ))
 

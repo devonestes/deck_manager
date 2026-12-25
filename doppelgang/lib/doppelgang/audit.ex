@@ -318,8 +318,10 @@ defmodule Doppelgang.Audit do
 
     for p <- s.order,
         stepped? and not made?,
-        mana = State.player(s, p).mana,
-        Enum.any?(mana, fn {_, n} -> n > 0 end),
+        player = State.player(s, p),
+        # But for what an effect has them keep this turn (`kept_mana`).
+        mana = Map.filter(player.mana, fn {key, n} -> n > Map.get(player.kept_mana, key, 0) end),
+        mana != %{},
         do: {:mana_kept, {p, s.step, mana}}
   end
 
