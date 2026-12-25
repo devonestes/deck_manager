@@ -79,6 +79,23 @@ defmodule DoppelgangWeb.DraftSession do
     {packs, 15, rng}
   end
 
+  @doc """
+  Loads the networks of every environment that has them, one after the other, so that nobody waits for them at the first
+  pick: a pick and the bots' decks of a small draft each. What goes wrong is told and leaves the rest alone.
+  """
+  def warm do
+    for env <- Environment.all(),
+        Doppelgang.TrainEnv.dir(env, :draft) |> Path.join("decks") |> File.dir?() do
+      try do
+        env |> then(&new(1, &1)) |> take(0) |> bot_decks()
+      rescue
+        e -> IO.puts(:stderr, "#{env} isn't warm: #{Exception.message(e)}")
+      end
+    end
+
+    :ok
+  end
+
   @doc "How many of the environment's cards the engine can play, and how many it has."
   def ready(cube), do: Environment.ready(cube)
 

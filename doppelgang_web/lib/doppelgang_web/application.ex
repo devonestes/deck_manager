@@ -10,6 +10,10 @@ defmodule DoppelgangWeb.Application do
       {Phoenix.PubSub, name: DoppelgangWeb.PubSub},
       DoppelgangWeb.Store,
       DoppelgangWeb.Endpoint
+      | if(Application.get_env(:doppelgang_web, DoppelgangWeb.Endpoint)[:server],
+          do: [{Task, &DoppelgangWeb.DraftSession.warm/0}],
+          else: []
+        )
     ]
 
     Supervisor.start_link(children, strategy: :one_for_one, name: DoppelgangWeb.Supervisor)
