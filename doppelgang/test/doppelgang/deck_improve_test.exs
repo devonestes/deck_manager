@@ -185,7 +185,7 @@ defmodule Doppelgang.DeckImproveTest do
   end
 
   @tag :slow
-  @tag timeout: 900_000
+  @tag timeout: 3_600_000
   test "a turn teaches every part of every deck, and its decks stay or go back whole" do
     dir = Path.join(System.tmp_dir!(), "improve_run_#{System.unique_integer([:positive])}")
     on_exit(fn -> File.rm_rf!(dir) end)
@@ -293,5 +293,48 @@ defmodule Doppelgang.DeckImproveTest do
 
     assert Enum.map(["worse", "a little", "better", "not seen"], &DeckImprove.back?(even, &1)) ==
              [true, false, false, false]
+  end
+
+  @tag :slow
+  @tag timeout: 1_800_000
+  test "a deck isn't better or worse in a check for what the others learned" do
+    dirs = for s <- [:draft, :build, :play], into: %{}, do: {s, "priv/#{s}_models/neo_champion"}
+
+    cfg =
+      DeckImprove.config(:neo, dir: "none", workers: 4)
+      |> Map.merge(%{dirs: dirs, identify: "none"})
+
+    old = DeckImprove.bots(cfg)
+    # One deck is spoiled: it now wants most what it wanted least.
+    parts = WholeDeck.parts(old, "wu_pair")
+
+    spoil = fn cards ->
+      %{cards | offsets: Map.new(cards.offsets, fn {n, x} -> {n, -3 * x} end)}
+    end
+
+    spoiled =
+      Map.new(parts, fn {stage, nets} ->
+        {stage, %{nets | card_value: spoil.(nets.card_value)}}
+      end)
+
+    new = WholeDeck.with_decks(old, %{"wu_pair" => spoiled})
+
+    result = WholeDeck.compare(cfg, old, new, 5)
+    {[{_, wu}], others} = Enum.split_with(result.types, fn {id, _} -> id == "wu_pair" end)
+    assert wu.gain != 0.0
+    assert length(others) >= 5
+    for {id, r} <- others, do: assert({id, r.gain} == {id, 0.0})
+  end
+
+  test "the seats of one draft are one witness of how all decks did" do
+    rows =
+      for pod <- 1..20,
+          id <- ["a", "b", "c", "d"],
+          do: %{pod: pod, id: id, old: 0.5, new: 0.5 + rem(pod, 2) / 10}
+
+    together = WholeDeck.verdicts(rows)
+    alone = WholeDeck.verdicts(Enum.map(rows, &Map.delete(&1, :pod)))
+    assert_in_delta together.gain, alone.gain, 1.0e-9
+    assert together.half > 1.9 * alone.half
   end
 end

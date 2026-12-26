@@ -433,62 +433,21 @@ defmodule Doppelgang.WholeDeck do
   end
 
   @doc """
-  The decks of `old` and of `new` bots in the same seats: in each pod four seats are measured, once as they were and
-  once as they are now, against the same four others, who are anybody. Returns `%{rate:, old:, half:, types: %{id =>
-  %{old:, new:, gain:, half:, pods:, worse:}}}`.
+  Each deck of `new` bots against itself in `old`, ONE at a time: in each draft four seats are measured and four are
+  anybody (`Doppelgang.Personality`), all in their old version. That draft is played once; then each measured seat in
+  turn drafts, builds and plays in its new version, the seven others staying as they were. So a deck is never better or
+  worse for what others learned, neither as opponents nor for the cards they take. Returns `%{new:, old:, gain:, half:,
+  types: %{id => %{old:, new:, gain:, half:, pods:, worse:}}}`.
   """
   def compare(cfg, old, new, pods, base \\ 800_000_000) do
     rows =
       pmap(1..pods//1, cfg, {old, new}, fn {old, new}, k ->
         seed = base + k
         seats = DeckImprove.seats(old, seed)
-        side = rem(k, 2)
-        {mine, others} = Enum.split_with(0..7, &(rem(&1, 2) == side))
-
-        [was, now] =
-          for bots <- [old, new] do
-            drafters =
-              Map.new(seats, fn {i, id} ->
-                if i in mine,
-                  do: {i, Personality.exact(DeckImprove.steered(bots, id))},
-                  else: {i, DeckImprove.steered(old, id)}
-              end)
-
-            drafts = Pod.draft(old.ctx, seed, drafters)
-
-            decks =
-              Pod.decks(
-                old.ctx,
-                drafts,
-                Map.new(0..7, &{&1, if(&1 in mine, do: bots.builder, else: old.builder)})
-              )
-
-            player = fn i ->
-              bots = if i in mine, do: bots, else: old
-              DeckImprove.player(bots.shared, bots.play.entries[seats[i]])
-            end
-
-            for a <- mine, into: %{} do
-              {a,
-               mean(
-                 for b <- others do
-                   game = seed * 100 + a * 8 + b
-
-                   decks[a]
-                   |> Trophy.play(
-                     player.(a),
-                     decks[b],
-                     player.(b),
-                     game,
-                     rem(:erlang.phash2(game), 2)
-                   )
-                   |> Trophy.points()
-                 end
-               )}
-            end
-          end
-
-        for i <- mine, do: %{id: seats[i], old: was[i], new: now[i]}
+        mine = Enum.filter(0..7, &(rem(&1, 2) == rem(k, 2)))
+        play = &points(old, new, seats, mine, seed, &1, &2)
+        was = play.(nil, mine)
+        for i <- mine, do: %{pod: seed, id: seats[i], old: was[i], new: play.(i, [i])[i]}
       end)
       |> Enum.concat()
 
@@ -497,7 +456,48 @@ defmodule Doppelgang.WholeDeck do
     verdicts(rows)
   end
 
-  @doc "What `compare/5` says of `rows`, `[%{id:, old:, new:}]`, a measured seat each."
+  # The points of the seats `of` against all others, in the draft where seat `changed` (nobody: nil) is new and the rest
+  # old.
+  defp points(old, new, seats, mine, seed, changed, of) do
+    bots = &if(&1 == changed, do: new, else: old)
+
+    drafters =
+      Map.new(seats, fn {i, id} ->
+        steered = DeckImprove.steered(bots.(i), id)
+        {i, if(i in mine, do: Personality.exact(steered), else: steered)}
+      end)
+
+    drafts = Pod.draft(old.ctx, seed, drafters)
+    decks = Pod.decks(old.ctx, drafts, Map.new(0..7, &{&1, bots.(&1).builder}))
+    player = fn i -> DeckImprove.player(bots.(i).shared, bots.(i).play.entries[seats[i]]) end
+
+    games =
+      for a <- of, b <- 0..7, a != b, uniq: true do
+        {min(a, b), max(a, b)}
+      end
+
+    won =
+      for {a, b} <- games, reduce: %{} do
+        won ->
+          game = seed * 100 + a * 8 + b
+          # Who begins must not depend on the seat.
+          first = rem(:erlang.phash2(game), 2)
+
+          x =
+            decks[a]
+            |> Trophy.play(player.(a), decks[b], player.(b), game, first)
+            |> Trophy.points()
+
+          won |> Map.update(a, [x], &[x | &1]) |> Map.update(b, [1.0 - x], &[1.0 - x | &1])
+      end
+
+    Map.new(of, &{&1, mean(won[&1])})
+  end
+
+  @doc """
+  What `compare/5` says of `rows`, `[%{id:, old:, new:}]`, a measured seat each. Seats of one draft (`pod:`) are no
+  independent witnesses of how all decks did together: there a draft counts as one.
+  """
   def verdicts(rows) do
     types =
       rows
@@ -517,7 +517,13 @@ defmodule Doppelgang.WholeDeck do
          }}
       end)
 
-    gains = Enum.map(rows, &(&1.new - &1.old))
+    gains =
+      rows
+      |> Enum.with_index()
+      |> Enum.group_by(fn {row, i} -> Map.get(row, :pod, {:alone, i}) end, fn {row, _} ->
+        row.new - row.old
+      end)
+      |> Enum.map(fn {_, gains} -> mean(gains) end)
 
     %{
       old: mean(Enum.map(rows, & &1.old)),

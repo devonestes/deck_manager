@@ -9,8 +9,8 @@ defmodule Doppelgang.DeckImprove do
     1. practice drafts of all decks, the seats being all sorts of people, whose games teach every network of every deck;
     2. the deck that won least gets more: which cards win in it is found by playing whole decks of its colours against
        a fixed field (`Doppelgang.DeckSearch`). It rests a turn or more afterwards, so that others get theirs;
-    3. all decks as they are now against as they were, in the same seats of the same drafts. A deck stays as it is
-       now, with everything, unless it is clearly worse; then all of it goes back. If all
+    3. each deck as it is now against as it was, alone among the others as they were, in the same seats of the same
+       drafts. A deck stays as it is now, with everything, unless it is clearly worse; then all of it goes back. If all
        decks together are, only those stay that clearly gained. Every third turn the decks are held
        against how they were when last proven better instead, so that small losses can't add up unseen.
 
@@ -46,7 +46,7 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (150), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (200), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -106,7 +106,7 @@ defmodule Doppelgang.DeckImprove do
       search: Keyword.get(opts, :search, 0.5),
       field_pods: sized.(40, 2),
       practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
-      check_pods: Keyword.get(opts, :check_pods, sized.(150, 2)),
+      check_pods: Keyword.get(opts, :check_pods, sized.(200, 2)),
       router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
       publish: Keyword.get(opts, :publish, true),
       say: Keyword.get(opts, :say, &IO.puts/1),
