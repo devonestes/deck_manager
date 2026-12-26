@@ -5,7 +5,8 @@ defmodule Doppelgang.WholeDeck do
 
     * `practice/4`: drafts in which every seat is steered into another type and is somebody
       (`Doppelgang.Personality`), every deck is built a little differently, and all decks of a pod play each other. One
-      set of drafts and games teaches every part of every deck in it.
+      set of drafts and games teaches every part of every deck in it. In every second draft the types are curious
+      (`curious/1`): they take and play what they know least about.
     * `learn/4`: from them what each card is worth to each type, by the cards its players saw (`Doppelgang.SeenFit`),
       each type's picks and pick timing (draft), the choice of the deck's cards and
       the deck judge (build), opening hands, the judge of positions and the ranking of options (play), and the router
@@ -51,11 +52,13 @@ defmodule Doppelgang.WholeDeck do
     Student.drain()
     builder = noisy(bots.builder)
 
-    # In every second draft the bots eager for some cards, if any are.
-    trying = eager && {eager, noisy(eager.builder)}
+    # In every second draft the bots are curious about the cards they have seen little of (and eager for some, if any
+    # are): a card that is never played can never show what it is worth.
+    wondering = curious(eager || bots)
+    trying = {wondering, noisy(wondering.builder)}
 
     pmap(1..pods, cfg, {{bots, builder}, trying}, fn {usual, trying}, k ->
-      {bots, builder} = if trying && rem(k, 2) == 0, do: trying, else: usual
+      {bots, builder} = if rem(k, 2) == 0, do: trying, else: usual
       seed = base + k
       seats = DeckImprove.seats(bots, seed)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
@@ -107,6 +110,36 @@ defmodule Doppelgang.WholeDeck do
         offsets =
           Map.new(cards.offsets, fn {name, x} ->
             {name, if(Card.card?(name) and tried?(Card.get(name), what), do: x + @eager, else: x)}
+          end)
+
+        {id,
+         Map.new(parts, fn {stage, nets} ->
+           {stage, %{nets | card_value: %{cards | offsets: offsets}}}
+         end)}
+      end
+
+    with_decks(bots, decks)
+  end
+
+  # Games seen at which a card is half as interesting as one never seen.
+  @few 10.0
+
+  @doc """
+  `bots` whose types think the more of a card the less they have seen of it in their games (`Doppelgang.SeenFit.known/2`):
+  as much as an eager one of a card never seen, a little of one seen in a hundred games. So every card a deck could play
+  gets its games, and the more the less is known of it. Practice only.
+  """
+  def curious(bots) do
+    decks =
+      for id <- bots.ids, into: %{} do
+        parts = parts(bots, id)
+        cards = parts.draft.card_value
+
+        offsets =
+          Map.new(cards.offsets, fn {name, x} ->
+            if Card.card?(name) and not Card.land?(Card.get(name)),
+              do: {name, x + @eager * :math.sqrt(@few / (@few + SeenFit.known(cards, name)))},
+              else: {name, x}
           end)
 
         {id,
