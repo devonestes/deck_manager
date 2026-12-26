@@ -532,6 +532,29 @@ defmodule Doppelgang.WholeDeck do
     }
   end
 
+  @doc """
+  `parts` (type `id`'s, `learn/4`) with the deck judge fitted again on the games of `pods`, for when what its cards are
+  worth has changed since (a search, `Doppelgang.DeckImprove`): the judge reads card values, and one fitted on other
+  values is wrong about every deck. `{parts, note}`.
+  """
+  def rejudge(id, parts, pods, turn) do
+    games =
+      for p <- pods, g <- p.games, id in g.ids, g.won != nil do
+        {hd(g.decks), List.last(g.decks), g.won == 0, p.seed}
+      end
+
+    ratings = DeckNets.ratings(parts.build.card_value)
+    start = Doppelgang.DeckModel.with_ratings(parts.build.deck_value, ratings)
+
+    {judge, note} =
+      case DeckFit.deck_value(start, games, seed: turn) do
+        {:ok, judge, i} -> {judge, "#{r3(i.before)} -> #{r3(i.after)}"}
+        {:skip, why} -> {start, why}
+      end
+
+    {put_in(parts.build.deck_value, judge), note}
+  end
+
   @doc "Type `id`'s networks at every stage as `bots` have them, in the form of `learn/4`."
   def parts(bots, id) do
     %{

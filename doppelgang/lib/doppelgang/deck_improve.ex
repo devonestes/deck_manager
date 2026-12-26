@@ -8,7 +8,8 @@ defmodule Doppelgang.DeckImprove do
 
     1. practice drafts of all decks, the seats being all sorts of people, whose games teach every network of every deck;
     2. the deck that won least gets more: which cards win in it is found by playing whole decks of its colours against
-       a fixed field (`Doppelgang.DeckSearch`). It rests a turn or more afterwards, so that others get theirs;
+       a fixed field (`Doppelgang.DeckSearch`), and its deck judge learns the practice games again with what was found.
+       It rests a turn or more afterwards, so that others get theirs;
     3. each deck as it is now against as it was, alone among the others as they were, in the same seats of the same
        drafts. A deck stays as it is now, with everything, unless it is clearly worse; then all of it goes back. If all
        decks together are, only those stay that clearly gained. Every third turn the decks are held
@@ -171,7 +172,7 @@ defmodule Doppelgang.DeckImprove do
 
     id = worst(state, only(rates, bots, cfg.only))
     say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
-    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, turn))
+    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, pods, turn))
     write(cfg, Path.join("tried", "#{turn}.etf"), decks)
     now = WholeDeck.with_decks(bots, decks, learned.router)
 
@@ -390,7 +391,7 @@ defmodule Doppelgang.DeckImprove do
   ## More for one type
 
   # What wins in decks of these colours, as corrections of the type's card values, which all its parts then share.
-  defp search(cfg, bots, id, parts, turn) do
+  defp search(cfg, bots, id, parts, pods, turn) do
     colours = bots.play.entries[id].meta[:colours] || []
     old = %{cards: parts.draft.card_value, play: Map.merge(bots.play.entries[id], parts.play)}
     {spells, _} = DeckSearch.cards(cfg.env, colours)
@@ -455,7 +456,14 @@ defmodule Doppelgang.DeckImprove do
       |> Map.put(:offsets, Map.merge(old.cards.offsets, offsets))
       |> Map.put(:bends, Map.merge(Map.get(old.cards, :bends, %{}), Map.get(found, :bends, %{})))
 
-    Map.new(parts, fn {stage, nets} -> {stage, %{nets | card_value: cards}} end)
+    # The judge was fitted on the card values of before the search: with others it has to learn its decks again.
+    {parts, note} =
+      parts
+      |> Map.new(fn {stage, nets} -> {stage, %{nets | card_value: cards}} end)
+      |> then(&WholeDeck.rejudge(id, &1, pods, turn))
+
+    say(cfg, "deck judge with the card values found: #{note}")
+    parts
   end
 
   defp versus(deck, mine, opponent, theirs, seed),
