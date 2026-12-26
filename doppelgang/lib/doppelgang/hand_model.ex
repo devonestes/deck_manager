@@ -550,12 +550,17 @@ defmodule Doppelgang.HandModel do
   """
   def sent_back(model, []), do: model
 
+  # A turn's games after mulligans are few and say little (their offset is a fifth of a log-odd off by chance, and
+  # believing it all sent back half as many hands again): a turn moves what is imagined by a small part of it, and
+  # only what turn after turn agrees on adds up.
+  @sent_doubt 1000.0
+
   def sent_back(model, sent) do
     n = length(sent)
     {imagined, won} = Enum.unzip(sent)
     # A win and a loss more, so that a handful of games can't say never or always.
     off = logit((Enum.sum(won) + 1.0) / (n + 2.0)) - logit(Enum.sum(imagined) / n)
-    Map.put(model, :back, (model[:back] || 0.0) + off * n / (n + @doubt))
+    Map.put(model, :back, (model[:back] || 0.0) + off * n / (n + @sent_doubt))
   end
 
   @doc """
