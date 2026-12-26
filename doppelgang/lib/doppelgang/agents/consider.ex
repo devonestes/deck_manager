@@ -220,6 +220,36 @@ defmodule Doppelgang.Agents.Consider do
   end
 
   @doc """
+  What the attackers of an attack should attack instead of the rules' `aimed` (an attacker's id for the player,
+  `{id, planeswalker}` for a planeswalker, 506.3), or nil: `aims` are the same attackers aimed otherwise, each
+  played out through the opponent's next combat as attacks are (`consider_aims:`, on by default).
+  """
+  def aim(view, decision, aimed, aims, config) do
+    action = fn
+      {id, walker} -> {:attack, id, walker}
+      id -> {:attack, id}
+    end
+
+    legal? = fn aim -> Enum.all?(aim, &(action.(&1) in decision.options)) end
+
+    with true <- config.consider and Map.get(config, :consider_aims, true),
+         true <- config.deck != nil and config.opponent_deck != nil,
+         [_, _ | _] = aims <- Enum.uniq_by([aimed | Enum.filter(aims, legal?)], &Enum.sort/1) do
+      value = valuer(view, config, &through_their_combat(&1, &2, &3), config.attack_worlds)
+
+      pick(
+        Enum.take(aims, @max_attacks),
+        aimed,
+        config.attack_margin,
+        &value.(Enum.map(&1, action) ++ [:done]),
+        {config, view, 8}
+      )
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
   The blocks to make instead of the rules' `plan` (`[{blocker, attacker}]`), by replays
   (`replay_blocks:`), or nil.
   """

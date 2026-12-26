@@ -58,7 +58,9 @@ defmodule Doppelgang.Agents.Rules do
       each creature is worth.
     * Attacking planeswalkers (506.3): unless the attack could be lethal,
       just enough attackers to take all of a planeswalker's loyalty go at
-      it, the cheapest first; one it can't finish off isn't attacked.
+      it, the cheapest first; one it can't finish off isn't attacked. With the lookahead
+      that is the prior: everything at the player, everything at a planeswalker and only
+      what can't be blocked at it are weighed against it (`Consider.aim/5`).
     * Loyalty abilities: see `Doppelgang.Agents.Spells`.
     * The legend rule (704.5j): keeps the one with most counters, then an
       untapped one, then the one worth most.
@@ -195,6 +197,7 @@ defmodule Doppelgang.Agents.Rules do
       pass_line: Keyword.get(opts, :pass_line, :normal),
       off_turn_horizon: Keyword.get(opts, :off_turn_horizon, :my_turn),
       ended: Keyword.get(opts, :ended, :result),
+      consider_aims: Keyword.get(opts, :consider_aims, true),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
       compare: Keyword.get(opts, :compare, :odds),
@@ -315,7 +318,9 @@ defmodule Doppelgang.Agents.Rules do
         |> Enum.map(& &1.id)
       end
 
-    config = %{config | attack: {view.turn, aim(view, plan)}}
+    aimed = aim(view, plan)
+    aimed = Consider.aim(view, decision, aimed, aims(view, plan), config) || aimed
+    config = %{config | attack: {view.turn, aimed}}
     {decide(view, decision, config), config}
   end
 
@@ -2776,6 +2781,34 @@ defmodule Doppelgang.Agents.Rules do
         end)
 
       for id <- plan, do: if(Map.has_key?(aimed, id), do: {id, aimed[id]}, else: id)
+    end
+  end
+
+  # The other ways to aim an attack the lookahead weighs against `aim/2`: everything at the player, and for each
+  # of the opponent's planeswalkers everything at it, and only the attackers they could not block.
+  defp aims(view, plan) do
+    opponent = opponent(view)
+
+    case Combat.planeswalkers(view, opponent) do
+      [] ->
+        []
+
+      walkers ->
+        blockers = for c <- creatures(view, opponent), not c.tapped, do: c
+
+        free =
+          for id <- plan,
+              a = object(view.battlefield, id),
+              not Enum.any?(blockers, &Combat.can_block?(view, &1, a)),
+              do: id
+
+        [plan] ++
+          Enum.flat_map(walkers, fn w ->
+            [
+              for(id <- plan, do: {id, w}),
+              for(id <- plan, do: if(id in free, do: {id, w}, else: id))
+            ]
+          end)
     end
   end
 
