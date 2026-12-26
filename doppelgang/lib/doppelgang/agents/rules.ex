@@ -221,7 +221,6 @@ defmodule Doppelgang.Agents.Rules do
       consider_attacks: Keyword.get(opts, :consider_attacks, true),
       attack_horizon: Keyword.get(opts, :attack_horizon, :their_combat),
       attack_worlds: Keyword.get(opts, :attack_worlds, 3),
-      attack_noise: Keyword.get(opts, :attack_noise),
       replay_attacks: Keyword.get(opts, :replay_attacks, false),
       replay_blocks: Keyword.get(opts, :replay_blocks, false),
       replay_plays: Keyword.get(opts, :replay_plays, false),

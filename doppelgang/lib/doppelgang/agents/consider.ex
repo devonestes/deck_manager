@@ -230,85 +230,17 @@ defmodule Doppelgang.Agents.Consider do
           {valuer(view, config, rest, config.attack_worlds), config.attack_margin}
         end
 
-      actions = &(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done])
-
-      case Map.get(config, :attack_noise) do
-        z when is_number(z) and not config.replay_attacks ->
-          each = valuer(view, config, rest_of_attack(config), config.attack_worlds, :each)
-          surely(attacks, plan, {z, margin}, &each.(actions.(&1)), {config, view, 1}, cost)
-
-        _ ->
-          pick(
-            attacks,
-            plan,
-            margin,
-            &value.(actions.(&1)),
-            {judged(config, config.replay_attacks), view, 1},
-            cost
-          )
-      end
+      pick(
+        attacks,
+        plan,
+        margin,
+        &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]),
+        {judged(config, config.replay_attacks), view, 1},
+        cost
+      )
     else
       _ -> nil
     end
-  end
-
-  defp rest_of_attack(%{attack_horizon: :combat}), do: &rest_of_combat/3
-  defp rest_of_attack(_config), do: &through_their_combat(&1, &2, &3)
-
-  # Between guesses of the hidden cards, what an attack is worth more than another moves by 0.03 (the standard
-  # deviation, measured over 746 attacks of Foundations decks: half of them under 0.015, a tenth over 0.08).
-  @guess_noise 0.03
-  @least_margin 0.01
-
-  # Off by default (`attack_noise:` nil): against the one margin, mirrored over 300 games each, two standard
-  # errors won 49.3% [47.1, 51.6] with Foundations trophy decks, 49.0% [46.6, 51.4] with the bots' own
-  # Foundations decks and 46.7% [43.8, 49.5] with their Neon Dynasty decks. The spread between guesses is not
-  # what is wrong with a small gain: the same network judges every guess, and where it is wrong it is wrong on
-  # all of them.
-  #
-  # The best of the choices, as `pick/6`, but the margin it has to beat `plan` by is set by how much the two
-  # differ from guess to guess in this very position (`attack_noise:` standard errors of the mean difference,
-  # the same guesses for both), not one margin for every position: where the guesses agree, a small gain is
-  # believed; where they don't, a larger one is asked for. `each` gives a choice's value on every guess. The
-  # spread seen in a handful of guesses is itself a guess, so `@guess_noise` counts as one guess more.
-  defp surely(choices, plan, {z, fixed}, each, {config, view, salt}, cost) do
-    valued =
-      for c <- choices, vs = each.(c), vs != nil do
-        {c, Enum.map(vs, &(on_scale(config, &1) - cost.(c)))}
-      end
-
-    means = for {c, vs} <- valued, do: {c, Enum.sum(vs) / length(vs)}
-    means = Perturb.scale(means, config, view, salt)
-
-    with {_, planned} <- List.keyfind(valued, plan, 0),
-         {_, at_plan} <- List.keyfind(means, plan, 0) do
-      sure =
-        for {c, vs} <- valued, c != plan do
-          {_, mean} = List.keyfind(means, c, 0)
-          {c, mean - at_plan - margin(z, fixed, Enum.zip_with(vs, planned, &(&1 - &2)))}
-        end
-
-      case Enum.max_by(sure, &elem(&1, 1), fn -> nil end) do
-        {best, over} when over > 0 -> best
-        _ -> nil
-      end
-    else
-      _ -> nil
-    end
-  end
-
-  @doc """
-  The margin a choice has to beat another by, from their differences guess by guess (`differences`): `z`
-  standard errors of the mean difference, and `fixed` when there is but one guess.
-  """
-  def margin(_z, fixed, [_]), do: fixed
-
-  def margin(z, _fixed, differences) do
-    n = length(differences)
-    mean = Enum.sum(differences) / n
-    squares = Enum.sum(Enum.map(differences, &((&1 - mean) ** 2)))
-    deviation = :math.sqrt((@guess_noise ** 2 + squares) / n)
-    max(@least_margin, z * deviation / :math.sqrt(n))
   end
 
   @doc """
@@ -683,22 +615,8 @@ defmodule Doppelgang.Agents.Consider do
 
   # How good each course of action (its choices in order) is, by the value model, after
   # `rest` plays on, on the same guesses of the hidden cards.
-  # (`:each`: a course's value on every guess, not their mean.)
-  defp valuer(view, config, rest, worlds, how \\ :mean) do
-    cond do
-      too_big?(view, config) ->
-        fn _ -> nil end
-
-      how == :each ->
-        valuer_of(view, config, rest, worlds)
-
-      true ->
-        each = valuer_of(view, config, rest, worlds)
-
-        fn actions ->
-          with [_ | _] = scores <- each.(actions), do: Enum.sum(scores) / length(scores)
-        end
-    end
+  defp valuer(view, config, rest, worlds) do
+    if too_big?(view, config), do: fn _ -> nil end, else: valuer_of(view, config, rest, worlds)
   end
 
   # What it costs to imagine a game grows with the permanents in play (every rule looks at each
@@ -742,7 +660,7 @@ defmodule Doppelgang.Agents.Consider do
           end
         end
 
-      if nil in scores, do: nil, else: scores
+      if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
     end
   end
 
