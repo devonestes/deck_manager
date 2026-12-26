@@ -3,9 +3,10 @@ defmodule Doppelgang.Agents.Consider do
   "What would this play do?": the rule-based agent's way of judging a play
   its rules don't cover (`consider: true`). Where a player would weigh
   doing something against doing nothing, with the stack empty (the steps in
-  `consider_steps:`: by default its own main phases, after blockers are
+  `consider_steps:`: by default its own main phases, the opponent's attack
+  once attackers are declared, after blockers are
   declared in either player's combat, and the end of the opponent's turn;
-  a main phase counts only on its own turn and the end step only on
+  a main phase counts only on its own turn, the declaration of attackers and the end step only on
   theirs), it imagines each play it
   could make (casting, activating, a card's ability from hand or
   graveyard, taking its companion), lets the rest of the step play out with both sides played by
@@ -135,6 +136,8 @@ defmodule Doppelgang.Agents.Consider do
       case view.step do
         main when main in [:main1, :main2] -> mine?
         :end -> not mine?
+        # Once the opponent's attackers are known and before blocks: an attacker removed, a blocker with flash.
+        :declare_attackers -> not mine?
         _ -> true
       end
   end
@@ -251,8 +254,11 @@ defmodule Doppelgang.Agents.Consider do
   `:their_combat` plays on through the opponent's next combat, on `attack_worlds:` guesses, as attacks are judged.
 
   `:their_turn` plays on through the opponent's next turn, so that what mana held up does then
-  (a counter, a creature with flash) counts against using it now; from the opponent's own turn
-  it is `:step`. There `[:pass]` is not doing it now and going on with the turn as the player normally would (attack,
+  (a counter, a creature with flash) counts against using it now. From the opponent's own turn it plays on through
+  the player's own next turn (`off_turn_horizon: :my_turn`, the default): what is done with mana at instant speed
+  shows only once the lands are untapped and used again, and an opponent who answers the play at once would have
+  answered something soon anyway, which a look to the end of the step (`off_turn_horizon: :step`) charges to the
+  play alone. On its own turn `[:pass]` is not doing it now and going on with the turn as the player normally would (attack,
   ready what fights, cast after combat), so a play is weighed against the rest of the turn without it and never
   against a turn in which nothing else is done; from the second main phase on that is keeping the mana for the
   opponent's turn. `pass_line: :waiting` reads it as no more plays of its own this turn at any time
@@ -334,8 +340,19 @@ defmodule Doppelgang.Agents.Consider do
     _ -> []
   end
 
-  defp once(view, config, action_lists, :their_turn),
-    do: once(view, config, action_lists, :step)
+  # In the opponent's turn: on through its own next turn, or only to the end of the step (`off_turn_horizon:`).
+  defp once(view, config, action_lists, :their_turn) do
+    if Map.get(config, :off_turn_horizon, :my_turn) == :my_turn do
+      try do
+        value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+        for l <- action_lists, do: {l, value.(l)}
+      rescue
+        _ -> []
+      end
+    else
+      once(view, config, action_lists, :step)
+    end
+  end
 
   defp once(view, config, action_lists, horizon) do
     {rest, worlds} =
@@ -650,7 +667,7 @@ defmodule Doppelgang.Agents.Consider do
     )
   end
 
-  # Plays on to the end of the opponent's next turn.
+  # Plays on to the end of the next turn (the opponent's, seen from its own turn; its own, seen from theirs).
   defp through_their_turn(s, view, decks, opts),
     do: play_until(s, decks, fn s -> s.turn > view.turn + 1 end, 20_000, [], opts)
 

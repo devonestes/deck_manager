@@ -155,7 +155,13 @@ defmodule Doppelgang.Agents.Rules do
       consider_margin: Keyword.get(opts, :consider_margin, 0.04),
       attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
       consider_steps:
-        Keyword.get(opts, :consider_steps, [:main1, :declare_blockers, :main2, :end]),
+        Keyword.get(opts, :consider_steps, [
+          :main1,
+          :declare_attackers,
+          :declare_blockers,
+          :main2,
+          :end
+        ]),
       consider_model: Keyword.get(opts, :consider_model),
       tactics: Doppelgang.Agents.Tactics.with_fixes(tactics(opts)),
       wipe_margin: Keyword.get(opts, :wipe_margin, 4.0),
@@ -187,6 +193,7 @@ defmodule Doppelgang.Agents.Rules do
       learn_margin: Keyword.get(opts, :learn_margin, 0.02),
       play_horizon: Keyword.get(opts, :play_horizon, :step),
       pass_line: Keyword.get(opts, :pass_line, :normal),
+      off_turn_horizon: Keyword.get(opts, :off_turn_horizon, :my_turn),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
       compare: Keyword.get(opts, :compare, :odds),
