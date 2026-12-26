@@ -37,6 +37,17 @@ defmodule Doppelgang.CardStats do
     end
   end
 
+  @doc """
+  In how many games (older turns fading) `name` was drawn at `place`, by whatever deck; 0.0 for a card nobody drew, nil
+  where no games were counted at all.
+  """
+  def games(place, name) do
+    case Map.get(get(place), :games) do
+      nil -> nil
+      games -> Map.get(games, name, 0.0)
+    end
+  end
+
   @doc "How decks with `n` lands did."
   def lands(place, n), do: Map.get(get(place), {:lands, n}, 0.0)
 
@@ -162,9 +173,13 @@ defmodule Doppelgang.CardStats do
     strong = Enum.sum(for {_, c} <- best, do: c.taken_at) / max(length(best), 1)
     others = Map.reject(centred, fn {{name, _}, _} -> is_binary(name) end)
 
+    games =
+      for {{name, :drawn}, {n, _}} <- counts, is_binary(name), into: %{}, do: {name, n * 1.0}
+
     cards
     |> Map.new(fn {name, c} -> {name, Map.put(c, :strong_taken_at, strong)} end)
     |> Map.merge(others)
+    |> Map.put(:games, games)
   end
 
   # What a number is compared with: the same thing of the other cards, hands, plays.

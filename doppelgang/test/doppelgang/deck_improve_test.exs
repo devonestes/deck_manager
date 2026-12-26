@@ -240,6 +240,8 @@ defmodule Doppelgang.DeckImproveTest do
         do: assert(length(String.split(text, part)) > 10)
 
     assert text =~ "router" and text =~ "as they were against as they are now"
+    # The searched deck's judge learned its games again with the card values found.
+    assert text =~ "deck judge with the card values found"
     assert [%{kept: kept, id: id}] = state.history
     assert kept in [:old, :all]
 

@@ -628,6 +628,80 @@ defmodule Doppelgang.CardModel do
 
   defp map({a, b, c, d, e}, f), do: {f.(a), f.(b), f.(c), f.(d), f.(e)}
 
+  @doc """
+  `model` with its network (not its corrections by name) moved towards saying `targets` of `cards`, each counting
+  by its `weights`: what cards of a kind turned out to be worth is then what the network says of that kind. One card
+  in five is left out, and the step kept is the one that says theirs best; if none does better than the network as
+  it was, it stays. Options: `:steps` (300), `:rate` (0.003), `:decay` (1.0e-3, towards the weights it had).
+  """
+  def toward(model, cards, targets, weights, opts \\ []) do
+    held? = fn card -> rem(:erlang.phash2(card.name), 5) == 0 end
+    rows = Enum.zip([cards, targets, weights])
+    {he, tr} = Enum.split_with(rows, fn {card, _, _} -> held?.(card) end)
+
+    if length(tr) < 20 or length(he) < 4 do
+      model
+    else
+      data = fn rows ->
+        x =
+          rows
+          |> Enum.map(&elem(&1, 0))
+          |> matrix(model.names, model[:place])
+          |> Nx.tensor(type: :f32)
+
+        {Nx.divide(Nx.subtract(x, model.mean), model.sd),
+         Nx.tensor(Enum.map(rows, &elem(&1, 1)), type: :f32),
+         Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
+      end
+
+      {{z, t, w}, {hz, ht, hw}} = {data.(tr), data.(he)}
+      anchor = model.params
+      zeros = map(anchor, &Nx.multiply(&1, 0.0))
+      rate = Keyword.get(opts, :rate, 0.003)
+      decay = Keyword.get(opts, :decay, 1.0e-3)
+      miss = fn params -> Nx.to_number(toward_loss(params, hz, ht, hw, anchor, 0.0)) end
+
+      {best, _, _} =
+        Enum.reduce(
+          1..Keyword.get(opts, :steps, 300),
+          {{anchor, miss.(anchor)}, {anchor, zeros, zeros}, 0},
+          fn
+            i, {best, {params, m, v}, _} ->
+              {params, m, v} =
+                toward_step(params, m, v, z, t, w, anchor, i, rate: rate, decay: decay)
+
+              now = if rem(i, 10) == 0, do: miss.(params)
+              best = if now && now < elem(best, 1), do: {params, now}, else: best
+              {best, {params, m, v}, i}
+          end
+        )
+
+      %{model | params: map(elem(best, 0), &Nx.backend_copy(&1, Nx.BinaryBackend))}
+    end
+  end
+
+  defn toward_loss(params, z, t, w, anchor, decay) do
+    {w1, _, w2, u, _} = params
+    {a1, _, a2, a3, _} = anchor
+
+    Nx.sum(w * (card_values(params, z) - t) ** 2) / Nx.sum(w) +
+      decay * (Nx.sum((w1 - a1) ** 2) + Nx.sum((w2 - a2) ** 2) + Nx.sum((u - a3) ** 2))
+  end
+
+  defn toward_step(params, m, v, z, t, w, anchor, i, opts \\ []) do
+    opts = keyword!(opts, rate: 0.003, decay: 1.0e-3)
+    grads = grad(params, &toward_loss(&1, z, t, w, anchor, opts[:decay]))
+    {p1, p2, p3, p4, p5} = params
+    {g1, g2, g3, g4, _} = grads
+    {m1, m2, m3, m4, m5} = m
+    {v1, v2, v3, v4, v5} = v
+    {p1, m1, v1} = adam(p1, g1, m1, v1, i, opts[:rate])
+    {p2, m2, v2} = adam(p2, g2, m2, v2, i, opts[:rate])
+    {p3, m3, v3} = adam(p3, g3, m3, v3, i, opts[:rate])
+    {p4, m4, v4} = adam(p4, g4, m4, v4, i, opts[:rate])
+    {{p1, p2, p3, p4, p5}, {m1, m2, m3, m4, m5}, {v1, v2, v3, v4, v5}}
+  end
+
   defn card_values({w1, b1, w2, u, _play}, z) do
     Nx.dot(Nx.max(Nx.dot(z, w1) + b1, 0.0), w2) + Nx.dot(z, u)
   end

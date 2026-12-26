@@ -5,8 +5,10 @@ defmodule Doppelgang.WholeDeck do
 
     * `practice/4`: drafts in which every seat is steered into another type and is somebody
       (`Doppelgang.Personality`), every deck is built a little differently, and all decks of a pod play each other. One
-      set of drafts and games teaches every part of every deck in it.
-    * `learn/4`: from them each type's card values, picks and pick timing (draft), the choice of the deck's cards and
+      set of drafts and games teaches every part of every deck in it. In every second draft the types are curious
+      (`curious/1`): they take and play what they know least about.
+    * `learn/4`: from them what each card is worth to each type, by the cards its players saw (`Doppelgang.SeenFit`),
+      each type's picks and pick timing (draft), the choice of the deck's cards and
       the deck judge (build), opening hands, the judge of positions and the ranking of options (play), and the router
       that says which deck a seat is heading for. Each part goes on from what it was, at the epoch that predicts games it
       hasn't seen best, so none gets worse at what it does; whether the deck got better is for `compare/4`.
@@ -26,6 +28,7 @@ defmodule Doppelgang.WholeDeck do
     Personality,
     PickTiming,
     Pod,
+    SeenFit,
     StageLoop,
     TimingLoop,
     Trophy,
@@ -49,11 +52,13 @@ defmodule Doppelgang.WholeDeck do
     Student.drain()
     builder = noisy(bots.builder)
 
-    # In every second draft the bots eager for some cards, if any are.
-    trying = eager && {eager, noisy(eager.builder)}
+    # In every second draft the bots are curious about the cards they have seen little of (and eager for some, if any
+    # are): a card that is never played can never show what it is worth.
+    wondering = curious(eager || bots)
+    trying = {wondering, noisy(wondering.builder)}
 
     pmap(1..pods, cfg, {{bots, builder}, trying}, fn {usual, trying}, k ->
-      {bots, builder} = if trying && rem(k, 2) == 0, do: trying, else: usual
+      {bots, builder} = if rem(k, 2) == 0, do: trying, else: usual
       seed = base + k
       seats = DeckImprove.seats(bots, seed)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
@@ -105,6 +110,36 @@ defmodule Doppelgang.WholeDeck do
         offsets =
           Map.new(cards.offsets, fn {name, x} ->
             {name, if(Card.card?(name) and tried?(Card.get(name), what), do: x + @eager, else: x)}
+          end)
+
+        {id,
+         Map.new(parts, fn {stage, nets} ->
+           {stage, %{nets | card_value: %{cards | offsets: offsets}}}
+         end)}
+      end
+
+    with_decks(bots, decks)
+  end
+
+  # Games seen at which a card is half as interesting as one never seen.
+  @few 10.0
+
+  @doc """
+  `bots` whose types think the more of a card the less they have seen of it in their games (`Doppelgang.SeenFit.known/2`):
+  as much as an eager one of a card never seen, a little of one seen in a hundred games. So every card a deck could play
+  gets its games, and the more the less is known of it. Practice only.
+  """
+  def curious(bots) do
+    decks =
+      for id <- bots.ids, into: %{} do
+        parts = parts(bots, id)
+        cards = parts.draft.card_value
+
+        offsets =
+          Map.new(cards.offsets, fn {name, x} ->
+            if Card.card?(name) and not Card.land?(Card.get(name)),
+              do: {name, x + @eager * :math.sqrt(@few / (@few + SeenFit.known(cards, name)))},
+              else: {name, x}
           end)
 
         {id,
@@ -188,6 +223,24 @@ defmodule Doppelgang.WholeDeck do
 
               {id, HandModel.features(hand, kept.cards, p == 0), won.(p)}
             end,
+          # After a mulligan: what the type had imagined one to be worth, to hold against how the game went.
+          sent:
+            for {{_, id, deck}, p} <- Enum.with_index(sides),
+                %{cards: kept} <- [hands[p]],
+                length(kept) < 7,
+                model = bots.play.entries[id].hand_value do
+              other = 1 - p
+
+              hand =
+                HandModel.deck(deck,
+                  ratings: Enum.at(ratings, p),
+                  against: Enum.at(decks, other),
+                  against_ratings: Enum.at(ratings, other),
+                  environment: set
+                )
+
+              {id, HandModel.mulligan_value(HandModel.widen(model), hand, 6, p == 0), won.(p)}
+            end,
           positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
         }
     end
@@ -210,6 +263,18 @@ defmodule Doppelgang.WholeDeck do
     timings = Map.new(bots.ids, &{&1, bots.drafter.deck_nets.entries[&1].timing})
     timings = TimingLoop.learn(timings, drafts, turn)
 
+    # What cards are worth, first, to all types at once: every game says something of each side's cards, and what a
+    # card did in one deck says something of it in another. The other parts read it.
+    played = for p <- pods, g <- p.games, g.won != nil, do: g
+    {he, tr} = Enum.split_with(played, &held?(div(&1.seed, 100)))
+    was = Map.new(bots.ids, &{&1, bots.builder.deck_nets.entries[&1].card_value})
+
+    {cards, cards_note} =
+      case SeenFit.fit(was, tr, he) do
+        {:ok, cards, i} -> {cards, "#{r3(i.before)} -> #{r3(i.after)}"}
+        {:skip, _} -> {was, "as they were"}
+      end
+
     decks =
       Map.new(bots.ids, fn id ->
         {id,
@@ -220,6 +285,7 @@ defmodule Doppelgang.WholeDeck do
            Enum.filter(drafts, &(&1.id == id)),
            taught[id] || [],
            timings[id],
+           {cards[id], cards_note},
            turn
          )}
       end)
@@ -234,27 +300,12 @@ defmodule Doppelgang.WholeDeck do
     }
   end
 
-  defp deck(bots, id, pods, drafts, taught, timing, turn) do
+  defp deck(bots, id, pods, drafts, taught, timing, {cards, cards_note}, turn) do
     draft = bots.drafter.deck_nets.entries[id]
     build = bots.builder.deck_nets.entries[id]
     play = bots.play.entries[id]
     games = for p <- pods, g <- p.games, id in g.ids, g.won != nil, do: Map.put(g, :pod, p.seed)
     own = for g <- games, {^id, deck} <- Enum.zip(g.ids, g.decks), do: deck
-
-    # What its cards are worth, first: the other parts read it.
-    as_pods =
-      for g <- games,
-          do: %{
-            seed: g.pod,
-            decks: own_decks(g, id),
-            games: [{hd(g.decks), List.last(g.decks), g.won == 0, g.pod}]
-          }
-
-    {he, tr} = Enum.split_with(as_pods, &held?(&1.seed))
-    shared = Doppelgang.CardModel.saved(bots.ctx.name) || Doppelgang.CardModel.load()
-
-    {cards, cards_note} =
-      part(DeckFit.card_value(build.card_value, shared, tr, he), build.card_value)
 
     ratings = DeckNets.ratings(cards)
 
@@ -283,10 +334,28 @@ defmodule Doppelgang.WholeDeck do
     judged = for g <- games, do: {hd(g.decks), List.last(g.decks), g.won == 0, g.pod}
     judge = Doppelgang.DeckModel.with_ratings(build.deck_value, ratings)
     {judge, judge_note} = part(DeckFit.deck_value(judge, judged, seed: turn), judge)
+    # What it has now seen decks do, it may be asked about.
+    judge = Doppelgang.Builder.learned(Map.merge(judge, Map.take(build.deck_value, [:seen])), own)
 
     hands = for g <- games, {^id, x, won} <- g.hands, do: {g.pod, {x, won}}
     {he, tr} = split(hands)
-    {hand, hand_note} = part(DeckFit.hands(play.hand_value, tr, he), play.hand_value)
+
+    # First its word is held against what these hands, all new to it, did; then it learns from them.
+    sent = for g <- games, {^id, imagined, won} <- Map.get(g, :sent, []), do: {imagined, won}
+
+    weighed =
+      play.hand_value
+      |> HandModel.widen()
+      |> HandModel.calibrate(Enum.map(hands, &elem(&1, 1)))
+      |> HandModel.sent_back(sent)
+
+    {hand, _} = part(DeckFit.hands(weighed, tr, he), weighed)
+
+    hand_note =
+      if he == [],
+        do: "as they were",
+        else:
+          "#{r3(HandModel.log_loss(HandModel.widen(play.hand_value), he))} -> #{r3(HandModel.log_loss(hand, he))}"
 
     {value, value_note} =
       value(play.value, for(g <- games, {^id, pack} <- g.positions, do: {g.pod, pack}))
@@ -321,8 +390,6 @@ defmodule Doppelgang.WholeDeck do
     "#{length(rows)} labels, " <>
       if(moved == [], do: "as they were", else: Enum.join(moved, ", "))
   end
-
-  defp own_decks(g, id), do: for({^id, deck} <- Enum.zip(g.ids, g.decks), do: deck)
 
   @luck 0.35
 
@@ -597,6 +664,31 @@ defmodule Doppelgang.WholeDeck do
       half: half(gains),
       types: types
     }
+  end
+
+  @doc """
+  `parts` (type `id`'s, `learn/4`) with the deck judge fitted again on the games of `pods`, for when what its cards are
+  worth has changed since (a search, `Doppelgang.DeckImprove`): the judge reads card values, and one fitted on other
+  values is wrong about every deck. `{parts, note}`.
+  """
+  def rejudge(id, parts, pods, turn) do
+    games =
+      for p <- pods, g <- p.games, id in g.ids, g.won != nil do
+        {hd(g.decks), List.last(g.decks), g.won == 0, p.seed}
+      end
+
+    ratings = DeckNets.ratings(parts.build.card_value)
+    start = Doppelgang.DeckModel.with_ratings(parts.build.deck_value, ratings)
+
+    {judge, note} =
+      case DeckFit.deck_value(start, games, seed: turn) do
+        {:ok, judge, i} -> {judge, "#{r3(i.before)} -> #{r3(i.after)}"}
+        {:skip, why} -> {start, why}
+      end
+
+    judge = Map.merge(judge, Map.take(start, [:seen]))
+
+    {put_in(parts.build.deck_value, judge), note}
   end
 
   @doc "Type `id`'s networks at every stage as `bots` have them, in the form of `learn/4`."
