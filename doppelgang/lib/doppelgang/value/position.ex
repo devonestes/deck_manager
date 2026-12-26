@@ -52,9 +52,13 @@ defmodule Doppelgang.Value.Position do
   # What isn't a creature but can make itself one for a turn (a Vehicle to crew, 702.122; a land that animates):
   # how many, their power, how many of them the side's untapped creatures could crew now, and the power those have.
   @dormant_keys ~w(dormant_fighters dormant_power dormant_crewable crew_power_open)a
+  # What a side's planeswalkers have to give (606): the loyalty on them together and on the one with most, how
+  # many could still use an ability this turn (the side's own turn, none used yet, 606.3), how many can pay the
+  # dearest of their abilities, and the opposing power that could attack them next (506.3).
+  @walker_keys ~w(loyalty loyalty_most walkers_unused walkers_at_their_last loyalty_under_attack)a
   @more_keys Enum.map(@keyword_counts, &elem(&1, 1)) ++
                Enum.map(@keyword_powers, &elem(&1, 1)) ++
-               Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys ++ @dormant_keys
+               Enum.map(@meanings, &elem(&1, 1)) ++ @stage_keys ++ @dormant_keys ++ @walker_keys
   @side Enum.map(@side_keys ++ @more_keys, &Atom.to_string/1)
   @no_keywords List.duplicate(0.0, length(@keyword_counts) + length(@keyword_powers))
   @no_meanings List.duplicate(0.0, length(@meanings))
@@ -468,7 +472,53 @@ defmodule Doppelgang.Value.Position do
         end)
       end
 
-    with_keywords ++ meant ++ Enum.map(stages, &number/1) ++ dormant(s, b)
+    with_keywords ++
+      meant ++ Enum.map(stages, &number/1) ++ dormant(s, b) ++ walkers(s, player, b)
+  end
+
+  # @walker_keys, in order.
+  defp walkers(s, player, b) do
+    walkers = for o <- b.others, :planeswalker in o.card.types, do: o
+
+    if walkers == [] do
+      [0.0, 0.0, 0.0, 0.0, 0.0]
+    else
+      loyalty = fn o -> max(Map.get(o.counters, :loyalty, 0), 0) end
+      mine? = s.active == player.id
+      unused = Enum.count(walkers, &(mine? and {:loyalty, &1.id} not in s.activated))
+
+      last =
+        Enum.count(walkers, fn o ->
+          costs =
+            for %{loyalty: true, cost: cost} <- Characteristics.abilities(s, o),
+                {:remove_counters, :loyalty, n} <- cost,
+                is_integer(n),
+                do: n
+
+          costs != [] and loyalty.(o) >= Enum.max(costs)
+        end)
+
+      foe = State.next_player(s, player.id)
+
+      threat =
+        sum(
+          for o <- s.battlefield,
+              o.controller == foe,
+              Characteristics.creature?(s, o),
+              not Characteristics.has?(s, o, :defender),
+              do: max(Characteristics.power(s, o) || 0, 0)
+        )
+
+      total = sum(Enum.map(walkers, loyalty))
+
+      [
+        cap(total, 30) * 1.0,
+        (walkers |> Enum.map(loyalty) |> Enum.max()) * 1.0,
+        unused * 1.0,
+        last * 1.0,
+        min(threat, total) * 1.0
+      ]
+    end
   end
 
   # @dormant_keys, in order.

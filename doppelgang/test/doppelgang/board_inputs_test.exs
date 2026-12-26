@@ -9,7 +9,7 @@ defmodule Doppelgang.BoardInputsTest do
 
   # The position's inputs that came with the keywords and meanings: the last hundred of each side.
   @side_count length(Position.side_names())
-  @new_side Position.side_names() |> Enum.take(-104) |> Enum.take(100)
+  @new_side Position.side_names() |> Enum.take(-109) |> Enum.take(100)
 
   defp position(s, p), do: Map.new(Enum.zip(Position.names(), Position.features(s, p)))
   defp new_names, do: for(who <- ["my", "their"], name <- @new_side, do: "#{who} #{name}")
@@ -24,13 +24,14 @@ defmodule Doppelgang.BoardInputsTest do
   defp has(row), do: for({"option has: " <> k, 1.0} <- row, into: MapSet.new(), do: k)
 
   test "the names: the newer ones at the end of each side's; the keywords, then what readies a permanent, at the end of the option's" do
-    assert @side_count == 219
+    assert @side_count == 224
     assert hd(@new_side) == "with_first_strike"
 
     assert List.last(@new_side) == "toxic_total"
 
-    assert Enum.take(Position.side_names(), -4) ==
-             ~w(dormant_fighters dormant_power dormant_crewable crew_power_open)
+    assert Enum.take(Position.side_names(), -9) ==
+             ~w(dormant_fighters dormant_power dormant_crewable crew_power_open
+                loyalty loyalty_most walkers_unused walkers_at_their_last loyalty_under_attack)
 
     assert Enum.at(Position.side_names(), 114) == "deck_worth_spread"
 
