@@ -44,7 +44,8 @@ defmodule Doppelgang.Agents.Consider do
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
   every play is judged on the same guesses; a close call gets more guesses
-  (`refine_worlds:`, see `score/5`). A game that ends while it is imagined counts as won or lost and is not
+  (`refine_worlds:`, see `score/5`). Which of its own unseen cards a course drew is a guess too: the position it
+  ends in is judged over `draw_deals:` other deals of them (default 4), the same for every course. A game that ends while it is imagined counts as won or lost and is not
   put to the value function. Values are compared by what they do to
   the odds (`on_scale/2`). It needs both decklists.
   """
@@ -624,7 +625,9 @@ defmodule Doppelgang.Agents.Consider do
         for s <- guesses do
           case act_all(s, actions) do
             {:ok, s} ->
-              case imagined(fn -> chance(config, model, rest.(s, view, decks), me) end) do
+              case imagined(fn ->
+                     chance(config, model, rest.(s, view, decks), me, unseen(s, me))
+                   end) do
                 :failed -> nil
                 v -> v
               end
@@ -640,12 +643,81 @@ defmodule Doppelgang.Agents.Consider do
 
   # A game that ended while it was imagined is won or lost (a draw is half), whatever a network makes of the table
   # left behind; `ended: :network` asks the network all the same, as was done before.
-  defp chance(config, model, state, me) do
+  defp chance(config, model, state, me, unseen) do
     case Map.get(config, :ended, :result) == :result && Doppelgang.result(state) do
       %{winner: ^me} -> 1.0
       %{winner: nil} -> 0.5
       %{winner: _} -> 0.0
-      _ -> Value.chance(model, state, me)
+      _ -> dealt_again(config, model, state, me, unseen)
+    end
+  end
+
+  # The cards of its library the player doesn't know the place of, in the guess a course starts from: their ids
+  # in the guess's order and their names, and the id from which on an object is new (400.7: a card that changes
+  # zones is a new object).
+  defp unseen(guess, me) do
+    player = Doppelgang.State.player(guess, me)
+    cards = Enum.drop(player.library, Map.get(player, :known_top, 0) || 0)
+
+    %{
+      ids: Enum.map(cards, & &1.id),
+      names: Map.new(cards, &{&1.id, &1.card.name}),
+      new: guess.next_id
+    }
+  end
+
+  # Which card a course drew is the guess's doing: any other card of the library could have been there, and one
+  # card in hand moves the network's value by more than most plays do. So the position a course ends in is judged
+  # as the average over `draw_deals:` (default 4) other deals of the unseen cards: those it took from the library
+  # and still holds and those left there change places, by orders that depend only on the guess. Every course of
+  # a choice is judged on the same deals, and two that drew equally many hold the same cards in each. What was
+  # drawn and played stays played. `draw_deals: 1` judges the one draw, as was done before.
+  defp dealt_again(config, model, state, me, unseen) do
+    deals = Map.get(config, :draw_deals, 4)
+    player = Doppelgang.State.player(state, me)
+    place = unseen.ids |> Enum.with_index() |> Map.new()
+    left = for o <- player.library, Map.has_key?(place, o.id), do: o
+    still = MapSet.new(left, & &1.id)
+    gone = for id <- unseen.ids, not MapSet.member?(still, id), do: unseen.names[id]
+
+    # Of the cards that came into the hand while the course was imagined, those that left the library.
+    {held, _} =
+      player.hand
+      |> Enum.filter(&(&1.id >= unseen.new))
+      |> Enum.flat_map_reduce(gone, fn o, gone ->
+        if o.card.name in gone, do: {[o], gone -- [o.card.name]}, else: {[], gone}
+      end)
+
+    if deals <= 1 or held == [] or left == [] do
+      Value.chance(model, state, me)
+    else
+      # The hand's places first, in the order they were drawn into; then the library's.
+      slots = Enum.sort_by(held, & &1.id) ++ left
+      seed = {length(unseen.ids), hd(unseen.ids), unseen.new}
+
+      values =
+        for k <- 1..deals do
+          # An order of the cards still unseen that depends on the guess and the deal alone.
+          cards =
+            slots
+            |> Enum.map(& &1.card)
+            |> Enum.sort_by(& &1.name)
+            |> Enum.with_index()
+            |> Enum.sort_by(fn {_, i} -> :erlang.phash2({seed, k, i}) end)
+            |> Enum.map(&elem(&1, 0))
+
+          now = Map.new(Enum.zip(Enum.map(slots, & &1.id), cards))
+          put = fn zone -> Enum.map(zone, &if(c = now[&1.id], do: %{&1 | card: c}, else: &1)) end
+
+          state
+          |> Doppelgang.State.update_player(
+            me,
+            &%{&1 | hand: put.(&1.hand), library: put.(&1.library)}
+          )
+          |> then(&Value.chance(model, &1, me))
+        end
+
+      Enum.sum(values) / deals
     end
   end
 

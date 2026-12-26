@@ -206,6 +206,7 @@ defmodule Doppelgang.Agents.Rules do
       pay_keeps: Keyword.get(opts, :pay_keeps, :castable),
       refine_worlds: Keyword.get(opts, :refine_worlds, 2),
       refine_band: Keyword.get(opts, :refine_band, 0.05),
+      draw_deals: Keyword.get(opts, :draw_deals, 4),
       idle_cost: Keyword.get(opts, :idle_cost, 0.05),
       trade_up: Keyword.get(opts, :trade_up, 0.0),
       teach_rate: Keyword.get(opts, :teach_rate, 0.0),
