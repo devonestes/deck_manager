@@ -35,6 +35,7 @@ defmodule Doppelgang.DeckImprove do
     Drafter,
     Pod,
     Practice,
+    SeenFit,
     StageLoop,
     TrainCycle,
     TrainEnv,
@@ -390,6 +391,9 @@ defmodule Doppelgang.DeckImprove do
 
   ## More for one type
 
+  # The share of a deck a player sees in a game.
+  @shown 0.45
+
   # What wins in decks of these colours, as corrections of the type's card values, which all its parts then share.
   defp search(cfg, bots, id, parts, pods, turn) do
     colours = bots.play.entries[id].meta[:colours] || []
@@ -450,9 +454,23 @@ defmodule Doppelgang.DeckImprove do
         "card values: loss #{r4(found.before)} -> #{r4(found.after)}; best #{Enum.join(best, ", ")}"
     )
 
+    # The search's games count as games its cards were seen in (`Doppelgang.SeenFit.known/2`), each for the share of a
+    # deck that a game shows: what was learned of a card here isn't given up for what is said of its kind.
+    shown =
+      found.games
+      |> Enum.take(-found.played)
+      |> Enum.flat_map(&Enum.uniq(&1.spells))
+      |> Enum.frequencies()
+
+    known =
+      Map.new(old.cards.offsets, fn {n, _} ->
+        {n, SeenFit.known(old.cards, n) + @shown * Map.get(shown, n, 0)}
+      end)
+
     # (The search tries spells only; what is known of lands stays.)
     cards =
       old.cards
+      |> Map.put(:known, known)
       |> Map.put(:offsets, Map.merge(old.cards.offsets, offsets))
       |> Map.put(:bends, Map.merge(Map.get(old.cards, :bends, %{}), Map.get(found, :bends, %{})))
 
