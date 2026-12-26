@@ -4,12 +4,18 @@ defmodule Doppelgang.Builder do
   of `Doppelgang.Deckbuilder` (`params`: `:spells`, `:min_creatures`, `:colour_cost`), a student
   network (`Doppelgang.BuildStudent`) whose card scores, times `:net_weight`, are added to the
   card ratings, and `:polish` swaps by a deck value network (`Doppelgang.DeckModel`) at the end.
+  With a deck value network the number of lands is no setting: the pool is built with 15, 16, 17 and 18 of 40, each
+  also with a third colour made cheap, and the network says which of these decks is the best (`:spells` and
+  `:colour_cost` are for a builder without one).
   A builder loaded from a champion folder with per-deck builders (`Doppelgang.DeckNets`, `deck_nets`)
   builds a pool with the settings of the archetype the pool leans into (`specialise/2`).
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
   """
 
   alias Doppelgang.{BuildStudent, Card, Companion, DeckModel, Deckbuilder}
+
+  # How far the judge's word on whole decks is moved in practice, per unit of `:card_noise`: in its log-odds.
+  @judge_noise 0.25
 
   @defaults [
     spells: 23,
@@ -49,19 +55,74 @@ defmodule Doppelgang.Builder do
     bonus = lean_bonus(bonus, builder.lean, pool)
     bonus = shape_bonus(bonus, pool, params[:curve], params[:card_noise])
 
-    opts =
+    opts = fn spells, colour_cost, max_colours ->
       builder.base ++
         [
-          spells: params[:spells],
+          spells: spells,
           min_creatures: params[:min_creatures],
-          colour_cost: params[:colour_cost],
-          max_colours: params[:max_colours],
+          colour_cost: colour_cost,
+          max_colours: max_colours,
           companions: Keyword.get(params, :companions, true),
           card_bonus: bonus
         ]
+    end
 
-    names = pool |> Deckbuilder.build(values, opts) |> Deckbuilder.decklist()
-    polish(builder, names, pool)
+    build = fn {spells, colour_cost, max_colours} ->
+      names =
+        pool
+        |> Deckbuilder.build(values, opts.(spells, colour_cost, max_colours))
+        |> Deckbuilder.decklist()
+
+      polish(builder, names, pool)
+    end
+
+    usual = {params[:spells], params[:colour_cost], params[:max_colours]}
+
+    case builder.value do
+      nil ->
+        build.(usual)
+
+      judge ->
+        usual
+        |> choices()
+        |> Enum.map(build)
+        |> Enum.uniq_by(&Enum.sort/1)
+        |> judged(judge, pool, params)
+    end
+  end
+
+  # How many of 40 cards may be spells: 15 to 18 lands.
+  @spells 22..25
+  # What a third colour costs in the deck that is built to see whether one is worth it.
+  @splash 0.25
+
+  # The decks a pool could be: with each number of lands, and with a third colour for its best cards if it has the
+  # mana for them. Which of them it is, the deck judge says: from the curve, the mana and the colours of each.
+  defp choices({_, colour_cost, max_colours}) do
+    for spells <- @spells,
+        {cost, colours} <- [
+          {colour_cost, max_colours},
+          {colour_cost * @splash, max(max_colours || 5, 3)}
+        ],
+        do: {spells, cost, colours}
+  end
+
+  defp judged([deck], _judge, _pool, _params), do: deck
+
+  defp judged(decks, judge, pool, params) do
+    names = Enum.map(pool, & &1.name)
+    key = Enum.sort(names)
+    land? = fn name -> Card.land?(Card.get(name)) end
+
+    Enum.max_by(decks, fn deck ->
+      left_out = Enum.reject(names -- Companion.starting(deck), land?)
+
+      # In practice near-equal decks take turns (`:card_noise`), so that the judge sees what each does.
+      unit = rem(:erlang.phash2({key, Enum.sort(deck)}, 20_001), 20_001) / 10_000 - 1.0
+
+      DeckModel.strength(judge, deck, left_out) +
+        @judge_noise * (params[:card_noise] || 0.0) * unit
+    end)
   end
 
   @doc """
