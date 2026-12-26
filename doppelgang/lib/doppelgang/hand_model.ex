@@ -11,7 +11,9 @@ defmodule Doppelgang.HandModel do
 
     * `mulligan?/2` compares keeping (the hand's value, with the best cards put back) with the
       value of going one card down: the network averaged over random hands of the deck,
-      each of them kept or mulliganed in turn (`mulligan_value/3`).
+      each of them kept or mulliganed in turn (`mulligan_value/3`). Both are held against what happened: what it says
+      of a hand against how such hands did (`calibrate/2`), what it imagines of a mulligan against how games after one
+      went (`sent_back/2`).
     * `bottom/3` puts back the cards that leave the hand with the highest value.
 
   The agent option `hand_model:` (`Doppelgang.Agents.Rules`) uses both; without it the agent keeps
@@ -491,8 +493,70 @@ defmodule Doppelgang.HandModel do
   ## Decisions
 
   @doc "The model's chance of winning with these inputs (`features/3`)."
-  def value(%{nets: nets}, features),
-    do: Enum.reduce(nets, 0.0, &(&2 + MLP.predict(&1, features))) / length(nets)
+  def value(%{nets: nets} = model, features) do
+    said = Enum.reduce(nets, 0.0, &(&2 + MLP.predict(&1, features))) / length(nets)
+
+    case model[:scale] do
+      nil -> said
+      {a, b} -> sigmoid(a + b * logit(said))
+    end
+  end
+
+  defp logit(p), do: :math.log(max(p, 1.0e-6) / max(1.0 - p, 1.0e-6))
+  defp sigmoid(z), do: 1.0 / (1.0 + :math.exp(-z))
+
+  # What a learned correction is pulled to nothing by, in hands: so many say as much as it does.
+  @doubt 100.0
+
+  @doc """
+  `model` saying of hands what such hands did: `rows` (`[{features, won}]`, hands it has not learned from) show
+  whether the hands it thinks little of lose as much, and those it thinks much of win as much, as it says. Its word is
+  moved to `sigmoid(a + b * logit(word))`, fitted on `rows` and pulled towards its word as it is; kept with the model
+  (`scale`) and moved again with every turn's hands. A network that is too sure of what sets hands apart sends back
+  hands that would have done as well as a mulligan.
+  """
+  def calibrate(model, rows) when length(rows) < 50, do: model
+
+  def calibrate(model, rows) do
+    data = for {x, y} <- rows, do: {logit(value(model, x)), y}
+
+    # Newton's method on two numbers; `a` and `b - 1` are held near nothing by `@doubt` hands' worth.
+    pull = @doubt * 0.25
+
+    {a, b} =
+      Enum.reduce(1..12, {0.0, 1.0}, fn _, {a, b} ->
+        {g0, g1, h00, h01, h11} =
+          Enum.reduce(data, {-pull * a, -pull * (b - 1.0), pull, 0.0, pull}, fn {z, y},
+                                                                                {g0, g1, h00, h01,
+                                                                                 h11} ->
+            p = sigmoid(a + b * z)
+            w = p * (1.0 - p)
+            {g0 + (y - p), g1 + (y - p) * z, h00 + w, h01 + w * z, h11 + w * z * z}
+          end)
+
+        det = h00 * h11 - h01 * h01
+        {a + (h11 * g0 - h01 * g1) / det, b + (h00 * g1 - h01 * g0) / det}
+      end)
+
+    {a0, b0} = model[:scale] || {0.0, 1.0}
+    Map.put(model, :scale, {a + b * a0, b * b0})
+  end
+
+  @doc """
+  `model` knowing what going down a card turned out to be worth: `sent` are `[{imagined, won}]`, for games after a
+  mulligan what it had imagined a mulligan to be worth (`mulligan_value/5`) and how the game ended. To imagine it the
+  best of many uncertain hands is taken, which is too much by as much as they are uncertain: what is imagined is
+  moved (`back`, in log-odds) to what happened, the more the more games say so.
+  """
+  def sent_back(model, []), do: model
+
+  def sent_back(model, sent) do
+    n = length(sent)
+    {imagined, won} = Enum.unzip(sent)
+    # A win and a loss more, so that a handful of games can't say never or always.
+    off = logit((Enum.sum(won) + 1.0) / (n + 2.0)) - logit(Enum.sum(imagined) / n)
+    Map.put(model, :back, (model[:back] || 0.0) + off * n / (n + @doubt))
+  end
 
   @doc """
   `{value, cards to put back}` of `hand` (names) cut down to `size` cards: the cut the model
@@ -534,7 +598,10 @@ defmodule Doppelgang.HandModel do
         {acc + max(v, next), rng}
       end)
 
-    total / samples
+    case model[:back] do
+      nil -> total / samples
+      back -> sigmoid(logit(total / samples) + back)
+    end
   end
 
   defp deal(_names, 0, rng, taken), do: {Enum.map(taken, &elem(&1, 1)), rng}
@@ -595,7 +662,8 @@ defmodule Doppelgang.HandModel do
         )
       end
 
-    %{kind: :hand, nets: nets}
+    # What it has learned of its own word (`calibrate/2`, `sent_back/2`) goes on with it.
+    Map.merge(%{kind: :hand, nets: nets}, Map.take(start || %{}, [:scale, :back]))
   end
 
   defp tensors(rows) do

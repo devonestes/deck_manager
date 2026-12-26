@@ -223,6 +223,24 @@ defmodule Doppelgang.WholeDeck do
 
               {id, HandModel.features(hand, kept.cards, p == 0), won.(p)}
             end,
+          # After a mulligan: what the type had imagined one to be worth, to hold against how the game went.
+          sent:
+            for {{_, id, deck}, p} <- Enum.with_index(sides),
+                %{cards: kept} <- [hands[p]],
+                length(kept) < 7,
+                model = bots.play.entries[id].hand_value do
+              other = 1 - p
+
+              hand =
+                HandModel.deck(deck,
+                  ratings: Enum.at(ratings, p),
+                  against: Enum.at(decks, other),
+                  against_ratings: Enum.at(ratings, other),
+                  environment: set
+                )
+
+              {id, HandModel.mulligan_value(HandModel.widen(model), hand, 6, p == 0), won.(p)}
+            end,
           positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
         }
     end
@@ -321,7 +339,23 @@ defmodule Doppelgang.WholeDeck do
 
     hands = for g <- games, {^id, x, won} <- g.hands, do: {g.pod, {x, won}}
     {he, tr} = split(hands)
-    {hand, hand_note} = part(DeckFit.hands(play.hand_value, tr, he), play.hand_value)
+
+    # First its word is held against what these hands, all new to it, did; then it learns from them.
+    sent = for g <- games, {^id, imagined, won} <- Map.get(g, :sent, []), do: {imagined, won}
+
+    weighed =
+      play.hand_value
+      |> HandModel.widen()
+      |> HandModel.calibrate(Enum.map(hands, &elem(&1, 1)))
+      |> HandModel.sent_back(sent)
+
+    {hand, _} = part(DeckFit.hands(weighed, tr, he), weighed)
+
+    hand_note =
+      if he == [],
+        do: "as they were",
+        else:
+          "#{r3(HandModel.log_loss(HandModel.widen(play.hand_value), he))} -> #{r3(HandModel.log_loss(hand, he))}"
 
     {value, value_note} =
       value(play.value, for(g <- games, {^id, pack} <- g.positions, do: {g.pod, pack}))

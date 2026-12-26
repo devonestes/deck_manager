@@ -122,6 +122,81 @@ defmodule Doppelgang.HandModelTest do
     end
   end
 
+  describe "held against what happened" do
+    # Hands that differ half as much, in log-odds, as the model says.
+    defp half_as_sure(model, rows) do
+      :rand.seed(:exsss, {9, 9, 9})
+
+      for {x, _} <- rows do
+        said = HandModel.value(model, x)
+        chance = 1 / (1 + :math.exp(-0.5 * :math.log(said / (1 - said))))
+        {x, if(:rand.uniform() < chance, do: 1.0, else: 0.0)}
+      end
+    end
+
+    test "a model too sure of what sets hands apart says less of it", %{
+      model: model,
+      held: held,
+      deck: deck
+    } do
+      rows = half_as_sure(model, held ++ held ++ held ++ held)
+      now = HandModel.calibrate(model, rows)
+      assert {a, b} = now.scale
+      assert b > 0.4 and b < 0.85 and abs(a) < 0.3
+      assert HandModel.log_loss(now, rows) < HandModel.log_loss(model, rows)
+
+      # A poor hand is worth more than it said, a good one less, and which is better stays.
+      poor =
+        HandModel.features(deck, ["Island", "Shock", "Shock", "Shock", "Opt", "Opt", "Opt"], true)
+
+      good =
+        HandModel.features(
+          deck,
+          ["Island", "Island", "Mountain", "Shock", "Opt", "Opt", "Counterspell"],
+          true
+        )
+
+      assert HandModel.value(model, poor) < HandModel.value(now, poor)
+      assert HandModel.value(model, good) > HandModel.value(now, good)
+      assert HandModel.value(now, good) > HandModel.value(now, poor)
+
+      # Held against the same hands again there is little left to move, and few hands move nothing.
+      {_, again} = HandModel.calibrate(now, rows).scale
+      assert again > b - 0.1
+      assert HandModel.calibrate(model, Enum.take(rows, 20)) == model
+      # What it has learned of its own word goes on with it when it learns more.
+      assert HandModel.fit(Enum.take(rows, 200), [], start: now, epochs: 1).scale == now.scale
+    end
+
+    test "a mulligan imagined to be worth more than games after one were is worth less", %{
+      model: model,
+      deck: deck
+    } do
+      imagined = HandModel.mulligan_value(model, deck, 6, true)
+
+      sent =
+        for k <- 1..400, do: {imagined, if(rem(k, 10) < 10 * imagined - 1.5, do: 1.0, else: 0.0)}
+
+      now = HandModel.sent_back(model, sent)
+      assert now.back < -0.1
+      assert HandModel.mulligan_value(now, deck, 6, true) < imagined - 0.02
+      # A handful of games says little, none nothing.
+      few = HandModel.sent_back(model, Enum.take(sent, 10))
+      assert abs(few.back) < abs(now.back) / 3
+      assert HandModel.sent_back(model, []) == model
+
+      # A hand that was sent back for a mulligan is kept once mulligans are known to be worth nearly nothing.
+      offer = %{
+        hand: List.duplicate("Shock", 4) ++ List.duplicate("Opt", 3),
+        size: 7,
+        on_play: true
+      }
+
+      assert HandModel.mulligan?(model, deck, offer)
+      refute HandModel.mulligan?(Map.put(model, :back, -6.0), deck, offer)
+    end
+  end
+
   describe "the rules agent" do
     defp opening(opts, seed),
       do:
