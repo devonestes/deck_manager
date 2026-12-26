@@ -652,6 +652,8 @@ defmodule Doppelgang.Trophy do
 
     %{
       cards: cards,
+      # How many copies of each card came to hand or play, lands too: what the game was played with.
+      seen: Enum.frequencies(seen),
       plays: Enum.uniq(plays),
       lands: Enum.count(deck, &Card.land?(Card.get(&1))),
       hand: kept && CardStats.like(Doppelgang.HandModel.shape(kept, first?))
