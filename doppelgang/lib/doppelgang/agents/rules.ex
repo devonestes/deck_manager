@@ -122,6 +122,7 @@ defmodule Doppelgang.Agents.Rules do
   alias Doppelgang.Agents.{
     Consider,
     Fight,
+    Hold,
     Imitate,
     Learn,
     Leftovers,
@@ -158,6 +159,7 @@ defmodule Doppelgang.Agents.Rules do
       attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
       consider_steps:
         Keyword.get(opts, :consider_steps, [
+          :stack,
           :main1,
           :declare_attackers,
           :declare_blockers,
@@ -200,6 +202,8 @@ defmodule Doppelgang.Agents.Rules do
       consider_aims: Keyword.get(opts, :consider_aims, true),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
+      holding: Keyword.get(opts, :holding),
+      consider_holds: Keyword.get(opts, :consider_holds, false),
       compare: Keyword.get(opts, :compare, :odds),
       block_options: Keyword.get(opts, :block_options, :wide),
       swing_cost: Keyword.get(opts, :swing_cost, 0.1),
@@ -1851,11 +1855,18 @@ defmodule Doppelgang.Agents.Rules do
   # triggers it sets off on either side) ends the game against it: then the next best by the
   # plain rules (never the lookahead again), up to two more times, and passing if all lose.
   defp survive(view, options, config) do
+    # In an imagined game, the course this seat is to play (`Doppelgang.Agents.Hold`).
+    options = Hold.filter(view, options, config.holding, Hold.open(view))
+    choice = usual(view, options, config)
+
+    # A card kept for the opponent's turn: the turn goes on as the rules would play it without the card and
+    # without the mana for it.
     choice =
-      case Tactics.priority(view, options, config) do
-        nil ->
-          rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
-          Learn.priority(view, options, rules_priority(view, options, rules), config)
+      case choice do
+        {:hold, _} = course ->
+          plain = %{config | consider: false, learn: false, holding: Hold.held(view, course)}
+          left = Hold.filter(view, options, plain.holding, Hold.open(view))
+          usual(view, left, plain)
 
         choice ->
           choice
@@ -1866,6 +1877,17 @@ defmodule Doppelgang.Agents.Rules do
       survive_plain(view, List.delete(options, choice), plain, choice, 2)
     else
       choice
+    end
+  end
+
+  defp usual(view, options, config) do
+    case Tactics.priority(view, options, config) do
+      nil ->
+        rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
+        Learn.priority(view, options, rules_priority(view, options, rules), config)
+
+      choice ->
+        choice
     end
   end
 

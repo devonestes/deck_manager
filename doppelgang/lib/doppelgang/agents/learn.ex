@@ -20,7 +20,7 @@ defmodule Doppelgang.Agents.Learn do
   Needs both decklists.
   """
 
-  alias Doppelgang.Agents.{Consider, Perturb, Ready, Student}
+  alias Doppelgang.Agents.{Consider, Hold, Perturb, Ready, Student}
 
   @max_choices 5
 
@@ -71,16 +71,34 @@ defmodule Doppelgang.Agents.Learn do
     all? = on?(config, :priority)
 
     with true <- (spell? or hold?) and config.deck != nil and config.opponent_deck != nil,
-         true <- Consider.window?(view, config.consider_steps),
+         # Before its own main phase only what the rules are about to do is weighed, against waiting.
+         early? = Consider.early?(view, config.consider_steps),
+         true <- Consider.window?(view, config.consider_steps) or (early? and choice != :pass),
          true <- choice == :pass or playable?(view, choice),
          true <- all? or choice != :pass do
-      plays = if spell?, do: Consider.plays(view, options, config), else: []
+      plays = if spell? and not early?, do: Consider.plays(view, options, config), else: []
       plays = if(choice == :pass or choice in plays, do: plays, else: [choice | plays])
-      candidates = Enum.take(plays, @max_choices) ++ if(hold?, do: [:pass], else: [])
+      horizon = Map.get(config, :play_horizon, :step)
+
+      # What can wait for the opponent's turn, kept for it with its mana (`Doppelgang.Agents.Hold`, `consider_holds:`):
+      # where that would stop the play the rules are about to make (otherwise keeping it and going on are the same
+      # move), with `:card` only when that play is the card itself.
+      holds =
+        case Map.get(config, :consider_holds, false) do
+          on when on in [true, :card] and hold? and horizon == :their_turn and choice != :pass ->
+            Enum.filter(
+              Hold.options(view),
+              &(&1 == {:hold, choice} or (on == true and Hold.stops?(view, &1, choice)))
+            )
+
+          _ ->
+            []
+        end
+
+      candidates = Enum.take(plays, @max_choices) ++ holds ++ if(hold?, do: [:pass], else: [])
 
       case Enum.uniq(candidates) do
         [_, _ | _] = c ->
-          horizon = Map.get(config, :play_horizon, :step)
           cost = fn c -> -Ready.cost(view, c, config) end
           pick(view, c, choice, config.consider_margin, config, 3, horizon, :priority, cost)
 
@@ -227,7 +245,11 @@ defmodule Doppelgang.Agents.Learn do
     if Student.teach?(view, config, salt) do
       deep = %{config | consider_worlds: Map.get(config, :teach_worlds, 6), teach_rate: 0.0}
 
-      taught = best_lines(Consider.score(view, deep, lists, horizon))
+      # (A card kept for later is no option the student knows from passing: it isn't taught.)
+      taught =
+        view
+        |> Consider.score(deep, Enum.reject(lists, &match?([{:hold, _} | _], &1)), horizon)
+        |> best_lines()
 
       if length(taught) > 1, do: Student.record(tag(config, piece), view, taught, prior)
     end

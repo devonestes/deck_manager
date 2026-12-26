@@ -3,7 +3,8 @@ defmodule Doppelgang.Agents.Consider do
   "What would this play do?": the rule-based agent's way of judging a play
   its rules don't cover (`consider: true`). Where a player would weigh
   doing something against doing nothing, with the stack empty (the steps in
-  `consider_steps:`: by default its own main phases, the opponent's attack
+  `consider_steps:`: by default its own main phases, anything the opponent
+  puts on the stack (`:stack`), the opponent's attack
   once attackers are declared, after blockers are
   declared in either player's combat, and the end of the opponent's turn;
   a main phase counts only on its own turn, the declaration of attackers and the end step only on
@@ -51,7 +52,7 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Fight, Perturb, Ready, Rules, Tactics}
+  alias Doppelgang.Agents.{Fight, Hold, Perturb, Ready, Rules, Tactics}
 
   @max_plays 4
 
@@ -134,14 +135,36 @@ defmodule Doppelgang.Agents.Consider do
   def window?(view, steps) do
     mine? = view.active == view.player
 
-    view.stack == [] and view.step in steps and
-      case view.step do
-        main when main in [:main1, :main2] -> mine?
-        :end -> not mine?
-        # Once the opponent's attackers are known and before blocks: an attacker removed, a blocker with flash.
-        :declare_attackers -> not mine?
-        _ -> true
-      end
+    case view.stack do
+      [] ->
+        view.step in steps and
+          case view.step do
+            main when main in [:main1, :main2] -> mine?
+            # (Before its own main phase nothing is looked for: `early?/2`.)
+            early when early in [:upkeep, :draw] -> false
+            :end -> not mine?
+            # Once the opponent's attackers are known and before blocks: an attacker removed, a blocker with flash.
+            :declare_attackers -> not mine?
+            _ -> true
+          end
+
+      # In answer to what the opponent has put on the stack (`:stack` among the steps), in any step.
+      [%{controller: c} | _] ->
+        :stack in steps and c != view.player
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
+  Its own upkeep and draw step (those of them in `steps`; neither by default), with the stack empty: no moment to
+  look for something to do, the main phase comes with a card and a land more. But a play the rules would make
+  there is weighed against keeping the card for the opponent's turn (`Doppelgang.Agents.Hold`).
+  """
+  def early?(view, steps) do
+    view.stack == [] and view.active == view.player and view.step in [:upkeep, :draw] and
+      view.step in steps
   end
 
   # Plays worth imagining: one per card or ability, no land plays and no mana abilities, and nothing held for the
@@ -726,6 +749,14 @@ defmodule Doppelgang.Agents.Consider do
   # would attack with: an attack and what is readied for it, weighed as one plan.
   defp planned(actions, rest, view) do
     case List.last(actions) do
+      # A card kept, with the mana for it, for the opponent's turn (`Doppelgang.Agents.Hold`): the turn goes on
+      # without it, and it is free once they act.
+      {:hold, _} = course ->
+        case Hold.held(view, course) do
+          nil -> {[:nothing_to_hold], rest}
+          hold -> {[], &through_their_turn(&1, &2, &3, holding: hold)}
+        end
+
       {:then_attack, ids} ->
         forced = [forced_attack: {view.player, view.turn, ids}]
         {Enum.drop(actions, -1), &through_their_combat(&1, &2, &3, forced)}
@@ -802,6 +833,12 @@ defmodule Doppelgang.Agents.Consider do
           case Keyword.get(opts, :forced_attack) do
             {^p, turn, ids} -> [forced_attack: {turn, ids}]
             _ -> []
+          end
+
+        forced =
+          case Keyword.get(opts, :holding) do
+            %{player: ^p} = hold -> [holding: hold] ++ forced
+            _ -> forced
           end
 
         {p,
