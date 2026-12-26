@@ -1,7 +1,7 @@
 defmodule Doppelgang.WholeDeckCuriousTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{CardModel, DeckModel, DeckNets, DeckSearch, WholeDeck}
+  alias Doppelgang.{CardModel, DeckNets, DeckSearch, WholeDeck}
 
   # Bots with one type, "a", which has card values and nothing else.
   defp bots(cards) do

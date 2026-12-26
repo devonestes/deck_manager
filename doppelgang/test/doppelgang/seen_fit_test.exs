@@ -66,18 +66,21 @@ defmodule Doppelgang.SeenFitTest do
   test "how much a card was seen is counted, older turns fading", c do
     models = %{"a" => c.model, "b" => c.model}
     {:ok, now, _} = SeenFit.fit(models, c.train, c.held)
-    # Before anything was counted a correction is taken to rest on some games.
-    assert SeenFit.known(c.model, c.unseen) == 20.0
-    assert SeenFit.known(now["a"], c.unseen) == 14.0
-    assert SeenFit.known(now["a"], c.strong) > 300
+
+    # A type that hasn't counted takes its share of the games the card was drawn in by anybody (a card of one colour is
+    # four pairs' card), and where nobody counted a correction is taken to rest on some games.
+    drawn = Doppelgang.CardStats.games(:fdn, c.unseen)
+    assert drawn > 0
+    assert_in_delta SeenFit.known(c.model, c.unseen), drawn / 4, 1.0e-9
+    assert SeenFit.known(Map.delete(c.model, :place), c.unseen) == 20.0
+    assert_in_delta SeenFit.known(now["a"], c.unseen), 0.7 * drawn / 4, 1.0e-6
+    assert SeenFit.known(now["a"], c.strong) > 300 + 0.7 * SeenFit.known(c.model, c.strong)
     counted = Map.put(c.model, :known, %{c.unseen => 10.0, c.strong => 10.0})
     {:ok, later, _} = SeenFit.fit(%{"a" => counted, "b" => c.model}, c.train, c.held)
     assert_in_delta SeenFit.known(later["a"], c.unseen), 7.0, 1.0e-6
 
-    assert_in_delta SeenFit.known(later["a"], c.strong),
-                    SeenFit.known(now["a"], c.strong) - 7.0,
-                    1.0e-6
-
+    seen = SeenFit.known(now["a"], c.strong) - 0.7 * SeenFit.known(c.model, c.strong)
+    assert_in_delta SeenFit.known(later["a"], c.strong), seen + 7.0, 1.0e-6
     # A type that counts knows nothing of a card it hasn't counted.
     assert SeenFit.known(later["a"], "Plains") == 0.0
   end

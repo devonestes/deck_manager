@@ -32,10 +32,36 @@ defmodule Doppelgang.SeenFit do
   # What a correction from before games were counted is taken to rest on.
   @legacy 20.0
 
-  @doc "How many games a type has seen `name` in, older turns fading (`model` its card values)."
-  def known(model, name), do: Map.get(Map.get(model, :known) || %{}, name, legacy(model))
+  @doc """
+  How many games a type has seen `name` in, older turns fading (`model` its card values). A type that hasn't counted
+  yet takes its share of the games the card was drawn in by any deck of its environment (`Doppelgang.CardStats.games/2`:
+  a card of one colour is four pairs' card), or #{round(@legacy)} where nobody counted.
+  """
+  def known(model, name) do
+    case Map.get(model, :known) do
+      nil -> legacy(model, name)
+      known -> Map.get(known, name, 0.0)
+    end
+  end
 
-  defp legacy(model), do: if(Map.get(model, :known) == nil, do: @legacy, else: 0.0)
+  defp legacy(model, name) do
+    with {environment, _} <- model[:place],
+         games when games != nil <- Doppelgang.CardStats.games(environment, name),
+         true <- Card.card?(name) do
+      games / decks_playing(Card.get(name))
+    else
+      _ -> @legacy
+    end
+  end
+
+  # How many decks of two colours a card fits.
+  defp decks_playing(card) do
+    case length(Card.colours(card)) do
+      0 -> 10
+      1 -> 4
+      _ -> 1
+    end
+  end
 
   @doc """
   The card values `models` (`%{type => Doppelgang.CardModel}`, the type's cards as its `offsets`) after the games `train`,
