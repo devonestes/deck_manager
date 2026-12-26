@@ -284,7 +284,11 @@ defmodule Doppelgang.PlayLoop do
 
   defp save_champion(cfg, model, state) do
     Value.save(model, path(cfg, ["champion", "value.etf"]))
-    File.write!(path(cfg, ["champion", "params.etf"]), :erlang.term_to_binary(state.params))
+
+    # A champion taken over from another environment brings its opening-hand network: that is a file of its own.
+    {hands, params} = Keyword.pop(state.params, :hand_model)
+    if hands, do: Doppelgang.HandModel.save(hands, path(cfg, ["champion", "hand_value.etf"]))
+    File.write!(path(cfg, ["champion", "params.etf"]), :erlang.term_to_binary(params))
   end
 
   defp champion_model(cfg), do: Value.load(path(cfg, ["champion", "value.etf"]))

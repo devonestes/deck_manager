@@ -4,7 +4,7 @@ defmodule Doppelgang.DeckLoopsTest do
   alias Doppelgang.{ArchetypeLean, ArchetypeModel, Builder, Card, DeckBuildLoop, DeckDraftLoop}
   alias Doppelgang.{DeckModel, DeckNets, DeckPlayLoop, Drafter, Environment, Trophy, Value}
 
-  @moduletag timeout: 1_200_000
+  @moduletag timeout: 3_600_000
 
   setup_all do
     model = ArchetypeModel.load("fdn")

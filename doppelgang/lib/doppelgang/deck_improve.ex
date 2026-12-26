@@ -194,7 +194,7 @@ defmodule Doppelgang.DeckImprove do
     for {id, parts} <- stay, r = result.types[id], do: WholeDeck.save(cfg.dirs, id, parts, r)
 
     if against == :proven,
-      do: for({id, _} <- back, do: WholeDeck.save(cfg.dirs, id, proven[id], result.types[id]))
+      do: for({id, _} <- back, do: WholeDeck.save(cfg.dirs, id, proven[id], seen(result, id)))
 
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
     if cfg.publish, do: publish(cfg)
@@ -208,7 +208,7 @@ defmodule Doppelgang.DeckImprove do
       do:
         say(cfg, "went back as a whole: #{Enum.map_join(Map.keys(back), ", ", &label(bots, &1))}")
 
-    r = result.types[id] || %{gain: 0.0, half: 1.0, old: nil, new: nil}
+    r = seen(result, id)
 
     outcome = %{
       kept: if(stay[id], do: :all, else: :old),
@@ -220,6 +220,10 @@ defmodule Doppelgang.DeckImprove do
 
     state |> note(id, outcome) |> Map.put(:standing, rates)
   end
+
+  # What a check says of a deck; one no draft happened to have gained nothing.
+  defp seen(result, id),
+    do: result.types[id] || %{gain: 0.0, half: 1.0, old: nil, new: nil, pods: 0, worse: false}
 
   @doc """
   Whether deck `id` goes back to how it was after a check (`Doppelgang.WholeDeck.compare/5`): it does clearly worse, or all
