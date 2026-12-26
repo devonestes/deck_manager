@@ -5,8 +5,9 @@ defmodule Doppelgang.Builder do
   network (`Doppelgang.BuildStudent`) whose card scores, times `:net_weight`, are added to the
   card ratings, and `:polish` swaps by a deck value network (`Doppelgang.DeckModel`) at the end.
   With a deck value network the number of lands is no setting: the pool is built with 15, 16, 17 and 18 of 40, each
-  also with a third colour made cheap, and the network says which of these decks is the best (`:spells` and
-  `:colour_cost` are for a builder without one).
+  also with a third colour made cheap, and the network says which of these decks is the best, among the kinds of deck
+  it has learned from (`learned/2`; `:spells` and `:colour_cost` say what a type's usual deck is, which is always one
+  of them). In practice (`:card_noise`) every second deck is any of them, so that there is something to learn from.
   A builder loaded from a champion folder with per-deck builders (`Doppelgang.DeckNets`, `deck_nets`)
   builds a pool with the settings of the archetype the pool leans into (`specialise/2`).
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
@@ -67,7 +68,7 @@ defmodule Doppelgang.Builder do
         ]
     end
 
-    build = fn {spells, colour_cost, max_colours} ->
+    build = fn {spells, colour_cost, max_colours, _} ->
       names =
         pool
         |> Deckbuilder.build(values, opts.(spells, colour_cost, max_colours))
@@ -76,18 +77,27 @@ defmodule Doppelgang.Builder do
       polish(builder, names, pool)
     end
 
-    usual = {params[:spells], params[:colour_cost], params[:max_colours]}
+    usual = {params[:spells], params[:colour_cost], params[:max_colours], false}
 
     case builder.value do
       nil ->
         build.(usual)
 
       judge ->
-        usual
-        |> choices()
-        |> Enum.map(build)
-        |> Enum.uniq_by(&Enum.sort/1)
-        |> judged(judge, pool, params)
+        key = pool |> Enum.map(& &1.name) |> Enum.sort()
+        practice? = (params[:card_noise] || 0.0) > 0
+        all = choices(usual)
+
+        if practice? and rem(:erlang.phash2({key, :explore}), 2) == 0 do
+          # Every second practice deck is any of them: the judge can only learn what decks it has seen do.
+          all |> Enum.at(rem(:erlang.phash2({key, :which}), length(all))) |> build.()
+        else
+          all
+          |> Enum.filter(&known?(&1, usual, judge))
+          |> Enum.map(build)
+          |> Enum.uniq_by(&Enum.sort/1)
+          |> judged(judge, pool, params)
+        end
     end
   end
 
@@ -95,16 +105,60 @@ defmodule Doppelgang.Builder do
   @spells 22..25
   # What a third colour costs in the deck that is built to see whether one is worth it.
   @splash 0.25
+  # Decks of a kind a judge must have learned from to say anything of that kind.
+  @enough 8
 
   # The decks a pool could be: with each number of lands, and with a third colour for its best cards if it has the
   # mana for them. Which of them it is, the deck judge says: from the curve, the mana and the colours of each.
-  defp choices({_, colour_cost, max_colours}) do
-    for spells <- @spells,
-        {cost, colours} <- [
-          {colour_cost, max_colours},
-          {colour_cost * @splash, max(max_colours || 5, 3)}
+  defp choices({spells, colour_cost, max_colours, _}) do
+    for spells <- Enum.uniq([spells | Enum.to_list(@spells)]),
+        {cost, colours, splash?} <- [
+          {colour_cost, max_colours, false},
+          {colour_cost * @splash, max(max_colours || 5, 3), true}
         ],
-        do: {spells, cost, colours}
+        do: {spells, cost, colours, splash?}
+  end
+
+  # A judge is asked about the kinds of deck it has learned from (`learned/2`), and about its type's usual one.
+  defp known?({spells, _, _, splash?} = choice, usual, judge) do
+    seen = Map.get(judge, :seen, %{lands: [], splash: false})
+    choice == usual or ((40 - spells) in seen.lands and (seen.splash or not splash?))
+  end
+
+  @doc """
+  `judge` (a deck value network) knowing which kinds of deck it has learned from in `decks`, the decks of its type in
+  the games it was just fitted on, beside those it knew: the numbers of lands (per 40 cards) that at least #{@enough} of
+  them had, and whether as many played a third colour. Only among such decks is it asked to choose (`build/3`).
+  """
+  def learned(judge, decks) do
+    was = Map.get(judge, :seen, %{lands: [], splash: false})
+
+    decks =
+      decks
+      |> Enum.uniq()
+      |> Enum.map(fn names -> names |> Companion.starting() |> Enum.map(&Card.get/1) end)
+
+    lands =
+      decks
+      |> Enum.frequencies_by(fn deck ->
+        round(Enum.count(deck, &Card.land?/1) * 40 / length(deck))
+      end)
+      |> Enum.filter(fn {_, n} -> n >= @enough end)
+      |> Enum.map(&elem(&1, 0))
+
+    splash = Enum.count(decks, &third_colour?/1) >= @enough
+
+    Map.put(judge, :seen, %{
+      lands: Enum.sort(Enum.uniq(was.lands ++ lands)),
+      splash: was.splash or splash
+    })
+  end
+
+  defp third_colour?(deck) do
+    counts =
+      deck |> Enum.reject(&Card.land?/1) |> Enum.flat_map(&Card.colours/1) |> Enum.frequencies()
+
+    map_size(counts) > 2
   end
 
   defp judged([deck], _judge, _pool, _params), do: deck

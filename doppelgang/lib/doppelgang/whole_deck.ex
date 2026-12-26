@@ -316,6 +316,8 @@ defmodule Doppelgang.WholeDeck do
     judged = for g <- games, do: {hd(g.decks), List.last(g.decks), g.won == 0, g.pod}
     judge = Doppelgang.DeckModel.with_ratings(build.deck_value, ratings)
     {judge, judge_note} = part(DeckFit.deck_value(judge, judged, seed: turn), judge)
+    # What it has now seen decks do, it may be asked about.
+    judge = Doppelgang.Builder.learned(Map.merge(judge, Map.take(build.deck_value, [:seen])), own)
 
     hands = for g <- games, {^id, x, won} <- g.hands, do: {g.pod, {x, won}}
     {he, tr} = split(hands)
@@ -584,6 +586,8 @@ defmodule Doppelgang.WholeDeck do
         {:ok, judge, i} -> {judge, "#{r3(i.before)} -> #{r3(i.after)}"}
         {:skip, why} -> {start, why}
       end
+
+    judge = Map.merge(judge, Map.take(start, [:seen]))
 
     {put_in(parts.build.deck_value, judge), note}
   end
