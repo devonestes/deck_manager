@@ -36,6 +36,9 @@ defmodule Doppelgang.Value.MLP do
 
   `shares:` is the number of the first input that is a share (`least_share_sd/0`).
 
+  `decay_inputs:` is how many times the L2 penalty each input's weights into the hidden layer get (a list, one
+  number an input; default 1 for all): what an input says is believed less the more its weights cost.
+
   Returns `%{kind: :mlp, mean, sd, w1, b1, w2, b2}` as lists: `w1` one list
   of input weights per hidden unit.
   """
@@ -67,6 +70,12 @@ defmodule Doppelgang.Value.MLP do
       end
 
     z = Nx.divide(Nx.subtract(x, mean), sd)
+
+    weigh =
+      case Keyword.get(opts, :decay_inputs) do
+        nil -> Nx.broadcast(Nx.tensor(1.0, type: :f32), {Nx.axis_size(z, 1), 1})
+        list -> list |> Nx.tensor(type: :f32) |> Nx.reshape({:auto, 1})
+      end
 
     # Rows to choose the epoch by: those given, or a tenth held back.
     n = Nx.axis_size(z, 0)
@@ -105,7 +114,7 @@ defmodule Doppelgang.Value.MLP do
             t = t + 1
 
             {params, m, v, loss} =
-              step(params, m, v, Nx.take(zt, rows), Nx.take(yt, rows), t,
+              step(params, m, v, Nx.take(zt, rows), Nx.take(yt, rows), t, weigh,
                 rate: rate,
                 decay: decay
               )
@@ -236,24 +245,24 @@ defmodule Doppelgang.Value.MLP do
 
   defp map({a, b, c, d}, f), do: {f.(a), f.(b), f.(c), f.(d)}
 
-  defp held_loss(params, z, y), do: Nx.to_number(loss(params, z, y, 0.0))
+  defp held_loss(params, z, y), do: Nx.to_number(loss(params, z, y, 0.0, 1.0))
 
   defn logits({w1, b1, w2, b2}, z) do
     hidden = Nx.max(Nx.dot(z, w1) + b1, 0)
     Nx.dot(hidden, w2) + b2
   end
 
-  # Cross-entropy on the logits (computed stably), plus the L2 penalty.
-  defn loss(params, z, y, decay) do
+  # Cross-entropy on the logits (computed stably), plus the L2 penalty, each input's weights counted `weigh` times.
+  defn loss(params, z, y, decay, weigh) do
     {w1, _b1, w2, _b2} = params
     l = logits(params, z)
     cross = Nx.mean(Nx.max(l, 0) - l * y + Nx.log1p(Nx.exp(-Nx.abs(l))))
-    cross + decay * (Nx.sum(w1 * w1) + Nx.sum(w2 * w2))
+    cross + decay * (Nx.sum(w1 * w1 * weigh) + Nx.sum(w2 * w2))
   end
 
-  defn step(params, m, v, z, y, t, opts \\ []) do
+  defn step(params, m, v, z, y, t, weigh, opts \\ []) do
     opts = keyword!(opts, rate: 0.003, decay: 1.0e-4)
-    {loss, grads} = value_and_grad(params, &loss(&1, z, y, opts[:decay]))
+    {loss, grads} = value_and_grad(params, &loss(&1, z, y, opts[:decay], weigh))
     {p1, p2, p3, p4} = params
     {g1, g2, g3, g4} = grads
     {m1, m2, m3, m4} = m

@@ -111,6 +111,69 @@ defmodule Doppelgang.Value do
   @doc "The names of the features, in order: counts, more of what each side has, what is built from them, and `Doppelgang.Value.Position`'s."
   def names, do: @names
 
+  # Inputs that say which cards a side holds or has left to draw, not how many: the same table reads otherwise
+  # with one card of a hand changed for another of its deck.
+  @hidden_words [
+    "in hand",
+    "hand_",
+    "in library",
+    "library_",
+    "castable",
+    "can't counter",
+    "spells among",
+    "removal ×",
+    "answers",
+    "_open",
+    "_left",
+    " left",
+    "recursion",
+    "colours_missing",
+    "chance_next",
+    "hand together",
+    "gain a turn",
+    "draws that",
+    "next play",
+    "reach outside",
+    "plays not made",
+    "tricks open",
+    "wins if stuck",
+    "worth_spread",
+    "sweeper"
+  ]
+  # What only counts cards, or is open on the table or in the decklists, though its name has such a word.
+  @counted [
+    "cards in hand",
+    "cards left in library",
+    "turns left",
+    "turns left to live",
+    "land_drop_left",
+    "colours_open",
+    "activated_open",
+    "crew_power_open",
+    "graveyard_recursion",
+    "deck_sweepers"
+  ]
+  @hidden for name <- @names,
+              String.contains?(name, @hidden_words),
+              not Enum.any?(@counted, &(name in [&1, "my " <> &1, "their " <> &1])),
+              do: name
+
+  @doc """
+  The names of the inputs that read which cards are in a hand or left in a library (their worth, what they do, what
+  they could answer), and not only how many. A game says little about them: its result is one, and the hand is
+  another at every draw. So what a network makes of them is believed less than the rest when it learns
+  (`hidden_penalty/2`).
+  """
+  def hidden_names, do: @hidden
+
+  @doc "For each of `width` inputs (the named ones first) how many times the usual penalty its weights get: `times` for `hidden_names/0`, 1 for the others."
+  def hidden_penalty(width, times) do
+    hidden = MapSet.new(@hidden)
+
+    marks = for name <- @names, do: if(MapSet.member?(hidden, name), do: times * 1.0, else: 1.0)
+    Enum.take(marks ++ List.duplicate(1.0, max(width - length(marks), 0)), width)
+  end
+
   @doc "The features of the position in `state`, from player `me`'s side."
   @spec features(State.t(), non_neg_integer) :: [float]
   def features(%State{} = state, me), do: all_features(state, me) ++ Position.features(state, me)
@@ -574,6 +637,61 @@ defmodule Doppelgang.Value do
       x: IO.iodata_to_binary(Enum.map(packs, & &1.x)),
       y: IO.iodata_to_binary(Enum.map(packs, & &1.y)),
       n: Enum.sum(Enum.map(packs, & &1.n))
+    }
+  end
+
+  @doc """
+  The positions of `packs` (each one player's positions of one game, the latest first, as `Doppelgang.Trophy.record/4`
+  gives them) as one pack with smoothed targets, TD(lambda): what a position is taught is `lambda` of what the
+  next kept position of the game is taught and the rest what `model` makes of that position; the game's last is
+  taught its result. A result is one bit for some fifty positions, and says the same of the first as of the last:
+  the model's own view a little later says how the game stood, with less luck in it.
+  """
+  def smoothed(packs, model, lambda) do
+    packs = Enum.filter(packs, &(&1.n > 0))
+    joined = join(packs)
+
+    if joined.n == 0 do
+      joined
+    else
+      {x, y} = tensors(joined)
+      values = model |> MLP.predict_all(for_model(model, x)) |> Nx.to_flat_list()
+      results = Nx.to_flat_list(y)
+
+      {targets, _} =
+        Enum.flat_map_reduce(packs, {values, results}, fn %{n: n}, {values, results} ->
+          {own, values} = Enum.split(values, n)
+          {[result | _], results} = Enum.split(results, n)
+
+          {taught, _} =
+            Enum.map_reduce(Enum.zip([nil | own], own), result, fn {later, _}, next ->
+              target = if later == nil, do: result, else: (1 - lambda) * later + lambda * next
+              {target, target}
+            end)
+
+          {taught, {values, results}}
+        end)
+
+      %{joined | y: for(t <- targets, into: <<>>, do: <<t * 1.0::float-32-native>>)}
+    end
+  end
+
+  @doc """
+  One network that is the average of `models`, weight by weight: fits that went on from the same network over
+  other draws of the same games. What a single fit makes of a handful of games is left out of it.
+  """
+  def average([model]), do: model
+
+  def average([first | _] = models) do
+    n = length(models)
+    mean = fn lists -> Enum.zip_with(lists, &(Enum.sum(&1) / n)) end
+
+    %{
+      first
+      | w1: models |> Enum.map(& &1.w1) |> Enum.zip_with(mean),
+        b1: mean.(Enum.map(models, & &1.b1)),
+        w2: mean.(Enum.map(models, & &1.w2)),
+        b2: Enum.sum(Enum.map(models, & &1.b2)) / n
     }
   end
 

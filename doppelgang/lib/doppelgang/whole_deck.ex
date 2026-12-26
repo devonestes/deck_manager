@@ -362,22 +362,87 @@ defmodule Doppelgang.WholeDeck do
     rows
   end
 
-  defp value(net, packs) do
-    {he, tr} = split(packs)
-    {held, train} = {Value.join(he), Value.join(tr)}
+  defp value(net, packs), do: positions(net, packs)
 
-    if train.n < 100 or held.n < 20 do
+  # How much of a position's target is what the next position was taught, the rest what the network made of it.
+  @smooth 0.5
+  # How many times the usual penalty the weights of inputs that read hidden cards get.
+  @hidden_times 10
+  # Fits over other draws of the same games, averaged.
+  @fits 5
+
+  @doc """
+  The judge of positions `net` taught by `packs`, `[{practice draft, one player's positions of a game}]`: `{network,
+  note}`, the network as it was unless the new one predicts the results of the drafts held out better.
+
+  A game's result is one bit, shared by all its positions, and a deck has some hundred games a turn for a network
+  of hundreds of inputs: fitted to results alone it either doesn't move or learns the games by heart, and what it
+  makes of a single card in hand is mostly chance. So it is taught smoothed targets (`Doppelgang.Value.smoothed/3`),
+  believes inputs that read hidden cards less (`Doppelgang.Value.hidden_penalty/2`), and is the average of fits over
+  other draws of the same games (`Doppelgang.Value.average/1`). `way: :results` is the way before: one fit to the
+  results.
+  """
+  def positions(net, packs, opts \\ []) do
+    {he, tr} = split(packs)
+    held = Value.join(he)
+    rows = Enum.sum(Enum.map(tr, & &1.n))
+
+    if rows < 100 or held.n < 20 do
       {net, "as they were"}
     else
+      kept = Map.take(net, [:names, :picks, :columns, :archetype, :student])
+
       new =
-        train
-        |> Value.train(model: :mlp, start: net, epochs: 20, rate: 0.0005, validation: held)
-        |> Map.merge(Map.take(net, [:names, :picks, :columns, :archetype, :student]))
+        case Keyword.get(opts, :way, :smoothed) do
+          :results ->
+            Value.train(Value.join(tr),
+              model: :mlp,
+              start: net,
+              epochs: 20,
+              rate: 0.0005,
+              validation: held
+            )
+
+          :smoothed ->
+            penalty = Value.hidden_penalty(Value.width(held), @hidden_times)
+
+            for k <- 1..@fits do
+              tr
+              |> again(k)
+              |> Value.smoothed(net, @smooth)
+              |> Value.train(
+                model: :mlp,
+                start: net,
+                epochs: 40,
+                rate: 0.001,
+                validation: held,
+                decay_inputs: penalty,
+                seed: k
+              )
+            end
+            |> Value.average()
+        end
+        |> Map.merge(kept)
 
       loss = fn n -> Value.evaluate(n, held).log_loss end
       {before, now} = {loss.(net), loss.(new)}
       if now < before, do: {new, "#{r3(before)} -> #{r3(now)}"}, else: {net, "as they were"}
     end
+  end
+
+  # As many of `games` drawn with replacement, the same for the same `k`.
+  defp again(games, k) do
+    all = List.to_tuple(games)
+    n = tuple_size(all)
+    rng = :rand.seed_s(:exsss, {k, n, 17})
+
+    {drawn, _} =
+      Enum.map_reduce(1..n, rng, fn _, rng ->
+        {i, rng} = :rand.uniform_s(n, rng)
+        {elem(all, i - 1), rng}
+      end)
+
+    drawn
   end
 
   # Drafts in which nobody is steered show the router how decks come about.
