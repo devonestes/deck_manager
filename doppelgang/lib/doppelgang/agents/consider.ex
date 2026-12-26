@@ -44,7 +44,8 @@ defmodule Doppelgang.Agents.Consider do
   The opponent's hidden cards are guessed from what has been seen
   (`Doppelgang.Determinize`), `consider_worlds:` times (default 1), and
   every play is judged on the same guesses; a close call gets more guesses
-  (`refine_worlds:`, see `score/5`). Values are compared by what they do to
+  (`refine_worlds:`, see `score/5`). A game that ends while it is imagined counts as won or lost and is not
+  put to the value function. Values are compared by what they do to
   the odds (`on_scale/2`). It needs both decklists.
   """
 
@@ -593,7 +594,7 @@ defmodule Doppelgang.Agents.Consider do
         for s <- guesses do
           case act_all(s, actions) do
             {:ok, s} ->
-              case imagined(fn -> Value.chance(model, rest.(s, view, decks), me) end) do
+              case imagined(fn -> chance(config, model, rest.(s, view, decks), me) end) do
                 :failed -> nil
                 v -> v
               end
@@ -604,6 +605,17 @@ defmodule Doppelgang.Agents.Consider do
         end
 
       if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
+    end
+  end
+
+  # A game that ended while it was imagined is won or lost (a draw is half), whatever a network makes of the table
+  # left behind; `ended: :network` asks the network all the same, as was done before.
+  defp chance(config, model, state, me) do
+    case Map.get(config, :ended, :result) == :result && Doppelgang.result(state) do
+      %{winner: ^me} -> 1.0
+      %{winner: nil} -> 0.5
+      %{winner: _} -> 0.0
+      _ -> Value.chance(model, state, me)
     end
   end
 

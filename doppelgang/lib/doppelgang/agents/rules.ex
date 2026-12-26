@@ -194,6 +194,7 @@ defmodule Doppelgang.Agents.Rules do
       play_horizon: Keyword.get(opts, :play_horizon, :step),
       pass_line: Keyword.get(opts, :pass_line, :normal),
       off_turn_horizon: Keyword.get(opts, :off_turn_horizon, :my_turn),
+      ended: Keyword.get(opts, :ended, :result),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
       compare: Keyword.get(opts, :compare, :odds),

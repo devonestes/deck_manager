@@ -111,4 +111,21 @@ defmodule Doppelgang.Agents.OffTurnTest do
                consider_steps: [:main1, :declare_blockers, :main2, :end]
              )
   end
+
+  test "a course that ends the game while it is imagined is won or lost, whatever the network sees" do
+    {s, me, sailor} = attacked()
+    view = Doppelgang.view(s, me)
+    lists = [[:pass], [{:cast, sailor}]]
+    # A model blind to the player's own life: dead or alive look alike to it.
+    blind = only("their life <= 5", 1.0)
+    config = &config(me, @with_sailor, @with_bears, [consider_model: blind] ++ &1)
+
+    assert [{[:pass], +0.0}, {_, 0.5}] = Consider.score(view, config.([]), lists, :their_turn)
+
+    assert [{[:pass], 0.5}, {_, 0.5}] =
+             Consider.score(view, config.(ended: :network), lists, :their_turn)
+
+    assert {{:cast, ^sailor}, _} = Rules.choose(view, decision(s), config.([]))
+    assert {:pass, _} = Rules.choose(view, decision(s), config.(ended: :network))
+  end
 end
