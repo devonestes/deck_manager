@@ -3,8 +3,8 @@ variant|4|common=7,foil=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
 variant|1|common=7,foil=1,foilLand=1,rareMythic=1,uncommon=3,wildcard=1
 sheet|common|plain|false
 card|Attercop|3
-card|Beorn, Reluctant Host // Till and Tend|3
-card|Bilbo Baggins, Burglar // Take a Glance|3
+card|Beorn, Reluctant Host|3
+card|Bilbo Baggins, Burglar|3
 card|Bilbo's Deadly Slice|3
 card|Boughside Wanderers|3
 card|Confusticate and Bebother|3
@@ -21,7 +21,7 @@ card|Gandalf, Wandering Wizard|3
 card|Giant's Boulder|3
 card|Goblin Plate Mail|3
 card|Goblin-town Flunkies|3
-card|Gollum, Silent Slinker // Meager Meal|3
+card|Gollum, Silent Slinker|3
 card|Great Fierce Bee|3
 card|Guardian of the Halls|3
 card|Gundabad Opportunist|3
@@ -49,13 +49,13 @@ card|Ragged Short Spear|3
 card|Ravening Warg|3
 card|Reverent Howl|3
 card|Smaug's Fury|3
-card|Smaug, the Great Calamity // Spew Flame|3
+card|Smaug, the Great Calamity|3
 card|Stir Up Trouble|3
 card|Stony-Voiced Goblins|3
 card|Thorin's Last Stand|3
 card|Tidings of War|3
 card|Uneasy Partings|3
-card|Velvetwing Butterflies // Gaze in Wonder|3
+card|Velvetwing Butterflies|3
 card|Vow to Erebor|3
 card|Warg Tactics|3
 card|Wargling|3
@@ -64,7 +64,7 @@ card|Wood Elves|3
 card|Óin the Brave|3
 sheet|foil|foil|false
 card|Along the Crooked Way|622800
-card|An Unexpected Party // At the Door|622800
+card|An Unexpected Party|622800
 card|Attercop|4390122
 card|Azog, Moria's Ruin|622800
 card|Balin, Loremaster|622800
@@ -75,14 +75,14 @@ card|Bejeweled Warg|622800
 card|Belladonna Took|622800
 card|Beorn the Fierce|311400
 card|Beorn's Hospitality|2454408
-card|Beorn, Reluctant Host // Till and Tend|4390122
+card|Beorn, Reluctant Host|4390122
 card|Bifur, Melodic Rider|2454408
-card|Bilbo Baggins, Burglar // Take a Glance|4390122
+card|Bilbo Baggins, Burglar|4390122
 card|Bilbo's Deadly Slice|4390122
 card|Bilbo's Gambit|622800
-card|Bilbo, Luckwearer // Burglar's Plot|2454408
+card|Bilbo, Luckwearer|2454408
 card|Bilbo, Thief in the Night|311400
-card|Bofur, Reliable Guardian // Concerted Care|2454408
+card|Bofur, Reliable Guardian|2454408
 card|Bolg of the North|2454408
 card|Bolg's Company|622800
 card|Bombur, Gentle Dreamer|2454408
@@ -124,25 +124,25 @@ card|Fearsome Goblin Pair|2454408
 card|Front Porch Sentries|4390122
 card|Fíli the Pathfinder|622800
 card|Galion, Elvenking's Butler|2454408
-card|Gandalf, Goblins' Bane // Flameshape|311400
+card|Gandalf, Goblins' Bane|311400
 card|Gandalf, Spark Starter|2454408
 card|Gandalf, Wandering Wizard|4390122
 card|Gathering of Darkness|2454408
 card|Getaway Barrel|622800
 card|Giant's Boulder|4390122
 card|Gigantic Big Bear|622800
-card|Glamdring, Foe-hammer // Gleam of Death|622800
+card|Glamdring, Foe-hammer|622800
 card|Gleaming Splendor|311400
-card|Glóin the Mighty // Easy Pickings|2454408
+card|Glóin the Mighty|2454408
 card|Gnashing of Teeth|2454408
 card|Goblin Plate Mail|4390122
 card|Goblin-town Flunkies|4390122
 card|Gollum the Abandoned|2454408
 card|Gollum, Riddle Master|311400
-card|Gollum, Silent Slinker // Meager Meal|4390122
+card|Gollum, Silent Slinker|4390122
 card|Great Fierce Bee|4390122
 card|Great Gilded Boat|622800
-card|Great Ugly-Looking Goblin // Clap! Snap!|2454408
+card|Great Ugly-Looking Goblin|2454408
 card|Guardian of the Halls|4390122
 card|Gundabad Opportunist|4390122
 card|Head of the Hunt|622800
@@ -153,7 +153,7 @@ card|Iron Hills Stalwart|4390122
 card|Key to the Side-Door|2454408
 card|Kíli the Resourceful|622800
 card|Lake-town Lookout|4390122
-card|Lake-town Mariners // Gone Fishing|2454408
+card|Lake-town Mariners|2454408
 card|Lake-town Toymaker|2454408
 card|Lakeshore Apothecary|4390122
 card|Large Bear|2454408
@@ -168,8 +168,8 @@ card|Mirkwood Nurturer|4390122
 card|Mirkwood Pathmaker|2454408
 card|Misty Mountains Raider|2454408
 card|Moment of Glory|4390122
-card|Most Decrepit Old Bird // Speak Secrets|622800
-card|My Precious // Allure of Power|622800
+card|Most Decrepit Old Bird|622800
+card|My Precious|622800
 card|Nasty Little Rabbit|2454408
 card|Nighthowl Pursuer|2454408
 card|Nori, Teller of Tales|4390122
@@ -199,7 +199,7 @@ card|Silvan Reveler|2454408
 card|Smaug the Magnificent|311400
 card|Smaug's Fury|4390122
 card|Smaug, Wicked Worm|622800
-card|Smaug, the Great Calamity // Spew Flame|4390122
+card|Smaug, the Great Calamity|4390122
 card|Snowslope Hunter|2454408
 card|Sound the Trumpets|2454408
 card|Sting, Bilbo's Sword|622800
@@ -208,7 +208,7 @@ card|Stone by Sunlight|2454408
 card|Stone-Giant of High Pass|622800
 card|Stony-Voiced Goblins|4390122
 card|Supper for Spiders|622800
-card|The Arkenstone // Seek the Heart|311400
+card|The Arkenstone|311400
 card|The Black Arrow|2454408
 card|The Chief Warg|2454408
 card|The Eagles Are Coming!|622800
@@ -226,7 +226,7 @@ card|Thorin's Last Stand|4390122
 card|Thorin, Mountain-king|311400
 card|Thranduil's Company|622800
 card|Thranduil's Decree|2454408
-card|Thranduil, Sindarin Liege // Silvan Rally|2454408
+card|Thranduil, Sindarin Liege|2454408
 card|Thranduil, the Elvenking|622800
 card|Through the Forest Gate|622800
 card|Thrór's Map|2454408
@@ -236,7 +236,7 @@ card|Troll Negotiations|2454408
 card|Troop of Ponies|2454408
 card|Uncover the Moon-Letters|622800
 card|Uneasy Partings|4390122
-card|Velvetwing Butterflies // Gaze in Wonder|4390122
+card|Velvetwing Butterflies|4390122
 card|Vow to Erebor|4390122
 card|Warg Tactics|4390122
 card|Wargling|4390122
@@ -270,7 +270,7 @@ card|Plains|3
 card|Swamp|3
 sheet|rareMythic|plain|false
 card|Along the Crooked Way|16
-card|An Unexpected Party // At the Door|16
+card|An Unexpected Party|16
 card|Azog, Moria's Ruin|16
 card|Balin, Loremaster|16
 card|Bard's Company|16
@@ -294,10 +294,10 @@ card|Elrond, Moon-Reader|8
 card|Elven Passage|16
 card|Fateful Discovery|8
 card|Fíli the Pathfinder|16
-card|Gandalf, Goblins' Bane // Flameshape|8
+card|Gandalf, Goblins' Bane|8
 card|Getaway Barrel|16
 card|Gigantic Big Bear|16
-card|Glamdring, Foe-hammer // Gleam of Death|16
+card|Glamdring, Foe-hammer|16
 card|Gleaming Splendor|8
 card|Gollum, Riddle Master|8
 card|Great Gilded Boat|16
@@ -305,8 +305,8 @@ card|Head of the Hunt|16
 card|Inside Information|8
 card|Kíli the Resourceful|16
 card|Last Light of Durin's Day|16
-card|Most Decrepit Old Bird // Speak Secrets|16
-card|My Precious // Allure of Power|16
+card|Most Decrepit Old Bird|16
+card|My Precious|16
 card|Orcrist, Goblin-cleaver|8
 card|Part in Friendship|16
 card|Radagast of Rhosgobel|16
@@ -320,7 +320,7 @@ card|Smaug, Wicked Worm|16
 card|Sting, Bilbo's Sword|16
 card|Stone-Giant of High Pass|16
 card|Supper for Spiders|16
-card|The Arkenstone // Seek the Heart|8
+card|The Arkenstone|8
 card|The Eagles Are Coming!|16
 card|The Great Goblin|16
 card|The Lonely Mountain|16
@@ -341,8 +341,8 @@ sheet|uncommon|plain|false
 card|Bard the Bowman|12
 card|Beorn's Hospitality|12
 card|Bifur, Melodic Rider|12
-card|Bilbo, Luckwearer // Burglar's Plot|12
-card|Bofur, Reliable Guardian // Concerted Care|12
+card|Bilbo, Luckwearer|12
+card|Bofur, Reliable Guardian|12
 card|Bolg of the North|12
 card|Bombur, Gentle Dreamer|12
 card|Bothersome Noisemaker|12
@@ -361,13 +361,13 @@ card|Fearsome Goblin Pair|12
 card|Galion, Elvenking's Butler|12
 card|Gandalf, Spark Starter|12
 card|Gathering of Darkness|12
-card|Glóin the Mighty // Easy Pickings|12
+card|Glóin the Mighty|12
 card|Gnashing of Teeth|12
 card|Gollum the Abandoned|12
-card|Great Ugly-Looking Goblin // Clap! Snap!|12
+card|Great Ugly-Looking Goblin|12
 card|Iron Hills Blacksmith|12
 card|Key to the Side-Door|12
-card|Lake-town Mariners // Gone Fishing|12
+card|Lake-town Mariners|12
 card|Lake-town Toymaker|12
 card|Large Bear|12
 card|Master's Councillors|12
@@ -387,7 +387,7 @@ card|The Chief Warg|12
 card|The Mountain-king's Return|12
 card|Thorin Oakenshield|12
 card|Thranduil's Decree|12
-card|Thranduil, Sindarin Liege // Silvan Rally|12
+card|Thranduil, Sindarin Liege|12
 card|Thrór's Map|12
 card|Troll Negotiations|12
 card|Troop of Ponies|12
@@ -395,7 +395,7 @@ card|Wilderland Scrounger|12
 card|Woodland Weavemaster|12
 sheet|wildcard|plain|false
 card|Along the Crooked Way|251280
-card|An Unexpected Party // At the Door|251280
+card|An Unexpected Party|251280
 card|Attercop|907500
 card|Azog, Moria's Ruin|251280
 card|Balin, Loremaster|251280
@@ -406,14 +406,14 @@ card|Bejeweled Warg|251280
 card|Belladonna Took|251280
 card|Beorn the Fierce|125640
 card|Beorn's Hospitality|54516
-card|Beorn, Reluctant Host // Till and Tend|907500
+card|Beorn, Reluctant Host|907500
 card|Bifur, Melodic Rider|54516
-card|Bilbo Baggins, Burglar // Take a Glance|907500
+card|Bilbo Baggins, Burglar|907500
 card|Bilbo's Deadly Slice|907500
 card|Bilbo's Gambit|251280
-card|Bilbo, Luckwearer // Burglar's Plot|54516
+card|Bilbo, Luckwearer|54516
 card|Bilbo, Thief in the Night|125640
-card|Bofur, Reliable Guardian // Concerted Care|54516
+card|Bofur, Reliable Guardian|54516
 card|Bolg of the North|54516
 card|Bolg's Company|251280
 card|Bombur, Gentle Dreamer|54516
@@ -455,25 +455,25 @@ card|Fearsome Goblin Pair|54516
 card|Front Porch Sentries|907500
 card|Fíli the Pathfinder|251280
 card|Galion, Elvenking's Butler|54516
-card|Gandalf, Goblins' Bane // Flameshape|125640
+card|Gandalf, Goblins' Bane|125640
 card|Gandalf, Spark Starter|54516
 card|Gandalf, Wandering Wizard|907500
 card|Gathering of Darkness|54516
 card|Getaway Barrel|251280
 card|Giant's Boulder|907500
 card|Gigantic Big Bear|251280
-card|Glamdring, Foe-hammer // Gleam of Death|251280
+card|Glamdring, Foe-hammer|251280
 card|Gleaming Splendor|125640
-card|Glóin the Mighty // Easy Pickings|54516
+card|Glóin the Mighty|54516
 card|Gnashing of Teeth|54516
 card|Goblin Plate Mail|907500
 card|Goblin-town Flunkies|907500
 card|Gollum the Abandoned|54516
 card|Gollum, Riddle Master|125640
-card|Gollum, Silent Slinker // Meager Meal|907500
+card|Gollum, Silent Slinker|907500
 card|Great Fierce Bee|907500
 card|Great Gilded Boat|251280
-card|Great Ugly-Looking Goblin // Clap! Snap!|54516
+card|Great Ugly-Looking Goblin|54516
 card|Guardian of the Halls|907500
 card|Gundabad Opportunist|907500
 card|Head of the Hunt|251280
@@ -484,7 +484,7 @@ card|Iron Hills Stalwart|907500
 card|Key to the Side-Door|54516
 card|Kíli the Resourceful|251280
 card|Lake-town Lookout|907500
-card|Lake-town Mariners // Gone Fishing|54516
+card|Lake-town Mariners|54516
 card|Lake-town Toymaker|54516
 card|Lakeshore Apothecary|907500
 card|Large Bear|54516
@@ -499,8 +499,8 @@ card|Mirkwood Nurturer|907500
 card|Mirkwood Pathmaker|54516
 card|Misty Mountains Raider|54516
 card|Moment of Glory|907500
-card|Most Decrepit Old Bird // Speak Secrets|251280
-card|My Precious // Allure of Power|251280
+card|Most Decrepit Old Bird|251280
+card|My Precious|251280
 card|Nasty Little Rabbit|54516
 card|Nighthowl Pursuer|54516
 card|Nori, Teller of Tales|907500
@@ -530,7 +530,7 @@ card|Silvan Reveler|54516
 card|Smaug the Magnificent|125640
 card|Smaug's Fury|907500
 card|Smaug, Wicked Worm|251280
-card|Smaug, the Great Calamity // Spew Flame|907500
+card|Smaug, the Great Calamity|907500
 card|Snowslope Hunter|54516
 card|Sound the Trumpets|54516
 card|Sting, Bilbo's Sword|251280
@@ -539,7 +539,7 @@ card|Stone by Sunlight|54516
 card|Stone-Giant of High Pass|251280
 card|Stony-Voiced Goblins|907500
 card|Supper for Spiders|251280
-card|The Arkenstone // Seek the Heart|125640
+card|The Arkenstone|125640
 card|The Black Arrow|54516
 card|The Chief Warg|54516
 card|The Eagles Are Coming!|251280
@@ -557,7 +557,7 @@ card|Thorin's Last Stand|907500
 card|Thorin, Mountain-king|125640
 card|Thranduil's Company|251280
 card|Thranduil's Decree|54516
-card|Thranduil, Sindarin Liege // Silvan Rally|54516
+card|Thranduil, Sindarin Liege|54516
 card|Thranduil, the Elvenking|251280
 card|Through the Forest Gate|251280
 card|Thrór's Map|54516
@@ -567,7 +567,7 @@ card|Troll Negotiations|54516
 card|Troop of Ponies|54516
 card|Uncover the Moon-Letters|251280
 card|Uneasy Partings|907500
-card|Velvetwing Butterflies // Gaze in Wonder|907500
+card|Velvetwing Butterflies|907500
 card|Vow to Erebor|907500
 card|Warg Tactics|907500
 card|Wargling|907500

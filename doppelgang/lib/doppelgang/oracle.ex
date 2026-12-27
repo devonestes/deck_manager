@@ -16815,6 +16815,13 @@ defmodule Doppelgang.Oracle do
 
   # `actions`, on one object (their target `:each`), on every object that fits the
   # requirement (see `Doppelgang.Card`).
+  # "Put all Elf cards from among them into your hand": of the cards just milled or looked at.
+  defp each(ctx, {:from_among, kinds}, [{:return_to_hand, :each}]),
+    do: emit(ctx, {:put_from_among, kinds, :all, :hand})
+
+  defp each(_ctx, {:from_among, _}, _actions),
+    do: throw({:unsupported, "each card from among them"})
+
   defp each(ctx, requirement, actions),
     do: emit(%{ctx | those: requirement}, {:each, other_token(ctx, requirement), actions})
 

@@ -7902,6 +7902,18 @@ defmodule Doppelgang.Resolution do
   end
 
   # "Put each creature card milled this way onto the battlefield": no choice.
+  defp apply_effect(s, {:put_from_among, kinds, :all, :hand}, _spell, {:player, p}) do
+    for card <- from_among(s, p, kinds), reduce: s do
+      s ->
+        {owner, zone} = State.locate(s, card)
+        {card, s} = State.move(s, owner, zone, card, :hand)
+
+        if zone == :graveyard,
+          do: State.event(s, {:return_from_graveyard, owner, card.card.name}),
+          else: s
+    end
+  end
+
   defp apply_effect(s, {:put_from_among, kinds, :all, to}, spell, {:player, p})
        when to in [:battlefield, :battlefield_tapped] do
     how = if to == :battlefield, do: %{}, else: %{tapped: true}

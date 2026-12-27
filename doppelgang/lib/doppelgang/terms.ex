@@ -36,7 +36,7 @@ defmodule Doppelgang.Terms do
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
          graveyard_casting free_casts foretell plot suspend rebound hand_cards_have
-         graveyard_retrace graveyard_scavenge)a,
+         graveyard_retrace graveyard_scavenge graveyard_beam cast_from_exile)a,
     # A second one of a spell or a permanent.
     copies:
       ~w(copy_spell become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
@@ -61,7 +61,7 @@ defmodule Doppelgang.Terms do
     # Your other spells and abilities cost less, or nothing.
     cheapens:
       ~w(next_spell_costs_less ability_cost_reductions free_casts any_colour_for first_equip_free
-         no_mana_cost)a,
+         no_mana_cost equipped_for_less)a,
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
@@ -69,12 +69,13 @@ defmodule Doppelgang.Terms do
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
-         cant_turn_face_up)a,
+         cant_turn_face_up nobody_casts)a,
     # What the card costs you for having it.
     drawback:
       ~w(defender cant_attack cant_block doesnt_untap cant_crew blocks_only no_mana_to_cast
          exiled_if_it_leaves exile_if_dies echo enters_unless flash_then_sacrificed cast_only
-         remove_counter_or_sacrifice exert may_exert cant_block_these keeps_damage)a,
+         remove_counter_or_sacrifice exert may_exert cant_block_these keeps_damage
+         cant_attack_alone cant_be_beamed)a,
     # Pay more as you cast it and it does more.
     kicks:
       ~w(kicker multikicker additional_kicks additional_either additional_each bargain gift offspring
@@ -83,18 +84,21 @@ defmodule Doppelgang.Terms do
     # The game is won or lost outright (104.2b, 104.3e).
     ends_game: ~w(win_game lose_game)a,
     # Damage, triggers or counters count for more: doubled, added to, not to be prevented.
-    amplifies: ~w(damage_changed unpreventable triggers_again double double_counters)a,
+    amplifies: ~w(damage_changed unpreventable triggers_again double double_counters
+         counters_changed)a,
     # A life total goes up, down, or to a number.
     changes_life:
       ~w(set_life gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
     # Counters are taken off permanents.
-    spends_counters: ~w(remove_any_counters remove_counter_each remove_counters)a,
+    spends_counters:
+      ~w(remove_any_counters remove_counter_each remove_counters remove_all_counters)a,
     # A spell or ability gets other targets.
     redirects: ~w(change_target change_target_to_source choose_new_targets)a,
     # A rule of the game is changed for a player: no hand size, no life gained, no loss at 0 loyalty.
-    player_rules: ~w(player_has max_hand_size zero_loyalty_stays)a,
+    player_rules: ~w(player_has max_hand_size zero_loyalty_stays has_until_next_turn storied)a,
     # Spells and abilities that wait for your own main phase can be used at any time.
-    gives_flash: ~w(cast_with_flash flash_for loyalty_at_instant equip_at_instant)a,
+    gives_flash: ~w(cast_with_flash flash_for loyalty_at_instant equip_at_instant
+         flash_if)a,
     # Your spells get an ability or a rule of their own.
     spells_gain: ~w(spells_are spells_have)a,
     # Attackers, or one that attacks alone, get more.
@@ -114,14 +118,15 @@ defmodule Doppelgang.Terms do
     # Its bonus is counted from what else there is.
     scales: ~w(per_attached per_every per_namesake)a,
     # Chance decides: a coin, a die, a card at random.
-    random: ~w(at_random flip_coin roll discard_random exile_random)a,
+    random: ~w(at_random flip_coin roll discard_random exile_random put_random)a,
     # A hand is shown.
     peeks: ~w(reveal_hand)a,
     # A graveyard goes back into its library.
     refills: ~w(graveyard_to_library zones_to_library graveyard_to_bottom)a,
     # Equipment and Auras are attached or moved without paying.
     attaches_free:
-      ~w(attach_between attach_entered attach_one attach_subject attach_target attach_to)a,
+      ~w(attach_between attach_entered attach_one attach_subject attach_target attach_to
+         attach_to_army attach_tokens attach_token_to_source return_source_attached)a,
     # --- Meanings older inputs have.
     makes_tokens:
       ~w(create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
@@ -129,31 +134,35 @@ defmodule Doppelgang.Terms do
     grows:
       ~w(put_counters double_counters bolster adapt proliferate put_source_counters move_counters
          move_all_counters distribute earthbend empower station get_experience change_counters
-         next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve)a,
+         next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
+         another_counter)a,
     # Off the battlefield, to its owner's hand or library.
     bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes: ~w(sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
-    taps: ~w(detain skip_untap)a,
+    taps: ~w(detain skip_untap deals_no_damage)a,
     searches: ~w(search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps: ~w(search_land add_mana add_mana_of untap_lands reveal_top_land keep_mana mana_extra)a,
     steals: ~w(gain_control take_control exchange_control gain_control_while controls_host)a,
     protected:
       ~w(hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
          phantom spells_uncounterable next_spell_uncounterable player_protection
-         shield_from_opponents prevents no_combat_damage_to takes_your_damage)a,
+         shield_from_opponents prevents no_combat_damage_to takes_your_damage
+         grant_while_source no_abilities_from)a,
     # Cards come back from a graveyard.
     digs: ~w(enchant_put return_as_aura return_to_battlefield_attached graveyard_take
          may_cast_from_graveyard may_play_from_graveyard graveyard_adventure grant_harmonize
          return_then_discard lands_from_graveyard graveyard_casting collect_evidence evidence
-         vote_return graveyard_retrace graveyard_scavenge trade)a,
+         vote_return graveyard_retrace graveyard_scavenge trade
+         return_discarded)a,
     # The card itself is used from its owner's graveyard.
-    from_graveyard: ~w(unearth from_graveyard_with from_graveyard_costs dredge mayhem)a,
+    from_graveyard: ~w(unearth from_graveyard_with from_graveyard_costs dredge mayhem
+         beam_up bottom_from_graveyard return_source_attached)a,
     # Another, cheaper way to cast or to put it onto the battlefield.
     cheaper: ~w(ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
          begins_on_battlefield compleated)a,
-    trick: ~w(pump grant regenerate double set_base_power)a,
+    trick: ~w(pump grant regenerate double set_base_power match_power_toughness)a,
     evasive:
       ~w(flying menace unblockable shadow fear intimidate skulk only_blocked_by min_blockers
          cant_be_blocked_by cant_be_blocked_by_power landwalk horsemanship)a
@@ -191,21 +200,24 @@ defmodule Doppelgang.Terms do
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
       ~w(assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
-         activate)a,
+         activate dilemma)a,
     # The number a static ability's count starts from; the bonus itself is read.
     static_counting: ~w(base_amount)a,
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
-    conditions:
-      ~w(attacking_power_at_least attacking_you_at_least cast_from counters_among_at_least
+    conditions: ~w(attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+         cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
+         exiled_share_type sacrificed_as_cost life_at_most
          first_combat_phase first_spell_this_game had_counters hand_between hand_exactly is_subtype
          jace lands_at_least last_turn library_between mana_spent_at_least mana_spent_of monarch
          most_life no_creatures on_battlefield_at_least opponent_life_at_most opponent_lost_life
          opponent_lost_life_at_least own_and_control player_dealt_combat_damage source_colour
          source_has source_is spent_more_than subject_cast subject_not_cast_from_hand
-         total_power_at_least warped_this_turn was_creature x_at_least your_turn)a,
+         total_power_at_least warped_this_turn was_creature with_attached x_at_least your_turn)a,
+    # A kind of counter or permanent that a condition or a replacement is about.
+    kinds: ~w(charge spacecraft)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.
     costs: ~w(W U B R G C put_counter remove_counter_a)a
   }

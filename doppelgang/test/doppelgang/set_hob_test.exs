@@ -289,4 +289,14 @@ defmodule Doppelgang.SetHobTest do
     s = s |> cast(id) |> act!(at_permanent(bear)) |> finish()
     assert counters(s, bear, :p1p1) == 4
   end
+
+  test "Cantankerous Keepers takes every Elf milled" do
+    {s, me, _, []} = ready()
+    {_, s} = on_top(s, me, "Wood Elves")
+    {_, s} = on_top(s, me, "Ordinary Bear")
+    {_, s} = on_top(s, me, "Wood Elves")
+    s = play(s, me, "Cantankerous Keepers")
+    assert Enum.count(hand(s, me), &(&1 == "Wood Elves")) == 2
+    assert "Ordinary Bear" in graveyard(s, me)
+  end
 end
