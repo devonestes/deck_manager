@@ -81,12 +81,14 @@ defmodule Doppelgang.JudgementTest do
     assert Judgement.strength(judge, hd(decks)) == DeckModel.strength(judges["a"], hd(decks))
   end
 
-  test "a card of another colour is worth what types that play it make of it" do
-    ratings = %{"a" => %{"x" => 1.0, "y" => 3.0}, "b" => %{"y" => 4.0, "z" => 2.0}}
-    # The middling card is worth 2 to a and 3 to b; z is one less than that to b, x one less to a.
-    assert Judgement.abroad(ratings) == %{"a" => %{"z" => 1.0}, "b" => %{"x" => 2.0}}
-    judge = DeckModel.with_ratings(%{abroad: %{"z" => 1.0}}, %{"x" => 5.0})
-    assert judge.ratings == %{"x" => 5.0, "z" => 1.0}
+  test "a card of a third colour is a middling card to the type", c do
+    [a, b | _] = Enum.map(c.spells, & &1.name)
+    ratings = %{a => 1.0, b => 3.0}
+    lands = List.duplicate("Plains", 17)
+    worth = &Judgement.cards(&1 ++ lands, ratings)
+    assert_in_delta worth.([a, "Shock"]), (worth.([a, a]) + worth.([a, b])) / 2, 1.0e-9
+    assert worth.([a, "Shock"]) < worth.([b, "Shock"])
+    assert Judgement.cards(lands, ratings) == 0.0
   end
 
   test "all types' games teach every judge", c do

@@ -52,39 +52,23 @@ defmodule Doppelgang.Judgement do
   defp blended(blend, said, mana, cards),
     do: blend.trust * said + (1.0 - blend.trust) * (mana + blend.weight * cards)
 
-  @doc "What the cards of `deck` (names) are worth by `ratings`, in log-odds; a card without a rating is worth the others' mean."
+  @doc """
+  What the cards of `deck` (names) are worth by `ratings`, in log-odds. A card without a rating, one of a third colour, is
+  a middling card to the type: that other types think much of it was no reason to splash it. (Decks changed for the
+  splash that promised most, of all cards seen in their draft, won 1.5 +-2.1 points less in 3,000 games.)
+  """
   def cards(deck, ratings) do
+    ratings = ratings || %{}
+    middling = Enum.sum(Map.values(ratings)) / max(map_size(ratings), 1)
+
     worths =
       for name <- Companion.starting(deck),
-          worth = (ratings || %{})[name],
           not Card.land?(Card.get(name)),
-          do: worth
+          do: Map.get(ratings, name, middling)
 
     if worths == [],
       do: 0.0,
       else: @spells * Enum.sum(worths) / length(worths) / Environment.network_scale()
-  end
-
-  @doc """
-  What each type should make of cards it has no value for, by `ratings` (`%{type => %{name => rating}}`): as much more or
-  less than its own middling card as types that play the card make of it than of theirs. `%{type => %{name => rating}}`.
-  A third colour is worth it or not by such cards.
-  """
-  def abroad(ratings) do
-    middle =
-      Map.new(ratings, fn {id, own} ->
-        {id, Enum.sum(Map.values(own)) / max(map_size(own), 1)}
-      end)
-
-    over =
-      for({id, own} <- ratings, {name, x} <- own, do: {name, x - middle[id]})
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Map.new(fn {name, xs} -> {name, Enum.sum(xs) / length(xs)} end)
-
-    Map.new(ratings, fn {id, own} ->
-      {id,
-       for({name, x} <- over, not Map.has_key?(own, name), into: %{}, do: {name, middle[id] + x})}
-    end)
   end
 
   @doc """

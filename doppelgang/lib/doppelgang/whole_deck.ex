@@ -372,11 +372,10 @@ defmodule Doppelgang.WholeDeck do
   # (`Doppelgang.Judgement`): `%{type => {judge, note}}`.
   defp judges(judges, cards, mana, blend, games, turn) do
     ratings = Map.new(cards, fn {id, model} -> {id, DeckNets.ratings(model)} end)
-    abroad = Judgement.abroad(ratings)
 
     judges
     |> Map.new(fn {id, judge} ->
-      judge = Map.merge(judge, %{mana: mana[id], blend: blend, abroad: abroad[id]})
+      judge = Map.merge(judge, %{mana: mana[id], blend: blend})
       {id, Doppelgang.DeckModel.with_ratings(judge, ratings[id])}
     end)
     |> DeckFit.deck_values(for(g <- games, do: Map.put(g, :pod, div(g.seed, 100))), seed: turn)

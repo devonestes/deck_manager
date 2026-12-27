@@ -354,22 +354,12 @@ defmodule Doppelgang.DeckModel do
   def strength(model, names, left_out \\ []),
     do: strength_of(model, features(names, model[:ratings], left_out, model[:environment]))
 
-  @doc """
-  `model` judging decks by these card values, a deck type's own; a card the type has no value for counts by what types
-  that play it make of it, if the model knows (`abroad`, `Doppelgang.Judgement.abroad/1`).
-  """
+  @doc "`model` judging decks by these card values, a deck type's own."
   def with_ratings(model, ratings, environment \\ nil)
   def with_ratings(nil, _ratings, _environment), do: nil
 
-  def with_ratings(model, ratings, environment) do
-    ratings =
-      case model[:abroad] do
-        nil -> ratings
-        abroad -> Map.merge(abroad, ratings || %{})
-      end
-
-    Map.merge(model, %{ratings: ratings, environment: environment || model[:environment]})
-  end
+  def with_ratings(model, ratings, environment),
+    do: Map.merge(model, %{ratings: ratings, environment: environment || model[:environment]})
 
   @doc "A deck's strength by `model`, from its features."
   def strength_of(model, x) do

@@ -46,8 +46,6 @@ defmodule Doppelgang.Builder do
   """
   def build(builder, pool, values) do
     builder = specialise(builder, pool)
-    # What other types know of cards of other colours, then what its own knows of its cards.
-    values = Map.merge(values, (builder.value || %{})[:abroad] || %{})
     values = Map.merge(values, Map.get(builder, :ratings) || %{})
     params = always(builder.params)
 
