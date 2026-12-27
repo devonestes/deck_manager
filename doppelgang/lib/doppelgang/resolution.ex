@@ -1071,12 +1071,17 @@ defmodule Doppelgang.Resolution do
   end
 
   # "Each player chooses up to one permanent ... from among permanents your opponents control."
-  def decision(%State{pending: {:resolving, _id, {:player_picks, [p | _], ids, _, _}, _}}),
+  def decision(%State{pending: {:resolving, _id, {:player_picks, [p | _], ids, _, actions}, _}}),
     do: %Decision{
       player: p,
-      kind: :choose_permanent,
+      kind: :choose_each,
       options: for(id <- ids, do: {:choose, id}) ++ [:done],
-      context: %{actions: [], count: {0, 1}}
+      context: %{
+        chosen: [],
+        requirement: {:permanent, [{:ids, ids}]},
+        actions: actions,
+        each_player: true
+      }
     }
 
   # 701.38: a vote for one of the words.
@@ -3879,6 +3884,8 @@ defmodule Doppelgang.Resolution do
     do: cast_methods(s, p, card, pay, &(Target.spell?(&1, filters, p) and fits?.(&1)))
 
   defp cast_methods(s, p, card, pay, fits?) do
+    # (What's resolving has left the stack by the time the spell's targets are chosen.)
+    s = %{s | stack: Enum.reject(s.stack, &(&1.id == resolving(s)))}
     card = %{card | pay: if(pay_as(pay) == :any_type, do: :any_type, else: :mana_cost)}
 
     case Casting.methods(s, p, card, cast_basis(pay), fits?) do
@@ -3886,6 +3893,14 @@ defmodule Doppelgang.Resolution do
       methods when pay == :free_transformed -> Enum.filter(methods, &is_atom/1)
       methods -> methods
     end
+  end
+
+  # The last spell or ability to begin to resolve.
+  defp resolving(s) do
+    Enum.find_value(s.events, fn
+      {kind, _name, id} when kind in [:resolve, :resolve_ability] -> id
+      _ -> nil
+    end)
   end
 
   # A way to cast a card as an option: `{:choose, id}` for the card as it is, and the others as

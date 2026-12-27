@@ -153,7 +153,7 @@ defmodule Doppelgang.SetRestETest do
       {s, me, them, [mine]} = ready(["Serra Angel"])
       {[angel, _, giant], s} = put_all(s, them, ["Serra Angel", "Grizzly Bears", "Giant Spider"])
       {id, s} = give(s, me, "The Legend of Yangchen")
-      s = s |> act!({:cast, id}) |> asked(:choose_permanent)
+      s = s |> act!({:cast, id}) |> asked(:choose_each)
       assert %{player: ^me, options: [{:choose, ^angel}, {:choose, ^giant}, :done]} = decision(s)
       s = act!(s, {:choose, angel})
       assert %{player: ^them} = decision(s)

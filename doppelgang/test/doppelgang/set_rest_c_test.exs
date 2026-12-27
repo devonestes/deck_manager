@@ -409,4 +409,23 @@ defmodule Doppelgang.SetRestCTest do
     s = if :no_buyback in options(s), do: act!(s, :no_buyback), else: s
     options(s)
   end
+
+  test "a miracle isn't offered for a spell whose only target would be its own trigger" do
+    {s, me, them, _} = ready(["Lorehold, the Historian"])
+    s = library(s, me, ["Return the Favor", "Forest", "Forest"])
+    s = s |> next_turn(them) |> onward(&(&1.turn > s.turn + 1 and &1.step == :main1))
+    assert "Return the Favor" in hand(s, me)
+    refute Enum.any?(State.this_turn(s), &match?({:cast, _, _, _}, &1))
+  end
+
+  test "what's tapped for a spell may still be sacrificed for it" do
+    {s, me, _, [silverquill, a, b]} =
+      ready(["Silverquill, the Disputant", "Grizzly Bears", "Grizzly Bears"])
+
+    {project, s} = in_graveyard(s, me, "Group Project")
+    s = s |> act!({:flashback, project}) |> choosing([:copy, {:sacrifice, a}, {:tap, b}])
+    assert length(tokens(s, me, :spirit)) == 2
+    assert State.permanent(s, a) == nil
+    assert State.permanent(s, silverquill).tapped and State.permanent(s, b).tapped
+  end
 end

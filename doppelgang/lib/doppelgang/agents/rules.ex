@@ -1545,6 +1545,20 @@ defmodule Doppelgang.Agents.Rules do
               elem(hd(context.actions), 1) == :m1m1 and is_integer(elem(hd(context.actions), 2)),
        do: least_shrunk(view, options, elem(hd(context.actions), 2))
 
+  # Up to one permanent that each player chooses, for the worse: the best that isn't its own, if any.
+  defp decide(
+         %{player: me} = view,
+         %Decision{kind: :choose_each, options: options, context: %{each_player: true}},
+         _config
+       ) do
+    theirs =
+      for {:choose, id} = option <- options,
+          object(view.battlefield, id).controller != me,
+          do: option
+
+    Enum.max_by(theirs, fn {:choose, id} -> permanent_worth(view, id) end, fn -> :done end)
+  end
+
   # One of its own permanents that it has to exile: the one worth least.
   defp decide(
          %{player: me} = view,

@@ -964,6 +964,7 @@ defmodule Doppelgang.State do
         division: nil,
         may_cast: nil,
         seers: nil,
+        played_tapped: false,
         cast_by: nil,
         pay: :mana_cost,
         then_exile: false,

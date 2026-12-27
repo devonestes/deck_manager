@@ -635,6 +635,23 @@ defmodule DoppelgangWeb.Labels do
       {:card_type, type} ->
         {word(type), nil}
 
+      {:enter_with, []} ->
+        {"Nothing more", nil}
+
+      # 702.82a, 614.12a: something for it to devour, a card for it to exile.
+      {:enter_with, [{:devour, _n, id}]} ->
+        {"Sacrifice #{n.(id)}", id}
+
+      {:enter_with, [{:exiling, _choice, id}]} ->
+        {"Exile #{n.(id)}", id}
+
+      {:enter_with, [{:attacking, id}]} ->
+        {"It attacks #{n.(id)}", id}
+
+      # "It becomes your choice of a 3/3 creature with flying, ..."
+      {:enter_with, [{:becoming, [{:pt, power, toughness}, {:keywords, keywords}]}]} ->
+        {"A #{power}/#{toughness} with #{Enum.map_join(keywords, " and ", &word/1)}", nil}
+
       {:enter_with, chosen} ->
         {"Enters with " <> Enum.map_join(chosen, " and ", fn {_, what} -> word(what) end), nil}
 

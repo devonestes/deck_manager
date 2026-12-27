@@ -3203,8 +3203,11 @@ defmodule Doppelgang.Casting do
   # exiled from the graveyard last, for what's discarded for another cost can be among them.
   defp cost_choices(costs) do
     {exiled, others} = costs |> cost_choices_of() |> Enum.split_with(&(&1 == @other_card))
+    # (601.2h: in any order, so what's tapped first may still be sacrificed.)
+    {tapped, others} = Enum.split_with(others, &match?({:cost, :tap, _}, &1))
 
-    others ++
+    tapped ++
+      others ++
       exiled ++
       for({kind, n} <- costs, kind in [:life, :energy], do: {:cost, kind, n}) ++
       for({:forages} <- costs, do: {:cost, :forages, nil})
