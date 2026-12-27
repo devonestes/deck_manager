@@ -13,18 +13,19 @@ defmodule Doppelgang.DeckLoopsTest do
     all = Trophy.decks("fdn").trophy.train
     top = fn d -> DeckNets.top(%{table: table}, d.cards) end
 
-    mine =
+    # The deck type most of the test bed's decks clearly are.
+    {type, sure} =
       all
-      |> Enum.filter(fn d ->
-        {i, share} = top.(d)
-        i == 1 and share >= DeckNets.min_share()
-      end)
-      |> Enum.take(5)
+      |> Enum.filter(&(elem(top.(&1), 1) >= DeckNets.min_share()))
+      |> Enum.group_by(&elem(top.(&1), 0))
+      |> Enum.max_by(fn {i, decks} -> {length(decks), -i} end)
 
-    # The other archetypes' decks are the field the net is judged against, but for archetype 2,
-    # which has no deck on the test bed.
-    field = all |> Enum.reject(&(&1 in mine or elem(top.(&1), 0) == 2)) |> Enum.take(10)
-    %{decks: mine, field: field}
+    mine = Enum.take(sure, 5)
+
+    # The other types' decks are the field the net is judged against, but for one type, which has no deck there.
+    without = if type == 2, do: 1, else: 2
+    field = all |> Enum.reject(&(&1 in mine or elem(top.(&1), 0) == without)) |> Enum.take(10)
+    %{decks: mine, field: field, type: type, without: without}
   end
 
   setup do
@@ -70,10 +71,10 @@ defmodule Doppelgang.DeckLoopsTest do
     end
   end
 
-  defp tiny,
+  defp tiny(type),
     do: [
       min_decks: 4,
-      types: [1],
+      types: [type],
       practice_pods: 2,
       variants: 1,
       screen_pairs: 2,
@@ -95,7 +96,8 @@ defmodule Doppelgang.DeckLoopsTest do
 
       result =
         DeckPlayLoop.run(
-          tiny() ++ [env: :fdn, dir: play, clock: clock, until: clock.() + 12, cycle_dir: ctx.dir]
+          tiny(ctx.type) ++
+            [env: :fdn, dir: play, clock: clock, until: clock.() + 12, cycle_dir: ctx.dir]
         )
 
       assert result.skipped == nil
@@ -112,7 +114,8 @@ defmodule Doppelgang.DeckLoopsTest do
       clock2 = clock()
 
       DeckPlayLoop.run(
-        tiny() ++ [env: :fdn, dir: play, clock: clock2, until: clock2.() + 6, cycle_dir: ctx.dir]
+        tiny(ctx.type) ++
+          [env: :fdn, dir: play, clock: clock2, until: clock2.() + 6, cycle_dir: ctx.dir]
       )
 
       assert DeckNets.entry(DeckNets.dir(champion), a.id).meta.gen >= before
@@ -128,7 +131,7 @@ defmodule Doppelgang.DeckLoopsTest do
 
       result =
         DeckPlayLoop.run(
-          Keyword.delete(tiny(), :say) ++
+          Keyword.delete(tiny(ctx.type), :say) ++
             [
               env: :fdn,
               dir: play,
@@ -195,7 +198,7 @@ defmodule Doppelgang.DeckLoopsTest do
       # Archetype 2 has no deck on the test bed (`setup_all`).
       result =
         DeckPlayLoop.run(
-          Keyword.merge(tiny(), types: [2], min_decks: 3, practice_pods: 4) ++
+          Keyword.merge(tiny(ctx.without), min_decks: 3, practice_pods: 4) ++
             [env: :fdn, dir: play, clock: clock, until: clock.() + 10, cycle_dir: ctx.dir]
         )
 
@@ -214,7 +217,7 @@ defmodule Doppelgang.DeckLoopsTest do
 
       assert %{skipped: "no play champion yet"} =
                DeckPlayLoop.run(
-                 Keyword.delete(tiny(), :say) ++ [env: :fdn, dir: empty, until: 10]
+                 Keyword.delete(tiny(ctx.type), :say) ++ [env: :fdn, dir: empty, until: 10]
                )
     end
   end
