@@ -217,6 +217,7 @@ defmodule Doppelgang.DeckImproveTest do
           check_pods: 2,
           router_pods: 1,
           quick_games: 6,
+          hunt: 2,
           workers: 4,
           publish: false,
           say: &:ets.insert(lines, {:line, &1})
@@ -268,8 +269,12 @@ defmodule Doppelgang.DeckImproveTest do
     assert length(Enum.uniq(worths)) == 1
     assert File.exists?(Path.join([dir, "improve", "proven.etf"]))
 
-    {state, _} = turn.()
+    refute text =~ "looking for new decks"
+    {state, text} = turn.()
     assert length(state.history) == 2
+    # Every second turn here.
+    assert text =~ "looking for new decks" and text =~ "Told apart"
+    assert state.hunted == 2
 
     # The third is held against the decks as last proven, from their file.
     :erlang.garbage_collect()

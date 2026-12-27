@@ -151,8 +151,18 @@ defmodule Doppelgang.DeckNetsTest do
     @tag :slow
     test "a split archetype starts from its parent's net, a vanished one keeps its folder", ctx do
       cores = Identity.core_cards(ctx.model, ctx.names)
-      big = Enum.find(cores, &(&1.index == 1))
-      small = Enum.find(cores, &(&1.index == 14))
+
+      # Two that are as good as nothing alike, so that a deck of both is half of either.
+      {one, other} =
+        for(
+          a <- cores,
+          b <- cores,
+          a.index < b.index,
+          MapSet.size(b.core) == MapSet.size(a.core),
+          do: {a, b}
+        )
+        |> Enum.min_by(fn {a, b} -> MapSet.size(MapSet.intersection(a.core, b.core)) end)
+
       parent = "X parent"
       pid = DeckNets.id(parent)
       gone = DeckNets.id("Z gone")
@@ -164,7 +174,7 @@ defmodule Doppelgang.DeckNetsTest do
             label: parent,
             name: parent,
             pair: nil,
-            core: MapSet.union(big.core, small.core),
+            core: MapSet.union(one.core, other.core),
             uid: nil,
             first: 0,
             last: 0
@@ -213,8 +223,7 @@ defmodule Doppelgang.DeckNetsTest do
       assert {:gone, "Z gone"} in index.events
 
       # The index maps the cycle's archetype indices to the stable ids.
-      assert index.ids[1] == pid
-      assert index.ids[14] == child
+      assert Enum.sort([index.ids[one.index], index.ids[other.index]]) == Enum.sort([pid, child])
 
       # The same model again (a resumed run) matches nothing twice: same ids, same events.
       again = synced(ctx, 1)

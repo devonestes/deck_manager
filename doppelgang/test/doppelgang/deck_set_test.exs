@@ -158,6 +158,24 @@ defmodule Doppelgang.DeckSetTest do
     assert {"wg_pair", 1.0} = DeckNets.route(draft, deck)
 
     assert DeckSet.pairs(:vintage, ctx.dirs) == %{added: [], aside: []}
+
+    # A second deck of a pair that was found to be worth having stays beside the first.
+    for {_, dir} <- ctx.dirs do
+      entry = DeckNets.entry(DeckNets.dir(dir), "wg_pair")
+      meta = Map.merge(entry.meta, %{label: "WG elves", stays: true, found: 5})
+      DeckNets.put_entry(DeckNets.dir(dir), "wg_elves-5", %{entry | meta: meta})
+    end
+
+    assert DeckSet.pairs(:vintage, ctx.dirs) == %{added: [], aside: []}
+    base = DeckNets.dir(ctx.dirs.play)
+    for id <- ["wg_pair", "wg_elves-5"], do: assert(DeckNets.meta(base, id).colours == [:W, :G])
+
+    # Once the first has lost its place the second is the pair's deck.
+    DeckSet.set_aside(:vintage, ctx.dirs, ["wg_pair"])
+    assert Doppelgang.TypeTable.current?(ctx.dirs)
+    assert DeckNets.meta(base, "wg_pair").colours == []
+    assert DeckSet.pairs(:vintage, ctx.dirs) == %{added: [], aside: []}
+    assert DeckNets.meta(base, "wg_elves-5").colours == [:W, :G]
   end
 
   test "the colours a type is named after" do

@@ -66,7 +66,8 @@ defmodule Doppelgang.WholeDeck do
       seats = DeckImprove.seats(bots, seed)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
       drafts = Pod.draft(bots.ctx, seed, drafters)
-      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, builder}))
+      builders = Map.new(seats, fn {i, id} -> {i, DeckImprove.own(builder, id)} end)
+      decks = Pod.decks(bots.ctx, drafts, builders)
 
       games =
         for a <- 0..7, b <- (a + 1)..7//1, seats[a] != seats[b] do
@@ -586,7 +587,8 @@ defmodule Doppelgang.WholeDeck do
       seats = DeckImprove.seats(bots, base + k)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
       drafts = Pod.draft(bots.ctx, base + k, drafters)
-      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
+      builders = Map.new(seats, fn {i, id} -> {i, DeckImprove.builder(bots, id)} end)
+      decks = Pod.decks(bots.ctx, drafts, builders)
       for {i, id} <- seats, do: {id, decks[i]}
     end)
     |> Enum.concat()
@@ -680,7 +682,8 @@ defmodule Doppelgang.WholeDeck do
       end)
 
     drafts = Pod.draft(old.ctx, seed, drafters)
-    decks = Pod.decks(old.ctx, drafts, Map.new(0..7, &{&1, bots.(&1).builder}))
+    builders = Map.new(seats, fn {i, id} -> {i, DeckImprove.builder(bots.(i), id)} end)
+    decks = Pod.decks(old.ctx, drafts, builders)
     player = fn i -> DeckImprove.player(bots.(i).shared, bots.(i).play.entries[seats[i]]) end
 
     games =

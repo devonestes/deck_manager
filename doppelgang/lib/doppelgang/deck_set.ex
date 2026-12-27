@@ -151,6 +151,8 @@ defmodule Doppelgang.DeckSet do
   one that has learned most stays, then the most drafted; the others, and those of one colour,
   keep their networks but no deck is sent to them by its colours (`colours: []`). A pair without a
   type gets one (`"wg_pair"`) with copies of the shared networks. Types of three colours or more stay.
+  So do decks found later that differ from the one of their colours and hold their own beside it (`meta.stays`,
+  `Doppelgang.DeckHunt`): a pair has one deck to begin with, not for ever.
 
   Whatever changed, the index then knows the types there are (`Doppelgang.TypeTable`): the router chooses among those.
 
@@ -163,6 +165,9 @@ defmodule Doppelgang.DeckSet do
     shares = Map.new(Enum.with_index(index.table.prior), fn {p, i} -> {index.ids[i], p} end)
     types = for id <- ids(dirs.play), m = DeckNets.meta(base, id), do: {id, m[:colours] || [], m}
 
+    {staying, types} = Enum.split_with(types, fn {_, _, m} -> m[:stays] == true end)
+    held = for {_, colours, _} <- staying, uniq: true, do: Enum.sort(colours)
+
     {kept, spare} =
       types
       |> Enum.filter(fn {_, colours, _} -> length(colours) == 2 end)
@@ -171,7 +176,7 @@ defmodule Doppelgang.DeckSet do
       |> Enum.map_reduce([], fn {colours, [_ | others]}, acc -> {colours, others ++ acc} end)
 
     aside = Enum.sort(spare ++ for({id, [_], _} <- types, do: id))
-    added = for pair <- @pairs, Enum.sort(pair) not in kept, do: pair_id(pair)
+    added = for pair <- @pairs, Enum.sort(pair) not in (kept ++ held), do: pair_id(pair)
 
     for {stage, dir} <- dirs do
       for id <- aside, do: DeckNets.update_meta(DeckNets.dir(dir), id, &Map.put(&1, :colours, []))
@@ -180,6 +185,18 @@ defmodule Doppelgang.DeckSet do
 
     if not TypeTable.current?(dirs), do: TypeTable.refresh(env, dirs)
     %{added: added, aside: aside}
+  end
+
+  @doc "No deck is sent to the types `ids` by its colours any more, at any stage (`dirs`); their networks are kept."
+  def set_aside(env, dirs, ids) do
+    for {_, dir} <- dirs, id <- ids do
+      DeckNets.update_meta(DeckNets.dir(dir), id, fn meta ->
+        meta |> Map.merge(%{was: meta[:colours], colours: []}) |> Map.delete(:stays)
+      end)
+    end
+
+    if ids != [], do: TypeTable.refresh(env, dirs)
+    :ok
   end
 
   defp pair_id(pair), do: (pair |> Enum.join() |> String.downcase()) <> "_pair"
