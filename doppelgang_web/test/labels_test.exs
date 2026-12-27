@@ -77,6 +77,25 @@ defmodule DoppelgangWeb.LabelsTest do
              )
   end
 
+  test "what a permanent enters with has words, for every kind of it there is" do
+    s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
+    [me, _] = Enum.sort(s.order)
+    {bear, s} = put(s, me, "Grizzly Bears")
+    d = %Doppelgang.Decision{player: me, kind: :enter_with, context: %{permanent: bear}}
+    pt = [{:pt, 2, 5}, {:keywords, [:vigilance]}]
+
+    for {chosen, words} <- [
+          {[], {"Nothing more", nil}},
+          {[{:devour, 2, bear}], {"Sacrifice Grizzly Bears", bear}},
+          {[{:exiling, %{each: 3}, bear}], {"Exile Grizzly Bears", bear}},
+          {[{:attacking, bear}], {"It attacks Grizzly Bears", bear}},
+          {[{:becoming, pt}], {"A 2/5 with Vigilance", nil}},
+          {[{:keyword, :haste}], {"Enters with Haste", nil}}
+        ] do
+      assert Labels.option({:enter_with, chosen}, d, s) == words
+    end
+  end
+
   test "costs paid another way, optional costs and choices among instructions have words" do
     s = Doppelgang.new([List.duplicate("Plains", 60), List.duplicate("Plains", 60)], seed: 1)
     [me, them] = Enum.sort(s.order)

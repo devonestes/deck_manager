@@ -107,6 +107,7 @@ defmodule Doppelgang.View do
       day_night: s.day_night,
       paint: s.paint,
       retyped: s.retyped,
+      impossible: s.impossible,
       controlled: s.controlled,
       extra_upkeeps: s.extra_upkeeps,
       extra_beginnings: s.extra_beginnings,

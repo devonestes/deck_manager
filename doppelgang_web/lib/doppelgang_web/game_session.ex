@@ -7,6 +7,10 @@ defmodule DoppelgangWeb.GameSession do
   only one sensible answer are taken for them (`auto/2`): passing priority where they
   can only pass or make mana and nothing waits on the stack, outside the steps they stop
   in, and paying mana costs (the bot's rules pick the sources).
+
+  723.1: who controls a player makes that player's decisions (`Doppelgang.Decision` `by`). The player
+  makes the bot's themselves, seeing what the bot could see (`controls_bot?/1`); the bot makes the
+  player's by one rule for all bots (`Doppelgang.Agents.Controlling`).
   """
 
   alias Doppelgang.Agents.Rules
@@ -90,11 +94,26 @@ defmodule DoppelgangWeb.GameSession do
 
   def decision(%__MODULE__{state: s}), do: Doppelgang.decision(s)
   def view(%__MODULE__{state: s}), do: Doppelgang.view(s, @me)
+
+  @doc "Whether the decision is the player's to make: their own, or the bot's while they control it."
+  def mine?(%Decision{} = d), do: (d.by || d.player) == @me
+  def mine?(nil), do: false
+
+  @doc """
+  723.4: whether the player sees what the bot sees: while they control it, for its turn or combat or
+  only while it searches its library.
+  """
+  def controls_bot?(%Doppelgang.State{} = s) do
+    match?(%{@bot => {@me, _}}, s.controlled) or
+      match?(%Decision{player: @bot, by: @me}, Doppelgang.decision(s))
+  end
+
   def result(%__MODULE__{state: s}), do: Doppelgang.result(s)
 
   @doc "The player takes the option at `index` of their decision."
   def act(%__MODULE__{} = g, index) do
-    %Decision{player: @me, options: options} = decision(g)
+    %Decision{options: options} = d = decision(g)
+    true = mine?(d)
     {:ok, state} = Doppelgang.act(g.state, Enum.at(options, index))
     advance(%{g | state: state, paused: false})
   end
@@ -147,7 +166,7 @@ defmodule DoppelgangWeb.GameSession do
 
         g
 
-      %Decision{player: @bot} = d ->
+      %Decision{player: @bot, by: nil} = d ->
         {action, bot} = Rules.choose(Doppelgang.view(g.state, @bot), d, g.bot)
         {:ok, state} = Doppelgang.act(g.state, action)
         next = %{g | state: state, bot: bot, bot_log: log(g, d, action)}
@@ -157,7 +176,8 @@ defmodule DoppelgangWeb.GameSession do
       %Decision{player: @me, by: @bot} = d ->
         action = Doppelgang.Agents.Controlling.choose(Doppelgang.view(g.state, @me), d)
         {:ok, state} = Doppelgang.act(g.state, action)
-        advance(%{g | state: state}, n + 1, pace)
+        seen? = shown?(g.state, d, action) or resolved?(g.state, state)
+        pause(%{g | state: state}, pace and seen?, n, pace)
 
       %Decision{} = d ->
         case auto(g, d) do
@@ -185,10 +205,8 @@ defmodule DoppelgangWeb.GameSession do
   defp pause(g, false, n, pace), do: advance(g, n + 1, pace)
 
   defp waits_for_me?(g) do
-    case decision(g) do
-      %Decision{player: @me} = d -> auto(g, d) == nil
-      _ -> false
-    end
+    d = decision(g)
+    mine?(d) and auto(g, d) == nil
   end
 
   # A move of the bot's worth pausing after: one with a choice (not paying mana or passing
@@ -247,13 +265,20 @@ defmodule DoppelgangWeb.GameSession do
   # They chose their companion when they built the deck.
   defp auto(g, %Decision{kind: :companion, options: [reveal | _]}), do: {reveal, g.helper}
 
+  # The bot's own rules pick its sources too, for a spell the player has it cast.
+  defp auto(g, %Decision{kind: :pay, player: @bot} = d) when g.auto_pay do
+    {action, _bot} = Rules.choose(Doppelgang.view(g.state, @bot), %{d | by: nil}, g.bot)
+    {action, g.helper}
+  end
+
   defp auto(g, %Decision{kind: :pay} = d) when g.auto_pay,
     do: Rules.choose(Doppelgang.view(g.state, @me), d, g.helper)
 
-  defp auto(g, %Decision{kind: :priority, options: options}) do
+  defp auto(g, %Decision{kind: :priority, player: p, options: options}) do
     s = g.state
     only_pass? = Enum.all?(options, &(&1 == :pass or mana_ability?(s, &1)))
-    whose = if s.active == @me, do: :mine, else: :theirs
+    # (Of the turn of whoever they act for: the bot's own turn, while they play it.)
+    whose = if s.active == p, do: :mine, else: :theirs
     stop? = s.stack != [] or s.step in Map.fetch!(g.stops, whose)
 
     if only_pass? or not stop?, do: {:pass, g.helper}

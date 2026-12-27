@@ -97,6 +97,7 @@ defmodule Doppelgang.Determinize do
       loop_offer: Map.get(view, :loop_offer),
       paint: Map.get(view, :paint, []),
       retyped: Map.get(view, :retyped, false),
+      impossible: Map.get(view, :impossible, []),
       controlled: Map.get(view, :controlled, %{}),
       extra_upkeeps: Map.get(view, :extra_upkeeps, 0),
       extra_beginnings: Map.get(view, :extra_beginnings, 0),

@@ -8,6 +8,10 @@ defmodule Doppelgang.Agents.Controlling do
     * what they must lose (a card discarded, a permanent sacrificed) is the best they have, and
       what they must keep or take the worst
     * what's found for the controlling player to play (`context.for`) is the best there is
+
+  A start, not a judgement: it never attacks badly with their creatures, wastes their removal or has
+  them discard what they could have cast, which a person would do. A person who controls a bot isn't
+  answered for (`DoppelgangWeb.GameSession`).
   """
 
   alias Doppelgang.{Card, Decision}

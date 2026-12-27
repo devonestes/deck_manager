@@ -117,6 +117,8 @@ defmodule DoppelgangWeb.Layouts do
     .table>.hand:last-child{--cw:min(calc(var(--base)*1.1),calc((100cqw - var(--gaps,0px))/var(--units,1)))}
     .hand.opp{height:30px;flex:none;overflow:hidden}
     .hand.opp .card{--cw:20px;cursor:default}
+    .hand.opp.shown{height:auto;overflow:visible}
+    .hand.opp.shown .card{--cw:70px}
     .card.opt{outline:3px solid var(--chosen);outline-offset:1px}
     .card.focus{outline:3px solid var(--warn)}
     .card.attacking{outline:3px solid var(--attack)}

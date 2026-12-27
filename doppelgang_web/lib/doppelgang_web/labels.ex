@@ -5,24 +5,40 @@ defmodule DoppelgangWeb.Labels do
   """
 
   alias Doppelgang.Decision
+  alias DoppelgangWeb.GameSession
 
   @me 0
+  @bot 1
 
   @doc """
-  Every object the player may see, by id: battlefield, stack, graveyards, exile, own hand, and
-  the companions outside the game.
+  Every object the player may see, by id: battlefield, stack, graveyards, exile, own hand, a hand
+  that's revealed, and the companions outside the game; and what the bot sees while the player
+  controls it (723.4).
   """
   def objects(state) do
-    view = Doppelgang.view(state, @me)
+    views =
+      if GameSession.controls_bot?(state),
+        do: [Doppelgang.view(state, @bot), Doppelgang.view(state, @me)],
+        else: [Doppelgang.view(state, @me)]
 
-    zones =
-      view.battlefield ++
-        view.stack ++
-        view.hand ++
-        view.library_top ++
-        Enum.flat_map(view.players, fn {_, p} -> p.graveyard ++ p.exile ++ p.companion end)
+    for view <- views, o <- in_view(view), into: %{}, do: {o.id, o}
+  end
 
-    Map.new(zones, &{&1.id, &1})
+  defp in_view(view) do
+    view.battlefield ++
+      view.stack ++
+      view.hand ++
+      view.library_top ++
+      Enum.flat_map(view.players, fn {_, p} ->
+        p.hand_revealed ++ p.graveyard ++ p.exile ++ p.companion
+      end)
+  end
+
+  @doc "The cards of the bot's hand the player sees: all while they control it or it's revealed."
+  def bot_hand(state) do
+    if GameSession.controls_bot?(state),
+      do: Doppelgang.view(state, @bot).hand,
+      else: Doppelgang.view(state, @me).players[@bot].hand_revealed
   end
 
   @doc """
@@ -41,6 +57,10 @@ defmodule DoppelgangWeb.Labels do
   def revealed(_), do: []
 
   @doc "The prompt for a decision."
+  # 723.1: one the player makes for the bot, whose hand, library and life it's about.
+  def prompt(%Decision{player: @bot, by: @me} = d, state),
+    do: "For the bot, which you control: " <> prompt(%{d | by: nil}, state)
+
   def prompt(%Decision{kind: kind, context: ctx}, state) do
     case kind do
       :priority ->
@@ -907,11 +927,12 @@ defmodule DoppelgangWeb.Labels do
   end
 
   # Cards of your own library that your own choice names (a search, cards looked at): you see
-  # those while you choose.
-  defp searched(option, %Decision{player: @me}, state) do
+  # those while you choose. (Of the bot's, while you choose for it.)
+  defp searched(option, %Decision{player: p, by: by}, state)
+       when p == @me or (p != nil and by == @me) do
     ids = option |> ids() |> MapSet.new()
 
-    state.players[@me].library
+    state.players[p].library
     |> Enum.filter(&(&1.id in ids))
     |> Map.new(&{&1.id, Map.put_new(&1, :ability, nil)})
   end

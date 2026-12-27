@@ -515,6 +515,60 @@ defmodule Doppelgang.SetRestGTest do
     assert State.permanent(s, stone) != nil and State.permanent(s, bear) != nil
   end
 
+  describe "a target that isn't there after all" do
+    alias Doppelgang.Casting
+
+    # As if what was offered hadn't foreseen it.
+    test "takes the spell back to where it was, and it isn't offered again this turn" do
+      {s, me, _, _} = ready()
+      {blade, s} = give(s, me, "Doom Blade")
+      {spell, s} = State.move(s, me, :hand, blade, :stack)
+      s = State.update_spell(s, spell.id, &%{&1 | cast_from: :hand})
+      s = Casting.continue(s, me, spell.id, [:creature], [1, :B])
+      assert {s.stack, s.pending, hand(s, me)} == {[], nil, ["Doom Blade"]}
+      assert decision(s).kind == :priority
+      {_, s} = put_all(s, me, ["Grizzly Bears"])
+      s = again(s, me)
+      refute Enum.any?(options(s), &match?({:cast, _}, &1))
+      s = next_turn(s, me)
+      assert Enum.any?(options(s), &match?({:cast, _}, &1))
+    end
+
+    test "takes the ability off the stack, unpaid" do
+      {s, me, _, [split, bear]} = ready(["Bonesplitter", "Grizzly Bears"])
+      s = act!(s, {:activate, split, 0})
+      assert {:casting, ^me, id, targets, cost} = s.pending
+      s = s |> kill(bear) |> Casting.continue(me, id, targets, cost)
+      assert {s.stack, s.pending} == {[], nil}
+      {_, s} = put_all(s, me, ["Grizzly Bears"])
+      s = again(s, me)
+      refute {:activate, split, 0} in options(s)
+      # Its owner's lands make mana as ever.
+      assert Enum.any?(options(s), &match?({:activate, _, _}, &1))
+      assert {:activate, split, 0} in options(next_turn(s, me))
+    end
+
+    test "nor is an ability for two creatures offered with one" do
+      {s, me, _, [source, _]} = ready(["Mind Stone", "Grizzly Bears"])
+
+      two = %{
+        kind: :activated,
+        cost: [:tap],
+        targets: [:creature, :creature],
+        effects: [{:tap, 0}, {:tap, 1}]
+      }
+
+      s =
+        s
+        |> State.update_permanent(source, &%{&1 | card: %{&1.card | abilities: [two]}})
+        |> again(me)
+
+      refute Enum.any?(options(s), &match?({:activate, ^source, _}, &1))
+      {_, s} = put_all(s, me, ["Grizzly Bears"])
+      assert Enum.any?(options(again(s, me)), &match?({:activate, ^source, _}, &1))
+    end
+  end
+
   test "how many counters something has that nothing is known of any more: none" do
     {s, me, _, _} = ready()
     refute Doppelgang.Condition.holds?(s, {:counters_at_least, :quest, 1}, me, nil)

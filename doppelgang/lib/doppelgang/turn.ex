@@ -73,6 +73,7 @@ defmodule Doppelgang.Turn do
         extra_upkeeps: 0,
         extra_beginnings: 0,
         after_beginning: nil,
+        impossible: [],
         resuming: nil,
         last_known: %{}
     }

@@ -295,6 +295,15 @@ defmodule Doppelgang.Rules do
             Activation.options(s, p) ++
             Casting.foretell_options(s, p) ++ Casting.companion_options(s, p)
 
+    options =
+      if s.impossible == [],
+        do: options,
+        else:
+          Enum.reject(
+            options,
+            &(is_tuple(&1) and elem(&1, 1) in s.impossible and &1 not in mana_abilities(s, p))
+          )
+
     %Decision{player: p, kind: :priority, options: options}
   end
 

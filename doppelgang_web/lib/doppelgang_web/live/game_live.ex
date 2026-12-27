@@ -46,7 +46,7 @@ defmodule DoppelgangWeb.GameLive do
     objects = Labels.objects(state)
 
     options =
-      if decision && decision.player == @me do
+      if GameSession.mine?(decision) do
         decision.options
         |> Enum.with_index()
         |> Enum.map(fn {o, i} ->
@@ -63,10 +63,11 @@ defmodule DoppelgangWeb.GameLive do
       state: state,
       view: view,
       decision: decision,
+      bot_hand: Labels.bot_hand(state),
       options: options,
       # Cards the decision shows that aren't on the table already (a revealed hand).
       revealed:
-        if(decision && decision.player == @me,
+        if(GameSession.mine?(decision),
           do: Enum.reject(Labels.revealed(decision), &Map.has_key?(objects, &1.id)),
           else: []
         ),
@@ -123,8 +124,16 @@ defmodule DoppelgangWeb.GameLive do
       <div class="layout">
         <div class="table">
           <.bar view={@view} p={1} label={@game.bot_name} />
-          <div class="hand opp">
-            <div :for={_ <- 1..@view.players[1].hand//1} class="card back"></div>
+          <div class={"hand opp#{if @bot_hand != [], do: " shown"}"}>
+            <.card
+              :for={o <- @bot_hand}
+              card={o.card}
+              class={classes(o, assigns)}
+              click="card"
+              value={o.id}
+            />
+            <div :for={_ <- 1..(@view.players[1].hand - length(@bot_hand))//1} class="card back">
+            </div>
           </div>
           <.row objects={them(@view, :lands)} state={@state} {assigns_for_row(assigns)} class="lands" />
           <.row objects={them(@view, :other)} state={@state} {assigns_for_row(assigns)} class="" />
@@ -191,7 +200,7 @@ defmodule DoppelgangWeb.GameLive do
             <div :if={!@result && @game.paused} class="mute">
               {@game.bot_name} is playing… <a href="#" phx-click="skip">skip ahead</a>
             </div>
-            <div :if={!@result && @decision && @decision.player == @me && !@game.paused}>
+            <div :if={!@result && GameSession.mine?(@decision) && !@game.paused}>
               <div class="prompt">{Labels.prompt(@decision, @state)}</div>
               <div :if={seen = Labels.seen(@state)} class="seen">{seen}</div>
               <div :if={@revealed != []} class="stack">

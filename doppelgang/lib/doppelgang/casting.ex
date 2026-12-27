@@ -1863,7 +1863,8 @@ defmodule Doppelgang.Casting do
 
   defp kicked_targets?(_s, _p, _card, _id), do: false
 
-  defp enough?(s, p, requirements, id, card) do
+  @doc "Whether each of these requirements has a target of its own (601.2c), for what's `id` or `card`."
+  def enough?(s, p, requirements, id, card) do
     requirements
     |> Enum.reject(&Target.optional?/1)
     |> Enum.reject(&match?({:any_number, _, _}, &1))
@@ -5075,7 +5076,43 @@ defmodule Doppelgang.Casting do
       else: %{s | pending: {:casting, p, id, targets, cost}}
   end
 
-  def continue(s, p, id, targets, cost), do: %{s | pending: {:casting, p, id, targets, cost}}
+  def continue(s, p, id, targets, cost) do
+    s = %{s | pending: {:casting, p, id, targets, cost}}
+
+    if match?(%Decision{kind: :target, options: []}, decision(s)),
+      do: impossible(s, p, id),
+      else: s
+  end
+
+  # 601.2e, 602.2b, 733.1: a target it needs isn't there, so it can't be cast or activated after all: the
+  # game goes back to before it was (nothing has been paid yet: targets come before costs), and it isn't
+  # offered again this turn (`State.impossible`). What may be cast is checked before it's offered, so this is
+  # only for what that check doesn't foresee.
+  defp impossible(s, p, id) do
+    object = spell(s, id)
+
+    {back, s} =
+      if object.ability != nil or object.copy or object.cast_from in [nil, :stack] do
+        source = object.ability && object.ability[:source]
+        {source, %{s | stack: Enum.reject(s.stack, &(&1.id == id))}}
+      else
+        {card, s} = State.move(s, object.owner, :stack, id, object.cast_from)
+        {card.id, s}
+      end
+
+    s =
+      State.event(
+        %{s | pending: nil, impossible: [back | s.impossible]},
+        {:removed, object.card.name, id}
+      )
+
+    if s.resume do
+      s = Doppelgang.Resolution.resume(s)
+      if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
+    else
+      Turn.give_priority(s, p)
+    end
+  end
 
   # 119.4: paying life is losing that much.
   defp pay_cost(s, p, id, [{:cost, :life, n} | rest], cost) do

@@ -171,6 +171,9 @@ defmodule Doppelgang.State do
             token_choice: nil,
             # Whether cards off the battlefield have types given them (`repaint/1`).
             retyped: false,
+            # What turned out this turn to have no target it needs, by id: cards that can't be cast and
+            # permanents whose abilities aren't offered (`Doppelgang.Casting.continue/5`).
+            impossible: [],
             # Where the spell is cast from for which it's being worked out what it would cost.
             casting_from: nil
 
