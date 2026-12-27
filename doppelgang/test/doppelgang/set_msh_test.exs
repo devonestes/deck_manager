@@ -482,6 +482,23 @@ defmodule Doppelgang.SetMshTest do
       assert length(hand(s, a)) == n + 1
     end
 
+    test "Winter Soldier comes back and takes up an Equipment" do
+      {s, a, _b, _} = main()
+      {suit, s} = put(s, a, "Super Suit")
+      {id, s} = in_graveyard(s, a, "Winter Soldier, Icy Assassin")
+
+      act =
+        Enum.find(
+          options(s),
+          &(is_tuple(&1) and elem(&1, 0) != :cast and id in Tuple.to_list(&1))
+        )
+
+      s = s |> act!(act) |> pay() |> finish()
+      assert [soldier] = mine(s, a, "Winter Soldier, Icy Assassin")
+      assert State.permanent(s, suit).attached_to == soldier.id
+      assert counters(s, soldier.id, :finality) == 1
+    end
+
     test "The Ten Rings draws up to ten" do
       {s, a, _b} = table()
       {_, s} = put(s, a, "The Ten Rings")
