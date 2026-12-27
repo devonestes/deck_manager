@@ -479,10 +479,10 @@ defmodule Doppelgang.Damage do
         do: Enum.sum(for {:toxic, n} <- Characteristics.keywords(s, source), do: n),
         else: 0
 
-    s = if toxic > 0, do: State.update_player(s, p, &%{&1 | poison: &1.poison + toxic}), else: s
+    s = if toxic > 0, do: State.poison(s, p, toxic, source.controller), else: s
 
     if Characteristics.has?(s, source, :infect),
-      do: State.update_player(s, p, &%{&1 | poison: &1.poison + amount}),
+      do: State.poison(s, p, amount, source.controller),
       else: Doppelgang.Events.apply(s, {:damage_life, p, amount})
   end
 

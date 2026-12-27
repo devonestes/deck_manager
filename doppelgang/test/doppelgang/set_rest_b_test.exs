@@ -2,27 +2,13 @@ defmodule Doppelgang.SetRestBTest do
   @moduledoc "The last cards of the sets: Marvel Super Heroes, played out."
   use ExUnit.Case, async: true
 
+  @moduletag timeout: 20_000
+
   import Doppelgang.Scenario
   import Doppelgang.Table
   import Doppelgang.SetPlay
 
   alias Doppelgang.{Characteristics, State}
-
-  defp library(s, p, names) do
-    s = State.update_player(s, p, &%{&1 | library: [], known_top: 0})
-    names |> Enum.reverse() |> Enum.reduce(s, fn name, s -> s |> on_top(p, name) |> elem(1) end)
-  end
-
-  # On until this kind of thing is asked.
-  defp asked(s, kind) do
-    d = decision(s)
-
-    cond do
-      d.kind == kind -> s
-      :pass in d.options -> s |> act!(:pass) |> asked(kind)
-      true -> s |> act!(Enum.find([:yes, hd(d.options)], &(&1 in d.options))) |> asked(kind)
-    end
-  end
 
   defp kill(s, me, id) do
     {_, s} = State.leave_battlefield(s, State.permanent(s, id), :graveyard)

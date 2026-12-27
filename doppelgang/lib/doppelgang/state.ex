@@ -160,7 +160,15 @@ defmodule Doppelgang.State do
             on_top_for_now: [],
             # Damage prevented that's dealt back once all that's dealt at once is
             # (`Doppelgang.Damage`), `{source, target, n}` each.
-            dealt_back: []
+            dealt_back: [],
+            # 500.8: how many upkeep steps follow this one, and how many beginning phases follow this
+            # main phase; and the step that comes after such a phase.
+            extra_upkeeps: 0,
+            extra_beginnings: 0,
+            after_beginning: nil,
+            # What the tokens an effect creates are: `:ask`, `:plain` or `{:copies, permanent_id}`
+            # (`Doppelgang.Resolution`), nil when nothing changes them.
+            token_choice: nil
 
   @type t :: %__MODULE__{}
 
@@ -487,6 +495,35 @@ defmodule Doppelgang.State do
           Characteristics.saying(s, :player_has),
           &({:everyone, flag} in &1.card.player_has or p == has_by(s, &1, flag))
         )
+
+  @doc """
+  704.5j: whether the "legend rule" applies to a permanent: not if its controller has it that it
+  doesn't, to any of theirs or to such as this.
+  """
+  def legend_rule?(s, o) do
+    not player_has?(s, o.controller, :no_legend_rule) and
+      not Enum.any?(Characteristics.saying(s, :player_has), fn by ->
+        by.controller == o.controller and
+          Enum.any?(by.card.player_has, fn
+            {:no_legend_rule, requirement} ->
+              Doppelgang.Target.matches?(s, o, requirement, by.controller, by.id)
+
+            _ ->
+              false
+          end)
+      end)
+  end
+
+  @doc """
+  701.23, 723.1: the opponent of `p` who has them exile what they find as they search their library, and
+  may play it (`Card.player_has` `:takes_what_is_found`), or who controls them meanwhile
+  (`:controls_searches`).
+  """
+  def searching_for(s, p, flag \\ :takes_what_is_found),
+    do:
+      Enum.find_value(Characteristics.saying(s, :player_has), fn by ->
+        if by.controller != p and flag in by.card.player_has, do: by.controller
+      end)
 
   @doc "How many of `p`'s permanents say that they have this (`player_has?/3`)."
   def count_player_has(s, p, flag),
@@ -1203,6 +1240,15 @@ defmodule Doppelgang.State do
 
     List.wrap(object.card.enters_choosing) ++ others
   end
+
+  @doc "122.1: `by` gives player `p` `n` poison counters."
+  def poison(s, _p, n, _by) when n <= 0, do: s
+
+  def poison(s, p, n, by),
+    do:
+      s
+      |> update_player(p, &%{&1 | poison: &1.poison + n})
+      |> event({:player_counters, p, :poison, n, by})
 
   @doc "122.1f: `p` pays n energy counters."
   def pay_energy(s, _p, 0), do: s
@@ -2281,6 +2327,8 @@ defmodule Doppelgang.State do
     do: s.turn < turn or (s.turn == turn and s.step not in [:end, :cleanup])
 
   def open?(_s, :exiled), do: true
+  # "For as long as ..., during your turn".
+  def open?(s, {:turn_of, p, until}), do: s.active == p and open?(s, until)
   def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
 
   # "Until you exile another card with ~": while the card is the last that permanent exiled.

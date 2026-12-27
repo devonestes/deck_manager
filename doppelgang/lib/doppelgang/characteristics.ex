@@ -1413,6 +1413,18 @@ defmodule Doppelgang.Characteristics do
     Map.put(static, :abilities, abilities)
   end
 
+  # "All activated and triggered abilities of the last chosen card", while it's still in exile.
+  defp abilities_of(%{abilities_of: :chosen_card} = static, game, %{chosen_type: {:card, id}}) do
+    card =
+      Enum.find_value(game.players, fn {_, player} ->
+        Enum.find_value(player.exile, &(&1.id == id && &1.card))
+      end)
+
+    if card,
+      do: Map.merge(static, %{abilities: Card.abilities(card), triggers: card.triggers}),
+      else: static
+  end
+
   defp abilities_of(static, _game, _a), do: static
 
   # 114.4: an emblem's static ability affects what its player controls, now or later.

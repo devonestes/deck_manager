@@ -20,7 +20,8 @@ defmodule Doppelgang.Terms do
 
   @means %{
     # A card to hand, now or each turn (the monarch draws at each end step).
-    draws: ~w(keep_drawn draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
+    draws:
+      ~w(reveal_for_each_other pair_chosen keep_drawn draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
     # Looking at cards and choosing among them: the next draws get better, not more.
     selects:
       ~w(milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest reveal_until reveal_top_if
@@ -32,7 +33,7 @@ defmodule Doppelgang.Terms do
     # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
     # exiled, and mills if none does (`Doppelgang.Traits`).
     plays_elsewhere:
-      ~w(exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
+      ~w(play_from_top reveal_for_colours exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
@@ -40,15 +41,16 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns:
-      ~w(control_player extra_turns additional_combat additional_combats extra_end_step)a,
+      ~w(extra_step control_player extra_turns additional_combat additional_combats extra_end_step)a,
     # Poison counters (704.5c).
     poisons: ~w(get_poison toxic infect)a,
     # Creatures made to attack or to block.
-    forces_combat: ~w(must_attack attacks_each_combat provoke must_be_blocked flagbearer)a,
+    forces_combat:
+      ~w(everyone_attacks must_attack attacks_each_combat provoke must_be_blocked flagbearer)a,
     # It goes through stages: chapters (714), class levels (716), level up, doors (709.5), speed, stations.
     staged:
       ~w(turn_door chapter set_class_level class_level_between becomes_level unlocks_door station
@@ -114,7 +116,7 @@ defmodule Doppelgang.Terms do
     untaps: ~w(untap untapping others_enter_untapped tap_or_untap untap_lands)a,
     # A colour, a type, a kind or a permanent is chosen, and the card is about that.
     chooses:
-      ~w(choose_colour choose_type choose_permanent enters_choosing others_enter_choosing choose_kind
+      ~w(choose_exiled_card choose_colour choose_type choose_permanent enters_choosing others_enter_choosing choose_kind
          choose_quality)a,
     # 702.139: it may start outside the game if the deck is built for it.
     companion: ~w(companion)a,
@@ -136,10 +138,10 @@ defmodule Doppelgang.Terms do
          attach_to_army attach_tokens attach_token_to_source return_source_attached attach_entered_to_source)a,
     # --- Meanings older inputs have.
     makes_tokens:
-      ~w(create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
+      ~w(life_rounds create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
+      ~w(gains_other_abilities counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
@@ -147,10 +149,10 @@ defmodule Doppelgang.Terms do
     bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes:
-      ~w(sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+      ~w(each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
     taps: ~w(skip_combats detain skip_untap cant_untap deals_no_damage)a,
-    searches: ~w(search_land search_card search_zones search_keep exiled_to_hand)a,
+    searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps:
       ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
     steals:
@@ -200,7 +202,7 @@ defmodule Doppelgang.Terms do
     attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
-      ~w(hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
+      ~w(exiled_enters_tapped hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
          put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
          owner_puts_top_permanent)a,
@@ -208,7 +210,7 @@ defmodule Doppelgang.Terms do
     # again, what a spell notes as it is cast, a battle's defense number, the wrapper of "as long as",
     # and events that only start triggers.
     rare:
-      ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
+      ~w(before_attackers sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
       ~w(uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,

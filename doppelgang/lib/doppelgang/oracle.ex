@@ -6591,6 +6591,246 @@ defmodule Doppelgang.Oracle do
       ways = ways_given(line) ->
         add(card, :ways_given, ways)
 
+      # 614.1a: "[As long as ~ is attached to a creature, t]he first time you would create one or more
+      # tokens each turn, you may instead create that many tokens that are copies of equipped creature."
+      match.(
+        ~r/^(?:As long as ~ is attached to a creature, t|T)he first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of (?:equipped creature|enchanted permanent)\.$/
+      ) ->
+        add(card, :player_has, [:tokens_copy_host])
+
+      # 122.6: "Whenever you put one or more counters on a permanent or player, ~ deals that much damage
+      # to target opponent, creature an opponent controls, or planeswalker an opponent controls."
+      line ==
+          "Whenever you put one or more counters on a permanent or player, ~ deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls." ->
+        theirs = {:controller, :opponent}
+
+        targets = [
+          {:any_of,
+           [:opponent, {:creature, [theirs]}, {:permanent, [{:types, [:planeswalker]}, theirs]}]}
+        ]
+
+        effects = [{:damage, {:amount, :event}, 0}]
+
+        events = [
+          {:counters_put, {:permanent, []}, %{by: :you}},
+          {:player_counters, :player, %{by: :you}}
+        ]
+
+        add(card, :triggers, for(event <- events, do: trigger(event, targets, effects)))
+
+      # 601.2b: "As an additional cost to cast ~, you may choose a creature type and behold two creatures
+      # of that type."
+      line ==
+          "As an additional cost to cast ~, you may choose a creature type and behold two creatures of that type." ->
+        Map.put(card, :additional_either, [[{:choose_a, {:behold_of_type, 2}}], []])
+
+      # 601.3, 607.2a: what they may cast of the cards ~ exiled (`Card.exile_casting`).
+      permission = exile_permission(line) ->
+        Map.put(card, :exile_casting, permission)
+
+      # 603.2: "Whenever a creature you control attacking causes a triggered ability of that creature to
+      # trigger, put a quest counter on ~. Then if it has four or more quest counters on it, you may copy
+      # that ability. You may choose new targets for the copy."
+      m =
+          match.(
+            ~r/^Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a (\w+) counter on ~\. Then if it has (\w+) or more \1 counters on it, you may copy that ability\. You may choose new targets for the copy\.$/
+          ) ->
+        [_, kind, n] = m
+        kind = counter_kind(kind)
+        copy = {:may, :you, [], [{:copy_spell, :subject, 1}], []}
+
+        add(card, :triggers, [
+          trigger({:attack_ability, {:creature, [{:controller, :you}]}, %{}}, [], [
+            {:put_counters, kind, 1, :source},
+            {:if, {:counters_at_least, kind, number(n)}, [copy], []}
+          ])
+        ])
+
+      # 607.2d: "Choose a creature card exiled with ~.", and what it has of the last one chosen.
+      line == "~ has all activated and triggered abilities of the last chosen card." ->
+        static = %{
+          affects: :self,
+          condition: nil,
+          power: 0,
+          toughness: 0,
+          keywords: [],
+          abilities_of: :chosen_card
+        }
+
+        add(card, :statics, [static])
+
+      # 707.9: "You may have ~ enter as a copy of another creature you control, except it has ~'s other
+      # abilities."
+      line ==
+          "You may have ~ enter as a copy of another creature you control, except it has ~'s other abilities." ->
+        of = {:creature, [:another, {:controller, :you}]}
+        Map.put(card, :enters_as_copy, %{of: of, except: [:own_other_abilities]})
+
+      # 707.10: "Whenever a player casts an instant or sorcery spell that targets only ~, that player
+      # copies that spell for each other creature they control that the spell could target. Each copy
+      # targets a different one of those creatures."
+      line ==
+          "Whenever a player casts an instant or sorcery spell that targets only ~, that player copies that spell for each other creature they control that the spell could target. Each copy targets a different one of those creatures." ->
+        event = {:cast, {:spell, [{:types, [:instant, :sorcery]}]}, %{targets: :self, only: true}}
+        add(card, :triggers, [trigger(event, [], [{:copy_for_each_other}])])
+
+      # 603.10a: "Whenever a creature an opponent controls with the greatest power among creatures that
+      # player controls dies, ...".
+      m =
+          match.(
+            ~r/^Whenever (a creature an opponent controls) with the greatest power among creatures that player controls dies, (.+)$/
+          ) ->
+        [_, what, then] = m
+
+        {%{triggers: [trigger]}, [], tokens} =
+          line("Whenever #{what} dies, #{then}", false, {%{}, [], %{}})
+
+        if tokens != %{}, do: throw({:unsupported, line})
+        {event, subject, opts} = trigger.when
+        opts = Map.put(opts, :greatest_power, true)
+        add(card, :triggers, [%{trigger | when: {event, subject, opts}}])
+
+      # 704.5j: "The "legend rule" doesn't apply to Spiders you control."
+      m = match.(~r/^The "legend rule" doesn't apply to (\w+) you control\.$/) ->
+        case Enum.at(m, 1) do
+          "permanents" ->
+            nil
+
+          what ->
+            add(card, :player_has, [{:no_legend_rule, requirement(what <> " you control", [nil])}])
+        end
+
+      # 603.2: "Whenever you cast a spell from anywhere other than your hand, you may copy it. If you do,
+      # you may choose new targets for the copy. If the copy is a permanent spell, it gains haste. Do this
+      # only once each turn."
+      line ==
+          "Whenever you cast a spell from anywhere other than your hand, you may copy it. If you do, you may choose new targets for the copy. If the copy is a permanent spell, it gains haste. Do this only once each turn." ->
+        event = {:cast, {:spell, [:not_from_hand, {:controller, :you}]}, %{}}
+        gained = %{keywords: [:haste], until: :indefinite}
+        copy = [{:copy_spell, :subject, 1}, {:copy_gains, gained}]
+
+        add(card, :triggers, [trigger(event, [], [{:may, :you, [{:only_once, :copy}], copy, []}])])
+
+      # 723.1, 701.23: "You control your opponents while they're searching their libraries.", "While an
+      # opponent is searching their library, they exile each card they find. You may play those cards for as
+      # long as they remain exiled, and you may spend mana as though it were mana of any color to cast
+      # them."
+      line == "You control your opponents while they're searching their libraries." ->
+        add(card, :player_has, [:controls_searches])
+
+      line ==
+          "While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them." ->
+        add(card, :player_has, [:takes_what_is_found])
+
+      # "Whenever an opponent who controls an artifact named ... draws a card during their turn, you draw
+      # a card."
+      m =
+          match.(
+            ~r/^Whenever an opponent who controls (an? .+) named (?:~|[^,]+?) (draws a card|gains life) during their turn, (.+)$/
+          ) ->
+        [_, what, does, then] = m
+        {:permanent, filters} = requirement(what, [:a])
+        there = {:permanent, filters ++ [{:named, card.name}]}
+
+        {%{triggers: [trigger]}, [], %{}} =
+          line("Whenever an opponent #{does}, #{then}", false, {%{}, [], %{}})
+
+        {event, subject, opts} = trigger.when
+        opts = Map.merge(opts, %{turn: :opponents, while: {:opponent_controls, there}})
+        add(card, :triggers, [%{trigger | when: {event, subject, opts}}])
+
+      # 103.6a: "If ~ is in your opening hand and you're not the starting player, you may begin the game
+      # with ~ on the battlefield with a luck counter on it. If you do, exile a card from your hand."
+      m =
+          match.(
+            ~r/^If ~ is in your opening hand and you're not the starting player, you may begin the game with ~ on the battlefield with a (\w+) counter on it\. If you do, exile a card from your hand\.$/
+          ) ->
+        begins = %{unless_first: true, counters: %{counter_kind(Enum.at(m, 1)) => 1}, exiling: 1}
+        Map.put(card, :begins_on_battlefield, begins)
+
+      # 106.1b: an ability for each case.
+      m =
+          match.(
+            ~r/^\{T\}: Add \{C\}\. If (.+), (?:instead add one mana of any color|add \{C\}\{C\} instead)\.$/
+          ) ->
+        condition = condition(Enum.at(m, 1))
+        more = if line =~ "any color", do: "one mana of any color.", else: "{C}{C}."
+
+        abilities =
+          for {add, condition} <- [{"{C}.", {:not, condition}}, {more, condition}] do
+            {abilities, %{}} = activated([:tap], "Add " <> add)
+            for a <- abilities, do: Map.put(a, :condition, condition)
+          end
+
+        add(card, :abilities, List.flatten(abilities))
+
+      # 500.8: "At the beginning of enchanted player's first upkeep each turn, that player gets an
+      # additional upkeep step after this step."
+      line ==
+          "At the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step." ->
+        event = {:beginning, :upkeep, %{turn: :enchanted, first: true}}
+        add(card, :triggers, [trigger(event, [], [{:extra_step, :upkeep}])])
+
+      # "At the beginning of each of enchanted player's postcombat main phases, there is an additional
+      # beginning phase after this phase."
+      line ==
+          "At the beginning of each of enchanted player's postcombat main phases, there is an additional beginning phase after this phase." ->
+        event = {:beginning, :main2, %{turn: :enchanted}}
+        add(card, :triggers, [trigger(event, [], [{:extra_step, :beginning}])])
+
+      # 603.2: "Whenever you cast a creature spell with mana value equal to ~'s power, ..."
+      m = match.(~r/^Whenever you cast (an? .+ spell) with mana value equal to ~'s power, (.+)$/) ->
+        [_, what, then] = m
+
+        {%{triggers: [trigger]}, [], %{}} =
+          line("Whenever you cast #{what}, #{then}", false, {%{}, [], %{}})
+
+        {event, subject, opts} = trigger.when
+
+        add(card, :triggers, [
+          %{trigger | when: {event, subject, Map.put(opts, :mana_value, :own_power)}}
+        ])
+
+      true ->
+        nil
+    end
+  end
+
+  # (More of what `uncommon/2` reads.)
+  # "During your turn, you may cast creature spells from among cards you own exiled with ~ by removing
+  # three counters from among creatures you control in addition to paying their other costs.", "Once each
+  # turn, you may cast a spell with mana value less than or equal to the number of ... from among cards
+  # exiled with ~ this turn without paying its mana cost.", "During your turn, you may play cards exiled
+  # with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana
+  # cost.", ...: the permission (`Card.exile_casting`), or nil.
+  defp exile_permission(line) do
+    match = fn regex -> Regex.run(regex, line) end
+    linked = %{linked: true, pay: :mana_cost}
+
+    cond do
+      m =
+          match.(
+            ~r/^During your turn, you may cast (.+ spells) from among cards you own exiled with ~ by removing (.+) in addition to paying their other costs\.$/
+          ) ->
+        [_, of, counters] = m
+        more = %{of: spells_said(of, line), owned: true, during: :your_turn}
+        linked |> Map.merge(more) |> Map.put(:extra, cost("Remove " <> counters))
+
+      m =
+          match.(
+            ~r/^Once each turn, you may cast a spell with mana value less than or equal to (.+) from among cards exiled with ~ this turn without paying its mana cost\.$/
+          ) ->
+        most = amount(Enum.at(m, 1))
+        Map.merge(linked, %{pay: :free, once: true, this_turn: true, max: most})
+
+      line ==
+          "During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." ->
+        Map.merge(linked, %{pay: :life, during: :your_turn, lands: true})
+
+      line ==
+          "During your turn, you may cast cards exiled with ~ and you may cast them as though they had flash. Mana of any type can be spent to cast those spells." ->
+        Map.merge(linked, %{pay: :any_type, during: :your_turn, flash: true})
+
       true ->
         nil
     end
@@ -6677,11 +6917,18 @@ defmodule Doppelgang.Oracle do
 
   defp way(of, zone, kind, cost) do
     of = String.replace(of, " and ", " or ")
-    %{of: card_filters("a #{of} card"), zone: zone, kind: kind, cost: cost, during: nil}
+    # (A subtype alone is read as a kind of card.)
+    filters =
+      Enum.flat_map(card_filters("a #{of} card"), fn
+        {:types, [{:subtype, subtype}]} -> [{:subtype, subtype}]
+        filter -> [filter]
+      end)
+
+    %{of: filters, zone: zone, kind: kind, cost: cost, during: nil}
   end
 
   # What sentences are read whole, or nil.
-  @uncommon_sentences 61
+  @uncommon_sentences 92
   defp uncommon_sentences(all, ctx),
     do: Enum.find_value(1..@uncommon_sentences, &uncommon_sentences(&1, all, ctx))
 
@@ -7702,6 +7949,572 @@ defmodule Doppelgang.Oracle do
     sentences(rest, emit(ctx, {:add_mana, %{R: 1}, {:amount, {:target_hand_cards, i}}}))
   end
 
+  # 701.23, 101.4: "Search your library [and/or outside the game] for ... cards with different names ...
+  # An opponent chooses two of them. ...": what's found is offered to an opponent (`{:offer, offer}`).
+  defp uncommon_sentences(62, ["search your library for " <> find, chooses, puts | rest], ctx) do
+    with [_, n, what] <-
+           Regex.run(~r/^up to (\w+) (.+)s with different names and reveal them$/, find),
+         [_, k] <- Regex.run(~r/^an opponent chooses (\w+) of those cards$/, chooses),
+         "put the chosen cards into your graveyard and the rest onto the battlefield tapped, then shuffle" <-
+           puts do
+      offer = %{
+        zones: [:library],
+        of: card_kinds("a #{what}"),
+        count: {0, number(n)},
+        choose: number(k),
+        chosen: :graveyard,
+        rest: :battlefield_tapped
+      }
+
+      sentences(rest, emit(ctx, {:offer, offer}))
+    else
+      _ -> nil
+    end
+  end
+
+  defp uncommon_sentences(
+         63,
+         ["search your library and/or outside the game for " <> find, chooses, puts | rest],
+         ctx
+       ) do
+    with [_, n, what] <-
+           Regex.run(
+             ~r/^exactly (\w+) (.+)s you own with different names, then reveal those cards$/,
+             find
+           ),
+         [_, k] <- Regex.run(~r/^an opponent chooses (\w+) of them$/, chooses),
+         "put the chosen cards into your hand and shuffle the rest into your library" <- puts do
+      n = number(n)
+
+      offer = %{
+        zones: [:library, :sideboard],
+        of: card_kinds("a #{what}"),
+        count: {n, n},
+        choose: number(k),
+        chosen: :hand,
+        rest: :library
+      }
+
+      sentences(rest, emit(ctx, {:offer, offer}))
+    else
+      _ -> nil
+    end
+  end
+
+  # "Search your library for up to three monocolored cards with different names and exile them. An
+  # opponent chooses one of those cards. Shuffle that card into your library. You may cast the other
+  # cards without paying their mana costs."
+  defp uncommon_sentences(
+         64,
+         [
+           "search your library for " <> find,
+           "an opponent chooses one of those cards",
+           "shuffle that card into your library",
+           "you may cast the other cards without paying their mana costs" | rest
+         ],
+         ctx
+       ) do
+    [_, n, what] =
+      Regex.run(~r/^up to (\w+) (.+)s with different names and exile them$/, find) ||
+        throw({:unsupported, find})
+
+    offer = %{
+      zones: [:library],
+      of: card_kinds("a #{what}"),
+      count: {0, number(n)},
+      choose: 1,
+      chosen: :library,
+      rest: :cast_free
+    }
+
+    sentences(rest, emit(ctx, {:offer, offer}))
+  end
+
+  # "You may reveal exactly two cards you own with different names from outside the game. An opponent
+  # chooses one of them. You put that card into your hand."
+  defp uncommon_sentences(
+         65,
+         [
+           "you may reveal exactly two cards you own with different names from outside the game",
+           "an opponent chooses one of them",
+           "you put that card into your hand" | rest
+         ],
+         ctx
+       ) do
+    offer = %{
+      zones: [:sideboard],
+      of: [[]],
+      count: {2, 2},
+      choose: 1,
+      chosen: :hand,
+      rest: :sideboard
+    }
+
+    sentences(rest, emit(ctx, {:offer, offer}))
+  end
+
+  # "Starting with you, each player may pay any amount of life. Repeat this process until no one pays
+  # life. Each player creates a 1/1 black Rat creature token for each 1 life they paid this way."
+  defp uncommon_sentences(
+         66,
+         [
+           "starting with you, each player may pay any amount of life",
+           "repeat this process until no one pays life",
+           "each player creates " <> creates | rest
+         ],
+         ctx
+       ) do
+    [_, token] = Regex.run(~r/^(.+) for each 1 life they paid this way$/, creates)
+    created = sentences(["create " <> token], %{ctx | effects: []})
+    [{:create_tokens, 1, name}] = created.effects
+    sentences(rest, emit(%{ctx | tokens: created.tokens}, {:life_rounds, name}))
+  end
+
+  # "Search your library for a creature card with mana value X or less, reveal it, put it into your hand,
+  # then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put
+  # that card onto the battlefield instead of putting it into your hand."
+  defp uncommon_sentences(
+         67,
+         [
+           "search your library for " <> _ = search,
+           "if ~'s additional cost was paid and the revealed card is the chosen type, put that card onto the battlefield instead of putting it into your hand"
+           | rest
+         ],
+         ctx
+       ) do
+    %{effects: [{:search_card, groups, :hand} = plain]} = sentence(search, %{ctx | effects: []})
+    better = {:search_card, groups, {:battlefield_if, :type_beheld, :hand}}
+    sentences(rest, emit(ctx, {:if, {:paid, :additional}, [better], [plain]}))
+  end
+
+  # "Exile the top two cards of target opponent's library."
+  defp uncommon_sentences(68, ["exile the top " <> top | rest], ctx) do
+    case Regex.run(~r/^(\w+) cards of target opponent's library$/, top) do
+      [_, n] when n != "X" ->
+        i = length(ctx.targets)
+        ctx = %{ctx | targets: ctx.targets ++ [:opponent]}
+        sentences(rest, emit(ctx, {:exile_top, number(n), i}))
+
+      _ ->
+        nil
+    end
+  end
+
+  # "Reveal cards from the top of your library until you reveal X nonland cards, where X is the number of
+  # colors among permanents you control. For each of those colors, you may exile a card of that color from
+  # among the revealed cards. Then shuffle. You may cast the exiled cards this turn."
+  defp uncommon_sentences(
+         69,
+         [
+           "reveal cards from the top of your library until you reveal X nonland cards",
+           "for each of those colors, you may exile a card of that color from among the revealed cards",
+           "then shuffle",
+           "you may cast the exiled cards this turn" | rest
+         ],
+         ctx
+       ) do
+    ctx
+    |> emit({:reveal_for_colours, {:permanent, [{:controller, :you}]}})
+    |> emit({:may_play_exiled, :this_way, :this_turn, :cast, :mana_cost, :you})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "Choose exactly two creatures you control. You draw X cards and the chosen creatures get +X/+X and
+  # gain trample until end of turn, where X is the difference between the chosen creatures' powers."
+  defp uncommon_sentences(
+         70,
+         [
+           "choose exactly two " <> what,
+           "you draw X cards and the chosen creatures get +X/+X and gain trample until end of turn"
+           | rest
+         ],
+         ctx
+       ) do
+    one = requirement("a " <> String.replace(what, ~r/^(\w+)s /, "\\1 "), [:a])
+
+    then = [
+      {:draw, {:amount, :x}, :you},
+      {:pump, {:amount, :x}, {:amount, :x}, :each_chosen},
+      {:grant, [:trample], :each_chosen}
+    ]
+
+    sentences(rest, emit(ctx, {:pair_chosen, one, then}))
+  end
+
+  # "Target opponent reveals X cards from their hand, where X is the number of Goblins you control. You
+  # choose one of those cards. That player exiles it. If an instant or sorcery card is exiled this way,
+  # you may cast it for as long as you control ~, and mana of any type can be spent to cast that spell."
+  defp uncommon_sentences(
+         71,
+         [
+           "target opponent reveals X cards from their hand",
+           "you choose one of those cards",
+           "that player exiles it",
+           "if an instant or sorcery card is exiled this way, you may cast it for as long as you control ~, and mana of any type can be spent to cast that spell"
+           | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+    kinds = {:this_way, {:any_of, [:instant, :sorcery]}}
+
+    %{ctx | targets: ctx.targets ++ [:opponent]}
+    |> emit({:reveal_some_choose, {:amount, :x}, i, :exile})
+    |> emit({:may_play_exiled, kinds, :while_controlled, :cast, :any_type, :you})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "Target opponent exiles a nontoken creature they control, then they exile a nonland card from their
+  # graveyard.": linked to ~, as what it exiles is.
+  defp uncommon_sentences(
+         72,
+         [
+           "target opponent exiles a nontoken creature they control, then they exile a nonland card from their graveyard"
+           | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+    creature = {:creature, [:nontoken, {:controller, :you}]}
+    card = {:card_in_your_graveyard, :any, [{:not_type, :land}]}
+
+    %{ctx | targets: ctx.targets ++ [:opponent]}
+    |> emit({:each_chosen, {1, 1}, creature, [{:exile, :each}], i})
+    |> emit({:by, i, {:put_chosen, card, {1, 1}, :exile}})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "Target opponent mills three cards. Exile up to one noncreature, nonland card from that player's
+  # graveyard. For as long as you control ~, you may cast the exiled card during your turn by
+  # waterbending {X} rather than paying its mana cost, where X is its mana value."
+  defp uncommon_sentences(
+         73,
+         [
+           "exile up to one noncreature, nonland card from that player's graveyard",
+           "for as long as you control ~, you may cast the exiled card during your turn by waterbending {X} rather than paying its mana cost"
+           | rest
+         ],
+         ctx
+       ) do
+    qualities = [{:owner, :opponent}, {:not_type, :creature}, {:not_type, :land}]
+
+    ctx
+    |> emit({:put_chosen, {:card_in_a_graveyard, :any, qualities}, {0, 1}, :exile})
+    |> emit({:may_play_exiled, 1, :while_controlled_on_your_turn, :cast, :waterbend, :you})
+    |> then(&sentences(rest, &1))
+  end
+
+  # 607.2a: "Choose a creature card exiled with ~.", for what the card says of the last one chosen.
+  defp uncommon_sentences(74, ["choose a creature card exiled with ~"], ctx),
+    do: emit(ctx, {:choose_exiled_card, [:creature]})
+
+  # "Whenever another nontoken creature dies, you may exile it."
+  # 723.1: "You control target opponent during their next combat phase. If ~'s additional cost was paid,
+  # you control that player during their next turn instead."
+  defp uncommon_sentences(
+         75,
+         [
+           "you control target opponent during their next combat phase",
+           "if ~'s additional cost was paid, you control that player during their next turn instead"
+           | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+    ctx = %{ctx | targets: ctx.targets ++ [:opponent]}
+    turn = [{:control_player, i, :turn}]
+    sentences(rest, emit(ctx, {:if, {:paid, :waterbend}, turn, [{:control_player, i, :combat}]}))
+  end
+
+  # "Starting with you, each player chooses up to one permanent with mana value 3 or greater from among
+  # permanents your opponents control. Exile those permanents."
+  defp uncommon_sentences(
+         76,
+         [
+           "starting with you, each player chooses up to one " <> what,
+           "exile those permanents" | rest
+         ],
+         ctx
+       ) do
+    [_, what] =
+      Regex.run(~r/^(.+) from among permanents your opponents control$/, what) ||
+        throw({:unsupported, what})
+
+    one = requirement("a #{what} an opponent controls", [:a])
+    sentences(rest, emit(ctx, {:each_player_chooses, one, [{:exile, :each}]}))
+  end
+
+  # 701.23: "Put any number of target creature cards with total mana value X or less from that player's
+  # graveyard onto the battlefield under your control."
+  defp uncommon_sentences(
+         77,
+         [
+           "put any number of target creature cards with total mana value X or less from " <>
+             whose
+           | rest
+         ],
+         %{targets: []} = ctx
+       )
+       when whose in [
+              "that player's graveyard onto the battlefield under your control",
+              "an opponent's graveyard onto the battlefield under your control"
+            ] do
+    qualities = [{:owner, :opponent}, {:total_mana_value, :x}]
+    ctx = %{ctx | targets: [{:any_number_of, {:card_in_a_graveyard, [:creature], qualities}}]}
+    how = %{control: :you, tapped: false, counters: %{}}
+    sentences(rest, emit(ctx, {:return_card, {:each_from, 0}, how}))
+  end
+
+  # 601.2c: "Destroy target creature of your choice, then destroy target creature of an opponent's
+  # choice."
+  defp uncommon_sentences(
+         78,
+         [
+           "destroy target creature of your choice, then destroy target creature of an opponent's choice"
+           | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+
+    %{ctx | targets: ctx.targets ++ [:creature, {:by_opponent, :creature}]}
+    |> emit({:destroy, i})
+    |> emit({:destroy, i + 1})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "Return up to six target creature cards with different names from your graveyard to the
+  # battlefield."
+  defp uncommon_sentences(79, ["return up to " <> what | rest], %{targets: []} = ctx) do
+    case Regex.run(
+           ~r/^(\w+) target creature cards with different names from your graveyard to the battlefield$/,
+           what
+         ) do
+      [_, n] ->
+        filters = [:different_names, {:at_most, number(n)}]
+
+        ctx = %{
+          ctx
+          | targets: [{:any_number_of, {:card_in_your_graveyard, [:creature], filters}}]
+        }
+
+        sentences(rest, emit(ctx, {:return_to_battlefield, {:each_from, 0}}))
+
+      nil ->
+        nil
+    end
+  end
+
+  # "Look at the top nine cards of target opponent's library, exile two of them face down, then put the
+  # rest on the bottom of their library in a random order. You may play the exiled cards for as long as
+  # they remain exiled. Mana of any type can be spent to cast spells this way."
+  defp uncommon_sentences(
+         80,
+         [
+           "look at the top " <> look,
+           "you may play the exiled cards for as long as they remain exiled",
+           "mana of any type can be spent to cast spells this way" | rest
+         ],
+         ctx
+       ) do
+    [_, n, k] =
+      Regex.run(
+        ~r/^(\w+) cards of target opponent's library, exile (\w+) of them face down, then put the rest on the bottom of their library in a random order$/,
+        look
+      ) || throw({:unsupported, look})
+
+    i = length(ctx.targets)
+    k = number(k)
+
+    %{ctx | targets: ctx.targets ++ [:opponent]}
+    |> emit({:exiling_face_down, :you})
+    |> emit({:dig, number(n), nil, {k, k}, :exile, :bottom_random, i})
+    |> emit({:may_play_exiled, :this_way, :exiled, :play, :any_type, :you})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "Until end of turn, you may look at the top card of your library any time and you may play cards from
+  # the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay
+  # its mana cost."
+  defp uncommon_sentences(
+         81,
+         [
+           "until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library",
+           "if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost"
+           | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:play_from_top, :life_instead}))
+
+  # 707.10f: "Copy that spell, except the copy isn't legendary."
+  defp uncommon_sentences(82, ["copy that spell, except the copy isn't legendary" | rest], ctx),
+    do:
+      sentences(
+        rest,
+        ctx
+        |> emit({:copy_spell, :subject, 1})
+        |> emit({:copy_except, [{:not_supertype, :legendary}]})
+      )
+
+  defp uncommon_sentences(
+         83,
+         [
+           "when you next cast a creature spell this turn, copy it, except the copy isn't legendary"
+           | rest
+         ],
+         ctx
+       ) do
+    trigger = %{
+      when: {:cast, {:spell, [{:types, [:creature]}, {:controller, :you}]}, %{}},
+      once: true,
+      targets: [],
+      effects: [{:copy_spell, :subject, 1}, {:copy_except, [{:not_supertype, :legendary}]}]
+    }
+
+    sentences(rest, emit(ctx, {:delayed, trigger, :you}))
+  end
+
+  # "Choose a card name. Whenever a creature with the chosen name deals combat damage to a player this
+  # turn, draw a card."
+  defp uncommon_sentences(
+         84,
+         [
+           "choose a card name",
+           "whenever a creature with the chosen name deals combat damage to a player this turn, " <>
+             then
+           | rest
+         ],
+         ctx
+       ) do
+    inner = sentences([then], %{ctx | effects: []})
+    named = {:creature, [{:named, :chosen}]}
+
+    trigger = %{
+      when: {:deals_damage, named, %{damage: :combat, to: :player}},
+      targets: [],
+      effects: inner.effects
+    }
+
+    chosen = {:choose_kind, {:card_names, :any}, {:delayed, trigger, :you}}
+    sentences(rest, emit(ctx, chosen))
+  end
+
+  # 508.1d: "Until your next turn, each creature attacks each combat if able and attacks a player other
+  # than you if able."
+  defp uncommon_sentences(
+         85,
+         [
+           "until your next turn, each creature attacks each combat if able and attacks a player other than you if able"
+           | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:everyone_attacks}))
+
+  # "Two target players each reveal the top card of their library. They each lose life equal to the mana
+  # value of the card revealed by the other player. Then they each put the card they revealed into their
+  # hand."
+  defp uncommon_sentences(
+         86,
+         [
+           "two target players each reveal the top card of their library",
+           "they each lose life equal to the mana value of the card revealed by the other player",
+           "then they each put the card they revealed into their hand" | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+    ctx = %{ctx | targets: ctx.targets ++ [:player, {:related, :different, i, :player}]}
+    sentences(rest, emit(ctx, {:reveal_for_each_other, i, i + 1}))
+  end
+
+  # "Look at that many cards from the top of your library. Put one of them into your hand and the rest into
+  # your graveyard."
+  defp uncommon_sentences(
+         87,
+         [
+           "look at that many cards from the top of your library",
+           "put one of them into your hand and the rest into your graveyard" | rest
+         ],
+         %{event_amount: true} = ctx
+       ),
+       do:
+         sentences(
+           rest,
+           emit(ctx, {:dig, {:amount, :event}, nil, {1, 1}, :hand, :graveyard, :you})
+         )
+
+  # 613.1f: "It gains this card's other abilities.", of an ability of a card in a graveyard.
+  defp uncommon_sentences(88, ["it gains ~'s other abilities" | rest], %{it: i} = ctx)
+       when is_integer(i),
+       do: sentences(rest, emit(ctx, {:gains_other_abilities, i}))
+
+  # "Destroy target creature. If that creature dies this way, its controller creates two tokens that are
+  # copies of that creature, except their power is half that creature's power and their toughness is half
+  # that creature's toughness. Round up each time."
+  defp uncommon_sentences(
+         89,
+         [
+           "destroy target creature",
+           "if that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness",
+           "round up each time" | rest
+         ],
+         ctx
+       ) do
+    i = length(ctx.targets)
+    ctx = %{ctx | targets: ctx.targets ++ [:creature]}
+    sentences(rest, ctx |> emit({:destroy, i}) |> emit({:halves_of, i, 2}))
+  end
+
+  # "Target opponent creates a token that's a copy of it."
+  defp uncommon_sentences(90, ["target opponent creates a token that's a copy of it" | rest], ctx) do
+    i = length(ctx.targets)
+    what = ctx.it || :source
+    ctx = %{ctx | targets: ctx.targets ++ [:opponent]}
+    sentences(rest, emit(ctx, {:by, i, {:create_copies, 1, what, [], nil}}))
+  end
+
+  # "Each opponent exiles a card from their hand and may play that card for as long as it remains exiled.
+  # Each spell cast this way costs {1} more to cast. Each land played this way enters tapped."
+  defp uncommon_sentences(
+         91,
+         [
+           "each opponent exiles a card from their hand and may play that card for as long as it remains exiled",
+           "each spell cast this way costs {1} more to cast",
+           "each land played this way enters tapped" | rest
+         ],
+         ctx
+       ) do
+    ctx
+    |> emit({:each_card, :each_opponent, :hand, [:any], {1, 1}, :exile})
+    |> emit({:may_play_exiled, 1, :exiled, :play, {:more, 1}, :owner})
+    |> emit({:exiled_enters_tapped})
+    |> then(&sentences(rest, &1))
+  end
+
+  # "You may have target opponent draw three cards. If you do, draw three cards."
+  defp uncommon_sentences(
+         92,
+         ["you may have target opponent " <> do_, "if you do, " <> then | rest],
+         ctx
+       ) do
+    i = length(ctx.targets)
+
+    theirs =
+      sentences(["target opponent " <> String.replace(do_, ~r/^\w+/, "\\0s")], %{
+        ctx
+        | effects: []
+      })
+
+    yours = sentences([then], %{theirs | effects: []})
+
+    if length(yours.targets) != i + 1, do: throw({:unsupported, then})
+
+    may = {:may, :you, theirs.effects, yours.effects, []}
+    sentences(rest, emit(%{yours | effects: ctx.effects}, may))
+  end
+
   defp uncommon_sentences(_n, _all, _ctx), do: nil
   # The top `n` cards of `whose` library exiled face down, for `who` to look at and play, for mana
   # of any type.
@@ -7747,7 +8560,7 @@ defmodule Doppelgang.Oracle do
   # The groups of qualities, any of which makes a card one of those ("a creature, instant, or sorcery
   # card", "an artifact card").
   defp card_kinds(what) do
-    %{effects: [{:search_card, groups, _}]} =
+    %{effects: [search]} =
       sentence("search your library for #{what}, put it into your hand, then shuffle", %{
         targets: [],
         effects: [],
@@ -7765,7 +8578,11 @@ defmodule Doppelgang.Oracle do
         those: nil
       })
 
-    groups
+    case search do
+      {:search_card, groups, _} -> groups
+      {:search_land, %{types: :any, basic: false}, _} -> [[{:types, [:land]}]]
+      _ -> throw({:unsupported, what})
+    end
   end
 
   # How a copy or a card is paid for that they may cast.
@@ -10251,12 +11068,11 @@ defmodule Doppelgang.Oracle do
           static = held.(%{affects: :self, power: 0, toughness: 0, keywords: keywords})
           Map.update(acc, :statics, [static], &(&1 ++ [static]))
 
-        {:spell_costs, changes}, acc ->
+        # What it says of the game while it holds (`Card.while`).
+        {field, said}, acc when field in [:spell_costs, :ways_given] ->
           acc
-          |> Map.put(:spell_costs, changes)
-          |> Map.update(:while, %{spell_costs: condition}, fn while ->
-            Map.put(while, :spell_costs, condition)
-          end)
+          |> Map.put(field, said)
+          |> Map.update(:while, %{field => condition}, &Map.put(&1, field, condition))
 
         _, _acc ->
           throw({:unsupported, text})
@@ -12957,7 +13773,7 @@ defmodule Doppelgang.Oracle do
   defp activation_limit("if ~ is exiled", _text), do: %{}
   # 508.1: the steps before attackers are declared.
   defp activation_limit("during your turn, before attackers are declared", _text),
-    do: %{condition: {:and, :your_turn, :before_attackers}}
+    do: %{condition: {:all_of, [:your_turn, :before_attackers]}}
 
   defp activation_limit("during your turn", _text), do: %{condition: :your_turn}
 
@@ -14232,6 +15048,8 @@ defmodule Doppelgang.Oracle do
 
   # "That card" is one the effect says something of: `effect/3` knows which once it's read.
   defp x_amount("the mana value of that card"), do: :that_mana_value
+  # (`{:pair_chosen, ...}` sets X itself.)
+  defp x_amount("the difference between the chosen creatures' powers"), do: :x
   # Of the X chosen.
   defp x_amount("twice X"), do: {:times, 2, :x}
   # Of what the ability triggered on, of every kind.
@@ -24724,6 +25542,7 @@ defmodule Doppelgang.Oracle do
     with {:ok, object} <- Object.read(kind <> " from your graveyard"),
          {:ok, requirement} <- Object.requirement(object) do
       case requirement do
+        :creature_card_in_your_graveyard -> [{:types, [:creature]}]
         {:card_in_your_graveyard, :any} -> []
         {:card_in_your_graveyard, :any, filters} -> filters
         {:card_in_your_graveyard, types} -> [{:types, types}]

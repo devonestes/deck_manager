@@ -38,16 +38,27 @@ defmodule Doppelgang.Rules do
       {nil, _} ->
         nil
 
+      # "You control your opponents while they're searching their libraries." (And then what they
+      # find may be for you.)
+      {%{kind: :search, player: p, context: context} = decision, _}
+      when not is_map_key(context, :player) or context.player == p ->
+        for_another = State.searching_for(s, p)
+        by = State.searching_for(s, p, :controls_searches) || controller_of(s, p)
+        context = if for_another, do: Map.put(context, :for, for_another), else: context
+        %{decision | by: by, context: context}
+
       {decision, controlled} when controlled == %{} ->
         decision
 
-      {%{player: p} = decision, %{} = controlled} when is_map_key(controlled, p) ->
-        %{decision | by: controlled |> Map.fetch!(p) |> elem(0)}
+      {%{player: p} = decision, _} when is_map_key(s.controlled, p) ->
+        %{decision | by: controller_of(s, p)}
 
       {decision, _} ->
         decision
     end
   end
+
+  defp controller_of(s, p), do: with({by, _} <- Map.get(s.controlled, p), do: by)
 
   defp asked(%State{result: result}) when result != nil, do: nil
 
@@ -81,6 +92,14 @@ defmodule Doppelgang.Rules do
       player: p,
       kind: :opening_hand,
       options: [:decline | for(id <- beginners(s, p), do: {:begin, id})]
+    }
+
+  # 103.6a: "If you do, exile a card from your hand."
+  defp asked(%State{pending: {:opening_exile, p, _queue}} = s),
+    do: %Decision{
+      player: p,
+      kind: :discard,
+      options: for(o <- State.hand(s, p), do: {:discard, o.id})
     }
 
   defp asked(%State{pending: {:bottom, p, _left, _continuation}} = s),
@@ -456,7 +475,9 @@ defmodule Doppelgang.Rules do
   end
 
   defp says?(s, p, field),
-    do: Enum.any?(Characteristics.saying(s, field), &(&1.controller == p))
+    do:
+      Enum.any?(Characteristics.saying(s, field), &(&1.controller == p)) or
+        (field == :lands_from_library_top and Casting.plays_top(s, p) != nil)
 
   # "You may play lands from the top of your library".
   defp library_top_land(s, p) do
@@ -517,8 +538,19 @@ defmodule Doppelgang.Rules do
     do: opening_hands(%{s | pending: nil}, rest)
 
   def apply(%State{pending: {:opening_hand, [p | rest]}} = s, {:begin, id}) do
-    {_, s} = State.put_onto_battlefield(s, p, :hand, id)
-    opening_hands(%{s | pending: nil}, [p | rest])
+    how = Enum.find_value(State.hand(s, p), &(&1.id == id && &1.card.begins_on_battlefield))
+    with_ = if is_map(how), do: [counters: how.counters], else: []
+    {_, s} = State.put_onto_battlefield(s, p, :hand, id, with_)
+    s = %{s | pending: nil}
+
+    if is_map(how) and State.hand(s, p) != [],
+      do: %{s | pending: {:opening_exile, p, [p | rest]}},
+      else: opening_hands(s, [p | rest])
+  end
+
+  def apply(%State{pending: {:opening_exile, p, queue}} = s, {:discard, card}) do
+    {exiled, s} = State.move(%{s | pending: nil}, p, :hand, card, :exile)
+    s |> State.event({:exile_from_hand, p, exiled.card.name}) |> opening_hands(queue)
   end
 
   def apply(%State{pending: {:bottom, p, left, {rest, mulliganed}}} = s, {:bottom, id}) do
@@ -569,7 +601,7 @@ defmodule Doppelgang.Rules do
   def apply(%State{pending: {:foretelling, _, _, _, _}} = s, action), do: Casting.apply(s, action)
 
   def apply(%State{pending: {:resolving, _, _, _}} = s, action),
-    do: s |> Resolution.apply(action) |> after_resolution()
+    do: s |> Resolution.answer(action) |> after_resolution()
 
   def apply(%State{pending: {:trigger_targets, _, _, _, _}} = s, action),
     do: Triggers.apply(s, action)
@@ -874,6 +906,11 @@ defmodule Doppelgang.Rules do
           |> Enum.find(&(&1.id == id))
           |> then(&Card.get(&1.card.modal_face))
 
+    # "Each land played this way enters tapped."
+    tapped? =
+      from == :exile and
+        Enum.any?(State.player(s, owner).exile, &(&1.id == id and &1.played_tapped))
+
     # 108.3: a land in another player's exile played with a permission stays theirs.
     {owner, s} =
       case from do
@@ -892,6 +929,7 @@ defmodule Doppelgang.Rules do
 
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
     s = if by, do: Casting.land_permitted(s, by.id, object.id), else: s
+    s = if tapped?, do: State.update_permanent(s, object.id, &%{&1 | tapped: true}), else: s
 
     s =
       if owner == p,
@@ -1055,7 +1093,12 @@ defmodule Doppelgang.Rules do
 
   defp opening_hands(s, []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
 
-  defp beginners(s, p), do: for(o <- State.hand(s, p), o.card.begins_on_battlefield, do: o.id)
+  # (103.1: the starting player is the first in turn order. "And you're not the starting player".)
+  defp beginners(s, p) do
+    for %{card: %{begins_on_battlefield: how}} = o when how != false <- State.hand(s, p),
+        how == true or p != hd(s.order),
+        do: o.id
+  end
 
   # 104.4b: a game that would last forever (mandatory triggers feeding each other while
   # everyone only passes) is a draw. More than `@loop_limit` resolutions with no player doing

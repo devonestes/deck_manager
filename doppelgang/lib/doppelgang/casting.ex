@@ -181,6 +181,18 @@ defmodule Doppelgang.Casting do
   # by the first permanent that lets `p` (`Card.cast_from_top`: `{spell filters, extra costs}`
   # each); nil if none does.
   defp top_permission(s, p, object) do
+    with nil <- top_permission_said(s, p, object),
+         %{plays_top: extra} <- plays_top(s, p),
+         do: {extra}
+  end
+
+  @doc """
+  "Until end of turn, you may look at the top card of your library any time and you may play cards from
+  the top of your library": the effect that says so of `p`, if any.
+  """
+  def plays_top(s, p), do: Enum.find(s.effects, &match?(%{plays_top: _, player: ^p}, &1))
+
+  defp top_permission_said(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
       permanent.controller == p and
         Enum.find_value(permanent.card.cast_from_top || [], fn
@@ -320,8 +332,10 @@ defmodule Doppelgang.Casting do
       for q <- s.order,
           object <- State.player(s, q).exile,
           not Card.land?(object.card),
-          exile_permission(s, p, object) != nil,
-          timely?(s, p, object.card),
+          permission = exile_permission(s, p, object),
+          permission != nil,
+          timely?(s, p, object.card) or
+            (Map.get(permission, :flash, false) and not only_as_sorcery?(s, p)),
           castable?(
             s,
             p,
@@ -411,10 +425,17 @@ defmodule Doppelgang.Casting do
         object = %{object | pay: paid_as(s, p, object, basis)},
         card = face(object.card, way),
         permits?(s, p, %{object | card: Card.cast_as(card, way)}, basis),
-        timely_way?(s, p, card, way),
+        timely_way?(s, p, card, way) or flash_permitted?(s, p, object, basis),
         castable?(s, p, object, method),
         do: {:cast_with, object.id, method}
   end
+
+  defp flash_permitted?(s, p, object, :exile_permission) do
+    permission = exile_permission(s, p, object)
+    permission != nil and Map.get(permission, :flash, false) and not only_as_sorcery?(s, p)
+  end
+
+  defp flash_permitted?(_s, _p, _object, _basis), do: false
 
   # The cards that have another way to be cast, and what lets `p` cast each where it is (whether
   # it's for such a spell is `permits?/4`'s to say).
@@ -705,14 +726,16 @@ defmodule Doppelgang.Casting do
   #
   # "You may cast the exiled card" (`linked`, 607.2a): the cards that permanent's ability exiled,
   # on any turn, when their kind may be cast (a land among them isn't played).
+  # (Of those linked, `of` those card filters, `owned` by its controller, exiled `this_turn`, `during`
+  # their turn, `once` each turn, with mana value `max` at most, as though with `flash`, and `lands`
+  # played; `extra` what else casting it costs.)
   defp exile_permission(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
       case o.card.exile_casting do
         %{linked: true} = permission ->
-          linked = for {_, id} <- get_in(s.exiled_by, [o.id, :cards]) || [], do: id
-
-          if o.controller == p and object.id in linked and not Card.land?(object.card),
-            do: permission
+          if o.controller == p and linked?(s, o, object) and
+               allowed?(s, p, o, object, permission),
+             do: Map.put(permission, :by, o.id)
 
         %{counter: kind, not_owned: not_owned} = permission ->
           if s.active == p and o.controller == p and Map.get(object.counters, kind, 0) > 0 and
@@ -723,6 +746,22 @@ defmodule Doppelgang.Casting do
           nil
       end
     end)
+  end
+
+  defp linked?(s, o, object),
+    do: Enum.any?(get_in(s.exiled_by, [o.id, :cards]) || [], fn {_, id} -> id == object.id end)
+
+  defp allowed?(s, p, o, object, permission) do
+    card = object.card
+
+    (not Card.land?(card) or Map.get(permission, :lands, false)) and
+      (permission[:during] != :your_turn or s.active == p) and
+      (not Map.get(permission, :owned, false) or object.owner == p) and
+      (not Map.get(permission, :this_turn, false) or object.moved == s.turn) and
+      (not Map.get(permission, :once, false) or :exile not in used(s, o)) and
+      Target.spell?(%{object | controller: p}, Map.get(permission, :of, []), p, s) and
+      (permission[:max] == nil or
+         Card.mana_value(card) <= Doppelgang.Resolution.amount_for(s, p, o, permission.max))
   end
 
   # Permissions to cast a spell from `p`'s graveyard other than the card's own, one spell
@@ -1108,10 +1147,10 @@ defmodule Doppelgang.Casting do
         _ when way != nil and way not in @faces ->
           costs(card, way)
 
-        :free when basis in [:may_play, :may_cast] ->
+        :free when basis in [:may_play, :may_cast, :exile_permission] ->
           costs(card, :free)
 
-        :life when basis in [:may_play, :may_cast] ->
+        :life when basis in [:may_play, :may_cast, :exile_permission] ->
           life_instead(card)
 
         # "Its owner may cast it for {2} rather than its mana cost" (118.9).
@@ -1160,6 +1199,7 @@ defmodule Doppelgang.Casting do
       :from_graveyard -> object.card.from_graveyard_costs
       # A permanent's permission that has an additional cost ("by paying 3 life").
       :permitted -> permitted_costs(s, p, object)
+      :exile_permission -> permission_costs(exile_permission(s, p, object))
       _ -> []
     end
   end
@@ -1172,6 +1212,9 @@ defmodule Doppelgang.Casting do
 
   defp top_costs(nil), do: nil
   defp top_costs(permission), do: elem(permission, 0)
+
+  defp permission_costs(nil), do: []
+  defp permission_costs(permission), do: Map.get(permission, :extra, [])
 
   defp permitted_costs(s, p, object) do
     case permission(s, p, object) do
@@ -1843,6 +1886,19 @@ defmodule Doppelgang.Casting do
       for o <- State.hand(s, p), o.id != self, subtype in o.card.subtypes, do: o.id
   end
 
+  # The creature types of each creature `p` controls and each creature card in their hand.
+  defp beholdable_creatures(s, p, self) do
+    on_battlefield = for o <- State.creatures(s, p), do: Characteristics.subtypes(s, o)
+
+    in_hand =
+      for o <- State.hand(s, p), o.id != self, Card.creature?(o.card), do: o.card.subtypes
+
+    for types <- on_battlefield ++ in_hand,
+        type <- Enum.uniq(types),
+        Doppelgang.Oracle.Words.creature_type?(type),
+        do: type
+  end
+
   @doc "Whether `p` could cast this card now: an instant or flash any time, else at sorcery speed."
   def timely?(s, p, card),
     do:
@@ -2044,6 +2100,13 @@ defmodule Doppelgang.Casting do
   end
 
   ## Decisions
+
+  # 115.1: "target creature of an opponent's choice": that player chooses, among what the caster may
+  # target.
+  def decision(%State{pending: {:casting, p, id, [{:by_opponent, r} | left], cost}} = s) do
+    decision = decision(%{s | pending: {:casting, p, id, [r | left], cost}})
+    %{decision | player: State.next_player(s, p)}
+  end
 
   def decision(%State{pending: {:foretelling, p, id, cost, _}} = s) do
     %Decision{
@@ -3347,6 +3410,11 @@ defmodule Doppelgang.Casting do
         do: o.id
       )
 
+  # "Choose a creature type and behold two creatures of that type": the types there are so many of.
+  defp choosable(s, p, {:cost, :choose, {:behold_of_type, n}}, _source, self) do
+    for {type, k} <- s |> beholdable_creatures(p, self) |> Enum.frequencies(), k >= n, do: type
+  end
+
   # What's attached to the ability's source.
   defp choosable(s, _p, {:cost, :choose, {:unattach, subtype}}, source, _self),
     do:
@@ -3546,11 +3614,12 @@ defmodule Doppelgang.Casting do
 
   # Mana of any type may be spent on a card cast by a permission that says so.
   defp start_by(s, p, object, method, :exile_permission) do
-    pay = paid_as(s, p, object, :exile_permission)
+    permission = exile_permission(s, p, object)
 
-    s
-    |> State.update_card(object.id, &%{&1 | pay: pay})
-    |> start_cast(p, object, method)
+    s = State.update_card(s, object.id, &%{&1 | pay: permission.pay})
+    # (What it's cast for is worked out before the permission is used.)
+    s = start_cast(s, p, object, method)
+    if Map.get(permission, :once, false), do: use_permission(s, permission.by, :exile), else: s
   end
 
   defp start_by(s, p, object, method, :library_top) do
@@ -3629,6 +3698,16 @@ defmodule Doppelgang.Casting do
         (elem(object.pay, 1) == :any or Enum.any?(elem(object.pay, 1), &(&1 in spell.card.types)))
 
     spell = %{spell | controller: p, then_exile: then_exile?, max_mana_value: max}
+
+    # 701.67: what may be tapped to pay the waterbend cost it's cast for rather than its mana cost
+    # (said of the card in exile).
+    spell =
+      if object.card.waterbend != spell.card.waterbend,
+        do: %{
+          spell
+          | card: %{spell.card | waterbend: object.card.waterbend, original: spell.card}
+        },
+        else: spell
 
     # 712.14a: a card cast transformed (`Object.pay`) is its back face as a spell.
     spell =
@@ -4221,6 +4300,21 @@ defmodule Doppelgang.Casting do
       ) do
     {_card, s} = State.discard(s, p, o)
     continue(s, p, id, rest, cost)
+  end
+
+  # The type chosen, for what the spell says of "the chosen type"; then the creatures beheld.
+  def apply(
+        %State{
+          pending: {:casting, p, id, [{:cost, :choose, {:behold_of_type, n}} | rest], cost}
+        } = s,
+        {:choose, type}
+      ) do
+    behold = List.duplicate({:cost, :choose, {:behold, type}}, n)
+
+    s
+    |> State.update_spell(id, &%{&1 | chosen_type: type})
+    |> State.event({:choose_type, p, id, type})
+    |> continue(p, id, behold ++ rest, cost)
   end
 
   # 701.3d: "Unattach an Equipment from ~". It's chosen before the targets, as what it's worth may be

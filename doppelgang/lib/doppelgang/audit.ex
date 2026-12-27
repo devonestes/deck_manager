@@ -251,7 +251,7 @@ defmodule Doppelgang.Audit do
               for(
                 o <- s.battlefield,
                 :legendary in Characteristics.supertypes(s, o),
-                not State.player_has?(s, o.controller, :no_legend_rule),
+                State.legend_rule?(s, o),
                 do: o
               ),
               &{&1.controller, &1.card.name}

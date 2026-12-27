@@ -50,7 +50,8 @@ defmodule Doppelgang.View do
   defp known_top(s, p, me) do
     revealed =
       Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)) or
-        Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p))
+        Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p)) or
+        Doppelgang.Casting.plays_top(s, p) != nil
 
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end

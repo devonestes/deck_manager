@@ -278,6 +278,12 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:is_subtype, subtype}, _player, object),
     do: object != nil and subtype in Characteristics.subtypes(game, object)
 
+  # "Before attackers are declared" (this turn: in its first combat phase, if there are more).
+  def holds?(game, :before_attackers, _player, _object),
+    do:
+      game.step in [:untap, :upkeep, :draw, :main1, :beginning_of_combat] and
+        not Enum.any?(Doppelgang.State.this_turn(game), &match?({:step, :declare_attackers}, &1))
+
   # "You control the creature with the greatest power or tied for the greatest power."
   def holds?(game, :greatest_power, player, _object) do
     powers =

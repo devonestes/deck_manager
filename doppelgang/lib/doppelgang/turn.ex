@@ -70,6 +70,9 @@ defmodule Doppelgang.Turn do
         extra_main_combats: 0,
         late_combats: 0,
         main_after: nil,
+        extra_upkeeps: 0,
+        extra_beginnings: 0,
+        after_beginning: nil,
         resuming: nil,
         last_known: %{}
     }
@@ -138,6 +141,37 @@ defmodule Doppelgang.Turn do
       # 514.3a: players had priority in the cleanup step, so another one follows.
       _ when s.step == :cleanup ->
         enter(s, :cleanup)
+
+      # 500.8: an additional upkeep step after this one.
+      _ when s.step == :upkeep and s.extra_upkeeps > 0 ->
+        enter(%{s | extra_upkeeps: s.extra_upkeeps - 1}, :upkeep)
+
+      # An additional beginning phase after this main phase (the last to be said comes first), and
+      # what would have followed this phase after it.
+      _ when s.step == :main2 and s.extra_beginnings > 0 ->
+        after_it = s.after_beginning || next || :next_turn
+        n = s.extra_beginnings - 1
+        enter(%{s | extra_beginnings: n, after_beginning: after_it, resuming: nil}, :untap)
+
+      _
+      when s.after_beginning != nil and
+             (s.step == :draw or (s.step == :upkeep and next == :main1)) ->
+        after_it = s.after_beginning
+        s = %{s | after_beginning: nil}
+
+        cond do
+          s.extra_beginnings > 0 ->
+            n = s.extra_beginnings - 1
+            enter(%{s | extra_beginnings: n, after_beginning: after_it}, :untap)
+
+          after_it == :next_turn ->
+            next_turn(s)
+
+          true ->
+            if after_it == :end,
+              do: s |> end_copies(:end_step) |> enter(:end),
+              else: enter(s, after_it)
+        end
 
       # 500.8: an additional combat phase after this main phase, and a main phase after that.
 
@@ -749,7 +783,7 @@ defmodule Doppelgang.Turn do
     legends =
       for o <- s.battlefield,
           :legendary in Characteristics.supertypes(s, o),
-          not State.player_has?(s, o.controller, :no_legend_rule),
+          State.legend_rule?(s, o),
           do: o
 
     if length(legends) > 1 do

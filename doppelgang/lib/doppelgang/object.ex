@@ -106,6 +106,8 @@ defmodule Doppelgang.Object do
     :controller,
     :protector,
     tapped: false,
+    # (Of a card in exile: "each land played this way enters tapped".)
+    played_tapped: false,
     targets: [],
     damage: 0,
     deathtouched: false,

@@ -2,16 +2,13 @@ defmodule Doppelgang.SetRestCTest do
   @moduledoc "The last cards of the sets: Secrets of Strixhaven and shields against a source, played out."
   use ExUnit.Case, async: true
 
+  @moduletag timeout: 20_000
+
   import Doppelgang.Scenario
   import Doppelgang.Table
   import Doppelgang.SetPlay
 
   alias Doppelgang.State
-
-  defp library(s, p, names) do
-    s = State.update_player(s, p, &%{&1 | library: [], known_top: 0})
-    names |> Enum.reverse() |> Enum.reduce(s, fn name, s -> s |> on_top(p, name) |> elem(1) end)
-  end
 
   defp exile_ids(s, p, name),
     do: for(o <- State.player(s, p).exile, o.card.name == name, do: o.id)
@@ -405,29 +402,6 @@ defmodule Doppelgang.SetRestCTest do
     assert life(s, me) == 16
     assert length(hand(s, me)) == 3
     assert length(State.player(s, me).library) == 2
-  end
-
-  # On until this kind of thing is asked.
-  defp asked(s, kind) do
-    d = decision(s)
-
-    cond do
-      d.kind == kind -> s
-      :pass in d.options -> s |> act!(:pass) |> asked(kind)
-      true -> s |> act!(Enum.find([:yes, hd(d.options)], &(&1 in d.options))) |> asked(kind)
-    end
-  end
-
-  # What's asked of a spell being cast, until it is.
-  defp pay_with(s, wanted) do
-    case s.pending do
-      nil ->
-        s
-
-      _ ->
-        d = decision(s)
-        s |> act!(Enum.find(wanted, hd(d.options), &(&1 in d.options))) |> pay_with(wanted)
-    end
   end
 
   defp after_cast(s, id) do

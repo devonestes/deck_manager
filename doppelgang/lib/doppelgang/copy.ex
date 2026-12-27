@@ -57,9 +57,24 @@ defmodule Doppelgang.Copy do
     Enum.map(exceptions, fn
       :own_name -> {:name, card.name}
       :this_ability -> {:abilities, %{abilities: List.wrap(ability)}}
+      :own_other_abilities -> {:abilities, other_abilities(card)}
       exception -> exception
     end)
   end
+
+  @doc """
+  What a card says besides the ability that's being used (the one that has it enter as a copy, or the
+  one of the card in a graveyard): the lists of `Card` with something in them.
+  """
+  def other_abilities(%Card{} = card) do
+    for field <- [:keywords, :triggers, :statics, :abilities, :player_has],
+        [_ | _] = said <- [Map.fetch!(card, field)],
+        into: %{},
+        do: {field, said}
+  end
+
+  @doc "A spell's copy, with exceptions (707.9)."
+  def excepting(%Card{} = card, exceptions), do: except(card, exceptions)
 
   @doc "A copy of `card` (a token's), with `exceptions` (707.9)."
   def of(%Card{} = card, exceptions), do: card |> copiable() |> except(exceptions)

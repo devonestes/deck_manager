@@ -400,3 +400,261 @@ If an effect causes you to discard a card, discard it, but you may put it on top
 Sylvan Library {1}{G}
 Enchantment
 At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.
+
+Ninja Teen {2}{B}
+Enchantment — Class
+(Gain the next level as a sorcery to add its ability.)
+Whenever a creature you control leaves the battlefield, each opponent loses 1 life.
+{1}{B}: Level 2
+Creatures you control get +1/+0 and have menace.
+{B}: Level 3
+Creature cards in your graveyard have sneak {3}{B}.
+You may cast creature spells from your graveyard using their sneak abilities.
+
+Turtles Forever {3}{W}
+Instant
+Search your library and/or outside the game for exactly four legendary creature cards you own with different names, then reveal those cards. An opponent chooses two of them. Put the chosen cards into your hand and shuffle the rest into your library.
+
+All Will Be One {3}{R}{R}
+Enchantment
+Whenever you put one or more counters on a permanent or player, this enchantment deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls.
+
+Plague of Vermin {6}{B}
+Sorcery
+Starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat creature token for each 1 life they paid this way.
+
+Celestial Reunion {X}{G}
+Sorcery
+As an additional cost to cast this spell, you may choose a creature type and behold two creatures of that type.
+Search your library for a creature card with mana value X or less, reveal it, put it into your hand, then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put that card onto the battlefield instead of putting it into your hand.
+
+Dawnhand Dissident {B}
+Creature — Elf Warlock 1/2
+{T}, Blight 1: Surveil 1.
+{T}, Blight 2: Exile target card from a graveyard.
+During your turn, you may cast creature spells from among cards you own exiled with this creature by removing three counters from among creatures you control in addition to paying their other costs.
+
+Maralen, Fae Ascendant {2}{B}{G}{U}
+Legendary Creature — Elf Faerie Noble 4/5
+Flying
+Whenever Maralen or another Elf or Faerie you control enters, exile the top two cards of target opponent's library.
+Once each turn, you may cast a spell with mana value less than or equal to the number of Elves and Faeries you control from among cards exiled with Maralen this turn without paying its mana cost.
+
+Mirrormind Crown {4}
+Artifact — Equipment
+As long as this Equipment is attached to a creature, the first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of equipped creature.
+Equip {2}
+
+Moonlit Meditation {2}{U}
+Enchantment — Aura
+Enchant artifact or creature you control
+The first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of enchanted permanent.
+
+Raiding Schemes {3}{R}{G}
+Enchantment
+Each noncreature spell you cast has conspire. (As you cast a noncreature spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose new targets for the copy. A copy of a permanent spell becomes a token.)
+
+Sanar, Innovative First-Year {2}{U/R}{U/R}
+Legendary Creature — Goblin Sorcerer 2/4
+Vivid — At the beginning of your first main phase, reveal cards from the top of your library until you reveal X nonland cards, where X is the number of colors among permanents you control. For each of those colors, you may exile a card of that color from among the revealed cards. Then shuffle. You may cast the exiled cards this turn.
+
+Spry and Mighty {4}{G}
+Sorcery
+Choose exactly two creatures you control. You draw X cards and the chosen creatures get +X/+X and gain trample until end of turn, where X is the difference between the chosen creatures' powers.
+
+Taster of Wares {2}{B}
+Creature — Goblin Warlock 3/2
+When this creature enters, target opponent reveals X cards from their hand, where X is the number of Goblins you control. You choose one of those cards. That player exiles it. If an instant or sorcery card is exiled this way, you may cast it for as long as you control this creature, and mana of any type can be spent to cast that spell.
+
+Emergent Ultimatum {B}{B}{G}{G}{G}{U}{U}
+Sorcery
+Search your library for up to three monocolored cards with different names and exile them. An opponent chooses one of those cards. Shuffle that card into your library. You may cast the other cards without paying their mana costs. Exile Emergent Ultimatum.
+
+Extrapolate the Impossible {1}{B}
+Sorcery
+You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand.
+
+Elemental Teachings {4}{G}
+Instant — Lesson
+Search your library for up to four land cards with different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest onto the battlefield tapped, then shuffle.
+
+Azula, Cunning Usurper {2}{U}{B}{B}
+Legendary Creature — Human Noble Rogue 4/4
+Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+When Azula enters, target opponent exiles a nontoken creature they control, then they exile a nonland card from their graveyard.
+During your turn, you may cast cards exiled with Azula and you may cast them as though they had flash. Mana of any type can be spent to cast those spells.
+
+Firebender Ascension {1}{R}
+Enchantment
+When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.
+Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.
+
+Hama, the Bloodbender {2}{U/B}{U/B}{U/B}
+Legendary Creature — Human Warlock 3/3
+When Hama enters, target opponent mills three cards. Exile up to one noncreature, nonland card from that player's graveyard. For as long as you control Hama, you may cast the exiled card during your turn by waterbending {X} rather than paying its mana cost, where X is its mana value. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Iroh, Grand Lotus {3}{G}{U}{R}
+Legendary Creature — Human Noble Ally 5/5
+Firebending 2
+During your turn, each non-Lesson instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost. (You may cast a card from your graveyard for its flashback cost. Then exile it.)
+During your turn, each Lesson card in your graveyard has flashback {1}.
+
+Koh, the Face Stealer {4}{B}{B}
+Legendary Creature — Shapeshifter Spirit 6/6
+When Koh enters, exile up to one other target creature.
+Whenever another nontoken creature dies, you may exile it.
+Pay 1 life: Choose a creature card exiled with Koh.
+Koh has all activated and triggered abilities of the last chosen card.
+
+Secret of Bloodbending {U}{U}{U}{U}
+Sorcery — Lesson
+As an additional cost to cast this spell, you may waterbend {10}.
+You control target opponent during their next combat phase. If this spell's additional cost was paid, you control that player during their next turn instead. (You see all cards that player could see and make all decisions for them.)
+Exile Secret of Bloodbending.
+
+The Legend of Yangchen {3}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Starting with you, each player chooses up to one permanent with mana value 3 or greater from among permanents your opponents control. Exile those permanents.
+II — You may have target opponent draw three cards. If you do, draw three cards.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Avatar Yangchen
+Legendary Creature — Avatar 4/5
+Flying
+Whenever you cast your second spell each turn, airbend up to one other target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+
+The Rise of Sozin {4}{B}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Destroy all creatures.
+II — Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. Then that player shuffles.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Fire Lord Sozin
+Legendary Creature — Human Noble 5/5
+Color indicator: {B}
+Menace, firebending 3 (Whenever this creature attacks, add {R}{R}{R}. This mana lasts until end of combat.)
+Whenever Fire Lord Sozin deals combat damage to a player, you may pay {X}. When you do, put any number of target creature cards with total mana value X or less from that player's graveyard onto the battlefield under your control.
+
+Diaochan, Artful Beauty {3}{R}
+Legendary Creature — Human Advisor 1/1
+{T}: Destroy target creature of your choice, then destroy target creature of an opponent's choice. Activate only during your turn, before attackers are declared.
+
+Mirrorwing Dragon {3}{R}{R}
+Creature — Dragon 4/5
+Flying
+Whenever a player casts an instant or sorcery spell that targets only this creature, that player copies that spell for each other creature they control that the spell could target. Each copy targets a different one of those creatures.
+
+Sakashima of a Thousand Faces {3}{U}
+Legendary Creature — Human Rogue 3/1
+You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.
+The "legend rule" doesn't apply to permanents you control.
+Partner (You can have two commanders if both have partner.)
+
+Behold the Sinister Six! {6}{B}
+Sorcery
+Return up to six target creature cards with different names from your graveyard to the battlefield.
+
+Black Cat, Cunning Thief {3}{B}{B}
+Legendary Creature — Human Rogue Villain 2/3
+When Black Cat enters, look at the top nine cards of target opponent's library, exile two of them face down, then put the rest on the bottom of their library in a random order. You may play the exiled cards for as long as they remain exiled. Mana of any type can be spent to cast spells this way.
+
+Gwenom, Remorseless {3}{B}{B}
+Legendary Creature — Symbiote Spider Hero 4/4
+Deathtouch, lifelink
+Whenever Gwenom attacks, until end of turn, you may look at the top card of your library any time and you may play cards from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.
+
+Jackal, Genius Geneticist {G}{U}
+Legendary Creature — Human Scientist Villain 1/1
+Trample
+Whenever you cast a creature spell with mana value equal to Jackal's power, copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on Jackal. (The copy becomes a token.)
+
+Kraven the Hunter {1}{B}{G}
+Legendary Creature — Human Warrior Villain 4/3
+Trample
+Whenever a creature an opponent controls with the greatest power among creatures that player controls dies, draw a card and put a +1/+1 counter on Kraven the Hunter.
+
+Maximum Carnage {4}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Until your next turn, each creature attacks each combat if able and attacks a player other than you if able.
+II — Add {R}{R}{R}.
+III — This Saga deals 5 damage to each opponent.
+
+Parker Luck {2}{B}
+Enchantment
+At the beginning of your end step, two target players each reveal the top card of their library. They each lose life equal to the mana value of the card revealed by the other player. Then they each put the card they revealed into their hand.
+
+Peter Parker {1}{W}
+Legendary Creature — Human Scientist Hero 0/1
+When Peter Parker enters, create a 2/1 green Spider creature token with reach.
+{1}{G}{W}{U}: Transform Peter Parker. Activate only as a sorcery.
+//
+Amazing Spider-Man {1}{G}{W}{U}
+Legendary Creature — Spider Human Hero 4/4
+Vigilance, reach
+Each legendary spell you cast that's one or more colors has web-slinging {G}{W}{U}. (You may cast a spell for its web-slinging cost if you also return a tapped creature you control to its owner's hand.)
+
+Spider-Verse {3}{R}{R}
+Enchantment
+The "legend rule" doesn't apply to Spiders you control.
+Whenever you cast a spell from anywhere other than your hand, you may copy it. If you do, you may choose new targets for the copy. If the copy is a permanent spell, it gains haste. Do this only once each turn.
+
+Symbiote Spider-Man {2}{U/B}
+Legendary Creature — Symbiote Spider Hero 2/4
+Whenever this creature deals combat damage to a player, look at that many cards from the top of your library. Put one of them into your hand and the rest into your graveyard.
+Find New Host — {2}{U/B}, Exile this card from your graveyard: Put a +1/+1 counter on target creature you control. It gains this card's other abilities. Activate only as a sorcery.
+
+The Clone Saga {3}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Surveil 3.
+II — When you next cast a creature spell this turn, copy it, except the copy isn't legendary.
+III — Choose a card name. Whenever a creature with the chosen name deals combat damage to a player this turn, draw a card.
+
+Opposition Agent {2}{B}
+Creature — Human Rogue 3/2
+Flash
+You control your opponents while they're searching their libraries.
+While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them.
+
+Saw in Half {2}{B}
+Instant
+Destroy target creature. If that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness. Round up each time.
+
+Wedding Ring {2}{W}{W}
+Artifact
+When this artifact enters, if it was cast, target opponent creates a token that's a copy of it.
+Whenever an opponent who controls an artifact named Wedding Ring draws a card during their turn, you draw a card.
+Whenever an opponent who controls an artifact named Wedding Ring gains life during their turn, you gain that much life.
+
+Gemstone Caverns
+Legendary Land
+If this card is in your opening hand and you're not the starting player, you may begin the game with Gemstone Caverns on the battlefield with a luck counter on it. If you do, exile a card from your hand.
+{T}: Add {C}. If Gemstone Caverns has a luck counter on it, instead add one mana of any color.
+
+Lightstall Inquisitor {W}
+Creature — Angel Wizard 2/1
+Vigilance
+When this creature enters, each opponent exiles a card from their hand and may play that card for as long as it remains exiled. Each spell cast this way costs {1} more to cast. Each land played this way enters tapped.
+
+Tannuk, Steadfast Second {2}{R}{R}
+Legendary Creature — Kavu Pilot 3/5
+Other creatures you control have haste.
+Artifact cards and red creature cards in your hand have warp {2}{R}. (You may cast a card from your hand for its warp cost. Exile that permanent at the beginning of the next end step, then you may cast it from exile on a later turn.)
+
+The Dominion Bracelet {2}
+Legendary Artifact — Equipment
+Equipped creature gets +1/+1 and has "{15}, Exile The Dominion Bracelet: You control target opponent during their next turn. This ability costs {X} less to activate, where X is this creature's power. Activate only as a sorcery." (You see all cards that player could see and make all decisions for them.)
+Equip {1}
+
+Weftwalking {4}{U}{U}
+Enchantment
+When this enchantment enters, if you cast it, shuffle your hand and graveyard into your library, then draw seven cards.
+The first spell each player casts during each of their turns may be cast without paying its mana cost.
+
+Paradox Haze {2}{U}
+Enchantment — Aura
+Enchant player
+At the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.

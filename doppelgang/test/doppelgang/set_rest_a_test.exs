@@ -2,6 +2,8 @@ defmodule Doppelgang.SetRestATest do
   @moduledoc "The last cards of the sets: Star Trek, The Hobbit and what's chosen as a card enters, played out."
   use ExUnit.Case, async: true
 
+  @moduletag timeout: 20_000
+
   import Doppelgang.Scenario
   import Doppelgang.Table
   import Doppelgang.SetPlay
@@ -10,11 +12,6 @@ defmodule Doppelgang.SetRestATest do
 
   # To the opponent's first main phase, with mana of theirs.
   defp their_turn(s, them, wanted \\ []), do: s |> rich(them) |> next_turn(them, wanted)
-
-  defp library(s, p, names) do
-    s = State.update_player(s, p, &%{&1 | library: [], known_top: 0})
-    names |> Enum.reverse() |> Enum.reduce(s, fn name, s -> s |> on_top(p, name) |> elem(1) end)
-  end
 
   describe "chosen as it enters (614.12, 201.3)" do
     test "Kai Winn: a name, of spells and of abilities" do

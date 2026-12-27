@@ -62,7 +62,7 @@ defmodule Doppelgang.Combat do
         required =
           for id <- able,
               o = State.permanent(s, id),
-              has?(s, o, :attacks_each_combat) or has?(s, o, :attacks_that_player),
+              must_attack?(s, o) or has?(s, o, :attacks_that_player),
               # 508.1d: nobody has to pay to attack.
               attack_cost(s, s.active) == 0,
               do: id
@@ -70,6 +70,12 @@ defmodule Doppelgang.Combat do
         %{s | pending: {:declare_attackers, s.active, required}}
     end
   end
+
+  # 508.1d: it "attacks each combat if able", or each creature does (`everyone_attacks`, whose maker
+  # each is to attack another player than if able: with two players there's no other to attack).
+  defp must_attack?(s, o),
+    do:
+      has?(s, o, :attacks_each_combat) or Enum.any?(s.effects, &is_map_key(&1, :everyone_attacks))
 
   @doc "506.3: the planeswalkers player `p` controls, which creatures may attack."
   def planeswalkers(s, p) do
@@ -171,7 +177,7 @@ defmodule Doppelgang.Combat do
           id <- declared,
           not is_map_key(s.attack_targets, id),
           o = State.permanent(s, id),
-          has?(s, o, :attacks_each_combat) and not has?(s, o, :attacks_that_player),
+          must_attack?(s, o) and not has?(s, o, :attacks_that_player),
           do: {:attack, id, w}
         ) ++ [:done]
 

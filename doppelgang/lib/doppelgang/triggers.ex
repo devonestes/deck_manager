@@ -846,12 +846,49 @@ defmodule Doppelgang.Triggers do
       (Map.get(opts, :under) != :you or
          match?(%{controller: c} when c == l.controller, occurrence.object)) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
+      own_power?(s, opts, occurrence, l) and
+      greatest_power?(s, opts, occurrence) and
       (not Map.get(opts, :by_enchanted, false) or l.attached_to == {:player, occurrence.player}) and
       not excepted?(s, opts, occurrence) and
       at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
   end
 
-  # "Except the first one they draw in each of their draw steps".
+  # "With mana value equal to ~'s power".
+  defp own_power?(s, %{mana_value: :own_power}, %{object: %{} = spell}, l) do
+    case permanent_or_known(s, l.id) do
+      nil -> false
+      o -> Target.mana_value(s, spell) == Characteristics.power(s, o)
+    end
+  end
+
+  defp own_power?(_s, _opts, _occurrence, _l), do: true
+
+  # "A creature with the greatest power among creatures that player controls dies": as they were before
+  # it did, those that died with it too (603.10a).
+  defp greatest_power?(s, %{greatest_power: true}, %{id: id, object: %{controller: p}}) do
+    known = Map.get(s.last_known, id, %{})
+
+    with {power, _} <- known[:power_toughness] do
+      here =
+        for o <- s.battlefield,
+            o.controller == p and Characteristics.creature?(s, o),
+            do: Characteristics.power(s, o)
+
+      gone =
+        for {_, %{moment: moment, object: %{controller: ^p}, power_toughness: {n, _}}} <-
+              s.last_known,
+            moment == known.moment,
+            do: n
+
+      Enum.all?(here ++ gone, &(&1 <= power))
+    else
+      _ -> false
+    end
+  end
+
+  defp greatest_power?(_s, _opts, _occurrence), do: true
+
+  # "Except the first one they draw in  # "Except the first one they draw in each of their draw steps".
   defp excepted?(s, %{except: :first_in_draw_step}, %{info: %{past: past}, player: p}),
     do: Doppelgang.Draws.first_in_draw_step?(past, p, s.active, 1)
 
@@ -993,6 +1030,7 @@ defmodule Doppelgang.Triggers do
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
+      Map.get(opts, :first, false) in [false, first_step?(s, opts)] and
       (not Map.get(opts, :last, false) or Map.get(info, :last, false)) and
       attacks_with?(s, Map.get(opts, :with), info, l) and
       (Map.get(opts, :at) != :attached or Map.get(info, :attacked) == l.attached_to) and
@@ -1012,11 +1050,18 @@ defmodule Doppelgang.Triggers do
            # (Of what's gone, as it last existed: "dies while its power is 4 or greater".)
            State.permanent(s, l.id) || get_in(s.last_known, [l.id, :object])
          )) and
+      if(opts[:turn] == :enchanted, do: l.attached_to == {:player, s.active}, else: true) and
       if(opts[:turn] == :host,
         do: match?(%{controller: c} when c == s.active, State.permanent(s, l.attached_to)),
-        else: turn?(Map.get(opts, :turn), s.active, l.controller)
+        else: opts[:turn] == :enchanted or turn?(Map.get(opts, :turn), s.active, l.controller)
       )
   end
+
+  # "The first upkeep each turn": there may be more of them (500.8).
+  defp first_step?(_s, opts) when not is_map_key(opts, :first), do: true
+
+  defp first_step?(s, _opts),
+    do: Enum.count(State.this_turn(s), &(&1 == {:step, s.step})) == 1
 
   # "When the twelfth hour counter is put on ~".
   defp reaching?(nil, _info), do: true
@@ -1180,7 +1225,7 @@ defmodule Doppelgang.Triggers do
         ] ++
           for {kind, n} <- o.counters,
               n > 0,
-              do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
+              do: occurrence([:counters_put], o, %{counter: kind, by: o.controller, amount: n})
 
       nil ->
         card = Card.get_any(name)
@@ -1471,6 +1516,10 @@ defmodule Doppelgang.Triggers do
     [%{occurrence([:activate], nil, info) | player: p, id: id}]
   end
 
+  # (`id`: the ability's, for what's done with "that ability".)
+  defp occurrences(s, {:attack_ability, source, id}),
+    do: [%{occurrence([:attack_ability], permanent_or_known(s, source), %{}) | id: id}]
+
   # 702.177, 605.3b: an exhaust ability that's a mana ability never is on the stack.
   defp occurrences(_s, {:exhaust_mana, p}),
     do: [%{occurrence([:activate], nil, %{ability: :exhaust}) | player: p}]
@@ -1738,8 +1787,16 @@ defmodule Doppelgang.Triggers do
     do: [%{occurrence([:manifests_dread], nil, %{}) | player: p, id: id}]
 
   # 122.1f: "you get one or more {E}".
+  # 122.1: counters put on a player.
+  defp occurrences(_s, {:player_counters, p, kind, n, by}),
+    do: [%{occurrence([:player_counters], nil, %{counter: kind, amount: n, by: by}) | player: p}]
+
+  # (Energy and experience are got by one's own doing: "you get {E}{E}".)
+  defp occurrences(_s, {:experience, p, n}) when n > 0,
+    do: [%{occurrence([:player_counters], nil, %{amount: n, by: p}) | player: p}]
+
   defp occurrences(_s, {:energy, p, n}) when n > 0,
-    do: [%{occurrence([:get_energy], nil, %{amount: n}) | player: p}]
+    do: [%{occurrence([:get_energy, :player_counters], nil, %{amount: n, by: p}) | player: p}]
 
   # 700.14: each mana spent, `nth` of theirs this turn (`nth/3`).
   defp occurrences(_s, {kind, p, _}) when kind in [:pay, :pay_for_mana],
@@ -2277,12 +2334,24 @@ defmodule Doppelgang.Triggers do
     s =
       %{s | stack: [object | s.stack], next_id: s.next_id + 1}
       |> State.event({:trigger, t.controller, t.card.name, object.id})
+      |> attack_ability(t, object.id)
 
     case Map.get(t.trigger, :modes) do
       nil -> next_target(s, object, targets, {rest, p})
       modes -> choose_modes(s, object, modes, {rest, p})
     end
   end
+
+  # "A creature attacking causes a triggered ability of that creature to trigger": seen as the ability
+  # goes on the stack, for what's done with "that ability".
+  defp attack_ability(s, %{trigger: %{when: {:attacks, _, _}}, source: source} = t, id)
+       when source != nil do
+    if Map.get(t, :subject) in [nil, source] and not Map.has_key?(t.trigger, :from),
+      do: State.event(s, {:attack_ability, source, id}),
+      else: s
+  end
+
+  defp attack_ability(s, _t, _id), do: s
 
   # 603.3d: X in what it targets: "artifact with mana value X or less", the X its source was
   # cast with; "up to X targets, where X is ...", worked out as it's put on the stack.

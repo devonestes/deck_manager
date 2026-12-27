@@ -129,6 +129,11 @@ defmodule Doppelgang.Target do
   def candidates(game, {:divided, {:most, _n, requirement}, _amount}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
+  # 115.1: "of an opponent's choice": a target like any other, which another player chooses
+  # (`Doppelgang.Casting`).
+  def candidates(game, {:by_opponent, requirement}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
+
   # "Any number of target creatures" (601.2c): each is chosen as for the requirement.
   def candidates(game, {:any_number_of, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
@@ -474,6 +479,9 @@ defmodule Doppelgang.Target do
   def matches?(game, object, {:not_source, requirement}, controller, source),
     do: object.id != source and matches?(game, object, requirement, controller, source)
 
+  def matches?(game, object, {:by_opponent, requirement}, controller, source),
+    do: matches?(game, object, requirement, controller, source)
+
   def matches?(game, object, {:any_number_of, requirement}, controller, source),
     do: matches?(game, object, requirement, controller, source)
 
@@ -641,7 +649,28 @@ defmodule Doppelgang.Target do
   def together?(game, requirement, chosen, target) when is_tuple(requirement) do
     filters = requirement |> Tuple.to_list() |> List.last()
 
-    case is_list(filters) && List.keyfind(filters, :total_mana_value, 0) do
+    filters = if is_list(filters), do: filters, else: []
+
+    # "Up to six target creature cards with different names" (201.2).
+    most = with {:at_most, n} <- List.keyfind(filters, :at_most, 0), do: n
+
+    named = fn {:card, id} -> card_named(game, id) end
+
+    (most == nil or length(chosen) < most) and
+      (:different_names not in filters or named.(target) not in Enum.map(chosen, named)) and
+      total_fits?(game, filters, chosen, target)
+  end
+
+  def together?(_game, _requirement, _chosen, _target), do: true
+
+  defp card_named(game, id) do
+    Enum.find_value(game.players, fn {_, player} ->
+      Enum.find_value(player.graveyard ++ player.exile, &(&1.id == id && &1.card.name))
+    end)
+  end
+
+  defp total_fits?(game, filters, chosen, target) do
+    case List.keyfind(filters, :total_mana_value, 0) do
       {_, n} ->
         total =
           Enum.reduce([target | chosen], 0, fn
@@ -656,8 +685,6 @@ defmodule Doppelgang.Target do
         true
     end
   end
-
-  def together?(_game, _requirement, _chosen, _target), do: true
 
   # 205.3m: two cards of a graveyard with a creature type in common.
   defp related?(game, :shares_creature_type, {:card, a}, {:card, b}) do
@@ -788,6 +815,9 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:not_type, type}), do: type not in card.types
   # "From a single graveyard": checked between the targets (`{:related, :same_graveyard, ...}`).
   def card_holds?(_card, :single_graveyard), do: true
+  # Checked between the targets too (`together?/4`).
+  def card_holds?(_card, :different_names), do: true
+  def card_holds?(_card, {:at_most, _n}), do: true
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
@@ -805,7 +835,6 @@ defmodule Doppelgang.Target do
   # "Other than a basic land card": without one of those qualities at least.
   def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
   # Of two cards with different names, the first may have any.
-  def card_holds?(_card, :different_names), do: true
   def card_holds?(card, {:not_named, names}), do: card.name not in names
   # "Another": the source is on the battlefield, so never the card in a graveyard.
   def card_holds?(_card, :another), do: true
@@ -835,6 +864,9 @@ defmodule Doppelgang.Target do
   back it's a new object) or no longer fits the requirement is illegal.
   """
   def legal?(game, object, requirement, target)
+
+  def legal?(game, object, {:by_opponent, requirement}, target),
+    do: legal?(game, object, requirement, target)
 
   def legal?(game, object, {:opponent_with_more, _} = requirement, target),
     do: target in candidates(game, requirement, object.controller, object.id)
@@ -909,6 +941,7 @@ defmodule Doppelgang.Target do
 
   defp alone({:up_to, requirement}), do: alone(requirement)
   defp alone({:other, requirement}), do: alone(requirement)
+  defp alone({:by_opponent, requirement}), do: alone(requirement)
   defp alone({:related, _relation, _i, requirement}), do: alone(requirement)
   defp alone(requirement), do: requirement
 
@@ -1024,11 +1057,14 @@ defmodule Doppelgang.Target do
       when zone in [:card_in_your_graveyard, :card_in_a_graveyard],
       do: {zone, types, Enum.map(filters, &filter_with_x(&1, n))}
 
-  def with_x({:up_to, requirement}, n), do: {:up_to, with_x(requirement, n)}
+  def with_x({kind, requirement}, n) when kind in [:up_to, :any_number_of],
+    do: {kind, with_x(requirement, n)}
+
   def with_x(requirement, _n), do: requirement
 
   defp filter_with_x({kind, :x}, n)
-       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness],
+       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness] or
+              kind == :total_mana_value,
        do: {kind, n}
 
   defp filter_with_x({:mana_value, {:plus, k, :x}}, n), do: {:mana_value, n + k}

@@ -357,6 +357,8 @@ defmodule Doppelgang.Activation do
         # "For each page counter on ~".
         case amount do
           {:source_counters, kind} -> {n * counters(o, kind), {:if, nil}}
+          # "This ability costs {X} less to activate, where X is this creature's power."
+          :source_power -> {n * max(Characteristics.power(s, o), 0), {:if, nil}}
           amount -> {n, amount}
         end
       end

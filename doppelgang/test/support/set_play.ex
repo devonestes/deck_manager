@@ -34,7 +34,12 @@ defmodule Doppelgang.SetPlay do
 
   # The first thing to do rather than nothing.
   defp something(options),
-    do: Enum.find(options, hd(options), &(&1 not in [:no, :done, :no_target, :decline]))
+    do:
+      Enum.find(
+        options,
+        hd(options),
+        &(&1 not in [:no, :done, :no_target, :decline, {:take, []}])
+      )
 
   @doc "Gives `me` the card and casts it, answering as `choosing/2` does."
   def play(s, me, name, wanted \\ []) do
@@ -80,6 +85,42 @@ defmodule Doppelgang.SetPlay do
 
   @doc "Past this turn's end step, with what triggers there done."
   def to_end(s, wanted \\ []), do: onward(s, &(&1.turn > s.turn), wanted)
+
+  @doc "On until this kind of thing is asked, answering what is wanted, or yes, or the first there is."
+  def asked(s, kind, wanted \\ []) do
+    d = decision(s)
+
+    cond do
+      d.kind == kind ->
+        s
+
+      d.kind == :priority ->
+        s |> act!(:pass) |> asked(kind, wanted)
+
+      true ->
+        s
+        |> act!(Enum.find(wanted ++ [:yes], hd(d.options), &(&1 in d.options)))
+        |> asked(kind, wanted)
+    end
+  end
+
+  @doc "What's asked of a spell or ability being cast or activated, until it's on the stack."
+  def pay_with(s, wanted) do
+    case s.pending do
+      nil ->
+        s
+
+      _ ->
+        d = decision(s)
+        s |> act!(Enum.find(wanted, hd(d.options), &(&1 in d.options))) |> pay_with(wanted)
+    end
+  end
+
+  @doc "`p`'s library, these cards and no others, the first on top."
+  def library(s, p, names) do
+    s = State.update_player(s, p, &%{&1 | library: [], known_top: 0})
+    names |> Enum.reverse() |> Enum.reduce(s, fn name, s -> s |> on_top(p, name) |> elem(1) end)
+  end
 
   def tokens(s, p, type),
     do: for(o <- s.battlefield, o.token, o.controller == p, type in o.card.subtypes, do: o)
