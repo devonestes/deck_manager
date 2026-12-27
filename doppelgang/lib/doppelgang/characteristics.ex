@@ -1771,7 +1771,7 @@ defmodule Doppelgang.Characteristics do
               others_enter_untapped silent_combat cast_limit exhaust_again spells_are untapping
               dying_exiled power_up_again damage_to_counters
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
-              free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
+              free_casts graveyard_casting graveyard_dredge graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_costs
@@ -1785,6 +1785,7 @@ defmodule Doppelgang.Characteristics do
   """
   def spell_has?(game, %Object{} = spell, keyword) do
     # (114.4: an emblem's.)
+    # "The next spell you cast this turn has improvise."
     keyword in spell.card.keywords or
       Enum.any?(game.players[spell.controller].has, fn
         {:spells_are, {filters, ^keyword}} ->
@@ -1792,6 +1793,10 @@ defmodule Doppelgang.Characteristics do
 
         _ ->
           false
+      end) or
+      Enum.any?(game.effects, fn
+        %{next_spell_has: ^keyword, player: p} -> p == spell.controller
+        _ -> false
       end) or
       Enum.any?(saying(game, :spells_are), fn o ->
         o.controller == spell.controller and

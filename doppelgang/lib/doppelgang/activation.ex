@@ -134,7 +134,7 @@ defmodule Doppelgang.Activation do
     do:
       :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
         Casting.x_choice?(cost) or {:discard_x} in cost or
-        Enum.any?(cost, &(&1 == {:life_x} or Casting.x_many?(&1)))
+        Enum.any?(cost, &(&1 in [{:life_x}, {:energy, :x}] or Casting.x_many?(&1)))
 
   # Whether what it targets depends on X ("X target cards", "mana value X or less").
   defp x_targets?(%{targets: targets}),
@@ -358,7 +358,17 @@ defmodule Doppelgang.Activation do
   defp on_battlefield?(s, o), do: State.permanent(s, o.id) != nil
 
   defp reduced_part(s, p, {:mana, mana}, own, others) do
-    n = Enum.sum(for {n, amount} <- own, do: n * Casting.reduction(s, p, amount))
+    n = Enum.sum(for {n, amount} <- own, is_integer(n), do: n * Casting.reduction(s, p, amount))
+
+    # (What there's none of in the cost comes off its generic mana, 118.7c.)
+    {mana, n} =
+      for {symbol, amount} <- own,
+          is_atom(symbol),
+          _ <- 1..Casting.reduction(s, p, amount)//1,
+          reduce: {mana, n} do
+        {mana, n} ->
+          if symbol in mana, do: {List.delete(mana, symbol), n}, else: {mana, n + 1}
+      end
 
     mana =
       Enum.reduce(others, Casting.less(mana, n), fn %{n: n, least: least}, mana ->

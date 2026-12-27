@@ -1084,6 +1084,28 @@ defmodule Doppelgang.Oracle.Quantity do
   def count([{:word, counter} | rest]) when counter in ["counter", "counters"],
     do: on_self({:source_counters, :any}, rest)
 
+  # 903.8: there are no commanders here, so none is ever cast from the command zone.
+  def count([{:word, "time"} | rest]) do
+    said = Lexer.lex("you've cast your commander from the command zone this game")
+    if List.starts_with?(rest, said), do: {:ok, 0, Enum.drop(rest, length(said))}, else: :error
+  end
+
+  # "Instant and sorcery spell you've cast this turn".
+  def count([
+        {:type, a},
+        {:word, "and"},
+        {:type, b},
+        {:noun, :spell},
+        {:word, "you've"},
+        {:word, "cast"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do:
+        {:ok,
+         {:happened_count, [{:cast, {:spell, [{:types, [a, b]}, {:controller, :you}]}, %{}}]},
+         rest}
+
   # "Card you've drawn this turn", "creature you've cast this turn": how many times the
   # event happened (`Doppelgang.Oracle.Trigger.happened/1`).
   def count([card, {:word, "you've"}, {:word, verb}, {:word, "this"}, {:word, "turn"} | rest])

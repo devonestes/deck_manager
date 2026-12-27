@@ -683,6 +683,7 @@ defmodule Doppelgang.Card do
     while: %{},
     top_revealed: false,
     graveyard_retrace: nil,
+    graveyard_dredge: nil,
     # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
     # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
     # costs}`.

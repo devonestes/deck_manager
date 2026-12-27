@@ -1,0 +1,926 @@
+booster|play
+variant|189|common=6,foilWithShowcase=1,land=1,newRareMythic=1,newUncommon=3,reprint=1,wildcard=1
+variant|3|common=5,foilWithShowcase=1,land=1,newRareMythic=1,newUncommon=3,reprint=1,specialGuest=1,wildcard=1
+variant|126|common=6,foilLand=1,foilWithShowcase=1,newRareMythic=1,newUncommon=3,reprint=1,wildcard=1
+variant|2|common=5,foilLand=1,foilWithShowcase=1,newRareMythic=1,newUncommon=3,reprint=1,specialGuest=1,wildcard=1
+variant|315|common=7,foilWithShowcase=1,newRareMythic=1,newUncommon=3,reprint=1,wildcard=1
+variant|5|common=6,foilWithShowcase=1,newRareMythic=1,newUncommon=3,reprint=1,specialGuest=1,wildcard=1
+sheet|common|plain|false
+card|Accursed Marauder|1
+card|Aerie Auxiliary|1
+card|Aether Spike|1
+card|Basking Broodscale|1
+card|Bountiful Landscape|1
+card|Breathe Your Last|1
+card|Colossal Dreadmask|1
+card|Conduit Goblin|1
+card|Contaminated Landscape|1
+card|Corrupted Shapeshifter|1
+card|Cranial Ram|1
+card|Cyclops Superconductor|1
+card|Deceptive Landscape|1
+card|Deem Inferior|1
+card|Dog Umbra|1
+card|Dreamdrinker Vampire|1
+card|Drossclaw|1
+card|Drownyard Lurker|1
+card|Eldrazi Repurposer|1
+card|Electrozoa|1
+card|Eviscerator's Insight|1
+card|Evolution Witness|1
+card|Expanding Ooze|1
+card|Expel the Unworthy|1
+card|Faithful Watchdog|1
+card|Fanged Flames|1
+card|Fetid Gargantua|1
+card|Foreboding Landscape|1
+card|Fowl Strike|1
+card|Galvanic Discharge|1
+card|Gift of the Viper|1
+card|Glimpse the Impossible|1
+card|Gravedig|1
+card|Hexgold Slith|1
+card|Horrific Assault|1
+card|Infernal Captor|1
+card|Inspired Inventor|1
+card|Inventor's Axe|1
+card|Jolted Awake|1
+card|Kami of Jealous Thirst|1
+card|Malevolent Rumble|1
+card|Mandibular Kite|1
+card|Molten Gatekeeper|1
+card|Nightshade Dryad|1
+card|Nyxborn Hydra|1
+card|Nyxborn Unicorn|1
+card|Obstinate Gargoyle|1
+card|Perilous Landscape|1
+card|Petrifying Meddler|1
+card|Refurbished Familiar|1
+card|Retrofitted Transmogrant|1
+card|Riddle Gate Gargoyle|1
+card|Rosecot Knight|1
+card|Sage of the Unknowable|1
+card|Sarpadian Simulacrum|1
+card|Scurrilous Sentry|1
+card|Seething Landscape|1
+card|Serum Visionary|1
+card|Shattered Landscape|1
+card|Sheltering Landscape|1
+card|Siege Smash|1
+card|Skoa, Embermage|1
+card|Smelted Chargebug|1
+card|Snapping Voidcraw|1
+card|Sneaky Snacker|1
+card|Solstice Zealot|1
+card|Temperamental Oozewagg|1
+card|Tempest Harvester|1
+card|Thraben Charm|1
+card|Thriving Skyclaw|1
+card|Tranquil Landscape|1
+card|Tune the Narrative|1
+card|Twisted Landscape|1
+card|Unfathomable Truths|1
+card|Utter Insignificance|1
+card|Voidpouncer|1
+card|Warped Tusker|1
+card|Wing It|1
+card|Wither and Bloom|1
+card|Writhing Chrysalis|1
+sheet|foilLand|foil|false
+card|Forest|3
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|foilWithShowcase|foil|false
+card|Abstruse Appropriation|864125700
+card|Accursed Marauder|4577350401
+card|Aerie Auxiliary|4577350401
+card|Aether Revolt|864125700
+card|Aether Spike|4577350401
+card|Ajani Fells the Godsire|2977708500
+card|Ajani, Nacatl Pariah|475043400
+card|Amped Raptor|2977708500
+card|Amphibian Downpour|864125700
+card|Angel of the Ruins|2977708500
+card|Annoyed Altisaur|2977708500
+card|Arcbound Condor|2977708500
+card|Archway of Innovation|864125700
+card|Arena of Glory|864125700
+card|Argent Dais|864125700
+card|Arna Kennerüd, Skycaptain|475043400
+card|Ashling, Flame Dancer|475043400
+card|Azlask, the Swelling Scourge|4479233850
+card|Barbarian Ring|2977708500
+card|Basking Broodscale|4577350401
+card|Bespoke Battlewagon|2977708500
+card|Birthing Ritual|475043400
+card|Bloodsoaked Insight|3540727710
+card|Bloodstained Mire|864125700
+card|Boggart Trawler|3540727710
+card|Bountiful Landscape|4577350401
+card|Brainsurge|2977708500
+card|Branching Evolution|864125700
+card|Breaker of Creation|2977708500
+card|Breathe Your Last|4577350401
+card|Breya, Etherium Shaper|475043400
+card|Bridgeworks Battle|3540727710
+card|Buried Alive|2977708500
+card|Cayth, Famed Mechanist|4479233850
+card|Cephalid Coliseum|2977708500
+card|Charitable Levy|2977708500
+card|Chthonian Nightmare|864125700
+card|Collective Resistance|2977708500
+card|Colossal Dreadmask|4577350401
+card|Conduit Goblin|4577350401
+card|Consign to Memory|2977708500
+card|Consuming Corruption|2977708500
+card|Contaminated Landscape|4577350401
+card|Copycrook|2977708500
+card|Coram, the Undertaker|4479233850
+card|Corrupted Shapeshifter|4577350401
+card|Crabomination|864125700
+card|Cranial Ram|4577350401
+card|Cursed Mirror|864125700
+card|Cursed Wombat|2977708500
+card|Cyclops Superconductor|4577350401
+card|Deceptive Landscape|4577350401
+card|Decree of Justice|2977708500
+card|Deem Inferior|4577350401
+card|Deep Analysis|2977708500
+card|Depth Defiler|2977708500
+card|Deserted Temple|864125700
+card|Detective's Phoenix|864125700
+card|Devourer of Destiny|864125700
+card|Disa the Restless|4479233850
+card|Disciple of Freyalise|3540727710
+card|Disruptor Flute|864125700
+card|Distinguished Conjurer|2977708500
+card|Dog Umbra|4577350401
+card|Dreadmobile|2977708500
+card|Dreamdrinker Vampire|4577350401
+card|Dreamtide Whale|864125700
+card|Drossclaw|4577350401
+card|Drowner of Truth|3540727710
+card|Drownyard Lurker|4577350401
+card|Echoes of Eternity|864125700
+card|Eladamri, Korvecdal|475043400
+card|Eldrazi Linebreaker|864125700
+card|Eldrazi Ravager|2977708500
+card|Eldrazi Repurposer|4577350401
+card|Electrozoa|4577350401
+card|Emerald Medallion|864125700
+card|Emissary of Soulfire|2977708500
+card|Emperor of Bones|864125700
+card|Emrakul's Messenger|2977708500
+card|Emrakul, the World Anew|475043400
+card|Envoy of the Ancestors|2977708500
+card|Essence Reliquary|2977708500
+card|Estrid's Invocation|864125700
+card|Etched Slith|2977708500
+card|Etherium Pteramander|2977708500
+card|Eviscerator's Insight|4577350401
+card|Evolution Witness|4577350401
+card|Expanding Ooze|4577350401
+card|Expel the Unworthy|4577350401
+card|Faithful Watchdog|4577350401
+card|Fanatic of Rhonas|864125700
+card|Fanged Flames|4577350401
+card|Fangs of Kalonia|2977708500
+card|Fell the Profane|3540727710
+card|Fetid Gargantua|4577350401
+card|Flare of Cultivation|864125700
+card|Flare of Denial|864125700
+card|Flare of Duplication|864125700
+card|Flare of Fortitude|864125700
+card|Flare of Malice|864125700
+card|Fledgling Dragon|2977708500
+card|Flooded Strand|864125700
+card|Foreboding Landscape|4577350401
+card|Fowl Strike|4577350401
+card|Frogmyr Enforcer|2977708500
+card|Furnace Hellkite|2977708500
+card|Galvanic Discharge|4577350401
+card|Genku, Future Shaper|864125700
+card|Ghostfire Slice|2977708500
+card|Gift of the Viper|4577350401
+card|Glaring Fleshraker|2977708500
+card|Glasswing Grace|3540727710
+card|Glimpse the Impossible|4577350401
+card|Glyph Elemental|2977708500
+card|Golden-Tail Trainer|2977708500
+card|Gravedig|4577350401
+card|Grim Servant|2977708500
+card|Grist, Voracious Larva|475043400
+card|Guardian of the Forgotten|2977708500
+card|Guide of Souls|864125700
+card|Harbinger of the Seas|864125700
+card|Herigast, Erupting Nullkite|475043400
+card|Hexgold Slith|4577350401
+card|Hope-Ender Coatl|2977708500
+card|Horrid Shadowspinner|2977708500
+card|Horrific Assault|4577350401
+card|Hydra Trainer|2977708500
+card|Hydroelectric Specimen|3540727710
+card|Idol of False Gods|2977708500
+card|Imskir Iron-Eater|864125700
+card|Indebted Spirit|2977708500
+card|Infernal Captor|4577350401
+card|Inspired Inventor|4577350401
+card|Inventor's Axe|4577350401
+card|Invert Polarity|864125700
+card|It That Heralds the End|2977708500
+card|Izzet Generatorium|2977708500
+card|Jet Medallion|864125700
+card|Jolted Awake|4577350401
+card|Junk Diver|2977708500
+card|Jyoti, Moag Ancient|4479233850
+card|K'rrik, Son of Yawgmoth|864125700
+card|Kaalia of the Vast|506712960
+card|Kami of Jealous Thirst|4577350401
+card|Kappa Cannoneer|864125700
+card|Kozilek's Command|864125700
+card|Kozilek's Unsealing|2977708500
+card|Kozilek, the Broken Reality|475043400
+card|Kudo, King Among Bears|864125700
+card|Laelia, the Blade Reforged|864125700
+card|Legion Leadership|3540727710
+card|Lethal Throwdown|2977708500
+card|Lion Umbra|2977708500
+card|Malevolent Rumble|4577350401
+card|Mandibular Kite|4577350401
+card|Marionette Apprentice|2977708500
+card|Meltdown|2977708500
+card|Metastatic Evangel|2977708500
+card|Meteoric Mace|2977708500
+card|Mindless Conscription|2977708500
+card|Mogg Mob|2977708500
+card|Molten Gatekeeper|4577350401
+card|Monstrous Vortex|2977708500
+card|Monumental Henge|864125700
+card|Muster the Departed|2977708500
+card|Nadier's Nightblade|2977708500
+card|Nadu, Winged Wisdom|864125700
+card|Necrodominance|475043400
+card|Nesting Grounds|2977708500
+card|Nethergoyf|475043400
+card|Nightshade Dryad|4577350401
+card|Null Elemental Blast|2977708500
+card|Nulldrifter|864125700
+card|Nyxborn Hydra|4577350401
+card|Nyxborn Unicorn|4577350401
+card|Obstinate Gargoyle|4577350401
+card|Ocelot Pride|475043400
+card|Omo, Queen of Vesuva|4479233850
+card|Ondu Knotmaster|2977708500
+card|Ophiomancer|864125700
+card|Orim's Chant|864125700
+card|Party Thrasher|864125700
+card|Path of Annihilation|2977708500
+card|Pearl Medallion|864125700
+card|Pearl-Ear, Imperial Advisor|864125700
+card|Perilous Landscape|4577350401
+card|Petrifying Meddler|4577350401
+card|Phelia, Exuberant Shepherd|864125700
+card|Phlage, Titan of Fire's Fury|475043400
+card|Phyrexian Ironworks|2977708500
+card|Phyrexian Tower|475043400
+card|Pinnacle Monk|3540727710
+card|Planar Genesis|2977708500
+card|Polluted Delta|864125700
+card|Powerbalance|864125700
+card|Priest of Titania|2977708500
+card|Primal Prayers|864125700
+card|Propagator Drone|2977708500
+card|Proud Pack-Rhino|2977708500
+card|Psychic Frog|864125700
+card|Pyretic Rebirth|2977708500
+card|Quest for the Necropolis|2977708500
+card|Ral and the Implicit Maze|2977708500
+card|Ral, Monsoon Mage|475043400
+card|Razorgrass Ambush|3540727710
+card|Reckless Pyrosurfer|2977708500
+card|Recruiter of the Guard|475043400
+card|Reef Worm|2977708500
+card|Refurbished Familiar|4577350401
+card|Reiterating Bolt|2977708500
+card|Retrofitted Transmogrant|4577350401
+card|Revitalizing Repast|3540727710
+card|Riddle Gate Gargoyle|4577350401
+card|Ripples of Undeath|864125700
+card|Roil Cartographer|2977708500
+card|Rosecot Knight|4577350401
+card|Rosheen, Roaring Prophet|864125700
+card|Ruby Medallion|864125700
+card|Rush of Inspiration|3540727710
+card|Sage of the Unknowable|4577350401
+card|Sapphire Medallion|864125700
+card|Sarpadian Simulacrum|4577350401
+card|Satya, Aetherflux Genius|4479233850
+card|Scurrilous Sentry|4577350401
+card|Scurry of Gremlins|2977708500
+card|Seething Landscape|4577350401
+card|Serum Visionary|4577350401
+card|Sevinne's Reclamation|864125700
+card|Shadow of the Second Sun|475043400
+card|Shattered Landscape|4577350401
+card|Sheltering Landscape|4577350401
+card|Shifting Woodland|864125700
+card|Shilgengar, Sire of Famine|864125700
+card|Shrieking Drake|2977708500
+card|Siege Smash|4577350401
+card|Signature Slam|2977708500
+card|Sink into Stupor|3540727710
+card|Six|864125700
+card|Skittering Precursor|2977708500
+card|Skoa, Embermage|4577350401
+card|Smelted Chargebug|4577350401
+card|Snapping Voidcraw|4577350401
+card|Sneaky Snacker|4577350401
+card|Snow-Covered Wastes|3830895900
+card|Solar Transformer|2977708500
+card|Solstice Zealot|4577350401
+card|Sorin of House Markov|475043400
+card|Sowing Mycospawn|864125700
+card|Spawn-Gang Commander|2977708500
+card|Springheart Nantuko|864125700
+card|Spymaster's Vault|864125700
+card|Static Prison|2977708500
+card|Strength of the Harvest|3540727710
+card|Strix Serenade|864125700
+card|Stump Stomp|3540727710
+card|Sundering Eruption|3540727710
+card|Suppression Ray|3540727710
+card|Sylvan Safekeeper|864125700
+card|Tamiyo Meets the Story Circle|2977708500
+card|Tamiyo, Inquisitive Student|475043400
+card|Temperamental Oozewagg|4577350401
+card|Tempest Harvester|4577350401
+card|Territory Culler|2977708500
+card|The Creation of Avacyn|2977708500
+card|The Hunger Tide Rises|2977708500
+card|The Necrobloom|864125700
+card|Thief of Existence|864125700
+card|Thraben Charm|4577350401
+card|Thriving Skyclaw|4577350401
+card|Titans' Vanguard|2977708500
+card|Toxic Deluge|864125700
+card|Tranquil Landscape|4577350401
+card|Trickster's Elk|2977708500
+card|Triton Wavebreaker|2977708500
+card|Tune the Narrative|4577350401
+card|Twisted Landscape|4577350401
+card|Twisted Riddlekeeper|2977708500
+card|Ugin's Binding|475043400
+card|Ugin's Labyrinth|475043400
+card|Ulalek, Fused Atrocity|4479233850
+card|Ulamog, the Defiler|475043400
+card|Unfathomable Truths|4577350401
+card|Unstable Amulet|2977708500
+card|Urza's Cave|2977708500
+card|Urza's Incubator|864125700
+card|Utter Insignificance|4577350401
+card|Vexing Bauble|2977708500
+card|Victimize|2977708500
+card|Voidpouncer|4577350401
+card|Volatile Stormdrake|864125700
+card|Voltstorm Angel|2977708500
+card|Warped Tusker|4577350401
+card|Warren Soultrader|864125700
+card|Wastescape Battlemage|2977708500
+card|Waterlogged Teachings|3540727710
+card|Wheel of Potential|864125700
+card|White Orchid Phantom|864125700
+card|Wight of the Reliquary|864125700
+card|Windswept Heath|864125700
+card|Wing It|4577350401
+card|Winter Moon|864125700
+card|Wirewood Symbiote|2977708500
+card|Witch Enchanter|3540727710
+card|Wither and Bloom|4577350401
+card|Wooded Foothills|864125700
+card|Worn Powerstone|2977708500
+card|Wrath of the Skies|864125700
+card|Writhing Chrysalis|4577350401
+card|Wumpus Aberration|2977708500
+card|Wurmcoil Larva|2977708500
+sheet|land|plain|false
+card|Forest|3
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|newRareMythic|plain|false
+card|Abstruse Appropriation|40
+card|Aether Revolt|40
+card|Ajani, Nacatl Pariah|20
+card|Amphibian Downpour|40
+card|Archway of Innovation|40
+card|Arena of Glory|40
+card|Argent Dais|40
+card|Arna Kennerüd, Skycaptain|20
+card|Ashling, Flame Dancer|20
+card|Birthing Ritual|20
+card|Bloodstained Mire|40
+card|Chthonian Nightmare|40
+card|Crabomination|40
+card|Detective's Phoenix|40
+card|Devourer of Destiny|40
+card|Disruptor Flute|40
+card|Dreamtide Whale|40
+card|Echoes of Eternity|40
+card|Eladamri, Korvecdal|20
+card|Eldrazi Linebreaker|40
+card|Emperor of Bones|40
+card|Emrakul, the World Anew|20
+card|Fanatic of Rhonas|40
+card|Flare of Cultivation|40
+card|Flare of Denial|40
+card|Flare of Duplication|40
+card|Flare of Fortitude|40
+card|Flare of Malice|40
+card|Flooded Strand|40
+card|Genku, Future Shaper|40
+card|Grist, Voracious Larva|20
+card|Guide of Souls|40
+card|Harbinger of the Seas|40
+card|Herigast, Erupting Nullkite|20
+card|Imskir Iron-Eater|40
+card|Invert Polarity|40
+card|Kozilek's Command|40
+card|Kozilek, the Broken Reality|20
+card|Kudo, King Among Bears|40
+card|Monumental Henge|40
+card|Nadu, Winged Wisdom|40
+card|Necrodominance|20
+card|Nethergoyf|20
+card|Nulldrifter|40
+card|Ocelot Pride|20
+card|Party Thrasher|40
+card|Pearl-Ear, Imperial Advisor|40
+card|Phelia, Exuberant Shepherd|40
+card|Phlage, Titan of Fire's Fury|20
+card|Polluted Delta|40
+card|Powerbalance|40
+card|Primal Prayers|40
+card|Psychic Frog|40
+card|Ral, Monsoon Mage|20
+card|Ripples of Undeath|40
+card|Rosheen, Roaring Prophet|40
+card|Shadow of the Second Sun|20
+card|Shifting Woodland|40
+card|Shilgengar, Sire of Famine|40
+card|Six|40
+card|Sorin of House Markov|20
+card|Sowing Mycospawn|40
+card|Springheart Nantuko|40
+card|Spymaster's Vault|40
+card|Strix Serenade|40
+card|Tamiyo, Inquisitive Student|20
+card|The Necrobloom|40
+card|Thief of Existence|40
+card|Ugin's Binding|20
+card|Ugin's Labyrinth|20
+card|Ulamog, the Defiler|20
+card|Volatile Stormdrake|40
+card|Warren Soultrader|40
+card|Wheel of Potential|40
+card|White Orchid Phantom|40
+card|Wight of the Reliquary|40
+card|Windswept Heath|40
+card|Winter Moon|40
+card|Wooded Foothills|40
+card|Wrath of the Skies|40
+sheet|newUncommon|plain|false
+card|Ajani Fells the Godsire|1
+card|Amped Raptor|1
+card|Arcbound Condor|1
+card|Bespoke Battlewagon|1
+card|Bloodsoaked Insight|1
+card|Boggart Trawler|1
+card|Brainsurge|1
+card|Breaker of Creation|1
+card|Bridgeworks Battle|1
+card|Charitable Levy|1
+card|Collective Resistance|1
+card|Consign to Memory|1
+card|Consuming Corruption|1
+card|Copycrook|1
+card|Cursed Wombat|1
+card|Depth Defiler|1
+card|Disciple of Freyalise|1
+card|Dreadmobile|1
+card|Drowner of Truth|1
+card|Eldrazi Ravager|1
+card|Emissary of Soulfire|1
+card|Emrakul's Messenger|1
+card|Envoy of the Ancestors|1
+card|Essence Reliquary|1
+card|Etched Slith|1
+card|Etherium Pteramander|1
+card|Fangs of Kalonia|1
+card|Fell the Profane|1
+card|Frogmyr Enforcer|1
+card|Furnace Hellkite|1
+card|Ghostfire Slice|1
+card|Glaring Fleshraker|1
+card|Glasswing Grace|1
+card|Glyph Elemental|1
+card|Golden-Tail Trainer|1
+card|Grim Servant|1
+card|Guardian of the Forgotten|1
+card|Hope-Ender Coatl|1
+card|Horrid Shadowspinner|1
+card|Hydra Trainer|1
+card|Hydroelectric Specimen|1
+card|Idol of False Gods|1
+card|Indebted Spirit|1
+card|It That Heralds the End|1
+card|Izzet Generatorium|1
+card|Kozilek's Unsealing|1
+card|Legion Leadership|1
+card|Lethal Throwdown|1
+card|Lion Umbra|1
+card|Marionette Apprentice|1
+card|Metastatic Evangel|1
+card|Mindless Conscription|1
+card|Mogg Mob|1
+card|Monstrous Vortex|1
+card|Muster the Departed|1
+card|Null Elemental Blast|1
+card|Ondu Knotmaster|1
+card|Path of Annihilation|1
+card|Phyrexian Ironworks|1
+card|Pinnacle Monk|1
+card|Planar Genesis|1
+card|Propagator Drone|1
+card|Proud Pack-Rhino|1
+card|Pyretic Rebirth|1
+card|Quest for the Necropolis|1
+card|Ral and the Implicit Maze|1
+card|Razorgrass Ambush|1
+card|Reckless Pyrosurfer|1
+card|Reiterating Bolt|1
+card|Revitalizing Repast|1
+card|Roil Cartographer|1
+card|Rush of Inspiration|1
+card|Scurry of Gremlins|1
+card|Signature Slam|1
+card|Sink into Stupor|1
+card|Skittering Precursor|1
+card|Snow-Covered Wastes|1
+card|Solar Transformer|1
+card|Spawn-Gang Commander|1
+card|Static Prison|1
+card|Strength of the Harvest|1
+card|Stump Stomp|1
+card|Sundering Eruption|1
+card|Suppression Ray|1
+card|Tamiyo Meets the Story Circle|1
+card|Territory Culler|1
+card|The Creation of Avacyn|1
+card|The Hunger Tide Rises|1
+card|Titans' Vanguard|1
+card|Trickster's Elk|1
+card|Triton Wavebreaker|1
+card|Twisted Riddlekeeper|1
+card|Unstable Amulet|1
+card|Urza's Cave|1
+card|Vexing Bauble|1
+card|Voltstorm Angel|1
+card|Wastescape Battlemage|1
+card|Waterlogged Teachings|1
+card|Witch Enchanter|1
+card|Wumpus Aberration|1
+card|Wurmcoil Larva|1
+sheet|reprint|plain|false
+card|Angel of the Ruins|120
+card|Annoyed Altisaur|120
+card|Barbarian Ring|120
+card|Branching Evolution|40
+card|Breya, Etherium Shaper|20
+card|Buried Alive|120
+card|Cephalid Coliseum|120
+card|Cursed Mirror|40
+card|Decree of Justice|120
+card|Deep Analysis|120
+card|Deserted Temple|40
+card|Distinguished Conjurer|120
+card|Emerald Medallion|40
+card|Estrid's Invocation|40
+card|Fledgling Dragon|120
+card|Jet Medallion|40
+card|Junk Diver|120
+card|K'rrik, Son of Yawgmoth|40
+card|Kaalia of the Vast|20
+card|Kappa Cannoneer|40
+card|Laelia, the Blade Reforged|40
+card|Meltdown|120
+card|Meteoric Mace|120
+card|Nadier's Nightblade|120
+card|Nesting Grounds|120
+card|Ophiomancer|40
+card|Orim's Chant|40
+card|Pearl Medallion|40
+card|Phyrexian Tower|20
+card|Priest of Titania|120
+card|Recruiter of the Guard|20
+card|Reef Worm|120
+card|Ruby Medallion|40
+card|Sapphire Medallion|40
+card|Sevinne's Reclamation|40
+card|Shrieking Drake|120
+card|Sylvan Safekeeper|40
+card|Toxic Deluge|40
+card|Urza's Incubator|40
+card|Victimize|120
+card|Wirewood Symbiote|120
+card|Worn Powerstone|120
+sheet|specialGuest|plain|false
+card|Dismember|1
+card|Endurance|1
+card|Expressive Iteration|1
+card|Fury|1
+card|Grief|1
+card|Persist|1
+card|Prismatic Ending|1
+card|Solitude|1
+card|Subtlety|1
+card|Thought-Knot Seer|1
+sheet|wildcard|plain|false
+card|Abstruse Appropriation|2003904000
+card|Accursed Marauder|8059369395
+card|Aerie Auxiliary|8059369395
+card|Aether Revolt|2003904000
+card|Aether Spike|8059369395
+card|Ajani Fells the Godsire|6491647008
+card|Ajani, Nacatl Pariah|996718800
+card|Amped Raptor|6491647008
+card|Amphibian Downpour|2003904000
+card|Arcbound Condor|6491647008
+card|Archway of Innovation|2003904000
+card|Arena of Glory|2003904000
+card|Argent Dais|2003904000
+card|Arna Kennerüd, Skycaptain|996718800
+card|Ashling, Flame Dancer|996718800
+card|Azlask, the Swelling Scourge|7921683000
+card|Basking Broodscale|8059369395
+card|Bespoke Battlewagon|6491647008
+card|Birthing Ritual|996718800
+card|Bloodsoaked Insight|6261901800
+card|Bloodstained Mire|1870310400
+card|Boggart Trawler|6261901800
+card|Bountiful Landscape|8059369395
+card|Brainsurge|6491647008
+card|Breaker of Creation|6491647008
+card|Breathe Your Last|8059369395
+card|Bridgeworks Battle|6261901800
+card|Cayth, Famed Mechanist|7921683000
+card|Charitable Levy|6491647008
+card|Chthonian Nightmare|2003904000
+card|Collective Resistance|6491647008
+card|Colossal Dreadmask|8059369395
+card|Conduit Goblin|8059369395
+card|Consign to Memory|6491647008
+card|Consuming Corruption|6491647008
+card|Contaminated Landscape|8059369395
+card|Copycrook|6491647008
+card|Coram, the Undertaker|7921683000
+card|Corrupted Shapeshifter|8059369395
+card|Crabomination|2003904000
+card|Cranial Ram|8059369395
+card|Cursed Wombat|6491647008
+card|Cyclops Superconductor|8059369395
+card|Deceptive Landscape|8059369395
+card|Deem Inferior|8059369395
+card|Depth Defiler|6491647008
+card|Detective's Phoenix|2003904000
+card|Devourer of Destiny|2003904000
+card|Disa the Restless|7921683000
+card|Disciple of Freyalise|6261901800
+card|Disruptor Flute|2003904000
+card|Dog Umbra|8059369395
+card|Dreadmobile|6491647008
+card|Dreamdrinker Vampire|8059369395
+card|Dreamtide Whale|2003904000
+card|Drossclaw|8059369395
+card|Drowner of Truth|6261901800
+card|Drownyard Lurker|8059369395
+card|Echoes of Eternity|2003904000
+card|Eladamri, Korvecdal|996718800
+card|Eldrazi Linebreaker|2003904000
+card|Eldrazi Ravager|6491647008
+card|Eldrazi Repurposer|8059369395
+card|Electrozoa|8059369395
+card|Emissary of Soulfire|6491647008
+card|Emperor of Bones|2003904000
+card|Emrakul's Messenger|6491647008
+card|Emrakul, the World Anew|996718800
+card|Envoy of the Ancestors|6491647008
+card|Essence Reliquary|6491647008
+card|Etched Slith|6491647008
+card|Etherium Pteramander|6491647008
+card|Eviscerator's Insight|8059369395
+card|Evolution Witness|8059369395
+card|Expanding Ooze|8059369395
+card|Expel the Unworthy|8059369395
+card|Faithful Watchdog|8059369395
+card|Fanatic of Rhonas|2003904000
+card|Fanged Flames|8059369395
+card|Fangs of Kalonia|6491647008
+card|Fell the Profane|6261901800
+card|Fetid Gargantua|8059369395
+card|Flare of Cultivation|2003904000
+card|Flare of Denial|2003904000
+card|Flare of Duplication|2003904000
+card|Flare of Fortitude|2003904000
+card|Flare of Malice|2003904000
+card|Flooded Strand|1870310400
+card|Foreboding Landscape|8059369395
+card|Fowl Strike|8059369395
+card|Frogmyr Enforcer|6491647008
+card|Furnace Hellkite|6491647008
+card|Galvanic Discharge|8059369395
+card|Genku, Future Shaper|2003904000
+card|Ghostfire Slice|6491647008
+card|Gift of the Viper|8059369395
+card|Glaring Fleshraker|6491647008
+card|Glasswing Grace|6261901800
+card|Glimpse the Impossible|8059369395
+card|Glyph Elemental|6491647008
+card|Golden-Tail Trainer|6491647008
+card|Gravedig|8059369395
+card|Grim Servant|6491647008
+card|Grist, Voracious Larva|996718800
+card|Guardian of the Forgotten|6491647008
+card|Guide of Souls|2003904000
+card|Harbinger of the Seas|2003904000
+card|Herigast, Erupting Nullkite|996718800
+card|Hexgold Slith|8059369395
+card|Hope-Ender Coatl|6491647008
+card|Horrid Shadowspinner|6491647008
+card|Horrific Assault|8059369395
+card|Hydra Trainer|6491647008
+card|Hydroelectric Specimen|6261901800
+card|Idol of False Gods|6491647008
+card|Imskir Iron-Eater|2003904000
+card|Indebted Spirit|6491647008
+card|Infernal Captor|8059369395
+card|Inspired Inventor|8059369395
+card|Inventor's Axe|8059369395
+card|Invert Polarity|2003904000
+card|It That Heralds the End|6491647008
+card|Izzet Generatorium|6491647008
+card|Jolted Awake|8059369395
+card|Jyoti, Moag Ancient|7921683000
+card|Kami of Jealous Thirst|8059369395
+card|Kappa Cannoneer|572544000
+card|Kozilek's Command|2003904000
+card|Kozilek's Unsealing|6491647008
+card|Kozilek, the Broken Reality|996718800
+card|Kudo, King Among Bears|2003904000
+card|Legion Leadership|6261901800
+card|Lethal Throwdown|6491647008
+card|Lion Umbra|6491647008
+card|Malevolent Rumble|8059369395
+card|Mandibular Kite|8059369395
+card|Marionette Apprentice|6491647008
+card|Meltdown|1854756288
+card|Metastatic Evangel|6491647008
+card|Mindless Conscription|6491647008
+card|Mogg Mob|6491647008
+card|Molten Gatekeeper|8059369395
+card|Monstrous Vortex|6491647008
+card|Monumental Henge|2003904000
+card|Muster the Departed|6491647008
+card|Nadu, Winged Wisdom|2003904000
+card|Necrodominance|996718800
+card|Nesting Grounds|1854756288
+card|Nethergoyf|996718800
+card|Nightshade Dryad|8059369395
+card|Null Elemental Blast|6491647008
+card|Nulldrifter|2003904000
+card|Nyxborn Hydra|8059369395
+card|Nyxborn Unicorn|8059369395
+card|Obstinate Gargoyle|8059369395
+card|Ocelot Pride|996718800
+card|Omo, Queen of Vesuva|7921683000
+card|Ondu Knotmaster|6491647008
+card|Party Thrasher|2003904000
+card|Path of Annihilation|6491647008
+card|Pearl-Ear, Imperial Advisor|2003904000
+card|Perilous Landscape|8059369395
+card|Petrifying Meddler|8059369395
+card|Phelia, Exuberant Shepherd|2003904000
+card|Phlage, Titan of Fire's Fury|996718800
+card|Phyrexian Ironworks|6491647008
+card|Pinnacle Monk|6261901800
+card|Planar Genesis|6491647008
+card|Polluted Delta|1870310400
+card|Powerbalance|2003904000
+card|Priest of Titania|1854756288
+card|Primal Prayers|2003904000
+card|Propagator Drone|6491647008
+card|Proud Pack-Rhino|6491647008
+card|Psychic Frog|2003904000
+card|Pyretic Rebirth|6491647008
+card|Quest for the Necropolis|6491647008
+card|Ral and the Implicit Maze|6491647008
+card|Ral, Monsoon Mage|996718800
+card|Razorgrass Ambush|6261901800
+card|Reckless Pyrosurfer|6491647008
+card|Recruiter of the Guard|284776800
+card|Refurbished Familiar|8059369395
+card|Reiterating Bolt|6491647008
+card|Retrofitted Transmogrant|8059369395
+card|Revitalizing Repast|6261901800
+card|Riddle Gate Gargoyle|8059369395
+card|Ripples of Undeath|2003904000
+card|Roil Cartographer|6491647008
+card|Rosecot Knight|8059369395
+card|Rosheen, Roaring Prophet|2003904000
+card|Rush of Inspiration|6261901800
+card|Sage of the Unknowable|8059369395
+card|Sarpadian Simulacrum|8059369395
+card|Satya, Aetherflux Genius|7921683000
+card|Scurrilous Sentry|8059369395
+card|Scurry of Gremlins|6491647008
+card|Seething Landscape|8059369395
+card|Serum Visionary|8059369395
+card|Shadow of the Second Sun|996718800
+card|Shattered Landscape|8059369395
+card|Sheltering Landscape|8059369395
+card|Shifting Woodland|2003904000
+card|Shilgengar, Sire of Famine|2003904000
+card|Siege Smash|8059369395
+card|Signature Slam|6491647008
+card|Sink into Stupor|6261901800
+card|Six|2003904000
+card|Skittering Precursor|6491647008
+card|Skoa, Embermage|8059369395
+card|Smelted Chargebug|8059369395
+card|Snapping Voidcraw|8059369395
+card|Sneaky Snacker|8059369395
+card|Snow-Covered Wastes|8000539008
+card|Solar Transformer|6491647008
+card|Solstice Zealot|8059369395
+card|Sorin of House Markov|996718800
+card|Sowing Mycospawn|2003904000
+card|Spawn-Gang Commander|6491647008
+card|Springheart Nantuko|2003904000
+card|Spymaster's Vault|2003904000
+card|Static Prison|6491647008
+card|Strength of the Harvest|6261901800
+card|Strix Serenade|2003904000
+card|Stump Stomp|6261901800
+card|Sundering Eruption|6261901800
+card|Suppression Ray|6261901800
+card|Tamiyo Meets the Story Circle|6491647008
+card|Tamiyo, Inquisitive Student|996718800
+card|Temperamental Oozewagg|8059369395
+card|Tempest Harvester|8059369395
+card|Territory Culler|6491647008
+card|The Creation of Avacyn|6491647008
+card|The Hunger Tide Rises|6491647008
+card|The Necrobloom|2003904000
+card|Thief of Existence|2003904000
+card|Thraben Charm|8059369395
+card|Thriving Skyclaw|8059369395
+card|Titans' Vanguard|6491647008
+card|Toxic Deluge|572544000
+card|Tranquil Landscape|8059369395
+card|Trickster's Elk|6491647008
+card|Triton Wavebreaker|6491647008
+card|Tune the Narrative|8059369395
+card|Twisted Landscape|8059369395
+card|Twisted Riddlekeeper|6491647008
+card|Ugin's Binding|996718800
+card|Ugin's Labyrinth|996718800
+card|Ulalek, Fused Atrocity|7921683000
+card|Ulamog, the Defiler|996718800
+card|Unfathomable Truths|8059369395
+card|Unstable Amulet|6491647008
+card|Urza's Cave|6491647008
+card|Utter Insignificance|8059369395
+card|Vexing Bauble|6491647008
+card|Victimize|1854756288
+card|Voidpouncer|8059369395
+card|Volatile Stormdrake|2003904000
+card|Voltstorm Angel|6491647008
+card|Warped Tusker|8059369395
+card|Warren Soultrader|2003904000
+card|Wastescape Battlemage|6491647008
+card|Waterlogged Teachings|6261901800
+card|Wheel of Potential|2003904000
+card|White Orchid Phantom|2003904000
+card|Wight of the Reliquary|2003904000
+card|Windswept Heath|1870310400
+card|Wing It|8059369395
+card|Winter Moon|2003904000
+card|Witch Enchanter|6261901800
+card|Wither and Bloom|8059369395
+card|Wooded Foothills|1870310400
+card|Wrath of the Skies|2003904000
+card|Writhing Chrysalis|8059369395
+card|Wumpus Aberration|6491647008
+card|Wurmcoil Larva|6491647008

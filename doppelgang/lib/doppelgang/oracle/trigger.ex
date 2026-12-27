@@ -716,6 +716,11 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w}, {:number, n} | rest]) when w in ["expend", "expends"] and is_integer(n),
     do: {:ok, {:acts, [:expend], %{nth: n}}, rest}
 
+  # 122.1f: "you get one or more {E}".
+  defp verb([{:word, w}, {:number, 1}, {:word, "or"}, {:word, "more"}, :energy | rest])
+       when w in ["get", "gets"],
+       do: {:ok, {:acts, [:get_energy], %{}}, rest}
+
   # 701.57, 702.174.
   defp verb([{:word, w} | rest]) when w in ["forage", "forages"],
     do: {:ok, {:acts, [:forages], %{}}, rest}
@@ -898,6 +903,10 @@ defmodule Doppelgang.Oracle.Trigger do
     do: {:ok, {:dies, :you}, rest}
 
   defp verb([{:word, w} | rest]) when w in ["dies", "die"], do: {:ok, :dies, rest}
+
+  # 508.1b: "~ attacks an opponent", a player and not a planeswalker.
+  defp verb([{:word, "attacks"}, {:word, "an"}, {:noun, :opponent} | rest]),
+    do: verb([{:word, "attacks"}, {:word, "a"}, {:noun, :player} | rest])
 
   # 508.1: "~ attacks with another creature with greater power" (it and that one attack);
   # after "you", "you attack with one or more non-Gnome creatures".
@@ -1898,7 +1907,13 @@ defmodule Doppelgang.Oracle.Trigger do
   # at once (603.2c).
   defp events({:object, %Object{determiner: determiner} = object}, verb)
        when determiner in [:a, :one_or_more] do
-    batch = if determiner == :one_or_more, do: %{batch: true}, else: %{}
+    batch =
+      case {determiner, object.count} do
+        # "Whenever two or more creatures attack".
+        {:one_or_more, {n, :any}} when n > 1 -> %{batch: true, at_least: n}
+        {:one_or_more, _} -> %{batch: true}
+        _ -> %{}
+      end
 
     with {:ok, event, opts} <- object_event(verb),
          {:ok, requirement} <- Object.requirement(object),

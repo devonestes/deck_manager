@@ -324,6 +324,8 @@ defmodule Doppelgang.Audit do
         kept = Doppelgang.Mana.add(player.kept_mana, player.combat_mana),
         mana = Map.filter(player.mana, fn {key, n} -> n > Map.get(kept, key, 0) end),
         not State.player_has?(s, p, {:lost_mana_becomes, :R}),
+        # (As the step ended: what let them keep it may be gone by now.)
+        not State.player_has?(before, p, {:keeps_mana, :R}),
         not State.player_has?(s, p, {:keeps_mana, :R}),
         mana != %{},
         do: {:mana_kept, {p, s.step, mana}}

@@ -1159,10 +1159,18 @@ defmodule Doppelgang.Casting do
   defp costs_for?(s, source, change, p, card, from) do
     spell = %Object{card: card, owner: p, controller: p}
 
-    change.who == :you == (source.controller == p) and
+    (change.who == :everyone or change.who == :you == (source.controller == p)) and
       case change.of do
-        :chosen_type -> source.chosen_type in card.types
-        filters -> Target.spell?(spell, filters, p, s)
+        :chosen_type ->
+          source.chosen_type in card.types
+
+        # A creature type.
+        {:chosen_type, filters} ->
+          source.chosen_type != nil and
+            Target.spell?(spell, [{:subtypes, [source.chosen_type]} | filters], p, s)
+
+        filters ->
+          Target.spell?(spell, filters, p, s)
       end and
       case change.from do
         nil -> true
@@ -1334,6 +1342,12 @@ defmodule Doppelgang.Casting do
   end
 
   # Not known until the targets are chosen (`target_reduction/3`).
+  # "For each card you've drawn this turn".
+  def reduction(s, p, {:occurrences, events}), do: Doppelgang.Triggers.happened(s, events, p, nil)
+
+  # "For each 1 life your opponents have lost this turn."
+  def reduction(s, p, :opponents_lost_life), do: Condition.opponents_lost_life(s, p)
+
   def reduction(_s, _p, {:if_targets, _requirement}), do: 0
 
   def reduction(s, p, {:if, condition}),
@@ -1344,7 +1358,11 @@ defmodule Doppelgang.Casting do
   stack): those `p` could pay for, with every target the value asks for
   ("X target creature cards", "with mana value X"). Up to 20.
   """
-  def x_values(s, p, card, id, mana, how \\ :all, max \\ nil) do
+  def x_values(s, p, card, id, mana, how \\ :all, max \\ nil, chosen \\ nil) do
+    # 601.2c: only the modes chosen have targets.
+    chosen = chosen || (id && with(%{modes: modes} <- spell(s, id), do: modes))
+    targets = if chosen, do: mode_targets(card, chosen), else: Card.targets(card)
+
     pool = s |> State.player(p) |> Map.fetch!(:mana) |> Map.values() |> Enum.sum()
     # Mana to be spent only on such a spell counts too (106.6).
     paying = Mana.spending(s, to_cast(s, p, card))
@@ -1376,9 +1394,9 @@ defmodule Doppelgang.Casting do
             p,
             card,
             with_x(mana, &1),
-            x_targets(Card.targets(card), &1)
+            x_targets(targets, &1)
           ) and
-          enough_targets?(s, p, x_targets(Card.targets(card), &1), id, card))
+          enough_targets?(s, p, x_targets(targets, &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
@@ -1659,6 +1677,11 @@ defmodule Doppelgang.Casting do
   end
 
   def mode_choices(_s, _p, card), do: Card.mode_choices(card)
+
+  # Whether paying the additional cost kicks it: whichever it is, or only the one of the ways
+  # (`{:way, i}`, "if the modified creature was sacrificed").
+  defp kicks?({:way, way}, i, _paid), do: i == way
+  defp kicks?(kicks, _i, paid), do: kicks != false and paid == 1
 
   # 702.33d: the card with the targets and the choice of modes it has if its additional cost,
   # one that kicks it (`Card.additional_kicks`), is paid, or isn't.
@@ -2349,6 +2372,9 @@ defmodule Doppelgang.Casting do
   defp announcement(_s, _p, _spell, _costs, :entwine), do: {:entwine, [:entwine, :no_entwine]}
 
   # Most first.
+  defp announcement(s, p, %{card: %{replicate: {:energy, n}}}, _costs, :replicate),
+    do: {:replicate, for(k <- div(State.player(s, p).energy, n)..0//-1, do: {:replicate, k})}
+
   defp announcement(s, p, spell, {mana, _}, :replicate) do
     n = max_times(s, p, spell.card, mana, spell.card.replicate)
     {:replicate, for(k <- n..0//-1, do: {:replicate, k})}
@@ -2410,6 +2436,8 @@ defmodule Doppelgang.Casting do
     options =
       for chosen <- modes(s, p, card, spell.id, mode_choices(s, p, kicks(card, spell.kicked))),
           affordable?(s, p, card, mana ++ mode_cost(card, chosen), mode_targets(card, chosen)),
+          :X not in mana or
+            x_values(s, p, card, spell.id, mana, :any, spell.max_mana_value, chosen) != [],
           can_pay?(s, p, costs ++ mode_other_costs(card, chosen), nil, spell.id),
           do: {:modes, chosen}
 
@@ -2456,6 +2484,7 @@ defmodule Doppelgang.Casting do
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
         Mana.affordable?(paying, p, mana, except) and
         ({:life_x} not in costs or State.player(paying, p).life >= n) and
+        ({:energy, :x} not in costs or State.player(s, p).energy >= n) and
         Enum.all?(choices, fn
           {:discard_x, _} -> length(State.hand(s, p)) >= n
           {{:x_of, one}, _} -> enough?(paying, p, one, n, source, nil, mana)
@@ -3307,6 +3336,7 @@ defmodule Doppelgang.Casting do
         # Not the one that waits for another kind of spell.
         %{player: ^p, next_spell_costs_less: {_, filters}} -> next_fits?(s, id, filters)
         %{player: ^p, next_spell_costs_less: _} -> true
+        %{player: ^p, next_spell_has: _} -> true
         %{player: ^p, flash_for: [{:next, filters}]} -> next_fits?(s, id, filters)
         _ -> false
       end)
@@ -3619,6 +3649,9 @@ defmodule Doppelgang.Casting do
             delved(s, p, card, with_x(mana, 0))
           )
 
+        :replicate when is_tuple(card.replicate) ->
+          State.player(s, p).energy >= elem(card.replicate, 1)
+
         :replicate ->
           afford.(card.replicate)
 
@@ -3712,7 +3745,7 @@ defmodule Doppelgang.Casting do
           s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, :additional, paid)})
           # 702.33d: a kicker cost that isn't mana.
           s =
-            if card.additional_kicks != false and paid == 1,
+            if kicks?(card.additional_kicks, i, paid),
               do: State.update_spell(s, id, &%{&1 | kicked: true}),
               else: s
 
@@ -3762,7 +3795,11 @@ defmodule Doppelgang.Casting do
 
         {:replicate, {:replicate, n}} ->
           s = State.update_spell(s, id, &%{&1 | replicated: n})
-          {s, mana ++ List.flatten(List.duplicate(card.replicate, n)), costs}
+
+          case card.replicate do
+            {:energy, e} -> {s, mana, if(n == 0, do: costs, else: costs ++ [{:energy, e * n}])}
+            _ -> {s, mana ++ List.flatten(List.duplicate(card.replicate, n)), costs}
+          end
 
         # 702.47b: the card's text is added to the spell's, and it stays in the hand.
         {:splice, {:splice, card_id}} ->

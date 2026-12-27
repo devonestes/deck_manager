@@ -1,0 +1,1018 @@
+# Modern Horizons 3 (MH3): the cards other files don't have already.
+# Left out: Abstruse Appropriation; Arna Kennerüd, Skycaptain; Coram, the Undertaker; Corrupted Shapeshifter; Cursed Mirror; Devourer of Destiny; Disa the Restless; Disruptor Flute; Echoes of Eternity; Emissary of Soulfire; Emrakul, the World Anew; Etched Slith; Glimpse the Impossible; Herigast, Erupting Nullkite; Kozilek, the Broken Reality; Omo, Queen of Vesuva; Party Thrasher; Powerbalance; Rosheen, Roaring Prophet; Shadow of the Second Sun; The Creation of Avacyn; Ugin's Labyrinth; Ulalek, Fused Atrocity; Volatile Stormdrake; Wastescape Battlemage; Winter Moon.
+
+Aether Revolt {2}{R}{R}
+Enchantment
+Revolt — As long as a permanent left the battlefield under your control this turn, if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.
+Whenever you get one or more {E}, this enchantment deals that much damage to any target.
+
+Aether Spike {1}{U}
+Instant
+Choose target spell. You get {E}{E} (two energy counters), then you may pay any amount of {E}. Counter that spell unless its controller pays {1} for each {E} paid this way.
+
+Ajani Fells the Godsire {3}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Exile target creature an opponent controls with power 3 or greater.
+II — Create a 2/1 white Cat Warrior creature token, then put a vigilance counter on a creature you control.
+III — Target creature you control gains double strike until end of turn.
+
+Amped Raptor {1}{R}
+Creature — Dinosaur 2/1
+First strike
+When this creature enters, you get {E}{E} (two energy counters). Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost.
+
+Amphibian Downpour {2}{U}
+Enchantment — Aura
+Flash
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies. Copies become tokens.)
+Enchant creature
+Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1.
+
+Angel of the Ruins {5}{W}{W}
+Artifact Creature — Angel 5/7
+Flying
+When this creature enters, exile up to two target artifacts and/or enchantments.
+Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)
+
+Annoyed Altisaur {5}{G}{G}
+Creature — Dinosaur 6/5
+Reach, trample
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Arcbound Condor {2}{B}{B}
+Artifact Creature — Bird 0/0
+Flying
+Modular 3 (This creature enters with three +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)
+Whenever another artifact you control enters, target creature an opponent controls gets -1/-1 until end of turn.
+
+Archway of Innovation
+Land
+This land enters tapped unless you control an Island.
+{T}: Add {U}.
+{U}, {T}: The next spell you cast this turn has improvise. (Your artifacts can help cast that spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+
+Argent Dais {1}{W}
+Artifact
+This artifact enters with two oil counters on it.
+Whenever two or more creatures attack, put an oil counter on this artifact.
+{2}, {T}, Remove two oil counters from this artifact: Exile another target nonland permanent. Its controller draws two cards.
+
+Ashling, Flame Dancer {2}{R}{R}
+Legendary Creature — Elemental Shaman 4/4
+You don't lose unspent red mana as steps and phases end.
+Magecraft — Whenever you cast or copy an instant or sorcery spell, discard a card, then draw a card. If this is the second time this ability has resolved this turn, Ashling deals 2 damage to each opponent and each creature they control. If it's the third time, add {R}{R}{R}{R}.
+
+Azlask, the Swelling Scourge {3}
+Legendary Creature — Eldrazi 2/2
+Whenever Azlask or another colorless creature you control dies, you get an experience counter.
+{W}{U}{B}{R}{G}: Creatures you control get +X/+X until end of turn, where X is the number of experience counters you have. Scions and Spawns you control gain indestructible and annihilator 1 until end of turn.
+
+Barbarian Ring
+Land
+{T}: Add {R}. This land deals 1 damage to you.
+Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.
+
+Bespoke Battlewagon {3}{U}
+Artifact — Vehicle 5/6
+{T}: You get {E}{E} (two energy counters).
+{T}, Pay {E}{E}: Tap target creature.
+{T}, Pay {E}{E}{E}: Draw a card.
+Pay {E}{E}{E}{E}: This Vehicle becomes an artifact creature until end of turn.
+Crew 4
+
+Birthing Ritual {1}{G}
+Enchantment
+At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.
+
+Bloodsoaked Insight {5}{B/R}{B/R}
+Sorcery
+This spell costs {1} less to cast for each 1 life your opponents have lost this turn.
+Target opponent exiles the top three cards of their library. Until the end of your next turn, you may play those cards. If you cast a spell this way, mana of any type can be spent to cast it.
+//
+Sanguine Morass
+Land
+This land enters tapped.
+{T}: Add {B} or {R}.
+
+Branching Evolution {2}{G}
+Enchantment
+If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.
+
+Breathe Your Last {1}{B}{B}
+Instant
+Destroy target creature or planeswalker. You gain 1 life for each of its colors.
+
+Breya, Etherium Shaper {W}{U}{B}{R}
+Legendary Artifact Creature — Human 4/4
+When Breya enters, create two 1/1 blue Thopter artifact creature tokens with flying.
+{2}, Sacrifice two artifacts: Choose one —
+• Breya deals 3 damage to target player or planeswalker.
+• Target creature gets -4/-4 until end of turn.
+• You gain 5 life.
+
+Bridgeworks Battle {2}{G}
+Sorcery
+Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)
+//
+Tanglespan Bridgeworks
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {G}.
+
+Buried Alive {2}{B}
+Sorcery
+Search your library for up to three creature cards, put them into your graveyard, then shuffle.
+
+Cayth, Famed Mechanist {1}{U}{R}{W}
+Legendary Creature — Dwarf Artificer 3/3
+Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)
+Other nontoken creatures you control have fabricate 1.
+{2}, {T}: Choose one —
+• Populate.
+• Proliferate.
+
+Cephalid Coliseum
+Land
+{T}: Add {U}. This land deals 1 damage to you.
+Threshold — {U}, {T}, Sacrifice this land: Target player draws three cards, then discards three cards. Activate only if there are seven or more cards in your graveyard.
+
+Charitable Levy {1}{W}
+Enchantment
+Noncreature spells cost {1} more to cast.
+Whenever a player casts a noncreature spell, put a collection counter on this enchantment. Then if there are three or more collection counters on it, sacrifice it. If you do, draw a card, then you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+
+Chthonian Nightmare {1}{B}
+Enchantment
+When this enchantment enters, you get {E}{E}{E} (three energy counters).
+Pay X {E}, Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card with mana value X from your graveyard to the battlefield. Activate only as a sorcery.
+
+Consuming Corruption {B}{B}
+Instant
+Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control.
+
+Copycrook {2}{U}{U}
+Creature — Shapeshifter Rogue 0/0
+You may have this creature enter as a copy of any creature on the battlefield, except it has "Whenever this creature attacks, it connives." (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Cranial Ram {B}{R}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +X/+1, where X is the number of artifacts you control.
+Equip {2}
+
+Cursed Wombat {B}{G}
+Creature — Nightmare Wombat 2/3
+{2}{B}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
+Permanents you control have "Whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it. This ability triggers only once each turn."
+
+Cyclops Superconductor {1}{U}{R}
+Creature — Cyclops Wizard 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature enters, you get {E}{E}{E} (three energy counters).
+When this creature dies, you may pay {E}{E}{E}. When you do, this creature deals damage equal to its power to any target.
+
+Decree of Justice {X}{X}{2}{W}{W}
+Sorcery
+Create X 4/4 white Angel creature tokens with flying.
+Cycling {2}{W} ({2}{W}, Discard this card: Draw a card.)
+When you cycle this card, you may pay {X}. If you do, create X 1/1 white Soldier creature tokens.
+
+Deem Inferior {3}{U}
+Sorcery
+This spell costs {1} less to cast for each card you've drawn this turn.
+The owner of target nonland permanent puts it into their library second from the top or on the bottom.
+
+Depth Defiler {3}{U}{U}
+Creature — Eldrazi 3/5
+Devoid (This card has no color.)
+Kicker {C} (You may pay an additional {C} as you cast this spell.)
+When you cast this spell, choose one. If it was kicked, choose both instead.
+• Return target creature to its owner's hand.
+• Target player draws two cards, then discards a card.
+
+Distinguished Conjurer {1}{W}
+Creature — Human Wizard 1/2
+Whenever another creature you control enters, you gain 1 life.
+{4}{W}, {T}: Exile another target creature you control, then return it to the battlefield under its owner's control.
+
+Dreadmobile {2}{B}
+Artifact — Vehicle 3/3
+Menace
+{1}, Sacrifice another artifact or creature: Put a +1/+1 counter on this Vehicle.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Dreamdrinker Vampire {1}{B}
+Creature — Vampire 2/1
+Lifelink
+{1}{B}: Adapt 1. (If this creature has no +1/+1 counters on it, put a +1/+1 counter on it.)
+Whenever one or more +1/+1 counters are put on this creature, it gains menace until end of turn.
+
+Dreamtide Whale {2}{U}
+Creature — Whale 7/5
+Vanishing 2 (This creature enters with two time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)
+Whenever a player casts their second spell each turn, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Drossclaw {1}{B}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +1/+1.
+Whenever equipped creature attacks, each opponent loses 1 life.
+Equip {2}
+
+Drowner of Truth {5}{G/U}{G/U}
+Creature — Eldrazi 7/6
+Devoid (This card has no color.)
+When you cast this spell, if {C} was spent to cast it, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+//
+Drowned Jungle
+Land
+This land enters tapped.
+{T}: Add {G} or {U}.
+
+Drownyard Lurker {7}
+Creature — Eldrazi Trilobite 7/7
+Vigilance
+When you cast or cycle Drownyard Lurker, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+Cycling {2}{U} ({2}{U}, Discard this card: Draw a card.)
+
+Eladamri, Korvecdal {1}{G}{G}
+Legendary Creature — Elf Warrior 3/3
+You may look at the top card of your library any time.
+You may cast creature spells from the top of your library.
+{G}, {T}, Tap two untapped creatures you control: Reveal a card from your hand or the top card of your library. If you reveal a creature card this way, put it onto the battlefield. Activate only during your turn.
+
+Eldrazi Linebreaker {1}{C}{R}
+Creature — Eldrazi 3/3
+Devoid (This card has no color.)
+Trample
+At the beginning of combat on your turn, target creature you control gains haste and gets +X/+0 until end of turn, where X is the number of Eldrazi you control.
+
+Electrozoa {2}{U}
+Creature — Jellyfish 3/1
+Flash
+Flying
+When this creature enters, you get {E}{E} (two energy counters).
+At the beginning of your first main phase, tap this creature unless you pay {E}.
+
+Emerald Medallion {2}
+Artifact
+Green spells you cast cost {1} less to cast.
+
+Emrakul's Messenger {1}{U}
+Creature — Eldrazi Faerie Rogue 2/1
+Devoid (This card has no color.)
+Flying
+Whenever you draw your second card each turn, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Envoy of the Ancestors {2}{W}
+Creature — Human Cleric 2/3
+Outlast {W} ({W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)
+Modified creatures you control have lifelink. (Equipment, Auras you control, and counters are modifications.)
+
+Estrid's Invocation {2}{U}
+Enchantment
+You may have this enchantment enter as a copy of an enchantment you control, except it has "At the beginning of your upkeep, you may exile this enchantment. If you do, return it to the battlefield under its owner's control."
+
+Etherium Pteramander {B}
+Artifact Creature — Salamander Drake 1/1
+Flying
+This creature can block only creatures with flying.
+{6}{B}: Adapt 4. This ability costs {1} less to activate for each other artifact you control. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)
+
+Expel the Unworthy {1}{W}
+Sorcery
+Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)
+Choose target creature with mana value 3 or less. If this spell was kicked, instead choose target creature. Exile the chosen creature, then its controller gains life equal to its mana value.
+
+Fangs of Kalonia {1}{G}
+Sorcery
+Put a +1/+1 counter on target creature you control, then double the number of +1/+1 counters on each creature that had a +1/+1 counter put on it this way.
+Overload {4}{G}{G} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Fetid Gargantua {4}{B}
+Creature — Horror 4/4
+{2}{B}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
+Whenever one or more +1/+1 counters are put on this creature, you may draw two cards. If you do, you lose 2 life.
+
+Flare of Cultivation {1}{G}{G}
+Sorcery
+You may sacrifice a nontoken green creature rather than pay this spell's mana cost.
+Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+Flare of Denial {1}{U}{U}
+Instant
+You may sacrifice a nontoken blue creature rather than pay this spell's mana cost.
+Counter target spell.
+
+Flare of Duplication {1}{R}{R}
+Instant
+You may sacrifice a nontoken red creature rather than pay this spell's mana cost.
+Copy target instant or sorcery spell. You may choose new targets for the copy.
+
+Flare of Malice {2}{B}{B}
+Instant
+You may sacrifice a nontoken black creature rather than pay this spell's mana cost.
+Each opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.
+
+Fledgling Dragon {2}{R}{R}
+Creature — Dragon 2/2
+Flying
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +3/+3 and has "{R}: This creature gets +1/+0 until end of turn."
+
+Fowl Strike {1}{G}
+Instant
+Destroy target creature with flying.
+Reinforce 2—{2}{G} ({2}{G}, Discard this card: Put two +1/+1 counters on target creature.)
+
+Frogmyr Enforcer {7}
+Artifact Creature — Frog Myr 4/4
+Prototype {3}{R} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+
+Furnace Hellkite {5}{R}{R}
+Artifact Creature — Dragon 5/5
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Flying
+{R}: This creature gets +1/+0 until end of turn.
+
+Genku, Future Shaper {2}{W}{U}
+Legendary Creature — Moonfolk Wizard 2/5
+Whenever another nontoken permanent you control leaves the battlefield, choose one that hasn't been chosen this turn. Create a creature token with those characteristics.
+• 2/2 white Fox with vigilance.
+• 1/2 blue Moonfolk with flying.
+• 1/1 black Rat with lifelink.
+{3}{W}{U}: Put a +1/+1 counter on each creature you control.
+
+Gift of the Viper {G}
+Instant
+Put a +1/+1 counter, a reach counter, and a deathtouch counter on target creature. Untap it.
+
+Glaring Fleshraker {2}{C}
+Creature — Eldrazi Drone 2/2
+Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+Whenever another colorless creature you control enters, this creature deals 1 damage to each opponent.
+
+Glasswing Grace {3}{W/B}{W/B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has flying and lifelink.
+//
+Age-Graced Chapel
+Land
+This land enters tapped.
+{T}: Add {W} or {B}.
+
+Golden-Tail Trainer {1}{G}{W}
+Creature — Fox Samurai 1/3
+Aura and Equipment spells you cast cost {X} less to cast, where X is this creature's power.
+Whenever this creature attacks, other modified creatures you control get +X/+X until end of turn, where X is this creature's power. (Equipment, Auras you control, and counters are modifications.)
+
+Gravedig {1}{B}
+Sorcery
+Choose one —
+• Target player creates a 2/2 black Zombie creature token.
+• Return target creature card from your graveyard to your hand.
+Entwine {2} (Choose both if you pay the entwine cost.)
+
+Grim Servant {3}{B}
+Creature — Zombie Warlock 3/2
+Menace
+When this creature enters, search your library for a card with mana value less than or equal to your devotion to black, reveal it, put it into your hand, then shuffle. You lose 3 life. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
+
+Grist, Voracious Larva {G}
+Legendary Creature — Insect 1/2
+Deathtouch
+Whenever Grist or another creature you control enters, if it entered from your graveyard or you cast it from your graveyard, you may pay {G}. If you do, exile Grist, then return it to the battlefield transformed under its owner's control.
+//
+Grist, the Plague Swarm
+Legendary Planeswalker — Grist 3
+Color indicator: {B}{G}
+[+1]: Create a 1/1 black and green Insect creature token, then mill two cards. Put a deathtouch counter on the token if a black card was milled this way.
+[−2]: Destroy target artifact or enchantment.
+[−6]: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect.
+
+Guardian of the Forgotten {3}{W}
+Creature — Elephant Warrior 4/4
+Vigilance
+Whenever a modified creature you control dies, manifest the top card of your library. (Equipment, Auras you control, and counters are modifications. To manifest a card, put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+
+Hexgold Slith {1}{W}
+Creature — Slith 2/1
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}{E}. If you do, it gains first strike until end of turn.
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+
+Horrid Shadowspinner {1}{U}{B}
+Creature — Horror 2/3
+Lifelink
+Whenever this creature attacks, you may draw cards equal to its power. If you do, discard that many cards.
+
+Hydra Trainer {1}{G}
+Creature — Human Warrior 1/1
+You may exert this creature as it attacks. When you do, target creature gets +X/+X until end of turn, where X is the number of counters on permanents you control. (An exerted creature won't untap during your next untap step.)
+{2}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
+
+Idol of False Gods {2}
+Kindred Artifact — Eldrazi
+{1}{C}, {T}: Create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+Whenever another Eldrazi you control dies, put a +1/+1 counter on this artifact.
+As long as this artifact has eight or more +1/+1 counters on it, it's a 0/0 creature in addition to its other types and it has annihilator 2.
+
+Imskir Iron-Eater {6}{B}{R}
+Legendary Creature — Demon 5/5
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+When Imskir enters, you draw X cards and you lose X life, where X is half the number of artifacts you control, rounded down.
+{3}{R}, Sacrifice an artifact: Imskir deals damage equal to the sacrificed artifact's mana value to any target.
+
+Infernal Captor {3}{R}
+Creature — Devil Rogue 3/3
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, gain control of target artifact or creature until end of turn. Untap that permanent. It gains haste until end of turn.
+
+Inspired Inventor {2}{W}
+Creature — Human Artificer 2/2
+When this creature enters, choose one —
+• You get {E}{E}{E} (three energy counters).
+• Put a +1/+1 counter on target creature.
+• Create a 1/1 colorless Servo artifact creature token.
+
+Inventor's Axe {R}
+Artifact — Equipment
+Flash
+When this Equipment enters, you get {E}{E} (two energy counters).
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +2/+0.
+Equip—Pay {E}{E}.
+
+It That Heralds the End {1}{C}
+Creature — Eldrazi Drone 2/2
+Colorless spells you cast with mana value 7 or greater cost {1} less to cast.
+Other colorless creatures you control get +1/+1.
+
+Izzet Generatorium {U}{R}
+Artifact
+If you would get one or more {E} (energy counters), you get that many plus one {E} instead.
+{T}: Draw a card. Activate only if you've paid or lost four or more {E} this turn.
+
+Jet Medallion {2}
+Artifact
+Black spells you cast cost {1} less to cast.
+
+Jolted Awake {W}
+Sorcery
+Choose up to one target artifact or creature card in your graveyard. You get {E}{E} (two energy counters). Then you may pay an amount of {E} equal to that card's mana value. If you do, return it from your graveyard to the battlefield.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Junk Diver {3}
+Artifact Creature — Bird 1/1
+Flying
+When this creature dies, return another target artifact card from your graveyard to your hand.
+
+Jyoti, Moag Ancient {2}{G}{U}
+Legendary Creature — Elemental 2/4
+When Jyoti enters, create a 1/1 green Forest Dryad land creature token for each time you've cast your commander from the command zone this game. (They're affected by summoning sickness.)
+At the beginning of each combat, land creatures you control get +X/+X until end of turn, where X is Jyoti's power.
+
+Kaalia of the Vast {1}{R}{W}{B}
+Legendary Creature — Human Cleric 2/2
+Flying
+Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.
+
+Kami of Jealous Thirst {2}{B}
+Creature — Spirit 1/3
+Deathtouch
+{4}{B}: Each opponent loses 2 life and you gain 2 life. This ability costs {4}{B} less to activate if you've drawn three or more cards this turn. Activate only once each turn.
+
+Kozilek's Command {X}{C}{C}
+Kindred Instant — Eldrazi
+Choose two —
+• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+• Target player scries X, then draws a card.
+• Exile target creature with mana value X or less.
+• Exile up to X target cards from graveyards.
+
+Kozilek's Unsealing {2}{U}
+Enchantment
+Devoid (This card has no color.)
+Whenever you cast a creature spell with mana value 4, 5, or 6, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+Whenever you cast a creature spell with mana value 7 or greater, draw three cards.
+
+Kudo, King Among Bears {G}{W}
+Legendary Creature — Bear 2/2
+Other creatures have base power and toughness 2/2 and are Bears in addition to their other types.
+
+Lethal Throwdown {B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature or sacrifice a modified creature. (Equipment, Auras you control, and counters are modifications.)
+Destroy target creature or planeswalker. If the modified creature was sacrificed, draw a card.
+
+Lion Umbra {G}{G}
+Enchantment — Aura
+Enchant modified creature (Equipment, Auras its controller controls, and counters are modifications.)
+Enchanted creature gets +3/+3 and has reach and vigilance.
+Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
+
+Metastatic Evangel {1}{W}
+Creature — Phyrexian Human Cleric 3/1
+Whenever another nontoken creature you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Meteoric Mace {4}{R}{R}
+Artifact — Equipment
+Equipped creature gets +4/+0 and has trample.
+Equip {4}
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Mindless Conscription {2}{B}
+Enchantment
+When this enchantment enters and whenever you draw your third card each turn, amass Zombies 3. (Put three +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Mogg Mob {R}{R}{R}
+Creature — Goblin 3/3
+Sacrifice this creature: It deals 3 damage divided as you choose among one, two, or three targets.
+
+Monstrous Vortex {3}{G}
+Enchantment
+Whenever you cast a creature spell with power 5 or greater, discover X, where X is that spell's mana value. (Exile cards from the top of your library until you exile a nonland card with that mana value or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
+
+Monumental Henge
+Land
+This land enters tapped unless you control a Plains.
+{T}: Add {W}.
+{2}{W}{W}, {T}: Look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. (Artifacts, legendaries, and Sagas are historic.)
+
+Muster the Departed {2}{W}
+Enchantment
+When this enchantment enters, create a 1/1 white Spirit creature token with flying.
+Morbid — At the beginning of your end step, if a creature died this turn, populate. (Create a token that's a copy of a creature token you control.)
+
+Nadier's Nightblade {2}{B}
+Creature — Elf Warrior 1/3
+Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
+
+Nightshade Dryad {1}{G}
+Creature — Dryad 1/2
+Deathtouch
+{T}: Add {C}.
+{T}: Add one mana of any color.
+
+Null Elemental Blast {C}
+Instant
+Choose one —
+• Counter target multicolored spell.
+• Destroy target multicolored permanent.
+
+Nulldrifter {7}
+Creature — Eldrazi Elemental 4/4
+When you cast this spell, draw two cards.
+Flying
+Annihilator 1 (Whenever this creature attacks, defending player sacrifices a permanent of their choice.)
+Evoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Nyxborn Unicorn {1}{W}
+Enchantment Creature — Unicorn 2/2
+Bestow {3}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
+Enchanted creature gets +2/+2 and has mentor.
+
+Obstinate Gargoyle {1}{W}{B}
+Artifact Creature — Gargoyle 2/2
+This creature has flying as long as it's modified. (Equipment, Auras you control, and counters are modifications.)
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Ondu Knotmaster {2}{W}{B}
+Creature — Kor Rogue 2/2
+Lifelink
+Whenever another modified creature you control dies, put two +1/+1 counters on this creature.
+//
+Throw a Line {W}{B}
+Sorcery — Adventure
+Distribute two +1/+1 counters among one or two target creatures. (Then exile this card. You may cast the creature later from exile.)
+
+Orim's Chant {W}
+Instant
+Kicker {W} (You may pay an additional {W} as you cast this spell.)
+Target player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.
+
+Path of Annihilation {3}{G}
+Enchantment
+Devoid (This card has no color.)
+When this enchantment enters, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+Eldrazi you control have "{T}: Add one mana of any color."
+Whenever you cast a creature spell with mana value 7 or greater, you gain 4 life.
+
+Pearl Medallion {2}
+Artifact
+White spells you cast cost {1} less to cast.
+
+Pearl-Ear, Imperial Advisor {1}{W}{W}
+Legendary Creature — Fox Advisor 3/4
+Lifelink
+Enchantment spells you cast have affinity for Auras. (They cost {1} less to cast for each Aura you control.)
+Whenever you cast an Aura spell that targets a modified permanent you control, draw a card. (Equipment, Auras you control, and counters are modifications.)
+
+Persist {1}{B}
+Sorcery
+Return target nonlegendary creature card from your graveyard to the battlefield with a -1/-1 counter on it.
+
+Petrifying Meddler {4}{U}
+Creature — Eldrazi 4/5
+Devoid (This card has no color.)
+When you cast this spell, tap up to one target creature and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Reach
+
+Phyrexian Ironworks {2}{R}
+Artifact
+Whenever you attack, you get {E} (an energy counter).
+{T}, Pay {E}{E}{E}: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery.
+
+Primal Prayers {2}{G}{G}
+Enchantment
+When this enchantment enters, you get {E}{E} (two energy counters).
+You may cast creature spells with mana value 3 or less by paying {E} rather than paying their mana costs. If you cast a spell this way, you may cast it as though it had flash.
+
+Propagator Drone {1}{G}
+Creature — Eldrazi Drone 2/2
+Devoid (This card has no color.)
+Creature tokens you control have evolve. (They have "Whenever a creature you control enters, if it has greater power or toughness than this token, put a +1/+1 counter on this token." They see this creature enter.)
+{3}{G}: Create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Proud Pack-Rhino {2}{W}
+Creature — Rhino 3/3
+When this creature enters, choose one —
+• Put a shield counter on target permanent. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
+• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Quest for the Necropolis {B}
+Enchantment
+Landfall — Whenever a land you control enters, put a quest counter on this enchantment.
+{5}{B}, Sacrifice this enchantment: Put target creature card from a graveyard onto the battlefield under your control. This ability costs {1} less to activate for each quest counter on this enchantment. Activate only as a sorcery.
+
+Ral and the Implicit Maze {3}{R}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — This Saga deals 2 damage to each creature and planeswalker your opponents control.
+II — You may discard a card. If you do, exile the top two cards of your library. You may play them until the end of your next turn.
+III — Create a Spellgorger Weird token. (It's a {2}{R} 2/2 Weird creature with "Whenever you cast a noncreature spell, put a +1/+1 counter on Spellgorger Weird.")
+
+Ral, Monsoon Mage {1}{R}
+Legendary Creature — Human Wizard 1/3
+Instant and sorcery spells you cast cost {1} less to cast.
+Whenever you cast an instant or sorcery spell during your turn, flip a coin. If you lose the flip, Ral deals 1 damage to you. If you win the flip, you may exile Ral. If you do, return him to the battlefield transformed under his owner's control.
+//
+Ral, Leyline Prodigy
+Legendary Planeswalker — Ral 2
+Color indicator: {R}{U}
+Ral enters with an additional loyalty counter on him for each instant and sorcery spell you've cast this turn.
+[+1]: Until your next turn, instant and sorcery spells you cast cost {1} less to cast.
+[−2]: Ral deals 2 damage divided as you choose among one or two targets. Draw a card if you control a blue permanent other than Ral.
+[−8]: Exile the top eight cards of your library. You may cast instant and sorcery spells from among them this turn without paying their mana costs.
+
+Razorgrass Ambush {1}{W}
+Instant
+Razorgrass Ambush deals 3 damage to target attacking or blocking creature.
+//
+Razorgrass Field
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {W}.
+
+Recruiter of the Guard {2}{W}
+Creature — Human Soldier 1/1
+When this creature enters, you may search your library for a creature card with toughness 2 or less, reveal it, put it into your hand, then shuffle.
+
+Reef Worm {3}{U}
+Creature — Worm 0/1
+When this creature dies, create a 3/3 blue Fish creature token with "When this token dies, create a 6/6 blue Whale creature token with 'When this token dies, create a 9/9 blue Kraken creature token.'"
+
+Refurbished Familiar {3}{B}
+Artifact Creature — Zombie Rat 2/1
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Flying
+When this creature enters, each opponent discards a card. For each opponent who can't, you draw a card.
+
+Reiterating Bolt {1}{R}
+Sorcery
+Replicate—Pay {E}{E}{E}. (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Reiterating Bolt deals 3 damage to target creature or planeswalker.
+
+Riddle Gate Gargoyle {W}{U}
+Artifact Creature — Gargoyle 2/2
+Flying
+When this creature enters, you get {E}{E}{E} (three energy counters).
+Whenever you attack, you may pay {E}{E}. When you do, target creature you control gains lifelink until end of turn.
+
+Ripples of Undeath {1}{B}
+Enchantment
+At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.
+
+Roil Cartographer {1}{U}
+Creature — Merfolk Rogue 1/3
+Landfall — Whenever a land you control enters, you get {E} (an energy counter).
+{T}, Pay six {E}: Draw three cards.
+
+Rosecot Knight {4}{W}
+Creature — Human Knight 3/4
+Vigilance
+When this creature enters, look at the top six cards of your library. You may reveal an artifact or enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, put a +1/+1 counter on this creature.
+
+Ruby Medallion {2}
+Artifact
+Red spells you cast cost {1} less to cast.
+
+Rush of Inspiration {1}{U/R}{U/R}
+Instant
+Draw two cards. Then discard a card at random unless you pay {E}{E} (two energy counters).
+//
+Crackling Falls
+Land
+This land enters tapped.
+{T}: Add {U} or {R}.
+
+Sage of the Unknowable {1}{U}
+Creature — Human Wizard 0/4
+{T}: Add {C}. Spend this mana only to cast a colorless spell or to activate an ability.
+
+Sapphire Medallion {2}
+Artifact
+Blue spells you cast cost {1} less to cast.
+
+Sarpadian Simulacrum {R}
+Artifact Creature — Goblin 1/1
+Haste
+{3}{R}, Sacrifice this creature: It deals 4 damage to target creature.
+
+Scurry of Gremlins {2}{R}{W}
+Enchantment
+When this enchantment enters, create two 1/1 red Gremlin creature tokens. Then you get an amount of {E} (energy counters) equal to the number of creatures you control.
+Pay {E}{E}{E}{E}: Creatures you control get +1/+0 and gain haste until end of turn.
+
+Shilgengar, Sire of Famine {3}{B}{B}
+Legendary Creature — Elder Demon 6/6
+Flying
+Sacrifice another creature: Create a Blood token. If you sacrificed an Angel this way, create a number of Blood tokens equal to its toughness instead.
+{W/B}{W/B}{W/B}, Sacrifice six Blood tokens: Return each creature card from your graveyard to the battlefield with a finality counter on it. Those creatures are Vampires in addition to their other types.
+
+Shrieking Drake {U}
+Creature — Drake 1/1
+Flying
+When this creature enters, return a creature you control to its owner's hand.
+
+Siege Smash {1}{R}
+Instant
+Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
+Choose one —
+• Destroy target artifact.
+• Target creature gets +3/+2 and gains trample until end of turn.
+
+Signature Slam {2}{G}
+Instant
+Put a +1/+1 counter on target creature you control, then each modified creature you control deals damage equal to its power to target creature you don't control. (Equipment, Auras you control, and counters are modifications.)
+
+Smelted Chargebug {1}{R}
+Artifact Creature — Insect 1/3
+Menace
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}. If you do, another target attacking creature gets +1/+0 and gains menace until end of turn.
+
+Sneaky Snacker {U}{B}
+Creature — Faerie Rogue 2/1
+Flying
+When you draw your third card in a turn, return this card from your graveyard to the battlefield tapped.
+
+Snow-Covered Wastes
+Basic Snow Land
+{T}: Add {C}.
+
+Solar Transformer {2}
+Artifact
+This artifact enters tapped.
+When this artifact enters, you get {E}{E}{E} (three energy counters).
+{T}: Add {C}.
+{T}, Pay {E}: Add one mana of any color.
+
+Solstice Zealot {2}{W}
+Creature — Rhino Cleric 2/3
+When this creature enters, you get {E}{E} (two energy counters).
+{T}, Pay {E}: Tap target creature.
+
+Sorin of House Markov {1}{B}
+Legendary Creature — Human Noble 1/4
+Lifelink
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+At the beginning of each of your postcombat main phases, if you gained 3 or more life this turn, exile Sorin, then return him to the battlefield transformed under his owner's control.
+//
+Sorin, Ravenous Neonate
+Legendary Planeswalker — Sorin 3
+Color indicator: {B}{W}
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+[+2]: Create a Food token.
+[−1]: Sorin deals damage equal to the amount of life you gained this turn to any target.
+[−6]: Gain control of target creature. It becomes a Vampire in addition to its other types. Put a lifelink counter on it if you control a white permanent other than that creature or Sorin.
+
+Spawn-Gang Commander {3}{R}{R}
+Creature — Eldrazi Goblin 2/2
+Devoid (This card has no color.)
+When you cast this spell, create three 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+{1}{C}, Sacrifice an Eldrazi: This creature deals 2 damage to any target.
+
+Static Prison {W}
+Enchantment
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield. You get {E}{E} (two energy counters).
+At the beginning of your first main phase, sacrifice this enchantment unless you pay {E}.
+
+Strix Serenade {U}
+Instant
+Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.
+
+Stump Stomp {1}{R/G}
+Sorcery
+Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.
+//
+Burnwillow Clearing
+Land
+This land enters tapped.
+{T}: Add {R} or {G}.
+
+Sundering Eruption {2}{R}
+Sorcery
+Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle. Creatures without flying can't block this turn.
+//
+Volcanic Fissure
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {R}.
+
+Suppression Ray {3}{W/U}{W/U}
+Sorcery
+Tap all creatures target player controls. You may pay any amount of {E}. If you do, choose up to that many creatures tapped this way. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+//
+Orderly Plaza
+Land
+This land enters tapped.
+{T}: Add {W} or {U}.
+
+Tamiyo Meets the Story Circle {1}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -2/-0 until end of turn.
+II — Discard any number of cards, then investigate twice for each card discarded this way.
+III — Shuffle up to three target cards from your graveyard into your library.
+
+Tempest Harvester {1}{U}
+Creature — Merfolk Wizard 2/1
+When this creature enters, you get {E}{E} (two energy counters).
+{T}, Pay {E}: Draw a card, then discard a card.
+
+The Hunger Tide Rises {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I, II, III — Create a 1/1 black and green Insect creature token.
+IV — Sacrifice any number of creatures. Search your library and/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield. If you search your library this way, shuffle.
+
+The Necrobloom {1}{W}{B}{G}
+Legendary Creature — Plant 2/7
+Landfall — Whenever a land you control enters, create a 0/1 green Plant creature token. If you control seven or more lands with different names, create a 2/2 black Zombie creature token instead.
+Land cards in your graveyard have dredge 2. (You may return a land card from your graveyard to your hand and mill two cards instead of drawing a card.)
+
+Thief of Existence {1}{C}{G}
+Creature — Eldrazi 3/4
+Devoid (This card has no color.)
+When you cast this spell, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, Thief of Existence gains "When this creature leaves the battlefield, target opponent draws a card."
+
+Thought-Knot Seer {3}{C}
+Creature — Eldrazi 4/4
+({C} represents colorless mana.)
+When this creature enters, target opponent reveals their hand. You choose a nonland card from it and exile that card.
+When this creature leaves the battlefield, target opponent draws a card.
+
+Thriving Skyclaw {2}{R}{R}
+Creature — Cat Dragon 3/2
+Flying
+When this creature enters, you get {E}{E}{E} (three energy counters).
+Whenever this creature attacks, you may pay {E}{E}{E}. If you do, put a +1/+1 counter on it.
+
+Titans' Vanguard {3}{R}{G}
+Creature — Eldrazi 5/5
+Devoid (This card has no color.)
+When you cast this spell and whenever this creature attacks, put a +1/+1 counter on each colorless creature you control.
+Trample
+
+Triton Wavebreaker {U}
+Enchantment Creature — Merfolk Wizard 1/1
+Bestow {1}{U} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+As long as this permanent is a creature, it has prowess. (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Enchanted creature gets +1/+1 and has prowess.
+
+Tune the Narrative {U}
+Instant
+Draw a card. You get {E}{E} (two energy counters).
+
+Twisted Riddlekeeper {8}
+Creature — Eldrazi Sphinx 5/5
+Emerge {5}{C}{U} (You may cast this spell by sacrificing a creature and paying the emerge cost reduced by that creature's mana value.)
+When you cast this spell, tap up to two target permanents. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Flying
+
+Ugin's Binding {2}{U}
+Instant
+Devoid (This card has no color.)
+Return target nonland permanent you don't control to its owner's hand.
+Whenever you cast a colorless spell with mana value 7 or greater, you may exile this card from your graveyard. When you do, return each nonland permanent you don't control to its owner's hand.
+
+Ulamog, the Defiler {10}
+Legendary Creature — Eldrazi 7/7
+When you cast this spell, target opponent exiles the top half of their library, rounded up.
+Ward—Sacrifice two permanents.
+Ulamog enters with a number of +1/+1 counters on it equal to the greatest mana value among cards in exile.
+Ulamog has annihilator X, where X is the number of +1/+1 counters on it.
+
+Unfathomable Truths {4}{U}
+Instant
+Devoid (This card has no color.)
+Draw three cards and create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+
+Unstable Amulet {1}{R}
+Artifact
+When this artifact enters, you get {E}{E} (two energy counters).
+Whenever you cast a spell from anywhere other than your hand, this artifact deals 1 damage to each opponent.
+{T}, Pay {E}{E}: Exile the top card of your library. You may play it until you exile another card with this artifact.
+
+Urza's Cave
+Land — Urza's Cave
+{T}: Add {C}.
+{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+
+Urza's Incubator {3}
+Artifact
+As this artifact enters, choose a creature type.
+Creature spells of the chosen type cost {2} less to cast.
+
+Utter Insignificance {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature loses all abilities and has base power and toughness 1/1.
+{2}{C}: Exile enchanted creature.
+
+Vexing Bauble {1}
+Artifact
+Whenever a player casts a spell, if no mana was spent to cast it, counter that spell.
+{1}, {T}, Sacrifice this artifact: Draw a card.
+
+Voidpouncer {1}{R}
+Creature — Eldrazi 3/1
+Devoid (This card has no color.)
+Kicker {2}{C} (You may pay an additional {2}{C} as you cast this spell.)
+If this creature was kicked, it enters with two +1/+1 counters and a trample counter on it and with haste.
+
+Voltstorm Angel {3}{W}{W}
+Creature — Angel 4/4
+Flying
+When this creature enters, you get {E}{E}{E} (three energy counters).
+At the beginning of combat on your turn, you may pay {E}{E}. When you do, choose one —
+• This creature gains vigilance and lifelink until end of turn.
+• Other creatures you control get +1/+1 until end of turn.
+
+Warped Tusker {7}
+Creature — Eldrazi Boar Beast 6/8
+Reach
+When you cast or cycle Warped Tusker, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+Cycling {2}{G} ({2}{G}, Discard this card: Draw a card.)
+
+Warren Soultrader {2}{B}
+Creature — Zombie Goblin Wizard 3/3
+Pay 1 life, Sacrifice another creature: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Wheel of Potential {2}{R}
+Sorcery
+You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}.
+Each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn.
+
+White Orchid Phantom {W}{W}
+Creature — Spirit Knight 2/2
+Flying, first strike
+When this creature enters, destroy up to one target nonbasic land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Wing It {1}{W}
+Instant
+Target creature gets +2/+2 until end of turn. Put a flying counter on it. Scry 1.
+
+Wirewood Symbiote {G}
+Creature — Insect 1/1
+Return an Elf you control to its owner's hand: Untap target creature. Activate only once each turn.
+
+Worn Powerstone {3}
+Artifact
+This artifact enters tapped.
+{T}: Add {C}{C}.
+
+Wrath of the Skies {X}{W}{W}
+Sorcery
+You get X {E} (energy counters), then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of {E} paid this way.
+
+Wumpus Aberration {3}{G}
+Creature — Eldrazi Beast 6/6
+Devoid (This card has no color.)
+When you cast this spell, if {C} wasn't spent to cast it, target opponent may put a creature card from their hand onto the battlefield.
+Trample

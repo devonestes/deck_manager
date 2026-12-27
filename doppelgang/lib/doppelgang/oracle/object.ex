@@ -338,7 +338,10 @@ defmodule Doppelgang.Oracle.Object do
            match?({_, max} when is_integer(max) and max > 1, object.count)) or
         :from_among in object.qualifiers
 
-  defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
+  # (Or that of a card chosen in a graveyard as the effect resolves.)
+  defp said_here?({:max_mana_value, {:amount, _}}, object),
+    do: object.determiner == :a and :from_your_graveyard in object.qualifiers
+
   defp said_here?({:name_unlike, _}, _object), do: false
   defp said_here?({:shares_card_type, :it}, _object), do: false
   defp said_here?(_qualifier, _object), do: true
@@ -1273,6 +1276,57 @@ defmodule Doppelgang.Oracle.Object do
        when parity in ["even", "odd"],
        do: {if(parity == "even", do: :even_mana_value, else: :odd_mana_value), rest}
 
+  # "With mana value 4, 5, or 6".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, a},
+         :comma,
+         {:number, b},
+         :comma,
+         {:word, "or"},
+         {:number, c} | rest
+       ])
+       when is_integer(a) and is_integer(b) and is_integer(c),
+       do: {{:any_of, for(n <- [a, b, c], do: [{:mana_value, n}])}, rest}
+
+  # "With mana value less than or equal to your devotion to black", "... to the number of creatures
+  # sacrificed this way" (as many as were chosen).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | [{:word, w}, second | _] = amount
+       ])
+       when w == "your" or (w == "the" and second == {:word, "number"}) do
+    sacrificed = [
+      {:word, "the"},
+      {:word, "number"},
+      {:word, "of"},
+      {:plural, {:type, :creature}},
+      {:word, "sacrificed"},
+      {:word, "this"},
+      {:word, "way"}
+    ]
+
+    if List.starts_with?(amount, sacrificed) do
+      {{:max_mana_value, {:amount, :x}}, Enum.drop(amount, length(sacrificed))}
+    else
+      case Doppelgang.Oracle.Quantity.parse(amount) do
+        {:ok, {kind, _} = q, rest} when kind == :devotion ->
+          {{:max_mana_value, {:amount, q}}, rest}
+
+        _ ->
+          nil
+      end
+    end
+  end
+
   # "With mana value 3 or less", "4 or greater", "2".
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])
        when is_integer(n) do
@@ -1808,6 +1862,9 @@ defmodule Doppelgang.Oracle.Object do
 
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell"
   # (... "with a single target", 115.10.)
+  defp other_kind([[{:subtype, subtype}, {:noun, :spell}]], [{:targets, _} = targets]),
+    do: {:ok, {:spell, [{:subtypes, [subtype]}, targets]}}
+
   defp other_kind(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
 

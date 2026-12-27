@@ -629,6 +629,17 @@ defmodule Doppelgang.Condition do
     end
   end
 
+  # "It entered from your graveyard or you cast it from your graveyard".
+  def holds?(
+        game,
+        {:subject_from_graveyard, :yours},
+        player,
+        %{ability: %{subject: id}} = ability
+      ) do
+    match?(%{owner: ^player}, Enum.find(game.battlefield, &(&1.id == id))) and
+      holds?(game, :subject_from_graveyard, player, ability)
+  end
+
   # 106.7: a land they control could produce mana of that type: one of its mana abilities would
   # make it, whatever that costs. (Not one that asks the same of other lands, 106.7b: two of them
   # would ask each other for ever.)
@@ -881,6 +892,18 @@ defmodule Doppelgang.Condition do
     |> Enum.any?(fn {_, amounts} -> Enum.sum(amounts) >= n end)
   end
 
+  # "You've paid or lost four or more {E} this turn".
+  def holds?(game, {:energy_paid_at_least, n}, player, _object) do
+    paid = for {:energy, ^player, k} when k < 0 <- this_turn(game), do: -k
+    Enum.sum(paid) >= n
+  end
+
+  # 603.4, 106.3: what was spent to cast the spell: mana of a colour (or colourless), or none at all.
+  def holds?(game, {:colour_spent_on, colour}, player, object),
+    do: Enum.any?(spent_on(game, player, object), &(&1 == colour))
+
+  def holds?(game, :nothing_spent_on, player, object), do: spent_on(game, player, object) == []
+
   # 505.1: a main phase; "your" main phase is during your turn.
   def holds?(game, :cast_in_your_main_phase, player, spell) do
     step =
@@ -903,6 +926,33 @@ defmodule Doppelgang.Condition do
         door <- doors,
         do: door
       )
+
+  @doc "The life opponents of `player` have lost this turn, together."
+  def opponents_lost_life(game, player),
+    do:
+      game
+      |> this_turn()
+      |> Enum.flat_map(&life_lost(&1, player))
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.sum()
+
+  # The mana paid for the spell since it was cast.
+  defp spent_on(game, _player, object) do
+    id =
+      case object do
+        %{ability: %{subject: id}} when id != nil -> id
+        %{ability: %{source: id}} -> id
+        %{id: id} -> id
+        nil -> nil
+      end
+
+    paid = Enum.take_while(game.events, &(not match?({:cast, _, _, ^id}, &1)))
+
+    case Enum.find(game.events, &match?({:cast, _, _, ^id}, &1)) do
+      {:cast, caster, _, _} -> for {:pay, ^caster, colour} <- paid, do: colour
+      nil -> []
+    end
+  end
 
   defp cards(n) when is_integer(n), do: n
   defp cards(zone), do: length(zone)

@@ -182,6 +182,11 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you cast it", :cast},
            # 601.2a, 603.6a: of what the ability triggered on.
            {"they entered or were cast from a graveyard", :subject_from_graveyard},
+           {"no mana was spent to cast it", :nothing_spent_on},
+           {"{C} was spent to cast it", {:colour_spent_on, :C}},
+           {"{C} wasn't spent to cast it", {:not, {:colour_spent_on, :C}}},
+           {"it entered from your graveyard or you cast it from your graveyard",
+            {:subject_from_graveyard, :yours}},
            # 505.1a.
            {"it isn't your main phase", {:not, :your_main_phase}},
            {"it's your main phase", :your_main_phase},
@@ -1306,6 +1311,33 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, "turn"} | rest
        ]),
        do: {:ok, {:player_dealt_combat_damage, n}, rest}
+
+  # "You've paid or lost four or more {E} this turn".
+  defp clause_of([
+         {:word, "you've"},
+         {:word, "paid"},
+         {:word, "or"},
+         {:word, "lost"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         :energy,
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:energy_paid_at_least, n}, rest}
+
+  # "A black card was milled this way".
+  defp clause_of([
+         {:word, "a"},
+         {:colour, colour},
+         {:noun, :card},
+         {:word, "was"},
+         {:word, "milled"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, {:milled_any, {:coloured, colour}}, rest}
 
   # "A Lesson card was milled this way".
   defp clause_of([

@@ -1729,6 +1729,10 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:manifests_dread, p, id}),
     do: [%{occurrence([:manifests_dread], nil, %{}) | player: p, id: id}]
 
+  # 122.1f: "you get one or more {E}".
+  defp occurrences(_s, {:energy, p, n}) when n > 0,
+    do: [%{occurrence([:get_energy], nil, %{amount: n}) | player: p}]
+
   # 700.14: each mana spent, `nth` of theirs this turn (`nth/3`).
   defp occurrences(_s, {kind, p, _}) when kind in [:pay, :pay_for_mana],
     do: [%{occurrence([:expend], nil, %{}) | player: p}]
@@ -2091,7 +2095,8 @@ defmodule Doppelgang.Triggers do
   # than its mana value".
   # (Of several at once, one that did is enough.)
   def condition_holds?(s, %{condition: condition} = ability)
-      when condition in [:subject_from_graveyard, :underpaid] do
+      when condition in [:subject_from_graveyard, :underpaid, :nothing_spent_on] or
+             condition == {:subject_from_graveyard, :yours} do
     ids = List.wrap(Map.get(ability, :subject)) ++ Map.get(ability, :subjects, [])
 
     Enum.any?(
@@ -2322,7 +2327,9 @@ defmodule Doppelgang.Triggers do
   defp modes_wanted(s, object, all) do
     case Map.get(object.ability, :choose) do
       {:if, condition, n, m} ->
-        source = State.permanent(s, object.ability.source)
+        id = object.ability.source
+        # (Of "when you cast this spell", the spell.)
+        source = State.permanent(s, id) || Enum.find(s.stack, &(&1.id == id))
         if Condition.holds?(s, condition, object.controller, source), do: n, else: m
 
       choose ->

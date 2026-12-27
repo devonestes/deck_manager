@@ -1398,13 +1398,26 @@ defmodule Doppelgang.State do
 
     case for(
            o <- player(s, p).graveyard,
-           o.card.dredge != nil,
-           o.card.dredge <= library,
+           n = dredge_of(s, p, o),
+           n != nil,
+           n <= library,
            do: o.id
          ) do
       [] -> []
       ids -> if Draws.allowed?(s, p), do: ids, else: []
     end
+  end
+
+  # A card's own number, or that it's given in its owner's graveyard ("Land cards in your graveyard
+  # have dredge 2").
+  defp dredge_of(s, p, o) do
+    given =
+      for %{controller: ^p, card: %{graveyard_dredge: {types, n}}} <-
+            Characteristics.saying(s, :graveyard_dredge),
+          Enum.any?(types, &(&1 in o.card.types)),
+          do: n
+
+    Enum.min(List.wrap(o.card.dredge) ++ given, fn -> nil end)
   end
 
   @doc """
@@ -1426,7 +1439,7 @@ defmodule Doppelgang.State do
     card = Enum.find(player(s, p).graveyard, &(&1.id == id))
 
     s =
-      Enum.reduce(Enum.take(player(s, p).library, card.card.dredge), s, fn top, s ->
+      Enum.reduce(Enum.take(player(s, p).library, dredge_of(s, p, card)), s, fn top, s ->
         {moved, s} = move(s, p, :library, top.id, :graveyard)
 
         s
@@ -1823,6 +1836,15 @@ defmodule Doppelgang.State do
   # "For each opponent who lost life this turn": with two players, one if they did.
   defp entering_amount({:amount, {:if, condition, n}}, object, s, p),
     do: if(Doppelgang.Condition.holds?(s, condition, p, object), do: n, else: 0)
+
+  defp entering_amount({:amount, {:plus, n, more}}, object, s, p),
+    do: n + entering_amount({:amount, more}, object, s, p)
+
+  defp entering_amount({:amount, :greatest_exiled_mana_value}, _object, s, _p) do
+    for {_, player} <- s.players, o <- player.exile, reduce: 0 do
+      most -> max(most, Doppelgang.Card.mana_value(o.card))
+    end
+  end
 
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 

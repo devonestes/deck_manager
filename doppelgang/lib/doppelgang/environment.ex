@@ -21,6 +21,10 @@ defmodule Doppelgang.Environment do
       title: "Secrets of Strixhaven",
       file: Path.expand("../../priv/sets/sos.txt", __DIR__)
     },
+    mh3: %{
+      title: "Modern Horizons 3",
+      file: Path.expand("../../priv/sets/mh3.txt", __DIR__)
+    },
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
