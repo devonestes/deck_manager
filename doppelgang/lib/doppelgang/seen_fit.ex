@@ -11,9 +11,17 @@ defmodule Doppelgang.SeenFit do
   holds did (once and squared: too few and too many both lose).
 
   Every card's worth starts at what its type believes (`Doppelgang.CardModel.predict/2`: the network over what the
-  card is, and the type's own correction of it) and moves by what the games say beyond that, in two parts fitted
-  together: one for the card in whatever deck (all types' games teach it), one for the card in this type; each pulled
-  towards nothing, by as much as predicts games held out best. A card nobody saw stays where it was.
+  card is, and the type's own correction of it) and moves by what the games say of that, in parts fitted together:
+
+    * how far the beliefs hold: those of kinds and the corrections of single cards each times a number. Beliefs added up
+      over many turns, each with its luck, promise more than they keep. What the other networks read of them
+      (`Doppelgang.DeckNets.ratings/1`) keeps its spread (`Doppelgang.CardModel.unit/1`).
+    * what being of a sort is worth that few cards are (a planeswalker, a Vehicle), and being scarce: a rare card is seen
+      in too few games to show anything alone, all of them together are not. That goes straight into the networks, so a
+      card never seen has it too.
+    * the card in whatever deck (all types' games teach it) and the card in this type; each pulled towards nothing, by as
+      much as predicts games held out best, and the more the more games have already spoken for what is believed of it
+      (`known/2`): a well-known card moves little, a new one quickly.
 
   Then each type's network over what cards are learns the new worths (`Doppelgang.CardModel.toward/5`), so that it
   says of a kind of card what the games said of such cards; and a card's own correction counts by how many games it
@@ -23,12 +31,17 @@ defmodule Doppelgang.SeenFit do
 
   alias Doppelgang.{Card, CardModel}
 
-  @pooled [100.0, 300.0, 1000.0]
-  @own [300.0, 1000.0, 3000.0]
+  @pooled [300.0, 1000.0]
+  @own [1000.0, 3000.0]
   # Games seen at which a card's own correction counts half, tried in turn; none: the correction counts whole.
   @doubts [nil, 10.0, 40.0]
   @margin 0.0005
   @keep 0.7
+  # What a game a card was seen in before adds to the pull towards what is believed of it.
+  @firm 1.0
+  # The pulls of what a sort of card is worth, and of how far the beliefs hold (towards: whole).
+  @sort_pull 30.0
+  @belief_pull 10.0
   # What a correction from before games were counted is taken to rest on.
   @legacy 20.0
 
@@ -83,7 +96,6 @@ defmodule Doppelgang.SeenFit do
         (tr ++ he) |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end) |> Enum.uniq()
 
       worths = Map.new(types, &{&1, worth(models[&1], spells)})
-
       layout = layout(types, spells, models)
       {x, off, y} = tensors(tr, layout, worths)
       held_out = tensors(he, layout, worths)
@@ -124,7 +136,9 @@ defmodule Doppelgang.SeenFit do
         d = newton(xa, offa, ya, ridge.(pooled, own)) |> Nx.to_flat_list()
 
         models =
-          models |> learn_kinds(moved(d, layout, models), seen(tr ++ he)) |> with_doubt(doubt)
+          models
+          |> learn_kinds(moved(d, layout, models), seen(tr ++ he))
+          |> with_doubt(doubt)
 
         {:ok, models,
          %{
@@ -213,10 +227,36 @@ defmodule Doppelgang.SeenFit do
 
   defp own_names(model), do: for({name, _} <- model.offsets, not land?(name), do: name)
 
-  # The columns: play, each type's level, lands and lands squared, each card anywhere, each card in each type.
+  # What sort of permanent a card is. Of a sort that only a few cards are, no single card is seen in enough games, and the
+  # networks, which learn from each card by how much it was seen, hear little of it: so what being one is worth is found
+  # from the games of all of them together. What many cards are, the networks can tell.
+  @sorts Enum.map(~w(artifact enchantment planeswalker equipment aura vehicle), &"trait: #{&1}")
+  @few_cards 0.1
+  # How many of it a draft has: a card printed less is often a stronger one, and is seen less for the same reason.
+  @scarcity "among: copies"
+
+  # The columns: play, each type's level, lands and lands squared, how far what was believed holds (of kinds, of single
+  # cards), what sort of permanent a card is (the same for all types), each card anywhere, each card in each type.
   defp layout(types, spells, models) do
     level = types |> Enum.with_index(1) |> Map.new()
-    first = length(types) + 3
+    scales = length(types) + 3
+    kinds = scales + 2
+    cards = for n <- spells, Card.card?(n), do: Card.get(n)
+
+    inputs =
+      Map.new(types, fn t ->
+        {t, cards |> Enum.map(& &1.name) |> Enum.zip(CardModel.inputs(models[t], cards))}
+      end)
+
+    names = models |> Map.values() |> hd() |> Map.fetch!(:names)
+    spread = spread(names, for({_, rows} <- inputs, {_, xs} <- rows, do: xs))
+
+    traits =
+      Map.new(inputs, fn {t, rows} ->
+        {t, Map.new(rows, fn {name, xs} -> {name, standard(xs, spread)} end)}
+      end)
+
+    first = kinds + length(spread)
     pooled = spells |> Enum.sort() |> Enum.with_index(first) |> Map.new()
     seen = MapSet.new(spells)
 
@@ -225,26 +265,78 @@ defmodule Doppelgang.SeenFit do
       |> Enum.with_index(first + map_size(pooled))
       |> Map.new()
 
+    known = Map.new(own, fn {{t, name}, _} -> {{t, name}, known(models[t], name)} end)
+
+    anywhere =
+      Enum.reduce(known, %{}, fn {{_, n}, k}, acc -> Map.update(acc, n, k, &(&1 + k)) end)
+
     %{
       level: level,
       lands: length(types) + 1,
+      scales: scales,
+      kinds: kinds,
+      spread: spread,
+      traits: traits,
+      believed: Map.new(types, &{&1, halves(models[&1], spells)}),
+      known: known,
+      known_anywhere: anywhere,
       pooled: pooled,
       own: own,
       columns: first + map_size(pooled) + map_size(own)
     }
   end
 
+  # Those of them (places in `names`) that differ between spells: `{index, mean, by how much}`. A trait few cards have may be
+  # worth as much as one many have, so what is rare is not blown up: an input counts by what it differs by, at least by a half.
+  defp spread(names, rows) do
+    n = max(length(rows), 1)
+    rows = Enum.map(rows, &List.to_tuple/1)
+
+    for {name, i} <- Enum.with_index(names), name in [@scarcity | @sorts] do
+      xs = Enum.map(rows, &elem(&1, i))
+      mean = Enum.sum(xs) / n
+      {name, i, mean, :math.sqrt(Enum.sum(Enum.map(xs, &((&1 - mean) ** 2))) / n)}
+    end
+    |> Enum.filter(fn {name, _, mean, sd} ->
+      sd > 1.0e-3 and (name == @scarcity or mean <= @few_cards)
+    end)
+    |> Enum.map(fn {_, i, mean, sd} -> {i, mean, max(sd, 0.5)} end)
+  end
+
+  defp standard(xs, spread) do
+    xs = List.to_tuple(xs)
+    for {i, mean, by} <- spread, do: (elem(xs, i) - mean) / by
+  end
+
+  # What a type believes of each card, as its two halves: what the kind is worth (around the average card) and the card's own correction.
+  defp halves(model, names) do
+    kind = worth(%{model | offsets: %{}}, names)
+    mean = Enum.sum(Map.values(kind)) / max(map_size(kind), 1)
+    Map.new(kind, fn {n, k} -> {n, {k - mean, Map.get(model.offsets, n, 0.0)}} end)
+  end
+
   defp ridge(layout, pooled, own) do
     # A parameter that isn't fitted is held at nothing.
     off = 1.0e9
-    first = layout.lands + 2
+    fitted = pooled != nil or own != nil
+    by_place = fn map -> map |> Enum.sort_by(&elem(&1, 1)) |> Enum.map(&elem(&1, 0)) end
+    # What many games have said of a card already, one turn's games move less.
+    pull = fn
+      nil, _ -> off
+      base, known -> base + @firm * known
+    end
 
     Nx.tensor(
       [1.0e-3] ++
         List.duplicate(1.0, map_size(layout.level)) ++
         [1.0e-3, 1.0e-3] ++
-        List.duplicate(pooled || off, map_size(layout.pooled)) ++
-        List.duplicate(own || off, layout.columns - first - map_size(layout.pooled)),
+        List.duplicate(if(fitted, do: @belief_pull, else: off), 2) ++
+        List.duplicate(if(fitted, do: @sort_pull, else: off), length(layout.spread)) ++
+        for(
+          n <- by_place.(layout.pooled),
+          do: pull.(pooled, Map.get(layout.known_anywhere, n, 0.0))
+        ) ++
+        for(k <- by_place.(layout.own), do: pull.(own, layout.known[k])),
       type: :f64
     )
   end
@@ -254,10 +346,26 @@ defmodule Doppelgang.SeenFit do
         {{id, x, lands}, sign} <- Enum.zip(Enum.zip([r.ids, r.x, r.lands]), [1.0, -1.0]),
         {column, value} <-
           [{layout.level[id], 1.0}, {layout.lands, lands}, {layout.lands + 1, lands * lands}] ++
+            believed(x, layout, id) ++
             Enum.flat_map(x, fn {name, k} ->
               [{layout.pooled[name], k}] ++ if(j = layout.own[{id, name}], do: [{j, k}], else: [])
             end),
         do: {[i, column], sign * value}
+  end
+
+  # The side's sums of what its cards were believed to be worth and of what its cards are.
+  defp believed(x, layout, id) do
+    halves = layout.believed[id]
+    sum = fn i -> Enum.sum(for {n, k} <- x, h = halves[n], do: k * elem(h, i)) end
+    width = length(layout.spread)
+
+    traits =
+      for {n, k} <- x, t = layout.traits[id][n], reduce: List.duplicate(0.0, width) do
+        acc -> Enum.zip_with(acc, t, &(&1 + k * &2))
+      end
+
+    [{layout.scales, sum.(0)}, {layout.scales + 1, sum.(1)}] ++
+      Enum.zip(layout.kinds..(layout.kinds + width - 1)//1, traits)
   end
 
   defp tensors(rows, layout, worths) do
@@ -344,15 +452,30 @@ defmodule Doppelgang.SeenFit do
     end
   end
 
-  # By how much each type's cards moved: what the card did anywhere and what it did in this type.
+  # What was learned of each type: how far its kinds and its corrections hold, what being what they are is worth to
+  # cards beyond that (an input's worth each, for `Doppelgang.CardModel.more/4`), and by how much each card moved beside
+  # it: what it did anywhere and what it did in this type.
   defp moved(d, layout, models) do
     d = List.to_tuple(d)
+    # However a turn's games went, what was believed doesn't turn into its opposite.
+    hold = fn i -> (1.0 + elem(d, i)) |> max(0.2) |> min(3.0) end
+
+    traits =
+      for {{i, _, by}, k} <- Enum.with_index(layout.spread),
+          into: %{},
+          do: {i, elem(d, layout.kinds + k) / by}
 
     Map.new(models, fn {t, model} ->
       {t,
-       for name <- own_names(model), i = layout.pooled[name], into: %{} do
-         {name, elem(d, i) + if(j = layout.own[{t, name}], do: elem(d, j), else: 0.0)}
-       end}
+       %{
+         kinds: hold.(layout.scales),
+         corrections: hold.(layout.scales + 1),
+         traits: traits,
+         cards:
+           for name <- own_names(model), i = layout.pooled[name], into: %{} do
+             {name, elem(d, i) + if(j = layout.own[{t, name}], do: elem(d, j), else: 0.0)}
+           end
+       }}
     end)
   end
 
@@ -360,9 +483,17 @@ defmodule Doppelgang.SeenFit do
   # seen is counted.
   defp learn_kinds(models, moved, seen) do
     Map.new(models, fn {t, model} ->
+      m = moved[t]
       cards = for n <- own_names(model), Card.card?(n), do: Card.get(n)
       names = Enum.map(cards, & &1.name)
-      now = Map.new(worth(model, names), fn {n, v} -> {n, v + Map.get(moved[t], n, 0.0)} end)
+
+      offsets =
+        Map.new(model.offsets, fn {n, x} ->
+          {n, if(land?(n), do: m.kinds * x, else: m.corrections * x)}
+        end)
+
+      model = %{CardModel.more(model, m.traits, m.kinds, cards) | offsets: offsets}
+      now = Map.new(worth(model, names), fn {n, v} -> {n, v + Map.get(m.cards, n, 0.0)} end)
 
       known =
         Map.new(model.offsets, fn {n, _} ->

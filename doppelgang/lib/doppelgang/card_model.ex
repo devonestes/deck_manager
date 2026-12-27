@@ -215,6 +215,49 @@ defmodule Doppelgang.CardModel do
     end)
   end
 
+  @doc """
+  What `model`'s values were multiplied by since the networks that read its ratings learned to: a belief that proved too
+  strong is worth fewer log-odds, but as good a card beside the others as before. 1.0 for a model never corrected.
+  """
+  def unit(model), do: Map.get(model, :unit, 1.0)
+
+  @doc "The inputs of `model`'s network for each card (`model.names`), as they are, before the network scales them."
+  def inputs(model, cards), do: matrix(cards, model.names, model[:place])
+
+  @doc """
+  `model` whose network says `scale` times what it said, and `worths.(i)` more for each one that input `i` (its place in
+  `model.names`) is: exactly, what is linear needs no fitting. What that is worth to `spells` on average is given to lands
+  too: nothing was learned of those.
+  """
+  def more(model, worths, scale, spells) do
+    {w1, b1, w2, u, play} = model.params
+    n = length(model.names)
+    by = Nx.tensor(for(i <- 0..(n - 1), do: Map.get(worths, i, 0.0)), type: :f32)
+    land = Enum.find_index(model.names, &(&1 == "trait: land"))
+
+    by =
+      if land && spells != [] do
+        level =
+          model
+          |> inputs(spells)
+          |> Nx.tensor(type: :f32)
+          |> Nx.dot(by)
+          |> Nx.mean()
+          |> Nx.to_number()
+
+        Nx.put_slice(by, [land], Nx.tensor([level], type: :f32))
+      else
+        by
+      end
+
+    u = u |> Nx.multiply(scale) |> Nx.add(Nx.multiply(by, model.sd))
+    params = {w1, b1, Nx.multiply(w2, scale), u, play}
+
+    model
+    |> Map.put(:params, map(params, &Nx.backend_copy(&1, Nx.BinaryBackend)))
+    |> Map.put(:unit, scale * unit(model))
+  end
+
   defp flag(true), do: 1.0
   defp flag(false), do: 0.0
 

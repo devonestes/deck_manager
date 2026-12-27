@@ -52,7 +52,7 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Fight, Hold, Perturb, Ready, Rules, Tactics}
+  alias Doppelgang.Agents.{Fight, Perturb, Ready, Rules, Tactics}
 
   @max_plays 4
 
@@ -140,7 +140,7 @@ defmodule Doppelgang.Agents.Consider do
         view.step in steps and
           case view.step do
             main when main in [:main1, :main2] -> mine?
-            # (Before its own main phase nothing is looked for: `early?/2`.)
+            # Before its own main phase nothing is looked for: it comes with a card and a land more.
             early when early in [:upkeep, :draw] -> false
             :end -> not mine?
             # Once the opponent's attackers are known and before blocks: an attacker removed, a blocker with flash.
@@ -155,16 +155,6 @@ defmodule Doppelgang.Agents.Consider do
       _ ->
         false
     end
-  end
-
-  @doc """
-  Its own upkeep and draw step (those of them in `steps`; neither by default), with the stack empty: no moment to
-  look for something to do, the main phase comes with a card and a land more. But a play the rules would make
-  there is weighed against keeping the card for the opponent's turn (`Doppelgang.Agents.Hold`).
-  """
-  def early?(view, steps) do
-    view.stack == [] and view.active == view.player and view.step in [:upkeep, :draw] and
-      view.step in steps
   end
 
   # Plays worth imagining: one per card or ability, no land plays and no mana abilities, and nothing held for the
@@ -749,14 +739,6 @@ defmodule Doppelgang.Agents.Consider do
   # would attack with: an attack and what is readied for it, weighed as one plan.
   defp planned(actions, rest, view) do
     case List.last(actions) do
-      # A card kept, with the mana for it, for the opponent's turn (`Doppelgang.Agents.Hold`): the turn goes on
-      # without it, and it is free once they act.
-      {:hold, _} = course ->
-        case Hold.held(view, course) do
-          nil -> {[:nothing_to_hold], rest}
-          hold -> {[], &through_their_turn(&1, &2, &3, holding: hold)}
-        end
-
       {:then_attack, ids} ->
         forced = [forced_attack: {view.player, view.turn, ids}]
         {Enum.drop(actions, -1), &through_their_combat(&1, &2, &3, forced)}
@@ -833,12 +815,6 @@ defmodule Doppelgang.Agents.Consider do
           case Keyword.get(opts, :forced_attack) do
             {^p, turn, ids} -> [forced_attack: {turn, ids}]
             _ -> []
-          end
-
-        forced =
-          case Keyword.get(opts, :holding) do
-            %{player: ^p} = hold -> [holding: hold] ++ forced
-            _ -> forced
           end
 
         {p,

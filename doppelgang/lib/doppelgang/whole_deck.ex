@@ -19,6 +19,7 @@ defmodule Doppelgang.WholeDeck do
   alias Doppelgang.{
     BuildStudent,
     Card,
+    CardModel,
     DeckFit,
     DeckImprove,
     DeckNets,
@@ -109,7 +110,11 @@ defmodule Doppelgang.WholeDeck do
 
         offsets =
           Map.new(cards.offsets, fn {name, x} ->
-            {name, if(Card.card?(name) and tried?(Card.get(name), what), do: x + @eager, else: x)}
+            {name,
+             if(Card.card?(name) and tried?(Card.get(name), what),
+               do: x + @eager * CardModel.unit(cards),
+               else: x
+             )}
           end)
 
         {id,
@@ -135,10 +140,12 @@ defmodule Doppelgang.WholeDeck do
         parts = parts(bots, id)
         cards = parts.draft.card_value
 
+        eager = @eager * CardModel.unit(cards)
+
         offsets =
           Map.new(cards.offsets, fn {name, x} ->
             if Card.card?(name) and not Card.land?(Card.get(name)),
-              do: {name, x + @eager * :math.sqrt(@few / (@few + SeenFit.known(cards, name)))},
+              do: {name, x + eager * :math.sqrt(@few / (@few + SeenFit.known(cards, name)))},
               else: {name, x}
           end)
 

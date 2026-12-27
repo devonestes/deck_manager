@@ -85,6 +85,105 @@ defmodule Doppelgang.SeenFitTest do
     assert SeenFit.known(later["a"], "Plains") == 0.0
   end
 
+  test "what a sort of card is worth that few cards are goes to those nobody saw too, and to no land",
+       c do
+    {spells, _} = DeckSearch.cards(:fdn, [:W, :U])
+    walkers = for x <- spells, :planeswalker in x.types, do: x.name
+    [seen | unseen] = Enum.sort(walkers)
+    assert unseen != []
+    offsets = Map.merge(c.model.offsets, Map.new(walkers, &{&1, 0.0}))
+    model = %{c.model | offsets: offsets}
+
+    # The walker takes the place of the strong card in every deck and wins as it did.
+    swap = fn names -> Enum.map(names, &if(&1 == c.strong, do: seen, else: &1)) end
+
+    games = fn games ->
+      for g <- games do
+        shown =
+          Map.new(g.shown, fn {s, x} ->
+            {s, %{seen: Map.new(x.seen, fn {n, k} -> {hd(swap.([n])), k} end)}}
+          end)
+
+        %{g | decks: Enum.map(g.decks, swap), shown: shown}
+      end
+    end
+
+    models = %{"a" => model, "b" => model}
+    {:ok, now, _} = SeenFit.fit(models, games.(c.train), games.(c.held))
+    # (Beside the average spell: a network's level says nothing.)
+    over = fn model, name ->
+      all = model |> CardModel.predict(Enum.map(c.rest, &Card.get/1)) |> Nx.to_flat_list()
+      CardModel.value(model, Card.get(name)) - Enum.sum(all) / length(all)
+    end
+
+    gain = &(over.(now["a"], &1) - CardModel.unit(now["a"]) * over.(model, &1))
+    assert gain.(seen) > 0.05
+    for name <- unseen, do: assert(gain.(name) > 0.03)
+  end
+
+  test "beliefs that promised too much are worth less, and the ratings keep their spread", c do
+    # Games decided by half of what the cards were believed to be worth, and beliefs far apart.
+    strong = Map.new(c.model.offsets, fn {n, _} -> {n, rem(:erlang.phash2(n), 9) / 10 - 0.4} end)
+
+    offsets =
+      for {n, x} <- strong, into: %{}, do: {n, if(n in ["Plains", "Island"], do: 0.0, else: x)}
+
+    model = %{c.model | offsets: offsets, params: silent(c.model.params)}
+    :rand.seed(:exsss, {5, 5, 5})
+
+    decided = fn games ->
+      for g <- games do
+        [a, b] =
+          for s <- [0, 1] do
+            seen = g.shown[s].seen
+            Enum.sum(for {n, k} <- seen, do: k * offsets[n]) * 40 / Enum.sum(Map.values(seen))
+          end
+
+        chance = 1 / (1 + :math.exp((b - a) / 2))
+        %{g | won: if(:rand.uniform() < chance, do: 0, else: 1)}
+      end
+    end
+
+    {:ok, now, _} =
+      SeenFit.fit(%{"a" => model, "b" => model}, decided.(c.train), decided.(c.held))
+
+    pairs = for n <- c.rest, do: {offsets[n], CardModel.value(now["a"], Card.get(n))}
+    assert_in_delta slope(pairs), 0.5, 0.2
+  end
+
+  test "a network times a number with something more for an input is just that, and its ratings the same as before",
+       c do
+    cards = Enum.map(c.rest, &Card.get/1)
+    values = fn model -> model |> CardModel.predict(cards) |> Nx.to_flat_list() end
+    model = %{c.model | offsets: %{}}
+    creature = Enum.find_index(model.names, &(&1 == "trait: creature"))
+    now = CardModel.more(model, %{creature => 0.3}, 0.5, cards)
+
+    for {card, was, is} <- Enum.zip([cards, values.(model), values.(now)]) do
+      more = if Card.creature?(card), do: 0.3, else: 0.0
+      assert_in_delta is, 0.5 * was + more, 1.0e-4
+    end
+
+    half = CardModel.more(c.model, %{}, 0.5, cards)
+    half = %{half | offsets: Map.new(half.offsets, fn {n, x} -> {n, x / 2} end)}
+    assert CardModel.unit(half) == 0.5
+    before = Doppelgang.DeckNets.ratings(c.model)
+    for {n, r} <- Doppelgang.DeckNets.ratings(half), do: assert_in_delta(r, before[n], 1.0e-3)
+  end
+
+  defp silent({w1, b1, w2, u, play}),
+    do: {w1, b1, Nx.multiply(w2, 0.0), Nx.multiply(u, 0.0), play}
+
+  defp slope(pairs) do
+    n = length(pairs)
+
+    {mx, my} =
+      {Enum.sum(Enum.map(pairs, &elem(&1, 0))) / n, Enum.sum(Enum.map(pairs, &elem(&1, 1))) / n}
+
+    Enum.sum(for {x, y} <- pairs, do: (x - mx) * (y - my)) /
+      Enum.sum(for {x, _} <- pairs, do: (x - mx) ** 2)
+  end
+
   test "games that go as the cards seen were believed to be worth change nothing", c do
     :rand.seed(:exsss, {1, 2, 3})
 

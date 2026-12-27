@@ -9,7 +9,7 @@ defmodule Doppelgang.CardModel.Context do
   drawn early or late, when ahead or behind, and how often it was stuck in hand; 0 until games have said something.
   """
 
-  alias Doppelgang.{Archetypes, Environment, Synergy, Traits}
+  alias Doppelgang.{Archetypes, CardSet, Environment, Synergy, Traits}
 
   @names ~w(copies playable_at_cost better_stats_at_cost bigger_creatures killed_by_share answers_share flying_blockers
             fliers_share removal_share same_role_share same_type_share same_colour_share support_share support_best
@@ -74,14 +74,23 @@ defmodule Doppelgang.CardModel.Context do
 
   defp work_out(environment, colours) do
     case Environment.parse(to_string(environment)) do
-      {:ok, env} -> env |> Environment.source() |> Environment.cards() |> among(colours)
-      :error -> %{}
+      {:ok, env} ->
+        source = Environment.source(env)
+        # In a cube the cards there are; in a set what a draft's boosters hold.
+        copies = if match?(%CardSet{}, source), do: CardSet.expected(source)
+        source |> Environment.cards() |> among(colours, copies)
+
+      :error ->
+        %{}
     end
   end
 
-  @doc "The rows of `cards` among themselves, for a deck of `colours` (`[]` for any)."
-  def among(cards, colours) do
-    copies = Enum.frequencies_by(cards, & &1.name)
+  @doc """
+  The rows of `cards` among themselves, for a deck of `colours` (`[]` for any); `copies` (`%{name => number}`) how many of each a
+  draft has, as many as are listed without it.
+  """
+  def among(cards, colours, copies \\ nil) do
+    copies = copies || Enum.frequencies_by(cards, & &1.name)
     cards = Enum.uniq_by(cards, & &1.name)
     all = for c <- cards, t = Traits.of(c), not t.land, do: %{card: c, t: t, themes: themes(c)}
     mine = Enum.filter(all, &(colours == [] or &1.t.colours -- colours == []))
@@ -130,7 +139,7 @@ defmodule Doppelgang.CardModel.Context do
 
         row =
           [
-            :math.log(Map.get(copies, card.name, 1)),
+            :math.log(max(Map.get(copies, card.name, 1), 0.05)),
             length(at_cost) / n,
             if(t.creature,
               do: share.(at_cost, &(&1.t.creature and &1.t.power + &1.t.toughness > size)),
