@@ -8290,6 +8290,16 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # To what this ability put onto the battlefield.
+  defp apply_effect(s, {:attach_to, :entered}, spell, {:permanent, equipment}) do
+    with %{id: id} = o <- entered(s, spell),
+         true <- attachable?(s, State.permanent(s, equipment).card, o, spell.controller) do
+      s |> State.set_attached(equipment, id) |> State.event({:attach, equipment, id})
+    else
+      _ -> s
+    end
+  end
+
   # 701.3a: attaching the chosen Equipment to the target (`{:each_chosen, ...}`), if it's
   # still a legal one; 301.5c: only to a creature.
   defp apply_effect(s, {:attach_to, i}, spell, {:permanent, equipment}) do
