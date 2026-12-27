@@ -77,6 +77,8 @@ defmodule Doppelgang.Target do
     * `:attacking_or_blocking`, `:attacking`, `:blocking`; `:attacked_this_turn`: was declared
       as an attacker this turn
     * `:entered_this_turn`: a permanent that entered the battlefield this turn;
+      `:nonattacking`, `:attacking_alone` (506.5);
+      `:dealt_damage_as_source_this_turn`: one that dealt damage this turn;
       `:dealt_damage_this_turn`: one that was dealt damage this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -356,7 +358,10 @@ defmodule Doppelgang.Target do
 
   # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
   # from.
-  defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
+  # (A cost of another name that has the effect of a kicker doesn't make it one.)
+  defp spell_holds?(spell, :kicked, _caster, _game),
+    do: spell.kicked and spell.card.additional_kicks != :teamwork
+
   # (A copy of a card is cast from nowhere.)
   defp spell_holds?(spell, :from_hand, _caster, _game),
     do: not spell.copy and spell.cast_from in [nil, :hand]
@@ -1053,6 +1058,27 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
+  defp holds?(game, o, :nonattacking, _caster, _source), do: o.id not in game.attackers
+
+  # 509.1h: a creature blocking, or one that's blocked.
+  defp holds?(game, o, :blocking_or_blocked, _caster, _source),
+    do: Enum.any?(game.blocks, fn {blocker, attacker} -> o.id in [blocker, attacker] end)
+
+  defp holds?(_game, o, :attached_to_source, _caster, source),
+    do: source != nil and o.attached_to == source
+
+  # Counters of that kind the player put on it this turn (122.6a).
+  defp holds?(game, o, {:counters_put_this_turn, kind}, caster, _source) do
+    id = o.id
+
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(&match?({:counters, ^id, ^kind, n, ^caster} when n > 0, &1))
+  end
+
+  # 506.5: attacking alone, the only creature attacking.
+  defp holds?(game, o, :attacking_alone, _caster, _source), do: game.attackers == [o.id]
+
   # 301.5: equipped, with an Equipment attached to it.
   defp holds?(game, o, :equipped, _caster, _source), do: Characteristics.equipped?(game, o)
 
@@ -1063,6 +1089,16 @@ defmodule Doppelgang.Target do
     |> Doppelgang.State.this_turn()
     |> Enum.any?(fn
       {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == o.id))
+      _ -> false
+    end)
+  end
+
+  # 120.1: it was the source of damage dealt this turn.
+  defp holds?(game, o, :dealt_damage_as_source_this_turn, _caster, _source) do
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(fn
+      {kind, id, _target, n} when kind in [:damage, :combat_damage] -> id == o.id and n > 0
       _ -> false
     end)
   end

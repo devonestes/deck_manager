@@ -17,7 +17,8 @@ defmodule Doppelgang.Condition do
       requirement are on the battlefield, whoever controls them
     * `{:control, requirement}`: they control a permanent that meets the
       requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
-      n or more; `{:opponent_controls, requirement}`: an opponent controls one;
+      n or more; `{:opponent_controls, requirement}`: an opponent controls one,
+      `{:opponent_controls, n, requirement}` n or more;
       `{:own_and_control, requirements}`: they own and control a different permanent
       for each requirement, `:self` being the object itself (`owned_and_controlled/4`)
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
@@ -74,7 +75,7 @@ defmodule Doppelgang.Condition do
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, `:modified`
       (700.9), `:attacking`, a `:creature`, a `:token`, `:on_battlefield`, or `:attacked` (it attacked this
-      turn), or has a counter of a kind (`{:counter, kind}`)
+      turn), has a counter of a kind (`{:counter, kind}`), or fits filters (`{:fits, filters}`)
     * `{:as_cast, condition}`: the condition held once the spell (the object) had been cast
     * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
       object
@@ -312,6 +313,14 @@ defmodule Doppelgang.Condition do
             Target.matches?(game, &1, requirement, player, source(object)))
       )
 
+  def holds?(game, {:opponent_controls, n, requirement}, player, object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller != player and
+            Target.matches?(game, &1, requirement, player, source(object)))
+      ) >= n
+
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
   # ability, which is itself among the effects `Characteristics.creature?/2` applies.
   def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)
@@ -519,6 +528,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:source_subtype, s}, _player, %Doppelgang.Object{} = o),
     do: s in Characteristics.subtypes(game, o)
+
+  def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{} = o),
+    do: Target.matches?(game, o, {:permanent, filters}, player, o.id)
 
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped

@@ -2349,6 +2349,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # "If target player has exactly 10 life": the player targeted, as the spell resolves.
+  # "If it's an artifact card": the card being looked at.
+  defp holds?(s, spell, {:looked_is, type}) do
+    case State.player(s, spell.controller).library do
+      [%{card: card} | _] -> type in card.types
+      [] -> false
+    end
+  end
+
   # What this effect put onto the battlefield entered under its controller's control.
   defp holds?(s, spell, :entered_yours),
     do: match?(%{controller: p} when p == spell.controller, entered(s, spell))
@@ -3003,6 +3011,7 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:pay_mana_times, cost}), do: Mana.affordable?(s, p, cost)
   defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
   defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
+  defp possible?(_s, _spell, _p, {:take_poison, _n}), do: true
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
   defp possible?(s, _spell, p, {:discard_one, kind}), do: discardable(s, p, kind) != []
 
@@ -3382,6 +3391,10 @@ defmodule Doppelgang.Resolution do
 
   defp perform(s, spell, p, [{:each_chosen, count, r, actions}], next),
     do: %{s | pending: {:resolving, spell.id, {:choose_each, p, count, r, [], actions}, next}}
+
+  # 122.1f: "Get five poison counters", of the player who may.
+  defp perform(s, spell, p, [{:take_poison, n}], next),
+    do: s |> State.update_player(p, &%{&1 | poison: &1.poison + n}) |> run(spell, next)
 
   defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
 
@@ -5159,7 +5172,13 @@ defmodule Doppelgang.Resolution do
   defp target_index({:station}), do: :source
   defp target_index({:prevent_from, _quality}), do: nil
   defp target_index({:unpreventable}), do: nil
+  defp target_index({:spells_cost_less, _filters, _n}), do: :you
+  defp target_index({:lose_player_counters, who}), do: who
+  defp target_index({:harness}), do: :source
+  defp target_index({:no_power_up_next_turn}), do: nil
+  defp target_index({:attach_entered_to_source}), do: nil
   defp target_index({:additional_combat}), do: nil
+  defp target_index({:additional_combat, :main}), do: nil
   defp target_index({:change_target_to_source, i}), do: i
   defp target_index({:change_target, i}), do: i
   defp target_index({:graveyard_adventure, it}), do: it
@@ -5579,6 +5598,36 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:additional_combat}, _spell, nil),
     do: %{s | extra_combats: s.extra_combats + 1}
+
+  defp apply_effect(s, {:additional_combat, :main}, _spell, nil),
+    do: %{s | extra_main_combats: s.extra_main_combats + 1}
+
+  defp apply_effect(s, {:spells_cost_less, filters, n}, _spell, {:player, p}),
+    do: %{s | effects: s.effects ++ [%{object: nil, player: p, spells_cost_less: {filters, n}}]}
+
+  defp apply_effect(s, {:lose_player_counters, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &%{&1 | poison: 0, energy: 0, experience: 0})
+
+  defp apply_effect(s, {:harness}, _spell, {:permanent, id}),
+    do: State.update_permanent(s, id, &%{&1 | paid: Map.put(&1.paid, :harnessed, 1)})
+
+  defp apply_effect(s, {:no_power_up_next_turn}, _spell, nil),
+    do: %{s | effects: s.effects ++ [%{object: nil, no_power_up: s.turn + 1, until: :indefinite}]}
+
+  defp apply_effect(s, {:attach_entered_to_source}, spell, nil) do
+    source = spell.ability && State.permanent(s, spell.ability.source)
+
+    with %{} = equipment <- entered(s, spell),
+         %{} <- source,
+         true <- :equipment in Characteristics.subtypes(s, equipment),
+         true <- attachable?(s, equipment.card, source, equipment.controller) do
+      s
+      |> State.set_attached(equipment.id, source.id)
+      |> State.event({:attach, equipment.id, source.id})
+    else
+      _ -> s
+    end
+  end
 
   defp apply_effect(s, {:unpreventable}, spell, nil) do
     %{s | effects: s.effects ++ [%{object: nil, unpreventable: true}]}
@@ -7310,6 +7359,26 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # The counters of one kind on a target; how many were moved is X.
+  defp apply_effect(s, {:move_all_counters, {kind, from}, _}, spell, {:permanent, id}) do
+    n =
+      with {:permanent, from} <- Enum.at(spell.targets, from),
+           %{counters: %{^kind => n}} <- State.permanent(s, from) do
+        n
+      else
+        _ -> 0
+      end
+
+    s = State.update_spell(s, spell.id, &%{&1 | x: n})
+
+    if n > 0 do
+      {:permanent, from} = Enum.at(spell.targets, from)
+      s |> Doppelgang.Activation.remove_counters(from, kind, n) |> add_counters(id, kind, n)
+    else
+      s
+    end
+  end
+
   # 603.7c: a delayed triggered ability a resolving spell creates, for the rest of the turn
   # ("whenever a nontoken creature you control dies this turn", `Doppelgang.Triggers`).
   # Its source is the resolving spell, or the permanent whose ability created it.
@@ -7455,7 +7524,11 @@ defmodule Doppelgang.Resolution do
 
   # "... with a +1/+1 counter on it".
   defp apply_effect(s, {:blink, _, how}, spell, {:permanent, id}),
-    do: exile_and_return(s, :blink, spell, [id], counters: how.counters)
+    do:
+      exile_and_return(s, :blink, spell, [id],
+        counters: how.counters,
+        tapped: Map.get(how, :tapped, false)
+      )
 
   # "... tapped under your control".
   defp apply_effect(s, {:flicker, _, how}, spell, {:permanent, id}),

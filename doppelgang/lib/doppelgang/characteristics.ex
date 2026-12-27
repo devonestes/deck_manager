@@ -153,6 +153,17 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
+  defp cda_amount(game, o, {:count, {:creature, [{:supertype, super}, {:controller, :you}]}}),
+    do:
+      count_kind(
+        game,
+        :creature,
+        &(&1.controller == o.controller and super in &1.card.supertypes)
+      )
+
+  defp cda_amount(game, o, {:count, {:permanent, [{:subtype, subtype}, {:controller, :you}]}}),
+    do: count_kind(game, {:subtype, subtype}, &(&1.controller == o.controller))
+
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
   defp cda_amount(game, o, {:devotion, colour}), do: devotion(game, o.controller, colour)
@@ -676,6 +687,7 @@ defmodule Doppelgang.Characteristics do
     :must_be_blocked,
     :attacks_each_combat,
     :doesnt_untap,
+    :cant_untap,
     :no_combat_damage,
     :no_combat_damage_to,
     :exile_if_dies,
@@ -1453,10 +1465,10 @@ defmodule Doppelgang.Characteristics do
   end
 
   # What a card may say that's asked about in `saying/2`.
-  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred cast_from_top choose_colour choose_type
+  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top choose_colour choose_type
               controls_host entering_silent max_hand_size others_enter_choosing
               others_enter_untapped silent_combat spells_are untapping
-              dying_exiled
+              dying_exiled power_up_again
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra

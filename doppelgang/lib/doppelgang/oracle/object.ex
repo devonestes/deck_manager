@@ -559,6 +559,9 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
+
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
     do: {:attacking_or_blocking, rest}
 
@@ -1008,6 +1011,39 @@ defmodule Doppelgang.Oracle.Object do
   # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
+
+  # "Target creature you control that's attacking alone" (506.5).
+  defp qualifier([{:word, "that's"}, {:word, "attacking"}, {:word, "alone"} | rest]),
+    do: {:attacking_alone, rest}
+
+  # "Target creature that dealt damage this turn" (120.1), to anything.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:dealt_damage_as_source_this_turn, rest}
+
+  # "An Equipment attached to ~".
+  defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
+    do: {:attached_to_source, rest}
+
+  # "Each creature you control that you've put one or more +1/+1 counters on this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "you've"},
+         {:word, "put"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:counter, kind}},
+         {:word, "on"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {{:counters_put_this_turn, kind}, rest}
 
   # "Target creature that was dealt damage this turn" (120.1).
   defp qualifier([

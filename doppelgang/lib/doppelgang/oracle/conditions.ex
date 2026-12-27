@@ -108,6 +108,8 @@ defmodule Doppelgang.Oracle.Conditions do
             :greatest_power},
            {"it has the greatest power or is tied for greatest power among creatures on the battlefield",
             :subject_greatest_power},
+           # 702.100a: of the creature that triggered the ability.
+           {"it has greater power or toughness than ~", :evolve},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},
@@ -134,6 +136,9 @@ defmodule Doppelgang.Oracle.Conditions do
     with {:ok, first, rest} <- clause(tokens) do
       case rest do
         [{:word, "or"} | more] ->
+          # "~ entered this turn or if you control a basic land".
+          more = if match?([{:word, "if"} | _], more), do: tl(more), else: more
+
           case parse(more) do
             {:ok, {:any_of, others}, rest} -> {:ok, {:any_of, [first | others]}, rest}
             {:ok, other, rest} -> {:ok, {:any_of, [first, other]}, rest}
@@ -181,6 +186,7 @@ defmodule Doppelgang.Oracle.Conditions do
         [{:word, "a"}, {:type, :creature} | rest] -> {:creature, rest}
         [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
         [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
+        [{:word, "equipped"} | rest] -> {{:fits, [:equipped]}, rest}
         _ -> {nil, tokens}
       end
 
@@ -194,7 +200,9 @@ defmodule Doppelgang.Oracle.Conditions do
   # them, n times or more).
   defp this_turn(tokens) do
     with i when i != nil <- this_turn_at(tokens, 0),
-         {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)) do
+         {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)),
+         # ("You attacked with three or more creatures": counted at once, `clause_of/1`.)
+         false <- n > 1 and match?([{:attacks, _, _}], events) do
       term = {:happened, events, n}
       {:ok, if(negated, do: {:not, term}, else: term), Enum.drop(tokens, i + 2)}
     else
@@ -420,6 +428,36 @@ defmodule Doppelgang.Oracle.Conditions do
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
     do: {:ok, {:not, {:source_has, k}}, rest}
+
+  # "~'s power is 4 or greater".
+  defp clause_of([
+         :self,
+         {:word, "'s"},
+         {:word, "power"},
+         {:word, "is"},
+         {:number, n},
+         {:word, "or"},
+         {:word, more} | rest
+       ])
+       when is_integer(n) and more in ["greater", "less"] do
+    filter = if more == "greater", do: {:min_power, n}, else: {:max_power, n}
+    {:ok, {:source_is, {:fits, [filter]}}, rest}
+  end
+
+  # "An opponent controls three or more creatures".
+  defp clause_of([
+         {:word, "an"},
+         {:noun, :opponent},
+         {:word, "controls"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"} | rest
+       ])
+       when is_integer(n) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:opponent_controls, n, requirement}, rest}
+  end
 
   # "It doesn't have an indestructible counter on it" ("it" being the source, `is_state/1`).
   defp clause_of([{:word, "it"}, {:word, "doesn't"}, {:word, "have"}, {:word, a} | rest])

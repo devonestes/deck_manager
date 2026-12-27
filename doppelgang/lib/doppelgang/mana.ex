@@ -605,7 +605,7 @@ defmodule Doppelgang.Mana do
         payable_costs?(s, p, object, ability.cost, pool),
         not used_up?(s, object, ability),
         Condition.holds?(s, Map.get(ability, :condition), p, object),
-        {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
+        not exhausted?(s, object, ability),
         spendable?(s, object, ability),
         do: {object.id, i, ability}
   end
@@ -784,6 +784,28 @@ defmodule Doppelgang.Mana do
       do: 2,
       else: 1
   end
+
+  @doc """
+  702.177a: whether an ability that can be activated only once has been, or as many times more
+  as its controller's permanents say (of a power-up ability). An effect may stop power-up
+  abilities for a turn.
+  """
+  def exhausted?(s, o, %{exhaust: line} = ability) do
+    used = Enum.count(s.exhausted, &(&1 == {o.id, line}))
+
+    if Map.get(ability, :power_up, false),
+      do:
+        Enum.any?(s.effects, &(Map.get(&1, :no_power_up) == s.turn)) or
+          (used > 0 and
+             used >
+               Enum.count(
+                 Characteristics.saying(s, :power_up_again),
+                 &(&1.controller == o.controller)
+               )),
+      else: used > 0
+  end
+
+  def exhausted?(_s, _o, _ability), do: false
 
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}

@@ -568,6 +568,10 @@ defmodule Doppelgang.Card do
     spells_are: [],
     # 508.1c: "Creatures named ... can't attack you or planeswalkers you control": requirements.
     attackers_barred: [],
+    # 509.1b: "Creatures with flying can't block creatures you control": requirements.
+    blockers_barred: [],
+    # "Each power-up ability of permanents you control can be activated an additional time."
+    power_up_again: false,
     # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
     silent_combat: false,
     # 402.2: "Your maximum hand size is five."
@@ -577,7 +581,8 @@ defmodule Doppelgang.Card do
     # 502.3: "Untap all green and/or blue creatures you control during each other player's untap
     # step": requirements.
     untapping: [],
-    # 702.33a: its `additional_either` is a kicker, and paying it kicks the spell.
+    # 702.33a: its `additional_either` is a kicker, and paying it kicks the spell
+    # (`true`), or is teamwork's (`:teamwork`), which does the same but isn't called kicked.
     additional_kicks: false,
     # Effects that happen as a permanent transforms into this face ("As this creature
     # transforms into ~, you get an emblem with ...").

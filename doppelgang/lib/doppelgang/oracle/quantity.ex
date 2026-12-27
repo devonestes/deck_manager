@@ -699,6 +699,13 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "For each creature destroyed this way", "the number of creatures destroyed this way".
+  def count([creature, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest])
+      when creature in [{:type, :creature}, {:plural, {:type, :creature}}] do
+    {:ok, events} = Trigger.read("a creature dies")
+    {:ok, {:this_way, events}, rest}
+  end
+
   # "The number of creatures exiled this way": by the spell or ability itself.
   def count([
         {:plural, {:type, :creature}},
@@ -966,8 +973,10 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
-  # "Aura and Equipment attached to it": what's attached to the permanent the ability is about.
-  defp counted(object, [{:word, "attached"}, {:word, "to"}, {:word, "it"} | rest]) do
+  # "Aura and Equipment attached to it": what's attached to the permanent the ability is about;
+  # "attached to ~", to its source.
+  defp counted(object, [{:word, "attached"}, {:word, "to"}, it | rest])
+       when it in [{:word, "it"}, :self] do
     case Object.requirement(object) do
       {:ok, {:permanent, [subtypes: _]} = requirement} ->
         {:ok, {:attached_to_subject, requirement}, rest}

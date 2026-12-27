@@ -251,6 +251,11 @@ defmodule Doppelgang.Triggers do
     equipments != [] and a.source in [id | equipments]
   end
 
+  defp again?(s, %{card: %{triggers_again: {:source, what}}} = o, _event, a) do
+    source = State.permanent(s, a.source) || get_in(s.last_known, [a.source, :object])
+    source != nil and Target.matches?(s, source, what, o.controller, o.id)
+  end
+
   # One that triggers once for several things happening at once (`merge_once/1`) does so each
   # time.
   defp another(%{once: once} = a, i) when i > 0, do: %{a | once: {once, i}}
@@ -883,7 +888,8 @@ defmodule Doppelgang.Triggers do
          (Map.get(opts, :to) == :creature and Map.get(info, :creature, false))) and
       Map.get(opts, :min, 0) <= Map.get(info, :amount, 0) and
       reaching?(Map.get(opts, :reaching), info) and
-      (not Map.has_key?(opts, :player) or Map.get(info, :player) != l.controller) and
+      (not Map.has_key?(opts, :player) or
+         Map.get(info, :player) == l.controller == (opts.player == :you)) and
       (Map.get(opts, :control_from) != :you or Map.get(info, :control_from) == l.controller) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
@@ -1160,6 +1166,15 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # (A player, of an ability.)
+  defp occurrences(s, {:target, p, stack_id, {:player, player} = target}) do
+    ability? = Enum.any?(s.stack, &(&1.id == stack_id and &1.ability != nil))
+    info = %{by: :ability, player: p, once: {:target, stack_id}}
+
+    if(ability?, do: [%{occurrence([:becomes_target], nil, info) | player: player}], else: []) ++
+      crime(s, p, stack_id, target)
+  end
+
   defp occurrences(s, {:target, p, stack_id, target}), do: crime(s, p, stack_id, target)
 
   # 702.149d: a creature trains as its training ability puts a counter on it.
@@ -1199,6 +1214,11 @@ defmodule Doppelgang.Triggers do
           do: occurrence([:unblocked], o, %{player: o.controller})
 
     once ++ each ++ unblocked
+  end
+
+  defp occurrences(s, {:teamwork, _p, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: occurrence([:tapped_for_teamwork], o, %{})
   end
 
   defp occurrences(s, {:becomes_tapped, id}) do
@@ -1620,6 +1640,8 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "The first time that creature has become tapped this turn".
+  defp counted({:becomes_tapped, _} = event), do: &(&1 == event)
   defp counted({:draw, p}), do: &(&1 == {:draw, p})
   defp counted({:gain_life, p, _}), do: &match?({:gain_life, ^p, _}, &1)
 

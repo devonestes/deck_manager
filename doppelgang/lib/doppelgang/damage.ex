@@ -65,6 +65,13 @@ defmodule Doppelgang.Damage do
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
+          # 122.1c: a shield counter: "if damage would be dealt to this permanent, prevent that
+          # damage and remove a shield counter from this permanent".
+          permanent != nil and Map.get(permanent.counters, :shield, 0) > 0 and
+              preventable?(s, source, kind) ->
+            s = State.event(s, {:prevented, source.card.name, target, amount})
+            {s, done, [{:shield, permanent.id} | phantoms]}
+
           # "Prevent that damage and each opponent mills that many cards": unless it can't
           # be prevented (615.12).
           mills_instead?(s, source, target) and preventable?(s, source, kind) ->
@@ -103,7 +110,7 @@ defmodule Doppelgang.Damage do
         end
       end)
 
-    s = phantoms |> Enum.uniq() |> Enum.reduce(s, &remove_p1p1(&2, &1))
+    s = phantoms |> Enum.uniq() |> Enum.reduce(s, &counter_off(&2, &1))
 
     done
     |> Enum.reverse()
@@ -202,6 +209,9 @@ defmodule Doppelgang.Damage do
     end)
   end
 
+  defp counter_off(s, {:shield, id}), do: Doppelgang.Activation.remove_counters(s, id, :shield, 1)
+  defp counter_off(s, id), do: remove_p1p1(s, id)
+
   # 615: prevented damage isn't dealt. 702.16e: protection prevents damage from sources
   # with its quality. "Prevent all combat damage that would be dealt to and dealt by this
   # creature" (`:no_combat_damage`), "that would be dealt to this creature"
@@ -247,7 +257,10 @@ defmodule Doppelgang.Damage do
     Enum.any?(Characteristics.saying(s, :prevents), fn o ->
       Enum.any?(o.card.prevents, fn %{damage: damage, to: requirement} ->
         damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
-          Target.matches?(s, permanent, requirement, o.controller, o.id)
+          if(requirement == :self,
+            do: permanent.id == o.id,
+            else: Target.matches?(s, permanent, requirement, o.controller, o.id)
+          )
       end)
     end)
   end

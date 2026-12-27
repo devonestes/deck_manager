@@ -140,7 +140,13 @@ defmodule Doppelgang.Oracle.Trigger do
   @but_first_in_draw_step Lexer.lex("except the first one they draw in each of their draw steps")
 
   @object_verbs [:dies, :attacks, :blocks, :becomes_blocked, :becomes_tapped, :leaves] ++
-                  [:becomes_untapped, :becomes_unattached, :becomes_monstrous, :transforms] ++
+                  [
+                    :tapped_for_teamwork,
+                    :becomes_untapped,
+                    :becomes_unattached,
+                    :becomes_monstrous,
+                    :transforms
+                  ] ++
                   [:put_into_graveyard, :trains, :exiled, :returned_to_hand, :turned_face_up]
 
   @doc "The trigger events `text` (or tokens) names, all of it, or :error."
@@ -151,6 +157,12 @@ defmodule Doppelgang.Oracle.Trigger do
   # they're put into (603.2c).
   def read(tokens) when tokens == @into_library,
     do: {:ok, [{:into_library, :player, %{batch: true}}]}
+
+  # "Whenever a player or permanent becomes the target of ...": either.
+  def read([{:word, "a"}, {:noun, :player}, {:word, "or"}, {:noun, :permanent} | verb]) do
+    with {:ok, events} <- read([{:word, "a"}, {:noun, :permanent} | verb]),
+         do: {:ok, events ++ for({event, _, opts} <- events, do: {event, :player, opts})}
+  end
 
   def read(tokens) do
     case time(tokens) do
@@ -235,6 +247,13 @@ defmodule Doppelgang.Oracle.Trigger do
 
     with {:ok, events} <- read(tokens), do: {:ok, events, negated, at_least}
   end
+
+  # (Counters are put on something once, however many.)
+  defp at_least(
+         [{:number, 1}, {:word, "or"}, {:word, "more"}, {:plural, {:counter, _}} | _] = rest,
+         acc
+       ),
+       do: {1, Enum.reverse(acc, rest)}
 
   # "Two or more spells": at least two of them; "one or more", one.
   defp at_least([{:number, n}, {:word, "or"}, {:word, "more"}, {:plural, card} | rest], acc)
@@ -756,6 +775,10 @@ defmodule Doppelgang.Oracle.Trigger do
       else: unblocked(tokens)
   end
 
+  # "One or more Merfolk you control attack a player".
+  defp verb([{:word, w}, {:word, "a"}, {:noun, :player} | rest]) when w in ["attacks", "attack"],
+    do: {:ok, {:attacks, %{attacked: :any_player}}, rest}
+
   # 506.3: the player attacked, not a planeswalker of theirs.
   defp verb([{:word, w}, {:number, 1}, {:word, "of"}, {:word, "your"}, opponents | rest])
        when w in ["attacks", "attack"] and opponents == {:plural, {:noun, :opponent}},
@@ -834,6 +857,9 @@ defmodule Doppelgang.Oracle.Trigger do
       ] ->
         {:ok, {:becomes_target, {:spell_or_ability, :opponent}}, rest}
 
+      [{:word, "an"}, {:noun, :ability}, {:word, "you"}, {:word, "control"} | rest] ->
+        {:ok, {:becomes_target, {:ability, :you}}, rest}
+
       [{:word, "a"}, {:noun, :spell}, {:word, "or"}, {:noun, :ability} | rest] ->
         {:ok, {:becomes_target, :spell_or_ability}, rest}
 
@@ -858,6 +884,18 @@ defmodule Doppelgang.Oracle.Trigger do
       _ -> :error
     end
   end
+
+  # Teamwork: a creature tapped for the additional cost it is.
+  defp verb([
+         {:word, "becomes"},
+         {:word, "tapped"},
+         {:word, "to"},
+         {:word, "pay"},
+         {:word, "a"},
+         {:word, "teamwork"},
+         {:word, "cost"} | rest
+       ]),
+       do: {:ok, :tapped_for_teamwork, rest}
 
   defp verb([{:word, w}, {:word, state} | rest])
        when w in ["becomes", "become"] and state in ["blocked", "tapped", "untapped"],
@@ -911,6 +949,16 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["is", "are"],
        do: {:ok, :exiled, rest}
+
+  defp verb([
+         {:word, "is"},
+         {:word, "returned"},
+         {:word, "to"},
+         {:word, "its"},
+         {:word, "owner's"},
+         {:word, "hand"} | rest
+       ]),
+       do: {:ok, :returned_to_hand, rest}
 
   # "Whenever one or more noncreature permanents are returned to hand": from the battlefield.
   defp verb([{:word, w}, {:word, "returned"}, {:word, "to"}, {:word, "hand"} | rest])
@@ -1365,6 +1413,16 @@ defmodule Doppelgang.Oracle.Trigger do
   defp events(:you, :attacks),
     do: {:ok, [{:attacks, {:creature, [{:controller, :you}]}, %{batch: true}}]}
 
+  # "You attacked with a Hero": one of those that attacked.
+  defp events(:you, {:attacks_with, %Object{determiner: :a} = object}) do
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement) do
+      controlled(:attacks, requirement, :you, %{})
+    else
+      _ -> :error
+    end
+  end
+
   # "You attack with three or more creatures": at least that many of them attack.
   defp events(:you, {:attacks_with, %Object{determiner: :one_or_more} = object}) do
     opts =
@@ -1420,6 +1478,12 @@ defmodule Doppelgang.Oracle.Trigger do
       {:ok, requirement} -> {:ok, [{:play_land, requirement, %{}}]}
       _ -> :error
     end
+  end
+
+  # "Whenever a player plays a land": "that player" is the one who does.
+  defp events(:player, {:plays, %Object{determiner: :a, nouns: [[{:type, :land}]]} = object}) do
+    with {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, [{:play_land, requirement, %{}}]}
   end
 
   defp events(who, {:sacrifices, %Object{determiner: :a} = object})
@@ -1521,6 +1585,10 @@ defmodule Doppelgang.Oracle.Trigger do
     opts = %{by: player, counter: kind, batch: batch}
     {:ok, [{:counters_put, :self, Map.reject(opts, fn {_, v} -> v in [nil, false] end)}]}
   end
+
+  # "One or more +1/+1 counters on one or more other Heroes you control": once for all of them.
+  defp counters_put(player, kind, %Object{determiner: :one_or_more} = object, true),
+    do: counters_put(player, kind, %{object | determiner: :a}, true)
 
   defp counters_put(player, kind, %Object{determiner: :a} = object, batch) do
     with {:ok, requirement} <- Object.requirement(object),
