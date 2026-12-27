@@ -426,6 +426,18 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Double the power of target creature you control until end of turn".
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "power"},
+         {:word, "of"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest) do
+      until_end_of_turn(%__MODULE__{verb: :double, object: object, keywords: [:power]}, rest)
+    end
+  end
+
   defp effect([{:word, "double"}, :self, {:word, "'s"}, {:word, "power"} | rest]) do
     with {:ok, object, []} <- object([:self]),
          do:
@@ -839,8 +851,8 @@ defmodule Doppelgang.Oracle.Effect do
 
   # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
   # battlefield" (or until end of turn).
-  defp predicate(subject, [{:word, "loses"}, {:word, "all"}, {:plural, {:noun, :ability}} | rest])
-       when subject != nil do
+  defp predicate(subject, [{:word, w}, {:word, "all"}, {:plural, {:noun, :ability}} | rest])
+       when subject != nil and w in ["loses", "lose"] do
     effect = %__MODULE__{verb: :lose_abilities, subject: subject}
 
     case while_on_battlefield(rest) do
@@ -1538,7 +1550,10 @@ defmodule Doppelgang.Oracle.Effect do
     types = for {:type, type} <- types, do: type
 
     with [_ | _] <- subtypes,
-         [:creature] <- types -- [:artifact, :enchantment, :land],
+         # (A Vehicle's power and toughness are printed on it though it's no creature, 301.7a.)
+         true <-
+           types -- [:artifact, :enchantment, :land] == [:creature] or
+             (types == [:artifact] and {:subtype, :vehicle} in subtypes),
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
          {name, rest} = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do
@@ -1580,9 +1595,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp subtyped_token(colours, subtypes, types, rest) do
     with [_ | _] <- types,
          [{:noun, :token} | rest] <- rest,
+         {named, rest} = token_name(rest),
          {:ok, [], quotes, rest} when quotes != nil <- token_with(rest) do
       {:ok,
-       %{
+       Map.merge(named, %{
          power: nil,
          toughness: nil,
          colours: colours,
@@ -1590,7 +1606,7 @@ defmodule Doppelgang.Oracle.Effect do
          types: for({:type, t} <- types, do: t),
          keywords: [],
          quote: quotes
-       }, rest}
+       }), rest}
     else
       _ -> :error
     end
@@ -1668,6 +1684,10 @@ defmodule Doppelgang.Oracle.Effect do
   # 702.108a: the oracle gives the token prowess's ability too.
   defp token_with([{:word, "with"}, {:word, "prowess"} | rest]),
     do: {:ok, [:prowess], nil, rest}
+
+  # 702.73a: every creature type, which isn't an ability it gains but what it is.
+  defp token_with([{:word, "with"}, {:word, "changeling"} | rest]),
+    do: {:ok, [:changeling], nil, rest}
 
   defp token_with([{:word, "with"} | rest]) do
     with {:ok, keywords, rest} <- keywords(rest, []) do
@@ -1846,6 +1866,10 @@ defmodule Doppelgang.Oracle.Effect do
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "those"}, {:plural, noun} | rest])
+       when noun in [{:type, :creature}, {:noun, :permanent}],
+       do: {:ok, {:ref, :those}, rest}
+
+  defp object([{:word, "each"}, {:word, "of"}, {:word, "those"}, {:plural, noun} | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
        do: {:ok, {:ref, :those}, rest}
 

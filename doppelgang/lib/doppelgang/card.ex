@@ -65,7 +65,9 @@ defmodule Doppelgang.Card do
   for each) and `escalate` (702.120, paid for each mode chosen beyond
   the first).
   `waterbend` is `%{mana: cost, tap: requirement}`, an optional additional cost of generic
-  mana for which permanents that meet `tap` may be tapped instead, one for each {1}.
+  mana for which permanents that meet `tap` may be tapped instead, one for each {1}; or
+  `%{mana: cost, keep: n}`, one that must be paid (it's among `additional_costs`), n generic
+  mana of the spell's own cost being no part of it.
   Conditional effects are `{:if, condition, effects, otherwise}` (below):
   "If this spell was kicked, it deals 4 damage instead" has the damage it
   would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
@@ -363,6 +365,12 @@ defmodule Doppelgang.Card do
     * `{:at_once, n}`: the `n` damage effects that follow are one instruction, dealt all at
       once (120.3)
     * `{:end_turn}` (723.1): the stack is exiled, and the turn goes to cleanup
+    * `{:keep_total_power, n}`: each player keeps creatures of total power n or less and sacrifices
+      the others; `{:skip_combats, i}`: a player's next turn has no combat phase;
+      `{:next_combat_only, requirement}`: who may attack in the turn's next combat phase;
+      `{:next_flash, filters}`: the next such card cast this turn has flash;
+      `{:prevent_combat_damage, requirement}`: that such creatures would deal this turn;
+      `{:flicker_away, i}`: exiled and returned under an opponent's control
     * `{:keep_one_of_each, types, who, lands?}`: each player (`:each_player`) or
       opponent (`:each_opponent`) chooses one permanent of each type and sacrifices
       the rest (nonland permanents, unless `lands?`)
@@ -435,6 +443,8 @@ defmodule Doppelgang.Card do
       target; `{:bite_each_other, i}`: the target does to each other creature. A `{:bite, i, j,
       how}` may be `:twice`, or `:itself` too
     * `{:sacrifice_half, :up | :down, requirement, who}`; `{:set_life, n, who}` (119.5);
+      `{:firebend, n}` (702.189): that much {R}, not lost before the end of combat; `{:bent, kind}`:
+      that its controller did a bending action (701.65-67), for what triggers on it;
       `{:keep_mana, mana}`: not lost as steps end this turn; `{:has_this_turn, flag}`: a
       `player_has` for the turn; `{:attach_between, i, j}` and `{:attach_one, what, host}`
     * `{:owner_cant_cast_namesakes, i, :your_next_turn}`, `{:opponents_cant_cast, r, :this_turn}`
@@ -512,6 +522,15 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     graveyard_triggers: [],
     flashback: nil,
+    # 702.180: harmonize, a cost it may be cast from its owner's graveyard for, less the power of an
+    # untapped creature tapped for it; then it's exiled.
+    harmonize: nil,
+    # Its beam me up cost, `[{:mana, cost}]`: it may be cast from the graveyard for that and a
+    # creature its caster returns to its owner's hand, and is exiled then, as with flashback.
+    beam_up: nil,
+    # "Each card in your graveyard has beam me up ... ~ can't be beamed up to cast a spell this
+    # way": instants and sorceries, for their mana costs, during its controller's main phase.
+    graveyard_beam: false,
     aftermath: false,
     enchant: nil,
     static: nil,
@@ -568,8 +587,24 @@ defmodule Doppelgang.Card do
     spells_are: [],
     # 508.1c: "Creatures named ... can't attack you or planeswalkers you control": requirements.
     attackers_barred: [],
+    # 509.1b: "Creatures with flying can't block creatures you control": requirements.
+    blockers_barred: [],
+    # "Each power-up ability of permanents you control can be activated an additional time."
+    power_up_again: false,
+    # Paradigm: exiled as it resolves; copies of it may be cast at each of its caster's first main
+    # phases from then on.
+    paradigm: false,
     # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
     silent_combat: false,
+    # 101.2: "Each player can't cast more than one noncreature spell each turn.": `{n, spell
+    # filters}` each.
+    cast_limit: [],
+    # 702.177a: "During your turn, as long as you haven't activated an exhaust ability this turn, you
+    # may activate exhaust abilities as though they haven't been activated."
+    exhaust_again: false,
+    # 702.179d: the condition its permission to be cast from the graveyard (`from_graveyard_with`)
+    # has ("Max speed — You may cast this card from your graveyard").
+    from_graveyard_if: nil,
     # 402.2: "Your maximum hand size is five."
     max_hand_size: nil,
     # 613.1b: "You control enchanted creature" (`Doppelgang.State.host_control/1`).
@@ -577,7 +612,8 @@ defmodule Doppelgang.Card do
     # 502.3: "Untap all green and/or blue creatures you control during each other player's untap
     # step": requirements.
     untapping: [],
-    # 702.33a: its `additional_either` is a kicker, and paying it kicks the spell.
+    # 702.33a: its `additional_either` is a kicker, and paying it kicks the spell
+    # (`true`), or is teamwork's (`:teamwork`), which does the same but isn't called kicked.
     additional_kicks: false,
     # Effects that happen as a permanent transforms into this face ("As this creature
     # transforms into ~, you get an emblem with ...").
@@ -634,6 +670,8 @@ defmodule Doppelgang.Card do
     # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
     # during each of your turns."
     first_equip_free: false,
+    # "Equip abilities you activate that target ~ cost {2} less to activate": how much less.
+    equipped_for_less: nil,
     # "You may look at the top card of your library any time."
     looks_at_top: false,
     while: %{},
@@ -668,6 +706,8 @@ defmodule Doppelgang.Card do
     retyped: false,
     replacements: [],
     flash_for: [],
+    # "You may cast ~ as though it had flash if ...": the condition.
+    flash_if: nil,
     cast_only: nil,
     # The `{:as_cast, amount | condition}` in its spell ("each modified creature you controlled
     # as you cast this spell"), worked out once it's cast (`Object.as_cast`).
@@ -710,6 +750,8 @@ defmodule Doppelgang.Card do
     # The additional costs of casting it from its owner's graveyard that way ("by removing six
     # counters from among creatures you control").
     from_graveyard_costs: [],
+    # "You may cast this card from exile", its owner, for its costs.
+    cast_from_exile: false,
     # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
     # less from your graveyard": `%{type: type, max: mana_value, once: :turn}`, a permission
     # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
@@ -738,6 +780,9 @@ defmodule Doppelgang.Card do
     # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
     # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
     graveyard_exiled: nil,
+    # 614.1a, 615.1: damage to its controller (`to: :you`) or to itself (`:self`) is prevented, and
+    # `n` counters (`:damage`: as many as the damage) of the kind are put on it.
+    damage_to_counters: nil,
     # "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its
     # other types": `%{types: types, subtypes: subtypes, power: p, toughness: t}` it has
     # anywhere else (`off_battlefield/1`), and whether it has them now.
@@ -783,7 +828,9 @@ defmodule Doppelgang.Card do
       |> Path.wildcard()
       |> Enum.sort_by(fn file ->
         name = Path.basename(file)
-        later = Enum.find_index(["neo_", "next_"], &String.starts_with?(name, &1))
+        # (`set_foundations` was there before them.)
+        name = String.replace_prefix(name, "set_foundations", "foundations")
+        later = Enum.find_index(["neo_", "next_", "set_"], &String.starts_with?(name, &1))
         {if(later, do: later + 1, else: 0), file}
       end)
   ]

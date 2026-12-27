@@ -36,7 +36,7 @@ defmodule Doppelgang.Events do
   @spec apply(State.t(), event) :: State.t()
   # 119.7: a player who can't gain life doesn't.
   def apply(s, {:gain_life, p, n}) do
-    if State.player_has?(s, p, :cant_gain_life) do
+    if State.player_has?(s, p, :cant_gain_life) or State.player_has?(s, p, :life_locked) do
       s
     else
       n = replace(s, :gain_life, p, n)
@@ -44,12 +44,20 @@ defmodule Doppelgang.Events do
     end
   end
 
+  # 119.7-8: a life total that can't change isn't lost from, nor by damage.
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
-    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({kind, p, n})
+    if State.player_has?(s, p, :life_locked), do: s, else: lose(s, kind, p, n)
   end
 
-  def apply(s, {:damage_life, p, n}),
-    do: State.update_player(s, p, &%{&1 | life: &1.life - n})
+  def apply(s, {:damage_life, p, n}) do
+    if State.player_has?(s, p, :life_locked),
+      do: s,
+      else: State.update_player(s, p, &%{&1 | life: &1.life - n})
+  end
+
+  defp lose(s, kind, p, n) do
+    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({kind, p, n})
+  end
 
   @doc """
   `n` after the permanents' replacement effects for `event` happening to player `p`.
@@ -70,7 +78,7 @@ defmodule Doppelgang.Events do
     lasting =
       if event == :damage,
         do: for(%{damage_to: ^p, change: change} <- s.effects, do: change),
-        else: []
+        else: lasting(s, event, opts[:object])
 
     case changes(s, Characteristics.saying(s, :replacements), event, p, opts, lasting) do
       [] ->
@@ -81,6 +89,12 @@ defmodule Doppelgang.Events do
         for {:times, k} <- changes, reduce: plus, do: (acc -> acc * k)
     end
   end
+
+  # "Until end of turn, if one or more counters would be put on a permanent you control, ...".
+  defp lasting(s, :put_counters, %{controller: c}),
+    do: for(%{counters_changed: change, player: ^c} <- s.effects, do: change)
+
+  defp lasting(_s, _event, _object), do: []
 
   defp changes(_s, [], _event, _p, _opts, acc), do: acc
 
@@ -100,12 +114,21 @@ defmodule Doppelgang.Events do
           not (opts[:cost] == true and Map.get(replacement, :effect, false)),
           Doppelgang.Condition.holds?(s, Map.get(replacement, :condition), c, source),
           affects?(s, replacement, source, opts[:object]),
-          from?(s, Map.get(replacement, :from, []), opts[:source]),
+          from?(s, Map.get(replacement, :from, []), opts[:source], source),
           reduce: acc,
-          do: (acc -> [change | acc])
+          do: (acc -> [amounted(s, change, source) | acc])
 
     changes(s, rest, event, p, opts, acc)
   end
+
+  # "That much damage plus X, where X is ~'s power".
+  defp amounted(s, {:plus, :source_power}, source),
+    do: {:plus, max(Characteristics.power(s, source), 0)}
+
+  defp amounted(_s, {:plus, {:source_counters, kind}}, source),
+    do: {:plus, Map.get(source.counters, kind, 0)}
+
+  defp amounted(_s, change, _source), do: change
 
   # Whether player `p` is who a replacement effect of a permanent controlled by `c` names:
   # "you", "an opponent", or anyone.
@@ -115,16 +138,32 @@ defmodule Doppelgang.Events do
 
   # "A red source", "a Wizard", "a source with an odd mana value": what the source of the
   # damage is (as it last existed, if it has left).
-  defp from?(_s, [], _source), do: true
-  defp from?(_s, _filters, nil), do: false
+  defp from?(_s, [], _source, _of), do: true
+  defp from?(_s, _filters, nil, _of), do: false
 
-  defp from?(s, filters, source) do
+  defp from?(s, filters, source, of) do
     Enum.all?(filters, fn
+      # "Damage ~ would deal", "damage equipped creature would deal".
+      :self ->
+        source.id == of.id
+
+      :attached ->
+        of.attached_to != nil and source.id == of.attached_to
+
       {:colour, colour} ->
         colour in Characteristics.colours(s, source)
 
       {:subtype, subtype} ->
         subtype in Characteristics.subtypes(s, source)
+
+      # "A creature you control that entered this turn" (a permanent, not a spell).
+      {:matching, requirement} ->
+        State.permanent(s, source.id) != nil and
+          Doppelgang.Target.matches?(s, source, requirement, of.controller, of.id)
+
+      # Of the type chosen as this entered.
+      :chosen_type ->
+        of.chosen_type != nil and of.chosen_type in Characteristics.subtypes(s, source)
 
       {:mana_value, parity} ->
         value = Doppelgang.Card.mana_value(source.card, source.x || 0)

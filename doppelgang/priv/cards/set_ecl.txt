@@ -1,0 +1,1315 @@
+# Lorwyn Eclipsed (ECL): the cards other files don't have already.
+# Left out: Celestial Reunion; Dawnhand Dissident; Maralen, Fae Ascendant; Mirrormind Crown; Raiding Schemes; Sanar, Innovative First-Year; Spry and Mighty; Taster of Wares.
+
+Abigale, Eloquent First-Year {W/B}{W/B}
+Legendary Creature — Bird Bard 1/1
+Flying, first strike, lifelink
+When Abigale enters, up to one other target creature loses all abilities. Put a flying counter, a first strike counter, and a lifelink counter on that creature.
+
+Adept Watershaper {2}{W}
+Creature — Merfolk Cleric 3/4
+Other tapped creatures you control have indestructible.
+
+Ajani, Outland Chaperone {1}{W}{W}
+Legendary Planeswalker — Ajani 3
+[+1]: Create a 1/1 green and white Kithkin creature token.
+[−2]: Ajani deals 4 damage to target tapped creature.
+[−8]: Look at the top X cards of your library, where X is your life total. You may put any number of nonland permanent cards with mana value 3 or less from among them onto the battlefield. Then shuffle.
+
+Appeal to Eirdu {3}{W}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+One or two target creatures each get +2/+1 until end of turn.
+
+Aquitect's Defenses {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature you control
+When this Aura enters, enchanted creature gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+Enchanted creature gets +1/+2.
+
+Ashling's Command {3}{U}{R}
+Kindred Instant — Elemental
+Choose two —
+• Create a token that's a copy of target Elemental you control.
+• Target player draws two cards.
+• Ashling's Command deals 2 damage to each creature target player controls.
+• Target player creates two Treasure tokens.
+
+Ashling, Rekindled {1}{R}
+Legendary Creature — Elemental Sorcerer 1/3
+Whenever this creature enters or transforms into Ashling, Rekindled, you may discard a card. If you do, draw a card.
+At the beginning of your first main phase, you may pay {U}. If you do, transform Ashling.
+//
+Ashling, Rimebound
+Legendary Creature — Elemental Wizard 1/3
+Color indicator: {U}
+Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, add two mana of any one color. Spend this mana only to cast spells with mana value 4 or greater.
+At the beginning of your first main phase, you may pay {R}. If you do, transform Ashling.
+
+Assert Perfection {1}{G}
+Sorcery
+Target creature you control gets +1/+0 until end of turn. It deals damage equal to its power to up to one target creature an opponent controls.
+
+Auntie's Sentence {1}{B}
+Sorcery
+Choose one —
+• Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card.
+• Target creature gets -2/-2 until end of turn.
+
+Aurora Awakener {6}{G}
+Creature — Giant Druid 7/7
+Trample
+Vivid — When this creature enters, reveal cards from the top of your library until you reveal X permanent cards, where X is the number of colors among permanents you control. Put any number of those permanent cards onto the battlefield, then put the rest of the revealed cards on the bottom of your library in a random order.
+
+Barbed Bloodletter {1}{B}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. That creature gains wither until end of turn. (It deals damage to creatures in the form of -1/-1 counters.)
+Equipped creature gets +1/+2.
+Equip {2}
+
+Bark of Doran {1}{W}
+Artifact — Equipment
+Equipped creature gets +0/+1.
+As long as equipped creature's toughness is greater than its power, it assigns combat damage equal to its toughness rather than its power.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Bile-Vial Boggart {B}
+Creature — Goblin Assassin 1/1
+When this creature dies, put a -1/-1 counter on up to one target creature.
+
+Bitterbloom Bearer {B}{B}
+Creature — Faerie Rogue 1/1
+Flash
+Flying
+At the beginning of your upkeep, you lose 1 life and create a 1/1 blue and black Faerie creature token with flying.
+
+Bitterblossom {1}{B}
+Kindred Enchantment — Faerie
+At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.
+
+Blight Rot {2}{B}
+Instant
+Put four -1/-1 counters on target creature.
+
+Blighted Blackthorn {4}{B}
+Creature — Treefolk Warlock 3/7
+Whenever this creature enters or attacks, you may blight 2. If you do, you draw a card and lose 1 life. (To blight 2, put two -1/-1 counters on a creature you control.)
+
+Bloodline Bidding {6}{B}{B}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Choose a creature type. Return all creature cards of the chosen type from your graveyard to the battlefield.
+
+Blossombind {1}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature can't become untapped and can't have counters put on it.
+
+Boggart Cursecrafter {B}{R}
+Creature — Goblin Warlock 2/3
+Deathtouch
+Whenever another Goblin you control dies, this creature deals 1 damage to each opponent.
+
+Boggart Mischief {2}{B}
+Kindred Enchantment — Goblin
+When this enchantment enters, you may blight 1. If you do, create two 1/1 black and red Goblin creature tokens. (To blight 1, put a -1/-1 counter on a creature you control.)
+Whenever a Goblin creature you control dies, each opponent loses 1 life and you gain 1 life.
+
+Boggart Prankster {1}{B}
+Creature — Goblin Warrior 1/3
+Whenever you attack, target attacking Goblin you control gets +1/+0 until end of turn.
+
+Bogslither's Embrace {1}{B}
+Sorcery
+As an additional cost to cast this spell, blight 1 or pay {3}. (To blight 1, put a -1/-1 counter on a creature you control.)
+Exile target creature.
+
+Boldwyr Aggressor {3}{R}{R}
+Creature — Giant Warrior 2/5
+Double strike
+Other Giants you control have double strike.
+
+Boneclub Berserker {3}{R}
+Creature — Goblin Berserker 2/4
+This creature gets +2/+0 for each other Goblin you control.
+
+Boulder Dash {1}{R}
+Sorcery
+Boulder Dash deals 2 damage to any target and 1 damage to any other target.
+
+Bre of Clan Stoutarm {2}{R}{W}
+Legendary Creature — Giant Warrior 4/4
+{1}{W}, {T}: Another target creature you control gains flying and lifelink until end of turn.
+At the beginning of your end step, if you gained life this turn, exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is less than or equal to the amount of life you gained this turn. Otherwise, put it into your hand.
+
+Brigid's Command {1}{G}{W}
+Kindred Sorcery — Kithkin
+Choose two —
+• Create a token that's a copy of target Kithkin you control.
+• Target player creates a 1/1 green and white Kithkin creature token.
+• Target creature you control gets +3/+3 until end of turn.
+• Target creature you control fights target creature an opponent controls.
+
+Brigid, Clachan's Heart {2}{W}
+Legendary Creature — Kithkin Warrior 3/2
+Whenever this creature enters or transforms into Brigid, Clachan's Heart, create a 1/1 green and white Kithkin creature token.
+At the beginning of your first main phase, you may pay {G}. If you do, transform Brigid.
+//
+Brigid, Doun's Mind
+Legendary Creature — Kithkin Soldier 3/2
+Color indicator: {G}
+{T}: Add X {G} or X {W}, where X is the number of other creatures you control.
+At the beginning of your first main phase, you may pay {W}. If you do, transform Brigid.
+
+Bristlebane Battler {1}{G}
+Creature — Kithkin Soldier 6/6
+Trample, ward {2}
+This creature enters with five -1/-1 counters on it.
+Whenever another creature you control enters while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.
+
+Bristlebane Outrider {3}{G}
+Creature — Kithkin Knight 3/5
+This creature can't be blocked by creatures with power 2 or less.
+As long as another creature entered the battlefield under your control this turn, this creature gets +2/+0.
+
+Burdened Stoneback {1}{W}
+Creature — Giant Warrior 4/4
+This creature enters with two -1/-1 counters on it.
+{1}{W}, Remove a counter from this creature: Target creature gains indestructible until end of turn. Activate only as a sorcery. (Damage and effects that say "destroy" don't destroy it. If its toughness is 0 or less, it still dies.)
+
+Burning Curiosity {2}{R}
+Sorcery
+As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)
+Exile the top two cards of your library. If this spell's additional cost was paid, exile the top three cards instead. Until the end of your next turn, you may play those cards.
+
+Champion of the Clachan {3}{W}
+Creature — Kithkin Knight 4/5
+Flash
+As an additional cost to cast this spell, behold a Kithkin and exile it. (Exile a Kithkin you control or a Kithkin card from your hand.)
+Other Kithkin you control get +1/+1.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Champion of the Path {3}{R}
+Creature — Elemental Sorcerer 7/3
+As an additional cost to cast this spell, behold an Elemental and exile it. (Exile an Elemental you control or an Elemental card from your hand.)
+Whenever another Elemental you control enters, it deals damage equal to its power to each opponent.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Champion of the Weird {3}{B}
+Creature — Goblin Berserker 5/5
+As an additional cost to cast this spell, behold a Goblin and exile it. (Exile a Goblin you control or a Goblin card from your hand.)
+Pay 1 life, Blight 2: Target opponent blights 2. Activate only as a sorcery.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Champions of the Perfect {3}{G}
+Creature — Elf Warrior 6/6
+As an additional cost to cast this spell, behold an Elf and exile it. (Exile an Elf you control or an Elf card from your hand.)
+Whenever you cast a creature spell, draw a card.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Champions of the Shoal {3}{U}
+Creature — Merfolk Soldier 4/6
+As an additional cost to cast this spell, behold a Merfolk and exile it. (Exile a Merfolk you control or a Merfolk card from your hand.)
+Whenever this creature enters or becomes tapped, tap up to one target creature and put a stun counter on it.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Changeling Wayfinder {3}
+Creature — Shapeshifter 1/2
+Changeling (This card is every creature type.)
+When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+
+Chaos Spewer {2}{B/R}
+Creature — Goblin Warlock 5/4
+When this creature enters, you may pay {2}. If you don't, blight 2. (To blight 2, put two -1/-1 counters on a creature you control.)
+
+Chitinous Graspling {3}{G/U}
+Creature — Shapeshifter 3/4
+Changeling (This card is every creature type.)
+Reach
+
+Chomping Changeling {2}{G}
+Creature — Shapeshifter 1/2
+Changeling (This card is every creature type.)
+When this creature enters, destroy up to one target artifact or enchantment.
+
+Cinder Strike {R}
+Sorcery
+As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)
+Cinder Strike deals 2 damage to target creature. It deals 4 damage to that creature instead if this spell's additional cost was paid.
+
+Clachan Festival {2}{W}
+Kindred Enchantment — Kithkin
+When this enchantment enters, create two 1/1 green and white Kithkin creature tokens.
+{4}{W}: Create a 1/1 green and white Kithkin creature token.
+
+Collective Inferno {3}{R}{R}
+Enchantment
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+As this enchantment enters, choose a creature type.
+Double all damage that sources you control of the chosen type would deal.
+
+Creakwood Safewright {1}{B}
+Creature — Elf Warrior 5/5
+This creature enters with three -1/-1 counters on it.
+At the beginning of your end step, if there is an Elf card in your graveyard and this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.
+
+Crib Swap {2}{W}
+Kindred Instant — Shapeshifter
+Changeling (This card is every creature type.)
+Exile target creature. Its controller creates a 1/1 colorless Shapeshifter creature token with changeling.
+
+Crossroads Watcher {2}{G}
+Creature — Kithkin Ranger 3/3
+Trample
+Whenever another creature you control enters, this creature gets +1/+0 until end of turn.
+
+Curious Colossus {5}{W}{W}
+Creature — Giant Warrior 7/7
+When this creature enters, each creature target opponent controls loses all abilities, becomes a Coward in addition to its other types, and has base power and toughness 1/1.
+
+Darkness Descends {2}{B}{B}
+Sorcery
+Put two -1/-1 counters on each creature.
+
+Dawn's Light Archer {2}{G}
+Creature — Elf Archer 4/2
+Flash
+Reach
+
+Dawn-Blessed Pennant {1}
+Artifact
+As this artifact enters, choose Elemental, Elf, Faerie, Giant, Goblin, Kithkin, Merfolk, or Treefolk.
+Whenever a permanent you control of the chosen type enters, you gain 1 life.
+{2}, {T}, Sacrifice this artifact: Return target card of the chosen type from your graveyard to your hand.
+
+Dawnhand Eulogist {3}{B}
+Creature — Elf Warlock 3/3
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Deceit {4}{U/B}{U/B}
+Creature — Elemental Incarnation 5/5
+When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner's hand.
+When this creature enters, if {B}{B} was spent to cast it, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Evoke {U/B}{U/B}
+
+Deepchannel Duelist {W}{U}
+Creature — Merfolk Soldier 2/2
+At the beginning of your end step, untap target Merfolk you control.
+Other Merfolk you control get +1/+1.
+
+Deepway Navigator {W}{U}
+Creature — Merfolk Wizard 2/2
+Flash
+When this creature enters, untap each other Merfolk you control.
+As long as you attacked with three or more Merfolk this turn, Merfolk you control get +1/+0.
+
+Dolmen Gate {2}
+Artifact
+Prevent all combat damage that would be dealt to attacking creatures you control.
+
+Doran, Besieged by Time {1}{W}{B}{G}
+Legendary Creature — Treefolk Druid 0/5
+Each creature spell you cast with toughness greater than its power costs {1} less to cast.
+Whenever a creature you control attacks or blocks, it gets +X/+X until end of turn, where X is the difference between its power and toughness.
+
+Dose of Dawnglow {4}{B}
+Instant
+Return target creature card from your graveyard to the battlefield. Then if it isn't your main phase, blight 2. (Put two -1/-1 counters on a creature you control.)
+
+Dream Harvest {5}{U/B}{U/B}
+Sorcery
+Each opponent exiles cards from the top of their library until they have exiled cards with total mana value 5 or greater this way. Until end of turn, you may cast cards exiled this way without paying their mana costs.
+
+Dream Seizer {3}{B}
+Creature — Faerie Rogue 3/2
+Flying
+When this creature enters, you may blight 1. If you do, each opponent discards a card. (To blight 1, put a -1/-1 counter on a creature you control.)
+
+Dundoolin Weaver {1}{G}
+Creature — Kithkin Druid 2/1
+When this creature enters, if you control three or more creatures, return target permanent card from your graveyard to your hand.
+
+Eclipsed Boggart {B/R}{B/R}{B/R}
+Creature — Goblin Scout 2/3
+When this creature enters, look at the top four cards of your library. You may reveal a Goblin, Swamp, or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Eclipsed Elf {B/G}{B/G}{B/G}
+Creature — Elf Scout 3/2
+When this creature enters, look at the top four cards of your library. You may reveal an Elf, Swamp, or Forest card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Eclipsed Flamekin {1}{U/R}{U/R}
+Creature — Elemental Scout 1/4
+When this creature enters, look at the top four cards of your library. You may reveal an Elemental, Island, or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Eclipsed Kithkin {G/W}{G/W}
+Creature — Kithkin Scout 2/1
+When this creature enters, look at the top four cards of your library. You may reveal a Kithkin, Forest, or Plains card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Eclipsed Merrow {W/U}{W/U}{W/U}
+Creature — Merfolk Scout 2/3
+When this creature enters, look at the top four cards of your library. You may reveal a Merfolk, Plains, or Island card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Eclipsed Realms
+Land
+As this land enters, choose Elemental, Elf, Faerie, Giant, Goblin, Kithkin, Merfolk, or Treefolk.
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type.
+
+Eirdu, Carrier of Dawn {3}{W}{W}
+Legendary Creature — Elemental God 5/5
+Flying, lifelink
+Creature spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting a creature spell pays for {1} or one mana of that creature's color.)
+At the beginning of your first main phase, you may pay {B}. If you do, transform Eirdu.
+//
+Isilu, Carrier of Twilight
+Legendary Creature — Elemental God 5/5
+Color indicator: {B}
+Flying, lifelink
+Each other nontoken creature you control has persist. (When it dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+At the beginning of your first main phase, you may pay {W}. If you do, transform Isilu.
+
+Elder Auntie {2}{R}
+Creature — Goblin Warlock 2/2
+When this creature enters, create a 1/1 black and red Goblin creature token.
+
+Emptiness {4}{W/B}{W/B}
+Creature — Elemental Incarnation 3/5
+When this creature enters, if {W}{W} was spent to cast it, return target creature card with mana value 3 or less from your graveyard to the battlefield.
+When this creature enters, if {B}{B} was spent to cast it, put three -1/-1 counters on up to one target creature.
+Evoke {W/B}{W/B}
+
+Encumbered Reejerey {1}{W}
+Creature — Merfolk Soldier 5/4
+This creature enters with three -1/-1 counters on it.
+Whenever this creature becomes tapped while it has a -1/-1 counter on it, remove a -1/-1 counter from it.
+
+End-Blaze Epiphany {X}{R}
+Instant
+End-Blaze Epiphany deals X damage to target creature. When that creature dies this turn, exile a number of cards from the top of your library equal to its power, then choose a card exiled this way. Until the end of your next turn, you may play that card.
+
+Enraged Flamecaster {2}{R}
+Creature — Elemental Sorcerer 3/2
+Reach
+Whenever you cast a spell with mana value 4 or greater, this creature deals 2 damage to each opponent.
+
+Evershrike's Gift {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+0 and has flying.
+{1}{W}, Blight 2: Return this card from your graveyard to your hand. Activate only as a sorcery. (To blight 2, put two -1/-1 counters on a creature you control.)
+
+Explosive Prodigy {1}{R}
+Creature — Elemental Sorcerer 1/1
+Vivid — When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of colors among permanents you control.
+
+Faerie Macabre {1}{B}{B}
+Creature — Faerie Rogue 2/2
+Flying
+Discard this card: Exile up to two target cards from graveyards.
+
+Feed the Flames {3}{R}
+Instant
+Feed the Flames deals 5 damage to target creature. If that creature would die this turn, exile it instead.
+
+Feisty Spikeling {1}{R/W}
+Creature — Shapeshifter 2/1
+Changeling (This card is every creature type.)
+During your turn, this creature has first strike.
+
+Firdoch Core {3}
+Kindred Artifact — Shapeshifter
+Changeling (This card is every creature type.)
+{T}: Add one mana of any color.
+{4}: This artifact becomes a 4/4 artifact creature until end of turn.
+
+Flame-Chain Mauler {1}{R}
+Creature — Elemental Warrior 2/2
+{1}{R}: This creature gets +1/+0 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Flamebraider {1}{R}
+Creature — Elemental Bard 2/2
+{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elemental sources.
+
+Flamekin Gildweaver {3}{R}
+Creature — Elemental Sorcerer 4/3
+Trample
+When this creature enters, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Flaring Cinder {1}{U/R}{U/R}
+Creature — Elemental Sorcerer 3/2
+When this creature enters and whenever you cast a spell with mana value 4 or greater, you may discard a card. If you do, draw a card.
+
+Flock Impostor {2}{W}
+Creature — Shapeshifter 2/2
+Changeling (This card is every creature type.)
+Flash
+Flying
+When this creature enters, return up to one other target creature you control to its owner's hand.
+
+Foraging Wickermaw {2}
+Artifact Creature — Scarecrow 1/3
+When this creature enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{1}: Add one mana of any color. This creature becomes that color until end of turn. Activate only once each turn.
+
+Gallant Fowlknight {3}{W}
+Creature — Kithkin Knight 3/4
+When this creature enters, creatures you control get +1/+0 until end of turn. Kithkin creatures you control also gain first strike until end of turn.
+
+Gangly Stompling {2}{R/G}
+Creature — Shapeshifter 4/2
+Changeling (This card is every creature type.)
+Trample
+
+Gathering Stone {4}
+Artifact
+As this artifact enters, choose a creature type.
+Spells you cast of the chosen type cost {1} less to cast.
+When this artifact enters and at the beginning of your upkeep, look at the top card of your library. If it's a card of the chosen type, you may reveal it and put it into your hand. If you don't put the card into your hand, you may put it into your graveyard.
+
+Giantfall {1}{R}
+Instant
+Choose one —
+• Target creature you control deals damage equal to its power to target creature an opponent controls.
+• Destroy target artifact.
+
+Gilt-Leaf's Embrace {2}{G}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, enchanted creature gains trample and indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it. If its toughness is 0 or less, it still dies.)
+Enchanted creature gets +2/+0.
+
+Glamer Gifter {1}{U}
+Creature — Faerie Wizard 1/2
+Flash
+Flying
+When this creature enters, choose up to one other target creature. Until end of turn, that creature has base power and toughness 4/4 and gains all creature types.
+
+Glamermite {2}{U}
+Creature — Faerie Rogue 2/2
+Flash
+Flying
+When this creature enters, choose one —
+• Tap target creature.
+• Untap target creature.
+
+Glen Elendra Guardian {2}{U}
+Creature — Faerie Wizard 3/4
+Flash
+Flying
+This creature enters with a -1/-1 counter on it.
+{1}{U}, Remove a counter from this creature: Counter target noncreature spell. Its controller draws a card.
+
+Glen Elendra's Answer {2}{U}{U}
+Instant
+This spell can't be countered.
+Counter all spells your opponents control and all abilities your opponents control. Create a 1/1 blue and black Faerie creature token with flying for each spell and ability countered this way.
+
+Glister Bairn {2}{G/U}{G/U}{G/U}
+Creature — Ouphe 1/4
+Vivid — At the beginning of combat on your turn, another target creature you control gets +X/+X until end of turn, where X is the number of colors among permanents you control.
+
+Gloom Ripper {3}{B}{B}
+Creature — Elf Assassin 4/4
+When this creature enters, target creature you control gets +X/+0 until end of turn and up to one target creature an opponent controls gets -0/-X until end of turn, where X is the number of Elves you control plus the number of Elf cards in your graveyard.
+
+Gnarlbark Elm {2}{B}
+Creature — Treefolk Warlock 3/4
+This creature enters with two -1/-1 counters on it.
+{2}{B}, Remove two counters from this creature: Target creature gets -2/-2 until end of turn. Activate only as a sorcery.
+
+Goatnap {2}{R}
+Sorcery
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If that creature is a Goat, it also gets +3/+0 until end of turn.
+
+Goblin Chieftain {1}{R}{R}
+Creature — Goblin 2/2
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+Other Goblin creatures you control get +1/+1 and have haste.
+
+Goblin Sharpshooter {2}{R}
+Creature — Goblin 1/1
+This creature doesn't untap during your untap step.
+Whenever a creature dies, untap this creature.
+{T}: This creature deals 1 damage to any target.
+
+Goldmeadow Nomad {W}
+Creature — Kithkin Scout 1/2
+{W}, Exile this card from your graveyard: Create a 1/1 green and white Kithkin creature token. Activate only as a sorcery.
+
+Goliath Daydreamer {2}{R}{R}
+Creature — Giant Wizard 4/4
+Whenever you cast an instant or sorcery spell from your hand, exile that card with a dream counter on it instead of putting it into your graveyard as it resolves.
+Whenever this creature attacks, you may cast a spell from among cards you own in exile with dream counters on them without paying its mana cost.
+
+Gravelgill Scoundrel {1}{U}
+Creature — Merfolk Rogue 1/3
+Vigilance
+Whenever this creature attacks, you may tap another untapped creature you control. If you do, this creature can't be blocked this turn.
+
+Graveshifter {3}{B}
+Creature — Shapeshifter 2/2
+Changeling (This card is every creature type.)
+When this creature enters, you may return target creature card from your graveyard to your hand.
+
+Great Forest Druid {1}{G}
+Creature — Treefolk Druid 0/4
+{T}: Add one mana of any color.
+
+Gristle Glutton {1}{R}
+Creature — Goblin Scout 1/3
+{T}, Blight 1: Discard a card. If you do, draw a card. (To blight 1, put a -1/-1 counter on a creature you control.)
+
+Grub's Command {3}{B}{R}
+Kindred Sorcery — Goblin
+Choose two —
+• Create a token that's a copy of target Goblin you control.
+• Creatures target player controls get +1/+1 and gain haste until end of turn.
+• Destroy target artifact or creature.
+• Target player mills five cards, then puts each Goblin card milled this way into their hand.
+
+Grub, Storied Matriarch {2}{B}
+Legendary Creature — Goblin Warlock 2/1
+Menace
+Whenever this creature enters or transforms into Grub, Storied Matriarch, return up to one target Goblin card from your graveyard to your hand.
+At the beginning of your first main phase, you may pay {R}. If you do, transform Grub.
+//
+Grub, Notorious Auntie
+Legendary Creature — Goblin Warrior 2/1
+Color indicator: {R}
+Menace
+Whenever Grub attacks, you may blight 1. If you do, create a tapped and attacking token that's a copy of the blighted creature, except it has "At the beginning of the end step, sacrifice this token."
+At the beginning of your first main phase, you may pay {B}. If you do, transform Grub.
+
+Gutsplitter Gang {3}{B}
+Creature — Goblin Berserker 6/6
+At the beginning of your first main phase, you may blight 2. If you don't, you lose 3 life. (To blight 2, put two -1/-1 counters on a creature you control.)
+
+Heat Shimmer {2}{R}
+Sorcery
+Create a token that's a copy of target creature, except it has haste and "At the beginning of the end step, exile this token."
+
+Heirloom Auntie {2}{B}
+Creature — Goblin Warlock 4/4
+This creature enters with two -1/-1 counters on it.
+Whenever another creature you control dies, surveil 1, then remove a -1/-1 counter from this creature. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
+
+Helix Pinnacle {G}
+Enchantment
+Shroud (This enchantment can't be the target of spells or abilities.)
+{X}: Put X tower counters on this enchantment.
+At the beginning of your upkeep, if there are 100 or more tower counters on this enchantment, you win the game.
+
+Hexing Squelcher {1}{R}
+Creature — Goblin Sorcerer 2/2
+This spell can't be countered.
+Ward—Pay 2 life.
+Spells you control can't be countered.
+Other creatures you control have "Ward—Pay 2 life."
+
+High Perfect Morcant {2}{B}{G}
+Legendary Creature — Elf Noble 4/4
+Whenever High Perfect Morcant or another Elf you control enters, each opponent blights 1. (They each put a -1/-1 counter on a creature they control.)
+Tap three untapped Elves you control: Proliferate. Activate only as a sorcery. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Hovel Hurler {3}{R/W}{R/W}
+Creature — Giant Warrior 6/7
+This creature enters with two -1/-1 counters on it.
+{R/W}{R/W}, Remove a counter from this creature: Another target creature you control gets +1/+0 and gains flying until end of turn. Activate only as a sorcery.
+
+Idyllic Tutor {2}{W}
+Sorcery
+Search your library for an enchantment card, reveal it, put it into your hand, then shuffle.
+
+Illusion Spinners {4}{U}
+Creature — Faerie Wizard 4/3
+You may cast this spell as though it had flash if you control a Faerie.
+Flying
+This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)
+
+Keep Out {1}{W}
+Instant
+Choose one —
+• Keep Out deals 4 damage to target tapped creature.
+• Destroy target enchantment.
+
+Kinbinding {3}{W}{W}
+Enchantment
+Creatures you control get +X/+X, where X is the number of creatures that entered the battlefield under your control this turn.
+At the beginning of combat on your turn, create a 1/1 green and white Kithkin creature token.
+
+Kindle the Inner Flame {3}{R}
+Kindred Sorcery — Elemental
+Create a token that's a copy of target creature you control, except it has haste and "At the beginning of the end step, sacrifice this token."
+Flashback—{1}{R}, Behold three Elementals. (You may cast this card from your graveyard for its flashback cost. Then exile it. To behold an Elemental, choose an Elemental you control or reveal an Elemental card from your hand.)
+
+Kinsbaile Aspirant {W}
+Creature — Kithkin Citizen 2/1
+As an additional cost to cast this spell, behold a Kithkin or pay {2}. (To behold a Kithkin, choose a Kithkin you control or reveal a Kithkin card from your hand.)
+Whenever another creature you control enters, this creature gets +1/+1 until end of turn.
+
+Kinsbaile Cavalier {3}{W}
+Creature — Kithkin Knight 2/2
+Knight creatures you control have double strike.
+
+Kinscaer Sentry {1}{W}
+Creature — Kithkin Soldier 2/2
+First strike, lifelink
+Whenever this creature attacks, you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you control.
+
+Kirol, Attentive First-Year {1}{R/W}{R/W}
+Legendary Creature — Vampire Cleric 3/3
+Tap two untapped creatures you control: Copy target triggered ability you control. You may choose new targets for the copy. Activate only once each turn.
+
+Kithkeeper {6}{W}
+Creature — Elemental 3/3
+Vivid — When this creature enters, create X 1/1 green and white Kithkin creature tokens, where X is the number of colors among permanents you control.
+Tap three untapped creatures you control: This creature gets +3/+0 and gains flying until end of turn.
+
+Kulrath Mystic {2}{U}
+Creature — Elemental Wizard 2/4
+Whenever you cast a spell with mana value 4 or greater, this creature gets +2/+0 and gains vigilance until end of turn.
+
+Kulrath Zealot {5}{R}
+Creature — Elemental Warrior 6/5
+When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
+Basic landcycling {1}{R} ({1}{R}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Lasting Tarfire {1}{R}
+Enchantment
+At the beginning of each end step, if you put a counter on a creature this turn, this enchantment deals 2 damage to each opponent.
+
+Lavaleaper {3}{R}
+Creature — Elemental 4/4
+All creatures have haste.
+Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced.
+
+Leaf-Crowned Visionary {G}{G}
+Creature — Elf Druid 1/1
+Other Elves you control get +1/+1.
+Whenever you cast an Elf spell, you may pay {G}. If you do, draw a card.
+
+Liminal Hold {3}{W}
+Enchantment
+When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
+
+Lluwen, Imperfect Naturalist {B/G}{B/G}
+Legendary Creature — Elf Druid 1/3
+When Lluwen enters, mill four cards, then you may put a creature or land card from among the milled cards on top of your library.
+{2}{B/G}{B/G}{B/G}, {T}, Discard a land card: Create a 1/1 black and green Worm creature token for each land card in your graveyard.
+
+Loch Mare {1}{U}
+Creature — Horse Serpent 4/5
+This creature enters with three -1/-1 counters on it.
+{1}{U}, Remove a counter from this creature: Draw a card.
+{2}{U}, Remove two counters from this creature: Tap target creature. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Lofty Dreams {3}{U}{U}
+Enchantment — Aura
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature gets +2/+2 and has flying.
+
+Luminollusk {3}{G}
+Creature — Elemental 2/4
+Deathtouch
+Vivid — When this creature enters, you gain life equal to the number of colors among permanents you control.
+
+Lys Alana Dignitary {1}{G}
+Creature — Elf Advisor 2/3
+As an additional cost to cast this spell, behold an Elf or pay {2}. (To behold an Elf, choose an Elf you control or reveal an Elf card from your hand.)
+{T}: Add {G}{G}. Activate only if there is an Elf card in your graveyard.
+
+Meanders Guide {2}{W}
+Creature — Merfolk Scout 3/2
+Whenever this creature attacks, you may tap another untapped Merfolk you control. When you do, return target creature card with mana value 3 or less from your graveyard to the battlefield.
+
+Meek Attack {2}{R}
+Enchantment
+{1}{R}: You may put a creature card with total power and toughness 5 or less from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, sacrifice that creature.
+
+Merrow Skyswimmer {3}{W/U}{W/U}
+Creature — Merfolk Soldier 2/2
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Flying, vigilance
+When this creature enters, create a 1/1 white and blue Merfolk creature token.
+
+Midnight Tilling {1}{G}
+Instant
+Mill four cards, then you may return a permanent card from among them to your hand. (To mill four cards, put the top four cards of your library into your graveyard.)
+
+Mirrorform {4}{U}{U}
+Instant
+Each nonland permanent you control becomes a copy of target non-Aura permanent.
+
+Mischievous Sneakling {1}{U/B}
+Creature — Shapeshifter 2/2
+Changeling (This card is every creature type.)
+Flash
+
+Mistbind Clique {3}{U}
+Creature — Faerie Wizard 4/4
+Flash
+Flying
+Champion a Faerie (When this enters, sacrifice it unless you exile another Faerie you control. When this leaves the battlefield, that card returns to the battlefield.)
+When a Faerie is championed with this creature, tap all lands target player controls.
+
+Mistmeadow Council {4}{G}
+Creature — Kithkin Advisor 4/3
+This spell costs {1} less to cast if you control a Kithkin.
+When this creature enters, draw a card.
+
+Moon-Vigil Adherents {2}{G}{G}
+Creature — Elf Druid 0/0
+Trample
+This creature gets +1/+1 for each creature you control and each creature card in your graveyard.
+
+Moonglove Extractor {2}{B}
+Creature — Elf Warlock 2/1
+Whenever this creature attacks, you draw a card and lose 1 life.
+
+Moonlit Lamenter {2}{W}
+Creature — Treefolk Cleric 2/5
+This creature enters with a -1/-1 counter on it.
+{1}{W}, Remove a counter from this creature: Draw a card. Activate only as a sorcery.
+
+Morcant's Eyes {1}{G}
+Kindred Enchantment — Elf
+At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{4}{G}{G}, Sacrifice this enchantment: Create X 2/2 black and green Elf creature tokens, where X is the number of Elf cards in your graveyard. Activate only as a sorcery.
+
+Morcant's Loyalist {1}{B}{G}
+Creature — Elf Warrior 3/2
+Other Elves you control get +1/+1.
+When this creature dies, return another target Elf card from your graveyard to your hand.
+
+Morningtide's Light {3}{W}
+Sorcery
+Exile any number of target creatures. At the beginning of the next end step, return those cards to the battlefield tapped under their owners' control.
+Until your next turn, prevent all damage that would be dealt to you.
+Exile Morningtide's Light.
+
+Mornsong Aria {1}{B}{B}
+Legendary Enchantment
+Players can't draw cards or gain life.
+At the beginning of each player's draw step, that player loses 3 life, searches their library for a card, puts it into their hand, then shuffles.
+
+Mudbutton Cursetosser {B}
+Creature — Goblin Warlock 2/1
+As an additional cost to cast this spell, behold a Goblin or pay {2}. (To behold a Goblin, choose a Goblin you control or reveal a Goblin card from your hand.)
+This creature can't block.
+When this creature dies, destroy target creature an opponent controls with power 2 or less.
+
+Mutable Explorer {2}{G}
+Creature — Shapeshifter 1/1
+Changeling (This card is every creature type.)
+When this creature enters, create a tapped Mutavault token. (It's a land with "{T}: Add {C}" and "{1}: This token becomes a 2/2 creature with all creature types until end of turn. It's still a land.")
+
+Nameless Inversion {1}{B}
+Kindred Instant — Shapeshifter
+Changeling (This card is every creature type.)
+Target creature gets +3/-3 and loses all creature types until end of turn.
+
+Nightmare Sower {3}{B}
+Creature — Faerie Assassin 2/3
+Flying, lifelink
+Whenever you cast a spell during an opponent's turn, put a -1/-1 counter on up to one target creature.
+
+Noggle Robber {1}{R/G}{R/G}
+Creature — Noggle Rogue 3/3
+When this creature enters or dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Noggle the Mind {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature loses all abilities and is a colorless Noggle with base power and toughness 1/1. (It loses all colors and all other creature types.)
+
+Oko, Lorwyn Liege {2}{U}
+Legendary Planeswalker — Oko 3
+At the beginning of your first main phase, you may pay {G}. If you do, transform Oko.
+[+2]: Up to one target creature gains all creature types. (This effect doesn't end.)
+[+1]: Target creature gets -2/-0 until your next turn.
+//
+Oko, Shadowmoor Scion
+Legendary Planeswalker — Oko 3
+Color indicator: {G}
+At the beginning of your first main phase, you may pay {U}. If you do, transform Oko.
+[−1]: Mill three cards. You may put a permanent card from among them into your hand.
+[−3]: Create two 3/3 green Elk creature tokens.
+[−6]: Choose a creature type. You get an emblem with "Creatures you control of the chosen type get +3/+3 and have vigilance and hexproof."
+
+Omni-Changeling {3}{U}{U}
+Creature — Shapeshifter 0/0
+Changeling (This card is every creature type.)
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+You may have this creature enter as a copy of any creature on the battlefield, except it has changeling.
+
+Perfect Intimidation {3}{B}
+Sorcery
+Choose one or both —
+• Target opponent exiles two cards from their hand.
+• Remove all counters from target creature.
+
+Personify {1}{W}
+Instant
+Exile target creature you control, then return that card to the battlefield under its owner's control. Create a 1/1 colorless Shapeshifter creature token with changeling. (It's every creature type.)
+
+Pestered Wellguard {3}{U}
+Creature — Merfolk Soldier 3/2
+Whenever this creature becomes tapped, create a 1/1 blue and black Faerie creature token with flying.
+
+Pitiless Fists {3}{G}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, enchanted creature fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)
+Enchanted creature gets +2/+2.
+
+Prideful Feastling {2}{W/B}
+Creature — Shapeshifter 2/3
+Changeling (This card is every creature type.)
+Lifelink
+
+Prismabasher {4}{G}{G}
+Creature — Elemental 6/6
+Trample
+Vivid — When this creature enters, up to X target creatures you control get +X/+X until end of turn, where X is the number of colors among permanents you control.
+
+Prismatic Undercurrents {3}{G}
+Enchantment
+Vivid — When this enchantment enters, search your library for up to X basic land cards, where X is the number of colors among permanents you control. Reveal those cards, put them into your hand, then shuffle.
+You may play an additional land on each of your turns.
+
+Protective Response {2}{W}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Destroy target attacking or blocking creature.
+
+Puca's Eye {2}
+Artifact
+When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen color.
+{3}, {T}: Draw a card. Activate only if there are five colors among permanents you control.
+
+Pummeler for Hire {4}{G}
+Creature — Giant Mercenary 4/4
+Reach, vigilance
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+When this creature enters, you gain X life, where X is the greatest power among Giants you control.
+
+Pyrrhic Strike {2}{W}
+Instant
+As an additional cost to cast this spell, you may blight 2. (You may put two -1/-1 counters on a creature you control.)
+Choose one. If this spell's additional cost was paid, choose both instead.
+• Destroy target artifact or enchantment.
+• Destroy target creature with mana value 3 or greater.
+
+Reaping Willow {1}{W/B}{W/B}{W/B}
+Creature — Treefolk Cleric 3/6
+Lifelink
+This creature enters with two -1/-1 counters on it.
+{1}{W/B}, Remove two counters from this creature: Return target creature card with mana value 3 or less from your graveyard to the battlefield. Activate only as a sorcery.
+
+Reckless Ransacking {1}{R}
+Instant
+Target creature gets +3/+2 until end of turn. Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Regal Force {4}{G}{G}{G}
+Creature — Elemental 5/5
+When this creature enters, draw a card for each green creature you control.
+
+Reluctant Dounguard {2}{W}
+Creature — Kithkin Soldier 4/4
+This creature enters with two -1/-1 counters on it.
+Whenever another creature you control enters while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.
+
+Requiting Hex {B}
+Instant
+As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)
+Destroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.
+
+Retched Wretch {2}{B}
+Creature — Goblin 4/2
+When this creature dies, if it had a -1/-1 counter on it, return it to the battlefield under its owner's control and it loses all abilities.
+
+Rhys, the Evermore {1}{W}
+Legendary Creature — Elf Warrior 2/2
+Flash
+When Rhys enters, another target creature you control gains persist until end of turn. (When it dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+{W}, {T}: Remove any number of counters from target creature you control. Activate only as a sorcery.
+
+Rime Chill {6}{U}
+Instant
+Vivid — This spell costs {1} less to cast for each color among permanents you control.
+Tap up to two target creatures. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Draw a card.
+
+Rimefire Torque {1}{U}
+Artifact
+As this artifact enters, choose a creature type.
+Whenever a permanent you control of the chosen type enters, put a charge counter on this artifact.
+{T}, Remove three charge counters from this artifact: When you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy.
+
+Rimekin Recluse {2}{U}
+Creature — Elemental Wizard 3/2
+When this creature enters, return up to one other target creature to its owner's hand.
+
+Risen Reef {1}{G}{U}
+Creature — Elemental 1/1
+Whenever this creature or another Elemental you control enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand.
+
+Riverguard's Reflexes {1}{W}
+Instant
+Target creature gets +2/+2 and gains first strike until end of turn. Untap it.
+
+Rooftop Percher {5}
+Creature — Shapeshifter 3/3
+Changeling (This card is every creature type.)
+Flying
+When this creature enters, exile up to two target cards from graveyards. You gain 3 life.
+
+Safewright Cavalry {3}{G}
+Creature — Elf Warrior 4/4
+This creature can't be blocked by more than one creature.
+{5}: Target Elf you control gets +2/+2 until end of turn.
+
+Sapling Nursery {6}{G}{G}
+Enchantment
+Affinity for Forests (This spell costs {1} less to cast for each Forest you control.)
+Landfall — Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach.
+{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+
+Scarblade Scout {1}{B}
+Creature — Elf Scout 2/2
+Lifelink
+When this creature enters, mill two cards. (Put the top two cards of your library into your graveyard.)
+
+Scarblade's Malice {B}
+Instant
+Target creature you control gains deathtouch and lifelink until end of turn. When that creature dies this turn, create a 2/2 black and green Elf creature token.
+
+Scuzzback Scrounger {1}{R}
+Creature — Goblin Warrior 3/2
+At the beginning of your first main phase, you may blight 1. If you do, create a Treasure token. (To blight 1, put a -1/-1 counter on a creature you control. A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Selfless Safewright {3}{G}{G}
+Creature — Elf Warrior 4/2
+Flash
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this creature enters, choose a creature type. Other permanents you control of that type gain hexproof and indestructible until end of turn.
+
+Shadow Urchin {2}{B/R}
+Creature — Ouphe 3/4
+Whenever this creature attacks, blight 1. (Put a -1/-1 counter on a creature you control.)
+Whenever a creature you control with one or more counters on it dies, exile that many cards from the top of your library. Until your next end step, you may play those cards.
+
+Shimmercreep {4}{B}
+Creature — Elemental 3/5
+Menace (This creature can't be blocked except by two or more creatures.)
+Vivid — When this creature enters, each opponent loses X life and you gain X life, where X is the number of colors among permanents you control.
+
+Shimmerwilds Growth {1}{G}
+Enchantment — Aura
+Enchant land
+As this Aura enters, choose a color.
+Enchanted land is the chosen color.
+Whenever enchanted land is tapped for mana, its controller adds an additional one mana of the chosen color.
+
+Shinestriker {4}{U}{U}
+Creature — Elemental 3/3
+Flying
+Vivid — When this creature enters, draw cards equal to the number of colors among permanents you control.
+
+Shore Lurker {3}{W}
+Creature — Merfolk Scout 3/3
+Flying
+When this creature enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Silvergill Mentor {1}{U}
+Creature — Merfolk Wizard 2/1
+As an additional cost to cast this spell, behold a Merfolk or pay {2}. (To behold a Merfolk, choose a Merfolk you control or reveal a Merfolk card from your hand.)
+When this creature enters, create a 1/1 white and blue Merfolk creature token.
+
+Silvergill Peddler {2}{U}
+Creature — Merfolk Citizen 2/3
+Whenever this creature becomes tapped, draw a card, then discard a card.
+
+Sizzling Changeling {2}{R}
+Creature — Shapeshifter 3/2
+Changeling (This card is every creature type.)
+When this creature dies, exile the top card of your library. Until the end of your next turn, you may play that card.
+
+Slippery Bogle {G/U}
+Creature — Beast 1/1
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+
+Slumbering Walker {3}{W}{W}
+Creature — Giant Warrior 4/7
+This creature enters with two -1/-1 counters on it.
+At the beginning of your end step, you may remove a counter from this creature. When you do, return target creature card with power 2 or less from your graveyard to the battlefield.
+
+Soul Immolation {3}{R}{R}
+Sorcery
+As an additional cost to cast this spell, blight X. X can't be greater than the greatest toughness among creatures you control. (Put X -1/-1 counters on a creature you control.)
+Soul Immolation deals X damage to each opponent and each creature they control.
+
+Soulbright Seeker {R}
+Creature — Elemental Sorcerer 2/1
+As an additional cost to cast this spell, behold an Elemental or pay {2}. (To behold an Elemental, choose an Elemental you control or reveal an Elemental card from your hand.)
+{R}: Target creature you control gains trample until end of turn. If this is the third time this ability has resolved this turn, add {R}{R}{R}{R}.
+
+Sourbread Auntie {2}{R}{R}
+Creature — Goblin Warrior 4/3
+When this creature enters, you may blight 2. If you do, create two 1/1 black and red Goblin creature tokens. (To blight 2, put two -1/-1 counters on a creature you control.)
+
+Spell Snare {U}
+Instant
+Counter target spell with mana value 2.
+
+Spinerock Tyrant {3}{R}{R}
+Creature — Dragon 6/6
+Flying
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy.
+
+Spiral into Solitude {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+{1}{W}, Blight 1, Sacrifice this Aura: Exile enchanted creature. (To blight 1, put a -1/-1 counter on a creature you control.)
+
+Squawkroaster {3}{R}
+Creature — Elemental */4
+Double strike
+Vivid — Squawkroaster's power is equal to the number of colors among permanents you control.
+
+Stalactite Dagger {2}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 colorless Shapeshifter creature token with changeling. (It's every creature type.)
+Equipped creature gets +1/+1 and is all creature types.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Sting-Slinger {2}{R}
+Creature — Goblin Warrior 3/3
+{1}{R}, {T}, Blight 1: This creature deals 2 damage to each opponent. (To blight 1, put a -1/-1 counter on a creature you control.)
+
+Stoic Grove-Guide {4}{B/G}
+Creature — Elf Druid 5/4
+{1}{B/G}, Exile this card from your graveyard: Create a 2/2 black and green Elf creature token. Activate only as a sorcery.
+
+Stratosoarer {4}{U}
+Creature — Elemental 3/5
+Flying
+When this creature enters, target creature gains flying until end of turn.
+Basic landcycling {1}{U} ({1}{U}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Summit Sentinel {1}{U}
+Creature — Elemental Soldier 1/3
+When this creature dies, draw a card.
+
+Sun-Dappled Celebrant {4}{W}{W}
+Creature — Treefolk Cleric 5/6
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Vigilance
+
+Sunderflock {7}{U}{U}
+Creature — Elemental 5/5
+This spell costs {X} less to cast, where X is the greatest mana value among Elementals you control.
+Flying
+When this creature enters, if you cast it, return all non-Elemental creatures to their owners' hands.
+
+Surly Farrier {1}{G}
+Creature — Kithkin Citizen 2/2
+{T}: Target creature you control gets +1/+1 and gains vigilance until end of turn. Activate only as a sorcery.
+
+Swat Away {2}{U}{U}
+Instant
+This spell costs {2} less to cast if a creature is attacking you.
+The owner of target spell or creature puts it on their choice of the top or bottom of their library.
+
+Sygg's Command {1}{W}{U}
+Kindred Sorcery — Merfolk
+Choose two —
+• Create a token that's a copy of target Merfolk you control.
+• Creatures target player controls gain lifelink until end of turn.
+• Target player draws a card.
+• Tap target creature. Put a stun counter on it.
+
+Sygg, Wanderwine Wisdom {1}{U}
+Legendary Creature — Merfolk Wizard 2/2
+Sygg can't be blocked.
+Whenever this creature enters or transforms into Sygg, Wanderwine Wisdom, target creature gains "Whenever this creature deals combat damage to a player or planeswalker, draw a card" until end of turn.
+At the beginning of your first main phase, you may pay {W}. If you do, transform Sygg.
+//
+Sygg, Wanderbrine Shield
+Legendary Creature — Merfolk Rogue 2/2
+Color indicator: {W}
+Sygg can't be blocked.
+Whenever this creature transforms into Sygg, Wanderbrine Shield, target creature you control gains protection from each color until your next turn.
+At the beginning of your first main phase, you may pay {U}. If you do, transform Sygg.
+
+Tam, Mindful First-Year {1}{G/U}
+Legendary Creature — Gorgon Wizard 2/2
+Each other creature you control has hexproof from each of its colors.
+{T}: Target creature you control becomes all colors until end of turn.
+
+Tanufel Rimespeaker {3}{U}
+Creature — Elemental Wizard 2/4
+Whenever you cast a spell with mana value 4 or greater, draw a card.
+
+Temporal Cleansing {3}{U}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+The owner of target nonland permanent puts it into their library second from the top or on the bottom.
+
+Tend the Sprigs {2}{G}
+Sorcery
+Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control seven or more lands and/or Treefolk, create a 3/4 green Treefolk creature token with reach. (It can block creatures with flying.)
+
+Thirst for Identity {2}{U}
+Instant
+Draw three cards. Then discard two cards unless you discard a creature card.
+
+Thoughtweft Charge {1}{G}
+Instant
+Target creature gets +3/+3 until end of turn. If a creature entered the battlefield under your control this turn, draw a card.
+
+Thoughtweft Imbuer {3}{W}
+Creature — Kithkin Advisor 0/5
+Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of Kithkin you control.
+
+Thoughtweft Lieutenant {G}{W}
+Creature — Kithkin Soldier 2/2
+Whenever this creature or another Kithkin you control enters, target creature you control gets +1/+1 and gains trample until end of turn.
+
+Thousand-Year Elixir {3}
+Artifact
+You may activate abilities of creatures you control as though those creatures had haste.
+{1}, {T}: Untap target creature.
+
+Timid Shieldbearer {1}{W}
+Creature — Kithkin Soldier 2/2
+{4}{W}: Creatures you control get +1/+1 until end of turn.
+
+Tributary Vaulter {2}{W}
+Creature — Merfolk Warrior 1/3
+Flying
+Whenever this creature becomes tapped, another target Merfolk you control gets +2/+0 until end of turn.
+
+Trystan's Command {4}{B}{G}
+Kindred Sorcery — Elf
+Choose two —
+• Create a token that's a copy of target Elf you control.
+• Return one or two target permanent cards from your graveyard to your hand.
+• Destroy target creature or enchantment.
+• Creatures target player controls get +3/+3 until end of turn. Untap them.
+
+Trystan, Callous Cultivator {2}{G}
+Legendary Creature — Elf Druid 3/4
+Deathtouch
+Whenever this creature enters or transforms into Trystan, Callous Cultivator, mill three cards. Then if there is an Elf card in your graveyard, you gain 2 life.
+At the beginning of your first main phase, you may pay {B}. If you do, transform Trystan.
+//
+Trystan, Penitent Culler
+Legendary Creature — Elf Warlock 3/4
+Color indicator: {B}
+Deathtouch
+Whenever this creature transforms into Trystan, Penitent Culler, mill three cards, then you may exile an Elf card from your graveyard. If you do, each opponent loses 2 life.
+At the beginning of your first main phase, you may pay {G}. If you do, transform Trystan.
+
+Tweeze {2}{R}
+Instant
+Tweeze deals 3 damage to any target. You may discard a card. If you do, draw a card.
+
+Twilight Diviner {2}{B}
+Creature — Elf Cleric 3/3
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Whenever one or more other creatures you control enter, if they entered or were cast from a graveyard, create a token that's a copy of one of them. This ability triggers only once each turn.
+
+Twinflame Travelers {2}{U}{R}
+Creature — Elemental Sorcerer 3/3
+Flying
+If a triggered ability of another Elemental you control triggers, it triggers an additional time.
+
+Unbury {1}{B}
+Instant
+Choose one —
+• Return target creature card from your graveyard to your hand.
+• Return two target creature cards that share a creature type from your graveyard to your hand.
+
+Unexpected Assistance {3}{U}{U}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Draw three cards, then discard a card.
+
+Unforgiving Aim {2}{G}
+Instant
+Choose one —
+• Destroy target creature with flying.
+• Destroy target enchantment.
+• Create a 2/2 black and green Elf creature token.
+
+Unwelcome Sprite {1}{U}
+Creature — Faerie Rogue 2/1
+Flying
+Whenever you cast a spell during an opponent's turn, surveil 2. (Look at the top two cards of your library. You may put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Vinebred Brawler {2}{G}
+Creature — Elf Berserker 4/2
+This creature must be blocked if able.
+Whenever this creature attacks, another target Elf you control gets +2/+1 until end of turn.
+
+Virulent Emissary {G}
+Creature — Elf Assassin 1/1
+Deathtouch
+Whenever another creature you control enters, you gain 1 life.
+
+Voracious Tome-Skimmer {U/B}{U/B}{U/B}
+Creature — Faerie Rogue 2/3
+Flying
+Whenever you cast a spell during an opponent's turn, you may pay 1 life. If you do, draw a card.
+
+Wanderbrine Preacher {1}{W}
+Creature — Merfolk Cleric 2/2
+Whenever this creature becomes tapped, you gain 2 life.
+
+Wanderbrine Trapper {W}
+Creature — Merfolk Scout 2/1
+{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.
+
+Wanderwine Distracter {3}{U}
+Creature — Merfolk Wizard 4/3
+Whenever this creature becomes tapped, target creature an opponent controls gets -3/-0 until end of turn.
+
+Wanderwine Farewell {5}{U}{U}
+Kindred Sorcery — Merfolk
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Return one or two target nonland permanents to their owners' hands. Then if you control a Merfolk, create a 1/1 white and blue Merfolk creature token for each permanent returned to its owner's hand this way.
+
+Wanderwine Prophets {4}{U}{U}
+Creature — Merfolk Wizard 4/4
+Champion a Merfolk (When this enters, sacrifice it unless you exile another Merfolk you control. When this leaves the battlefield, that card returns to the battlefield.)
+Whenever this creature deals combat damage to a player, you may sacrifice a Merfolk. If you do, take an extra turn after this one.
+
+Warren Torchmaster {1}{R}
+Creature — Goblin Warrior 2/2
+At the beginning of combat on your turn, you may blight 1. When you do, target creature gains haste until end of turn. (To blight 1, put a -1/-1 counter on a creature you control.)
+
+Wild Unraveling {U}{U}
+Instant
+As an additional cost to cast this spell, blight 2 or pay {1}. (To blight 2, put two -1/-1 counters on a creature you control.)
+Counter target spell.
+
+Wildvine Pummeler {6}{G}
+Creature — Giant Berserker 6/5
+Vivid — This spell costs {1} less to cast for each color among permanents you control.
+Reach, trample
+
+Winnowing {4}{W}{W}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+For each player, you choose a creature that player controls. Then each player sacrifices all other creatures they control that don't share a creature type with the chosen creature they control.

@@ -8,13 +8,48 @@ defmodule Doppelgang.Environment do
   alias Doppelgang.{CardModel, CardSet, Cube, Rating}
 
   @sets %{
+    ecl: %{title: "Lorwyn Eclipsed", file: Path.expand("../../priv/sets/ecl.txt", __DIR__)},
     fdn: %{title: "Foundations", file: Path.expand("../../priv/sets/fdn.txt", __DIR__)},
     fin: %{title: "Final Fantasy", file: Path.expand("../../priv/sets/fin.txt", __DIR__)},
+    msh: %{
+      title: "Marvel Super Heroes",
+      file: Path.expand("../../priv/sets/msh.txt", __DIR__)
+    },
     fra: %{title: "Reality Fracture", file: Path.expand("../../priv/sets/fra.txt", __DIR__)},
+    hob: %{title: "The Hobbit", file: Path.expand("../../priv/sets/hob.txt", __DIR__)},
+    sos: %{
+      title: "Secrets of Strixhaven",
+      file: Path.expand("../../priv/sets/sos.txt", __DIR__)
+    },
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
-    }
+    },
+    dft: %{
+      title: "Aetherdrift",
+      file: Path.expand("../../priv/sets/dft.txt", __DIR__)
+    },
+    eoe: %{
+      title: "Edge of Eternities",
+      file: Path.expand("../../priv/sets/eoe.txt", __DIR__)
+    },
+    spm: %{
+      title: "Marvel's Spider-Man",
+      file: Path.expand("../../priv/sets/spm.txt", __DIR__)
+    },
+    tdm: %{
+      title: "Tarkir: Dragonstorm",
+      file: Path.expand("../../priv/sets/tdm.txt", __DIR__)
+    },
+    tla: %{
+      title: "Avatar: The Last Airbender",
+      file: Path.expand("../../priv/sets/tla.txt", __DIR__)
+    },
+    tmt: %{
+      title: "Teenage Mutant Ninja Turtles",
+      file: Path.expand("../../priv/sets/tmt.txt", __DIR__)
+    },
+    trk: %{title: "Star Trek", file: Path.expand("../../priv/sets/trk.txt", __DIR__)}
   }
 
   for {_, %{file: file}} <- @sets, do: @external_resource(file)

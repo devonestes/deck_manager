@@ -110,6 +110,17 @@ defmodule Doppelgang.Combat do
 
   # 508.1c: "Creatures named Lightning Rager can't attack you or planeswalkers you control."
   defp attack_barred?(s, attacker) do
+    # "Only land creatures can attack during that combat phase."
+    others? =
+      Enum.any?(s.effects, fn
+        %{combat_only: which} -> not Target.matches?(s, attacker, which, attacker.controller)
+        _ -> false
+      end)
+
+    others? or attack_barred_by?(s, attacker)
+  end
+
+  defp attack_barred_by?(s, attacker) do
     Enum.any?(Characteristics.saying(s, :attackers_barred), fn o ->
       o.controller != attacker.controller and
         Enum.any?(
@@ -127,10 +138,14 @@ defmodule Doppelgang.Combat do
           not enough_attackers?(s, State.permanent(s, w), declared),
           do: w
 
+    # 506.5, 508.1c: one that can't attack alone is declared after another.
+    alone? = &(declared == [] and has?(s, State.permanent(s, &1), :cant_attack_alone))
+
     options =
       for(
         id <- can_attack(s, p),
         id not in declared,
+        not alone?.(id),
         option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
         do: option
       ) ++
@@ -309,6 +324,7 @@ defmodule Doppelgang.Combat do
     # 702.147a: a creature with decayed can't block.
     # "Can't block creatures with power 2 or greater."
     :cant_block not in blocking and not barred?(game, blocker) and
+      not block_barred?(game, blocker, attacker) and
       :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
@@ -327,7 +343,16 @@ defmodule Doppelgang.Combat do
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
+      not too_weak?(game, attacker, blocker, attacking) and
       Enum.all?(blocking, &blocks?(&1, attacking))
+  end
+
+  # "Creatures with flying can't block creatures you control."
+  defp block_barred?(game, blocker, attacker) do
+    Enum.any?(Characteristics.saying(game, :blockers_barred), fn o ->
+      o.controller == attacker.controller and
+        Enum.any?(o.card.blockers_barred, &Target.matches?(game, blocker, &1, o.controller, o.id))
+    end)
   end
 
   # An effect of this turn's by which creatures of a kind can't block (611.2c).
@@ -375,6 +400,12 @@ defmodule Doppelgang.Combat do
 
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
+  # "Creatures with power less than ~'s power can't block it."
+  defp too_weak?(game, attacker, blocker, attacking),
+    do:
+      :not_blocked_by_weaker in attacking and
+        Characteristics.power(game, blocker) < Characteristics.power(game, attacker)
+
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
   # creature each combat".
   defp blocks_left?(s, o, blocks) do
@@ -398,10 +429,12 @@ defmodule Doppelgang.Combat do
 
   # 509.1c: "must be blocked if able": while no creature blocks it, a block of it, if any
   # creature can make one.
+  # ("All creatures able to block it do so", `:lure`: every one of them, not just one.)
   defp must_block(s, free, attackers, blocks) do
     for a <- attackers,
-        has?(s, a, :must_be_blocked),
-        not Enum.any?(blocks, &(elem(&1, 1) == a.id)),
+        has?(s, a, :lure) or
+          (has?(s, a, :must_be_blocked) and not Enum.any?(blocks, &(elem(&1, 1) == a.id))),
+        not enough_blockers?(s, a, blocks),
         menace_satisfiable?(s, a, blocks, free),
         b <- free,
         can_block?(s, b, a),
@@ -556,9 +589,17 @@ defmodule Doppelgang.Combat do
   # Loot, the Anomaly: a negative power as though it were positive.
   defp damage_amount(game, o) do
     cond do
-      has?(game, o, :assigns_toughness) -> Characteristics.toughness(game, o)
-      has?(game, o, :assigns_negative_power) -> abs(power(game, o))
-      true -> power(game, o)
+      has?(game, o, :assigns_toughness) ->
+        Characteristics.toughness(game, o)
+
+      has?(game, o, :assigns_greater_toughness) ->
+        max(power(game, o), Characteristics.toughness(game, o))
+
+      has?(game, o, :assigns_negative_power) ->
+        abs(power(game, o))
+
+      true ->
+        power(game, o)
     end
   end
 

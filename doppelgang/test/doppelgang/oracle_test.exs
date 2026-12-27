@@ -353,7 +353,10 @@ defmodule Doppelgang.OracleTest do
              }
 
     assert spell.("Tap one or two target creatures.") ==
-             %{targets: [:creature, {:up_to, :creature}], effects: [{:tap, 0}, {:tap, 1}]}
+             %{
+               targets: [:creature, {:up_to, {:related, :different, 0, :creature}}],
+               effects: [{:tap, 0}, {:tap, 1}]
+             }
 
     assert spell.("Return up to one other target creature to its owner's hand.") ==
              %{targets: [{:up_to, {:creature, [:another]}}], effects: [{:return_to_hand, 0}]}
@@ -445,8 +448,8 @@ defmodule Doppelgang.OracleTest do
 
   describe "what it can't read is an error naming the text" do
     test "an unknown sentence" do
-      assert error("Fog {G}\nInstant\nPrevent all combat damage that would be dealt this turn.") ==
-               "prevent all combat damage that would be dealt this turn"
+      assert error("Yosei {G}\nInstant\nTarget player skips their next untap step.") ==
+               "target player skips their next untap step"
     end
 
     test "an unknown keyword" do
@@ -480,13 +483,13 @@ defmodule Doppelgang.OracleTest do
       Instant
       Shock deals 2 damage to any target.
 
-      Fog {G}
+      Yosei {G}
       Instant
-      Prevent all combat damage that would be dealt this turn.
+      Target player skips their next untap step.
       """)
 
       error = assert_raise ArgumentError, fn -> Oracle.read!(path) end
-      assert error.message =~ "Fog: prevent all combat damage"
+      assert error.message =~ "Yosei: target player skips"
       refute error.message =~ "Shock"
     end
   end

@@ -23,7 +23,19 @@ defmodule Doppelgang.Draws do
   alias Doppelgang.{Characteristics, Condition, Events, State}
 
   @doc "How many cards `p` draws when told to draw `n`."
-  def number(s, p, n), do: Events.replace(s, :draw, p, n)
+  def number(s, p, n) do
+    # "Except the first one you draw in each of your draw steps": that one apart.
+    if n > 0 and first_in_draw_step?(s.events, p, s.active, 0) and excepting?(s, p),
+      do: 1 + Events.replace(s, :draw, p, n - 1),
+      else: Events.replace(s, :draw, p, n)
+  end
+
+  defp excepting?(s, p) do
+    Enum.any?(Characteristics.saying(s, :replacements), fn o ->
+      o.controller == p and
+        Enum.any?(o.card.replacements, &match?(%{event: :draw, except: :first_in_draw_step}, &1))
+    end)
+  end
 
   @doc "Whether `p` can draw a card now."
   def allowed?(s, p) do

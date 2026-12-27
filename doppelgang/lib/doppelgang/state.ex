@@ -34,6 +34,8 @@ defmodule Doppelgang.State do
   `day_night` is `:day` or `:night` once it has become either (731, `Doppelgang.DayNight`).
   `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
   ability with more to do after it (`Doppelgang.Resolution.resume/1`).
+  `extra_main_combats` is how many combat phases, each with a main phase after it, follow this
+  main phase (`main_after` and `resuming`: the step that comes after such a main phase);
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
@@ -136,6 +138,11 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
+            extra_main_combats: 0,
+            # How many combat phases follow the second main phase, then the end step (`:now` in them).
+            late_combats: 0,
+            main_after: nil,
+            resuming: nil,
             resume: nil,
             spending_on: nil,
             hiding: nil,
@@ -358,8 +365,14 @@ defmodule Doppelgang.State do
   @doc "The cards of `types` (or `:any`) `player` owns in exile and in their graveyard."
   def exile_and_graveyard_count(s, player, types) do
     %{exile: exile, graveyard: graveyard} = player(s, player)
+    count_owned(exile ++ graveyard, player, types)
+  end
 
-    Enum.count(exile ++ graveyard, fn o ->
+  @doc "How many cards of `types` (`:any`: whatever they are) `player` owns in exile."
+  def exile_count(s, player, types), do: count_owned(player(s, player).exile, player, types)
+
+  defp count_owned(cards, player, types) do
+    Enum.count(cards, fn o ->
       o.owner == player and (types == :any or Enum.any?(types, &(&1 in o.card.types)))
     end)
   end
@@ -409,7 +422,14 @@ defmodule Doppelgang.State do
     do:
       flag in player(s, p).has or
         Enum.any?(s.effects, &match?(%{player_flag: ^flag, player: ^p}, &1)) or
-        Enum.any?(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
+        Enum.any?(
+          Characteristics.saying(s, :player_has),
+          &({:everyone, flag} in &1.card.player_has or p == has_by(s, &1, flag))
+        )
+
+  @doc "How many of `p`'s permanents say that they have this (`player_has?/3`)."
+  def count_player_has(s, p, flag),
+    do: Enum.count(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),
@@ -794,6 +814,7 @@ defmodule Doppelgang.State do
         chosen_permanent: nil,
         enters_choices: [],
         dealt_combat_damage: false,
+        dealt_damage: false,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
@@ -827,11 +848,13 @@ defmodule Doppelgang.State do
     s = graveyard_event(s, p, from, to, object)
     s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
 
-    # "Whenever one or more cards are put into exile from your library and/or your graveyard."
+    # "Whenever one or more cards are put into exile from your library and/or your graveyard.",
+    # "... from graveyards and/or the battlefield": a token isn't a card (108.2b).
     s =
-      if to == :exile and from in [:library, :graveyard, :hand],
-        do: event(s, {:to_exile, p, from, object.card.name, object.id}),
-        else: s
+      if to == :exile and from in [:library, :graveyard, :hand, :battlefield] and
+           not object.token,
+         do: event(s, {:to_exile, p, from, object.card.name, object.id}),
+         else: s
 
     s = if shuffled?, do: shuffle_library(s, p), else: s
 
@@ -1578,7 +1601,7 @@ defmodule Doppelgang.State do
     conditional =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
-          do: counters
+          do: x_counters(counters, object, s, object.controller)
 
     # "Each other creature you control enters with an additional +1/+1 counter on it."
     others =
@@ -1642,14 +1665,18 @@ defmodule Doppelgang.State do
   replacement effects on counters (`Doppelgang.Events`): "that many plus one" or twice
   that many. `cost: true` for counters put as a cost (an effect's replacements don't apply).
   """
-  def counters_put(s, o, kind, n, cost \\ false, by \\ nil),
-    do:
-      Doppelgang.Events.replace(s, :put_counters, o.controller, n,
-        object: o,
-        kind: kind,
-        cost: cost,
-        by: by || o.controller
-      )
+  def counters_put(s, o, kind, n, cost \\ false, by \\ nil) do
+    # "Can't have counters put on it" (101.2).
+    if Characteristics.has?(s, o, :no_counters),
+      do: 0,
+      else:
+        Doppelgang.Events.replace(s, :put_counters, o.controller, n,
+          object: o,
+          kind: kind,
+          cost: cost,
+          by: by || o.controller
+        )
+  end
 
   @doc """
   122.6: player `by` puts `n` `kind` counters on permanent `id` (after replacement effects),
@@ -1751,6 +1778,10 @@ defmodule Doppelgang.State do
             Doppelgang.Target.matches?(s, &1, requirement, p))
       )
 
+  # "For each land that entered the battlefield under your control this turn".
+  defp entering_amount({:amount, {:happened_count, events}}, _object, s, p),
+    do: Doppelgang.Triggers.happened(s, events, p, nil)
+
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 
   defp entering_amount({:amount, :mana_spent}, object, _s, _p),
@@ -1846,12 +1877,24 @@ defmodule Doppelgang.State do
       Characteristics.has?(s, object, :indestructible) ->
         s
 
+      # 122.1c: a shield counter is removed instead.
+      Map.get(object.counters, :shield, 0) > 0 ->
+        Doppelgang.Activation.remove_counters(s, object.id, :shield, 1)
+
       # 614.1a: what an Aura on it says happens instead ("sacrifice ~ and that land gains
       # indestructible until end of turn").
       replaced = destroyed_instead(s, object) ->
         {effects, aura} = replaced
         ability = %{source: aura.id, targets: [], effects: effects}
         Doppelgang.Resolution.instead(s, {effects, %{aura | ability: ability}})
+
+      kind = mended_without(s, object) ->
+        s
+        |> update_permanent(
+          object.id,
+          &%{&1 | damage: 0, deathtouched: false, counters: Map.delete(&1.counters, kind)}
+        )
+        |> event({:remove_counters, object.id, kind, Map.fetch!(object.counters, kind)})
 
       # 702.89a: umbra armor, "if enchanted creature would be destroyed, instead remove all
       # damage from it and destroy this Aura".
@@ -1870,6 +1913,23 @@ defmodule Doppelgang.State do
       true ->
         s |> leave_battlefield(object, :graveyard) |> elem(1)
     end
+  end
+
+  @doc "How many graveyards have `n` or more cards in them."
+  def graveyards_of(s, n),
+    do: Enum.count(s.players, fn {_, player} -> length(player.graveyard) >= n end)
+
+  # The kind of counter it loses instead of being destroyed, its damage healed.
+  defp mended_without(s, object) do
+    Enum.find_value(Characteristics.saying(s, :replacements), fn o ->
+      Enum.find_value(o.card.replacements, fn
+        %{event: :destroy, of: what, mended_without: kind} ->
+          if Doppelgang.Target.matches?(s, object, what, o.controller, o.id), do: kind
+
+        _ ->
+          nil
+      end)
+    end)
   end
 
   defp destroyed_instead(s, object) do
@@ -1897,7 +1957,14 @@ defmodule Doppelgang.State do
   701.17a: `p` sacrifices a permanent: it goes to its owner's graveyard,
   and "whenever you sacrifice a permanent" can see it.
   """
+  # 701.21a: (one that can't be stays.)
   def sacrifice(s, p, %Object{} = object) do
+    if Characteristics.has?(s, object, :cant_be_sacrificed),
+      do: s,
+      else: sacrificed(s, p, object)
+  end
+
+  defp sacrificed(s, p, object) do
     {_, s} = leave_battlefield(s, object, :graveyard)
     event(s, {:sacrifice, p, object.card.name, object.id})
   end
@@ -2043,6 +2110,10 @@ defmodule Doppelgang.State do
 
   def open?(_s, :exiled), do: true
   def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
+
+  # "Until you exile another card with ~": while the card is the last that permanent exiled.
+  def open?(s, {:until_another, source, card}),
+    do: match?({_, ^card}, List.last(get_in(s.exiled_by, [source, :cards]) || []))
 
   # 611.2b: "for as long as you control ~", never having stopped.
   def open?(s, {:while_controlled, id, p, changes}),

@@ -159,6 +159,16 @@ defmodule Doppelgang.Rules do
     }
 
   # 614.12: any creature type (205.3m) that a creature card in the game has.
+  # "Choose Elemental, Elf, ..., or Treefolk".
+  def decision(%State{pending: {:choose_type, p, id, {:one_of, types}, _}}) do
+    %Decision{
+      player: p,
+      kind: :creature_type,
+      options: for(t <- types, do: {:creature_type, t}),
+      context: %{permanent: id}
+    }
+  end
+
   def decision(%State{pending: {:choose_type, p, id, _}} = s),
     do: %Decision{
       player: p,
@@ -241,6 +251,10 @@ defmodule Doppelgang.Rules do
          do: {:card_type, t}
        )}
 
+  # 614.12b: an anchor word.
+  defp as_enters(_s, :anchor, _p, %{card: %{choose_type: {:anchor, words}}}),
+    do: {:anchor_word, for(word <- words, do: {:anchor, word})}
+
   defp as_enters(s, :permanent, p, o) do
     chosen =
       for other <- s.battlefield,
@@ -249,6 +263,17 @@ defmodule Doppelgang.Rules do
           do: {:choose, other.id}
 
     {:choose_permanent, if(chosen == [], do: [:no_choice], else: chosen)}
+  end
+
+  # 702.82: any number of what may be devoured, one at a time (what entered with it isn't there yet).
+  defp as_enters(s, :with, p, %{enters_choices: [%{devour: n, of: of} | _]} = o) do
+    food =
+      for other <- s.battlefield,
+          Target.matches?(s, other, of, p, o.id),
+          not entered_together?(other, o),
+          do: {:enter_with, [{:devour, n, other.id}]}
+
+    {:enter_with, [{:enter_with, []} | food]}
   end
 
   # 122.1: so many different ones.
@@ -312,9 +337,12 @@ defmodule Doppelgang.Rules do
     allowed =
       1 +
         Enum.sum(
-          for o <- Characteristics.saying(s, :extra_land_plays),
-              o.controller == p,
-              do: o.card.extra_land_plays
+          for o <- Characteristics.saying(s, :extra_land_plays) do
+            case o.card.extra_land_plays do
+              {:everyone, n} -> n
+              n -> if o.controller == p, do: n, else: 0
+            end
+          end
         ) +
         Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
 
@@ -329,7 +357,24 @@ defmodule Doppelgang.Rules do
           play = Casting.land_play(o, :play_graveyard_land),
           do: play
         ),
-      else: []
+      # "You may play that card this turn": of a land milled.
+      else:
+        mayhem_lands(s, p) ++
+          for(
+            %{graveyard_cast: {:card, id}, player: ^p, land: true} <- s.effects,
+            o <- State.player(s, p).graveyard,
+            o.id == id,
+            play = Casting.land_play(o, :play_graveyard_land),
+            do: play
+          )
+  end
+
+  # 702.187: a land with mayhem, the turn it was discarded.
+  defp mayhem_lands(s, p) do
+    for o <- State.player(s, p).graveyard,
+        o.card.mayhem != nil and Card.land?(o.card),
+        Enum.member?(State.this_turn(s), {:discard, p, o.card.name, o.id}),
+        do: {:play_graveyard_land, o.id}
   end
 
   defp any_graveyard_land?(s, p) do
@@ -506,9 +551,15 @@ defmodule Doppelgang.Rules do
           %{
             o
             | card: card,
-              counters: State.entering_counters(s, copy),
+              counters:
+                Map.merge(
+                  State.entering_counters(s, copy),
+                  if(choice[:same_counters], do: original.counters, else: %{}),
+                  fn _kind, a, b -> a + b end
+                ),
               tapped:
-                o.tapped or State.enters_tapped?(s, p, card) or
+                o.tapped or Map.get(choice, :tapped, false) or
+                  State.enters_tapped?(s, p, card) or
                   State.others_enter_tapped?(s, copy),
               pay_life_or_tap: State.pay_life_or_tap(card),
               prepared: card.enters_prepared,
@@ -555,6 +606,12 @@ defmodule Doppelgang.Rules do
 
   # 614.12: the type is chosen as it enters, so it enters with the counters it counts: one for
   # each creature its controller controls of that type (614.1c).
+  def apply(
+        %State{pending: {:choose_type, p, id, {:one_of, _}, next}} = s,
+        {:creature_type, _} = choice
+      ),
+      do: __MODULE__.apply(%{s | pending: {:choose_type, p, id, next}}, choice)
+
   def apply(%State{pending: {:choose_type, p, id, next}} = s, {:creature_type, type}) do
     o = State.permanent(s, id)
 
@@ -587,7 +644,7 @@ defmodule Doppelgang.Rules do
 
     s =
       case choice do
-        {:card_type, type} ->
+        {kind, type} when kind in [:card_type, :anchor] ->
           State.update_permanent(s, id, &%{&1 | chosen_type: type})
 
         {:choose, other} ->
@@ -597,7 +654,12 @@ defmodule Doppelgang.Rules do
           State.update_permanent(s, id, &%{&1 | chosen_permanent: :none})
 
         {:enter_with, chosen} ->
-          s = State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
+          # (Another may be devoured until it's none.)
+          s =
+            if match?([{:devour, _, _}], chosen),
+              do: s,
+              else: State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
+
           Enum.reduce(chosen, s, &enter_with(&2, id, &1))
       end
 
@@ -779,8 +841,15 @@ defmodule Doppelgang.Rules do
   # 603.12: "When you do, exile that card": what was copied.
   # 614.1c: a counter is one it enters with (`State.counters_put/4`), not one put on it later;
   # 702.136a: "it gains haste", for as long as it's there.
-  defp enter_with(s, id, {:counter, kind}) do
-    n = State.counters_put(s, State.permanent(s, id), kind, 1)
+  defp enter_with(s, id, {:devour, n, food}) do
+    food = State.permanent(s, food)
+    s |> State.sacrifice(food.controller, food) |> enter_with(id, {:counter, :p1p1, n})
+  end
+
+  defp enter_with(s, id, {:counter, kind}), do: enter_with(s, id, {:counter, kind, 1})
+
+  defp enter_with(s, id, {:counter, kind, n}) do
+    n = State.counters_put(s, State.permanent(s, id), kind, n)
 
     State.update_permanent(
       s,
@@ -806,7 +875,10 @@ defmodule Doppelgang.Rules do
         Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++
         State.hand(s, p) ++ State.player(s, p).library
 
-    case for(o <- visible, Card.creature?(o.card), t <- o.card.subtypes, uniq: true, do: t) do
+    # (A changeling, which is all of them, says nothing of which to name.)
+    typed = Enum.filter(visible, &(Card.creature?(&1.card) and length(&1.card.subtypes) < 20))
+
+    case for(o <- typed, t <- o.card.subtypes, uniq: true, do: t) do
       [] -> all_creature_types()
       types -> types
     end

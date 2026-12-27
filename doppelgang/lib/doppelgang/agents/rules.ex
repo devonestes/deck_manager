@@ -1109,15 +1109,53 @@ defmodule Doppelgang.Agents.Rules do
           &(&1.controller != view.player and not &1.tapped and Characteristics.creature?(view, &1))
         )
 
+    # Devouring keeps what's needed: five of the lands, all but the cheapest of the rest.
+    lands = Enum.count(view.battlefield, &(&1.controller == view.player and Card.land?(&1.card)))
+
     worth = fn
-      {:keyword, :haste} -> if open?, do: 3.0, else: 0.5
-      {:counter, :p1p1} -> 2.0
-      {_, keyword} when keyword in [:flying, :indestructible, :double_strike] -> 3.0
-      {_, keyword} when keyword in [:lifelink, :deathtouch, :first_strike] -> 2.0
-      _ -> 1.0
+      {:devour, n, id} ->
+        food = object(view.battlefield, id)
+
+        cond do
+          Card.land?(food.card) -> if lands > 5 or n > 2, do: n - 1.0, else: -1.0
+          food.token -> n * 1.0
+          true -> n - 1.0 - Card.mana_value(food.card)
+        end
+
+      {:keyword, :haste} ->
+        if open?, do: 3.0, else: 0.5
+
+      {:counter, :p1p1} ->
+        2.0
+
+      {_, keyword} when keyword in [:flying, :indestructible, :double_strike] ->
+        3.0
+
+      {_, keyword} when keyword in [:lifelink, :deathtouch, :first_strike] ->
+        2.0
+
+      _ ->
+        1.0
     end
 
     Enum.max_by(options, fn {:enter_with, chosen} -> chosen |> Enum.map(worth) |> Enum.sum() end)
+  end
+
+  # 614.12b: an anchor word: the first unless it's about creatures there are none of.
+  defp decide(view, %Decision{kind: :anchor_word, options: options} = decision, _config) do
+    mine =
+      Enum.count(view.battlefield, &(&1.controller == view.player and Card.creature?(&1.card)))
+
+    permanent = object(view.battlefield, decision.context.permanent)
+
+    about_creatures = fn {:anchor, word} ->
+      Enum.any?(permanent.card.statics, fn static ->
+        static.condition == {:source_is, {:chosen, word}} and
+          inspect(static) =~ ~r/creature/
+      end)
+    end
+
+    Enum.max_by(options, &if(about_creatures.(&1) == mine > 1, do: 1, else: 0))
   end
 
   # A card type: the one most of the cards in hand have, else a creature's.
@@ -1194,6 +1232,11 @@ defmodule Doppelgang.Agents.Rules do
           Enum.min_by(options, fewest)
         end
 
+      # Creatures tapped for a stronger spell: they're not lost.
+      %{card: %{additional_either: [[{:teamwork, _}], []], spell: %{}} = card} ->
+        burn? = Card.role(card) == :burn and damage(card, true) > damage(card)
+        if burn? and plain_burn_enough?(view, card), do: List.last(options), else: first
+
       # "You may sacrifice an artifact": with something it would give up, or for damage that
       # kills what the plain spell wouldn't.
       %{card: %{additional_either: [costs, []], spell: %{}} = card} ->
@@ -1258,6 +1301,21 @@ defmodule Doppelgang.Agents.Rules do
   # Sacrificing for a cost: what it would give up (`Spells.fodder/2`), else the least
   # valuable.
   # What to keep: the most valuable.
+  # As much power as may be kept, the most valuable first.
+  defp decide(
+         view,
+         %Decision{kind: :keep, options: options, context: %{type: {:total_power, _}}},
+         _config
+       ) do
+    case for({:keep, id} <- options, do: id) do
+      [] ->
+        :no_more
+
+      ids ->
+        {:keep, Enum.max_by(ids, &Fight.value(view, object(view.battlefield, &1)))}
+    end
+  end
+
   defp decide(view, %Decision{kind: :keep, options: options, context: context}, _config) do
     ids = for {:keep, id} <- options, do: id
     # Another one besides what's kept already, if there is one.
@@ -1443,6 +1501,34 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # -1/-1 counters on a creature of its own (blight): where they cost it least, the creature if
+  # they kill it and else a part of it.
+  defp decide(
+         view,
+         %Decision{kind: :choose_cost, options: options, context: %{cost: {_, _, what}}},
+         _config
+       )
+       when elem(what, 0) == :put_counters,
+       do: least_shrunk(view, options, elem(what, 2))
+
+  # The one creature that stays, of its own the best and of an opponent's the worst.
+  defp decide(
+         %{player: me} = view,
+         %Decision{kind: :choose_each, options: options, context: %{actions: [{act, _}]}},
+         _config
+       )
+       when act == :sacrifice_unlike do
+    Enum.max_by(options, fn {:choose, id} ->
+      worth = permanent_worth(view, id)
+      if object(view.battlefield, id).controller == me, do: worth, else: -worth
+    end)
+  end
+
+  defp decide(view, %Decision{kind: :choose_each, options: options, context: context}, _config)
+       when is_tuple(hd(context.actions)) and elem(hd(context.actions), 0) == :put_counters and
+              elem(hd(context.actions), 1) == :m1m1 and is_integer(elem(hd(context.actions), 2)),
+       do: least_shrunk(view, options, elem(hd(context.actions), 2))
+
   # One of its own permanents that it has to exile: the one worth least.
   defp decide(
          %{player: me} = view,
@@ -1596,6 +1682,18 @@ defmodule Doppelgang.Agents.Rules do
       _ ->
         1.0
     end
+  end
+
+  defp least_shrunk(view, options, n) do
+    Enum.min_by(options, fn
+      {:choose, id} ->
+        o = object(view.battlefield, id)
+        toughness = max(Characteristics.toughness(view, o), 1)
+        permanent_worth(view, id) * min(n / toughness, 1.0)
+
+      _ ->
+        :infinity
+    end)
   end
 
   defp permanent_worth(view, id) do

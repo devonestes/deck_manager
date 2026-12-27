@@ -80,6 +80,8 @@ defmodule Doppelgang.Oracle.Object do
     "monocolored" => :monocoloured,
     "historic" => :historic,
     "kicked" => :kicked,
+    # 700.2: with two or more modes to choose among.
+    "modal" => :modal,
     # A copy of its spell face cast for a prepared permanent.
     "prepared" => :prepared
   }
@@ -89,8 +91,8 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked prepared single_target
-                      permanent chosen_type)a
+  @spell_qualities ~w(toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
+                      single_target permanent chosen_type x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -209,6 +211,11 @@ defmodule Doppelgang.Oracle.Object do
              (object.determiner == :a and length(hd(object.nouns)) > 1) ->
         {:ok, %{object | alternatives: [other]}, rest}
 
+      # "Land creature or nonbasic land".
+      {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
+      when object.determiner == :target and length(hd(object.nouns)) > 1 ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
       # "Another creature or an artifact": the source may be the artifact.
       {:ok, %{determiner: :a, other: false} = other, rest}
       when object.determiner == :a and object.other ->
@@ -313,6 +320,7 @@ defmodule Doppelgang.Oracle.Object do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
       Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
       (found = requirement_of(object)) != :error -> found
+      (found = token_or(object)) != :error -> found
       (found = spell_or_permanent(object)) != :error -> found
       (found = ability_or_spell(object)) != :error -> found
       true -> any_of(object)
@@ -332,6 +340,29 @@ defmodule Doppelgang.Oracle.Object do
   defp said_here?({:name_unlike, _}, _object), do: false
   defp said_here?({:shares_card_type, :it}, _object), do: false
   defp said_here?(_qualifier, _object), do: true
+
+  # "Another creature or token", "a token or a land" (111.1): one that's either.
+  defp token_or(%__MODULE__{nouns: [_, _] = nouns} = object) do
+    with {[[{:noun, :token}]], [other]} <- Enum.split_with(nouns, &(&1 == [{:noun, :token}])),
+         plain = %{object | nouns: [other], adjectives: [], qualifiers: [], other: false},
+         {:ok, requirement} <- requirement_of(plain) do
+      kind =
+        case requirement do
+          :creature -> [{:types, [:creature]}]
+          {:creature, filters} -> [{:types, [:creature]} | filters]
+          {:permanent, filters} -> filters
+        end
+
+      {:ok,
+       {:permanent,
+        if(object.other, do: [:another], else: []) ++
+          object.adjectives ++ [{:any_of, [kind, [:token]]}] ++ object.qualifiers}}
+    else
+      _ -> :error
+    end
+  end
+
+  defp token_or(_object), do: :error
 
   # "Creature or spell", "spell or nonland permanent an opponent controls": one of either, each
   # with the qualifiers said after them.
@@ -409,6 +440,10 @@ defmodule Doppelgang.Oracle.Object do
 
           [{:subtype, subtype}] ->
             [{:subtypes, [subtype]} | for({:filter, f} <- adjectives, do: f)]
+
+          # "Land creature": both.
+          [{:type, a}, {:type, b}] ->
+            [{:types, [a]}, {:types, [b]} | for({:filter, f} <- adjectives, do: f)]
 
           _ ->
             nil
@@ -519,6 +554,10 @@ defmodule Doppelgang.Oracle.Object do
   defp count([{:word, "up"}, {:word, "to"}, {:word, "that"}, {:word, "many"} | rest]),
     do: {{0, :that_many}, rest}
 
+  # "One, two, or three target creatures".
+  defp count([{:number, 1}, :comma, {:number, 2}, :comma, {:word, "or"}, {:number, 3} | rest]),
+    do: {{1, 3}, rest}
+
   defp count([{:number, a}, {:word, "or"}, {:number, b} | rest])
        when is_integer(a) and is_integer(b) and a < b,
        do: {{a, b}, rest}
@@ -558,6 +597,9 @@ defmodule Doppelgang.Oracle.Object do
         {Enum.reverse(acc), tokens}
     end
   end
+
+  defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
 
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
     do: {:attacking_or_blocking, rest}
@@ -729,6 +771,20 @@ defmodule Doppelgang.Oracle.Object do
   # "Permanents you own and control".
   defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
+
+  # "Creatures with defender".
+  defp qualifier([{:word, "with"}, {:word, "defender"} | rest]), do: {{:with, :defender}, rest}
+
+  # "Permanent you own that your opponents control".
+  defp qualifier([
+         {:word, "you"},
+         {:word, "own"},
+         {:word, "that"},
+         {:word, "your"},
+         {:plural, {:noun, :opponent}},
+         {:word, "control"} | rest
+       ]),
+       do: {{:all, [{:owner, :you}, {:controller, :opponent}]}, rest}
 
   defp qualifier([{:word, "you"}, {:word, "own"} | rest]), do: {{:owner, :you}, rest}
 
@@ -1008,6 +1064,87 @@ defmodule Doppelgang.Oracle.Object do
   # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
+
+  # 107.3: "a spell with {X} in its mana cost".
+  defp qualifier([
+         {:word, "with"},
+         {:mana, :x},
+         {:word, "in"},
+         {:word, "its"},
+         {:word, "mana"},
+         {:word, "cost"} | rest
+       ]),
+       do: {:x_in_cost, rest}
+
+  # "With power or toughness 4 or greater".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {{:min_power_or_toughness, n}, rest}
+
+  # Converge: "with mana value less than or equal to the number of colors of mana spent to cast ~".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"},
+         {:word, colors},
+         {:word, "of"},
+         {:word, "mana"},
+         {:word, "spent"},
+         {:word, "to"},
+         {:word, "cast"},
+         :self | rest
+       ])
+       when colors in ["color", "colors"],
+       do: {{:max_mana_value, :source_colours_spent}, rest}
+
+  # "Target creature you control that's attacking alone" (506.5).
+  defp qualifier([{:word, "that's"}, {:word, "attacking"}, {:word, "alone"} | rest]),
+    do: {:attacking_alone, rest}
+
+  # "Target creature that dealt damage this turn" (120.1), to anything.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:dealt_damage_as_source_this_turn, rest}
+
+  # "An Equipment attached to ~".
+  defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
+    do: {:attached_to_source, rest}
+
+  # "Each creature you control that you've put one or more +1/+1 counters on this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "you've"},
+         {:word, "put"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:counter, kind}},
+         {:word, "on"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {{:counters_put_this_turn, kind}, rest}
 
   # "Target creature that was dealt damage this turn" (120.1).
   defp qualifier([
@@ -1320,6 +1457,22 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # "With mana value X", "X or less": the X of the spell or ability (202.3e).
+  # "With no abilities".
+  defp qualifier([{:word, "with"}, {:word, "no"}, {:plural, {:noun, :ability}} | rest]),
+    do: {:no_abilities, rest}
+
+  # "With mana value X plus 1".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, :x},
+         {:word, "plus"},
+         {:number, n} | rest
+       ])
+       when is_integer(n),
+       do: {{:mana_value, {:plus, n, :x}}, rest}
+
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do
     case rest do
       [{:word, "or"}, {:word, "less"} | rest] -> {{:max_mana_value, :x}, rest}
@@ -1401,8 +1554,29 @@ defmodule Doppelgang.Oracle.Object do
        do: {{:no_counter, kind}, rest}
 
   # "With counters on them": any kind.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "no"},
+         {:word, "counters"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:not_all, [{:counter, :any}]}, rest}
+
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
+
+  # "With one or more counters on it".
+  defp qualifier([
+         {:word, "with"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "counters"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:counter, :any}, rest}
 
   # "With a counter on it": of any kind.
   defp qualifier([
@@ -1527,6 +1701,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :activated}], [{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, filters}}
 
+  defp kind([[{:noun, :triggered}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, [:triggered | filters]}}
+
   defp kind([[{:noun, :spell}]] = nouns, filters) do
     with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}
   end
@@ -1551,7 +1728,7 @@ defmodule Doppelgang.Oracle.Object do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,
-         true <- Enum.all?(filters, &(&1 == :single_target)),
+         true <- Enum.all?(filters, &(&1 == :single_target or match?({:targets, _}, &1))),
          {:ok, types} <- spell_types(init) do
       {:ok, {:spell, [{:types, types ++ [type]} | filters]}}
     else
@@ -1826,6 +2003,21 @@ defmodule Doppelgang.Oracle.Object do
       [{:type, :creature}, {:noun, :card}]
       when init == [] and filters == [:from_your_graveyard] ->
         {:ok, :creature_card_in_your_graveyard}
+
+      # "Artifact creature card": both.
+      [{:type, type}, {:type, :creature}, {:noun, :card}] when init == [] and graveyard? ->
+        limits = [{:types, [type]} | filters -- [:from_your_graveyard, :from_a_graveyard]]
+
+        cond do
+          yours? ->
+            {:ok, {:card_in_your_graveyard, [:creature], limits}}
+
+          Enum.all?(tl(limits), &graveyard_limit?/1) ->
+            {:ok, {:card_in_a_graveyard, [:creature], limits}}
+
+          true ->
+            :error
+        end
 
       [card_type, {:noun, :card}] when graveyard? ->
         with {:ok, types} <- types(init ++ [[card_type]], true) do

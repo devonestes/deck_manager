@@ -324,11 +324,30 @@ defmodule Doppelgang.Mana do
     from_auras ++ restricted_by_effects(s, restrictions)
   end
 
-  # And effects from resolution (detain, 701.35a).
-  defp restricted_by_effects(%{effects: effects}, restrictions) do
-    for e <- effects,
-        Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
-        do: e.object
+  # And effects from resolution (detain, 701.35a), and what other permanents say of them
+  # ("Activated abilities of artifacts, creatures, and planeswalkers can't be activated.").
+  defp restricted_by_effects(%{effects: effects} = s, restrictions) do
+    from_effects =
+      for e <- effects,
+          Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
+          do: e.object
+
+    said? =
+      Enum.any?(s.battlefield, fn o ->
+        Enum.any?(o.card.statics, fn static ->
+          Enum.any?(restrictions, &(&1 in Map.get(static, :keywords, [])))
+        end)
+      end)
+
+    if said?,
+      do:
+        from_effects ++
+          for(
+            o <- s.battlefield,
+            Enum.any?(restrictions, &Characteristics.has?(s, o, &1)),
+            do: o.id
+          ),
+      else: from_effects
   end
 
   @doc """
@@ -419,6 +438,10 @@ defmodule Doppelgang.Mana do
           n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
+        {:creature_types_among, requirement} ->
+          n = Doppelgang.Condition.creature_types_among(s, requirement, object.controller)
+          for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
+
         # 106.1b: one mana of each colour among the permanents that meet the requirement.
         {:colours_among, requirement} ->
           among =
@@ -433,7 +456,13 @@ defmodule Doppelgang.Mana do
         # "Add {G} for each creature you control".
         {:count, requirement} ->
           requirement = of_chosen_type(requirement, object)
-          n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
+
+          n =
+            Enum.count(
+              s.battlefield,
+              &Target.matches?(s, &1, requirement, object.controller, object.id)
+            )
+
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
         # "One mana of that color for each different power among creatures you control".
@@ -449,6 +478,19 @@ defmodule Doppelgang.Mana do
         # "Add {C} for each charge counter on ~".
         {:source_counters, kind} ->
           times(ability.add, Map.get(object.counters, kind, 0))
+
+        # "... the greatest power among creatures you control", "the greatest number of creatures you
+        # control that have a creature type in common".
+        {kind, requirement} when kind in [:greatest_power, :most_sharing_type] ->
+          among =
+            for o <- s.battlefield, Target.matches?(s, o, requirement, object.controller), do: o
+
+          n =
+            if kind == :greatest_power,
+              do: among |> Enum.map(&Characteristics.power(s, &1)) |> Enum.max(fn -> 0 end),
+              else: Characteristics.most_sharing_type(s, among)
+
+          times(ability.add, n)
 
         # "Add X mana ..., where X is ~'s power."
         :source_power ->
@@ -525,9 +567,10 @@ defmodule Doppelgang.Mana do
 
     triggered =
       for o <- Characteristics.saying(game, :mana_extra),
-          %{tapped: requirement, add: add} when requirement != :attached <-
+          %{tapped: requirement, add: add} = extra when requirement != :attached <-
             List.wrap(o.card.mana_extra),
-          do: {o.controller, requirement, add}
+          p <- if(extra[:whose] == :any, do: game.order, else: [o.controller]),
+          do: {p, requirement, add}
 
     # "Until end of turn, whenever you tap a Mountain for mana, add an additional {R}."
     triggered =
@@ -605,7 +648,7 @@ defmodule Doppelgang.Mana do
         payable_costs?(s, p, object, ability.cost, pool),
         not used_up?(s, object, ability),
         Condition.holds?(s, Map.get(ability, :condition), p, object),
-        {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
+        not exhausted?(s, object, ability),
         spendable?(s, object, ability),
         do: {object.id, i, ability}
   end
@@ -664,7 +707,7 @@ defmodule Doppelgang.Mana do
     do: State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n)
 
   defp cost_payable?(s, p, object, cost, _pool)
-       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a],
+       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
        do: Casting.cost_candidates(s, p, cost, object.id) != []
 
   defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
@@ -680,12 +723,18 @@ defmodule Doppelgang.Mana do
     object = State.permanent(s, id)
     {^index, ability} = List.keyfind(abilities(s, object), index, 0)
     s = s |> used(id, index, ability) |> exhaust(id, ability)
+
+    s =
+      if is_map_key(ability, :exhaust) and not Map.get(ability, :power_up, false),
+        do: State.event(s, {:exhaust_mana, p}),
+        else: s
+
     add = with_rider(ability.add, rider(object, ability))
 
     {s, []} =
       Enum.reduce(ability.cost, {s, chosen}, fn
         cost, {s, [pick | rest]}
-        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a] ->
+        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a] ->
           {pay_choice(s, p, cost, pick), rest}
 
         cost, {s, chosen} ->
@@ -725,21 +774,55 @@ defmodule Doppelgang.Mana do
 
   @doc """
   106.4, 500.4: mana empties from every pool as a step or phase ends, but for mana that its player
-  doesn't lose this turn (`kept_mana`, as long as it's unspent).
+  doesn't lose this turn (`kept_mana`, as long as it's unspent) or before the end of combat
+  (`combat_mana`). "If you would lose unspent mana, that mana becomes red instead" (614.1a, the
+  flag `{:lost_mana_becomes, :R}`), and "you don't lose unspent red mana as steps and phases end"
+  is that of red mana alone (`{:keeps_mana, :R}`).
   """
   def empty_pools(s) do
-    Enum.reduce(s.order, s, fn p, s ->
-      State.update_player(s, p, fn player ->
-        left =
-          for {key, n} <- player.kept_mana,
-              k = min(n, Map.get(player.mana, key, 0)),
-              k > 0,
-              into: %{},
-              do: {key, k}
+    combat? =
+      s.step in [:beginning_of_combat, :declare_attackers, :declare_blockers, :combat_damage]
 
-        %{player | mana: left, kept_mana: left, creature_mana: %{}}
-      end)
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if player.mana == %{} and player.kept_mana == %{} and player.combat_mana == %{} do
+        s
+      else
+        kept = left_of(player.kept_mana, player.mana)
+        combat = if combat?, do: left_of(player.combat_mana, less_mana(player.mana, kept))
+        mana = add(kept, combat || %{})
+        lost = less_mana(player.mana, mana)
+        mana = add(mana, not_lost(s, p, lost))
+
+        State.update_player(
+          s,
+          p,
+          &%{&1 | mana: mana, kept_mana: kept, combat_mana: combat || %{}, creature_mana: %{}}
+        )
+      end
     end)
+  end
+
+  # As much of `some` as there still is in the pool.
+  defp left_of(some, pool) do
+    for {key, n} <- some, k = min(n, Map.get(pool, key, 0)), k > 0, into: %{}, do: {key, k}
+  end
+
+  defp less_mana(pool, some) do
+    for {key, n} <- pool, k = n - Map.get(some, key, 0), k > 0, into: %{}, do: {key, k}
+  end
+
+  defp not_lost(_s, _p, lost) when lost == %{}, do: %{}
+
+  defp not_lost(s, p, lost) do
+    cond do
+      colour = Enum.find(@colours, &State.player_has?(s, p, {:lost_mana_becomes, &1})) ->
+        %{colour => lost |> Map.values() |> Enum.sum()}
+
+      true ->
+        Map.filter(lost, fn {key, _} -> State.player_has?(s, p, {:keeps_mana, base(key)}) end)
+    end
   end
 
   @doc """
@@ -785,6 +868,40 @@ defmodule Doppelgang.Mana do
       else: 1
   end
 
+  @doc """
+  702.177a: whether an ability that can be activated only once has been, or as many times more
+  as its controller's permanents say (of a power-up ability). An effect may stop power-up
+  abilities for a turn.
+  """
+  def exhausted?(s, o, %{exhaust: line} = ability) do
+    used = Enum.count(s.exhausted, &(&1 == {o.id, line}))
+
+    if Map.get(ability, :power_up, false),
+      do:
+        Enum.any?(s.effects, &(Map.get(&1, :no_power_up) == s.turn)) or
+          (used > 0 and
+             used >
+               Enum.count(
+                 Characteristics.saying(s, :power_up_again),
+                 &(&1.controller == o.controller)
+               )),
+      else: used > 0 and not refueled?(s, o.controller)
+  end
+
+  def exhausted?(_s, _o, _ability), do: false
+
+  # "During your turn, as long as you haven't activated an exhaust ability this turn, you may
+  # activate exhaust abilities as though they haven't been activated." (`Card.exhaust_again`)
+  defp refueled?(s, p) do
+    s.active == p and
+      Enum.any?(Characteristics.saying(s, :exhaust_again), &(&1.controller == p)) and
+      not Doppelgang.Condition.holds?(
+        s,
+        {:happened, [{:activate, :you, %{ability: :exhaust}}], 1},
+        p
+      )
+  end
+
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}
   def exhaust(s, _id, _ability), do: s
@@ -826,7 +943,19 @@ defmodule Doppelgang.Mana do
   defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
   defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
 
+  # A card exiled from the graveyard as a cost.
+  defp pay_choice(s, p, {:exile_a, _}, id) do
+    {_, s} = State.move(s, p, :graveyard, id, :exile)
+    s
+  end
+
   defp also(s, p, id, ability) do
+    s =
+      case Map.get(ability, :reflexive) do
+        nil -> s
+        trigger -> State.event(s, {:reflexive, p, id, State.permanent(s, id).card.name, trigger})
+      end
+
     s =
       case Map.get(ability, :damage_self) do
         nil -> s
@@ -840,6 +969,29 @@ defmodule Doppelgang.Mana do
 
         n ->
           Doppelgang.Events.apply(s, {:gain_life, p, n})
+      end
+
+    # "Each opponent gains 1 life."
+    s =
+      case Map.get(ability, :opponents_gain_life) do
+        nil ->
+          s
+
+        n ->
+          for q <- s.order, q != p, reduce: s do
+            s -> Doppelgang.Events.apply(s, {:gain_life, q, n})
+          end
+      end
+
+    # 105.3: "this creature becomes that color until end of turn".
+    s =
+      case ability do
+        %{takes_colour: true, add: add} ->
+          colours = for {c, n} <- add, n > 0, c in ~w(W U B R G)a, do: c
+          State.add_effect(s, id, %{colours: colours, keywords: []})
+
+        _ ->
+          s
       end
 
     # "Put a nest counter on this creature."

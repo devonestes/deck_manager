@@ -101,9 +101,11 @@ defmodule Doppelgang.SetImport do
     if "Land" in card["types"], do: "", else: Enum.join(card["colorIdentity"] || [])
   end
 
-  # A double-faced card is known by its front face, as in `priv/cards.txt`.
-  defp card_name(%{"layout" => layout} = card) when layout in ["transform", "modal_dfc"],
-    do: card["name"] |> String.split(" // ") |> hd()
+  # A double-faced card is known by its front face, as in `priv/cards.txt`, and so is one with an
+  # Adventure (715.2), a spell to prepare or the same card on both sides.
+  defp card_name(%{"layout" => layout} = card)
+       when layout in ["transform", "modal_dfc", "adventure", "prepare", "reversible_card"],
+       do: card["name"] |> String.split(" // ") |> hd()
 
   defp card_name(card), do: card["name"]
 
@@ -204,10 +206,21 @@ defmodule Doppelgang.SetImport do
 
     Enum.join(
       Enum.reject(
-        ["#{card["faceName"] || card["name"]}#{cost}", "#{card["type"]}#{stats}", card["text"]],
+        [
+          "#{card["faceName"] || card["name"]}#{cost}",
+          "#{card["type"]}#{stats}",
+          colour_indicator(card),
+          card["text"]
+        ],
         &(&1 in [nil, ""])
       ),
       "\n"
     )
   end
+
+  # 204.1: the colour of a face without a mana cost, as the parser reads it.
+  defp colour_indicator(%{"colorIndicator" => [_ | _] = colours}),
+    do: "Color indicator: " <> Enum.map_join(colours, &"{#{&1}}")
+
+  defp colour_indicator(_card), do: nil
 end

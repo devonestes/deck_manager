@@ -17,7 +17,8 @@ defmodule Doppelgang.Condition do
       requirement are on the battlefield, whoever controls them
     * `{:control, requirement}`: they control a permanent that meets the
       requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
-      n or more; `{:opponent_controls, requirement}`: an opponent controls one;
+      n or more; `{:opponent_controls, requirement}`: an opponent controls one,
+      `{:opponent_controls, n, requirement}` n or more;
       `{:own_and_control, requirements}`: they own and control a different permanent
       for each requirement, `:self` being the object itself (`owned_and_controlled/4`)
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
@@ -27,7 +28,8 @@ defmodule Doppelgang.Condition do
     * `{:your_turn_at_most, n}`: it's their turn, one of their first n of the game
     * `:first_spell_this_game`: they haven't cast a spell this game
     * `:monarch`: they're the monarch (724)
-    * `:blessing`: they have the city's blessing (702.131)
+    * `:blessing`: they have the city's blessing (702.131); `{:player_has, flag}`: something else
+      for the rest of the game (`:enduring_story`, of storied)
     * `:creature`: the object is a creature
     * `{:source_subtype, subtype}`: the object (the source) has that subtype now
     * `:controlled_by_you`: they control the object
@@ -60,7 +62,9 @@ defmodule Doppelgang.Condition do
       nonland permanent left the battlefield this turn", void)
     * `:warped_this_turn` (a spell was cast for its warp cost),
       `:descended_this_turn` (701.58b)
-    * `{:opponent_life_at_most, n}`: an opponent has n or less life
+    * `{:opponent_life_at_most, n}`: an opponent has n or less life; `{:life_at_most, n}`: they do
+    * `:exiled_share_type`: the cards the object exiled all have some card type in common
+    * `:begun_extra_turn`: they have begun an extra turn this game
     * `{:life_above_starting, n}`: their life total is n or more greater than their
       starting life total (103.4; "greater than" is 1 or more)
     * `:life_at_most_half_starting`: their life total is half their starting life total or
@@ -74,7 +78,7 @@ defmodule Doppelgang.Condition do
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, `:modified`
       (700.9), `:attacking`, a `:creature`, a `:token`, `:on_battlefield`, or `:attacked` (it attacked this
-      turn), or has a counter of a kind (`{:counter, kind}`)
+      turn), has a counter of a kind (`{:counter, kind}`), or fits filters (`{:fits, filters}`)
     * `{:as_cast, condition}`: the condition held once the spell (the object) had been cast
     * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
       object
@@ -113,6 +117,21 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
+
+  # Every card the object exiled has one card type at least (none exiled: nothing to differ).
+  def holds?(game, :exiled_share_type, _player, object) do
+    game
+    |> Target.exiled_with(source(object))
+    |> Enum.map(& &1.card.types)
+    |> Enum.reduce(nil, fn
+      types, nil -> types
+      types, shared -> Enum.filter(shared, &(&1 in types))
+    end) != []
+  end
+
+  # An extra turn (500.7) follows one of the same player's.
+  def holds?(game, :begun_extra_turn, player, _object),
+    do: Enum.any?(game.events, &(&1 == {:extra_turn, player}))
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
@@ -189,10 +208,20 @@ defmodule Doppelgang.Condition do
         Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
 
   # The spells cast so far (601.2i: one being cast isn't among them yet).
+  # Of a spell itself: it's the first they cast.
+  def holds?(game, :first_spell_this_game, player, %{ability: nil, id: id, cast_from: zone})
+      when zone != nil do
+    first = for {:cast, ^player, _, cast} <- game.events, reduce: nil, do: (_ -> cast)
+    first == id
+  end
+
   def holds?(game, :first_spell_this_game, player, _object),
     do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
 
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+
+  def holds?(game, {:player_has, flag}, player, _object),
+    do: flag in game.players[player].has
 
   def holds?(game, :blessing, player, _object),
     do: Doppelgang.State.player(game, player).blessing
@@ -312,6 +341,67 @@ defmodule Doppelgang.Condition do
             Target.matches?(game, &1, requirement, player, source(object)))
       )
 
+  def holds?(game, {:opponent_controls, n, requirement}, player, object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller != player and
+            Target.matches?(game, &1, requirement, player, source(object)))
+      ) >= n
+
+  def holds?(game, {:opponent_controls_more, requirement}, player, object) do
+    fits =
+      Enum.filter(
+        game.battlefield,
+        &Target.matches?(game, &1, requirement, player, source(object))
+      )
+
+    mine = Enum.count(fits, &(&1.controller == player))
+    length(fits) - mine > mine
+  end
+
+  def holds?(game, :opponent_has_more_cards, player, _object),
+    do:
+      Enum.any?(
+        game.order,
+        &(&1 != player and cards(game.players[&1].hand) > cards(game.players[player].hand))
+      )
+
+  def holds?(game, {:life_gained_at_least, n}, player, _object),
+    do: Doppelgang.State.life_gained(game, player) >= n
+
+  # 406: any card, from anywhere.
+  def holds?(game, :card_exiled_this_turn, _player, _object),
+    do:
+      Enum.any?(this_turn(game), fn
+        {:to_exile, _, _, _, _} -> true
+        {:leaves, _, _, _, :exile} -> true
+        {:exiled_card, _, _} -> true
+        _ -> false
+      end)
+
+  def holds?(game, {:total_toughness_at_least, n}, player, _object) do
+    total =
+      for o <- game.battlefield,
+          o.controller == player,
+          Characteristics.creature?(game, o),
+          reduce: 0,
+          do: (sum -> sum + Characteristics.toughness(game, o))
+
+    total >= n
+  end
+
+  # Permanents they control that have the same name as one another, n or more.
+  def holds?(game, {:control_same_name, n, requirement}, player, object) do
+    names =
+      for o <- game.battlefield,
+          o.controller == player,
+          Target.matches?(game, o, requirement, player, source(object)),
+          do: Characteristics.name(game, o)
+
+    names |> Enum.frequencies() |> Enum.any?(fn {_, k} -> k >= n end)
+  end
+
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
   # ability, which is itself among the effects `Characteristics.creature?/2` applies.
   def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)
@@ -356,7 +446,8 @@ defmodule Doppelgang.Condition do
   def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
 
   def holds?(_game, {:paid, :additional}, _player, object),
-    do: Enum.any?(Map.values(object.paid), &(&1 > 0))
+    # (`:returned_value` is what was returned for it, no cost of its own.)
+    do: Enum.any?(object.paid, fn {kind, n} -> kind != :returned_value and n > 0 end)
 
   def holds?(_game, {:paid, kind}, _player, object),
     do: Map.get(object.paid, kind, 0) > 0 or Map.get(object, :cast_with) == kind
@@ -413,17 +504,8 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:devotion_at_least, colour, n}, player, _object),
     do: Characteristics.devotion(game, player, colour) >= n
 
-  # 201.2: a permanent with no name shares none.
-  def holds?(game, {:different_names_at_least, n, requirement}, player, object) do
-    game.battlefield
-    |> Enum.filter(
-      &(&1.controller == player and Target.matches?(game, &1, requirement, player, source(object)))
-    )
-    |> Enum.map(&Characteristics.name(game, &1))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.uniq()
-    |> length() >= n
-  end
+  def holds?(game, {:different_names_at_least, n, requirement}, player, object),
+    do: different_names(game, yours(requirement), player, object) >= n
 
   # Pack tactics: the total power of the creatures attacking.
   def holds?(game, {:attacking_power_at_least, n}, player, _object) do
@@ -433,6 +515,55 @@ defmodule Doppelgang.Condition do
           do: Characteristics.power(game, o)
     ) >= n
   end
+
+  # 505.1a: their precombat or postcombat main phase.
+  def holds?(game, :your_main_phase, player, _object),
+    do: game.active == player and game.step in [:main1, :main2]
+
+  # "While it has a -1/-1 counter on it", of what an ability triggers on.
+  def holds?(_game, {:it, :now, {:counter, kind}}, _player, object),
+    do: object != nil and Map.get(object.counters, kind, 0) > 0
+
+  # "There is an Elf card in your graveyard."
+  def holds?(game, {:graveyard_has, n, filters}, player, _object) do
+    Enum.count(game.players[player].graveyard, fn o ->
+      Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1))
+    end) >= n
+  end
+
+  # 506.1: in the combat phase.
+  def holds?(game, :in_combat, _player, _object),
+    do:
+      game.step in [
+        :beginning_of_combat,
+        :declare_attackers,
+        :declare_blockers,
+        :first_strike_damage,
+        :combat_damage,
+        :end_of_combat
+      ]
+
+  # "During your first, second, or third turns of the game": theirs, counted from the turns begun.
+  def holds?(game, {:own_turn_at_most, n}, player, _object),
+    do:
+      game.active == player and
+        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+
+  # "An opponent has four or more cards in hand."
+  def holds?(game, {:opponent_hand_at_least, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and cards(game.players[&1].hand) >= n))
+
+  # "A graveyard has twenty or more cards in it."
+  def holds?(game, {:some_graveyard_at_least, n}, _player, _object),
+    do: Enum.any?(game.players, fn {_, p} -> length(p.graveyard) >= n end)
+
+  # 106.4: "you have six or more unspent mana".
+  def holds?(game, {:unspent_mana_at_least, n}, player, _object),
+    do: game.players[player].mana |> Map.values() |> Enum.sum() >= n
+
+  # "There are five colors among permanents you control" (105.2).
+  def holds?(game, {:colours_among_at_least, n}, player, _object),
+    do: Characteristics.colours_among(game, player) >= n
 
   # The attackers of that player and their planeswalkers (506.4a: still attacking).
   def holds?(game, {:attacking_you_at_least, n}, player, _object) do
@@ -459,6 +590,46 @@ defmodule Doppelgang.Condition do
     spell != nil and spell.creature_mana >= n
   end
 
+  # "They entered or were cast from a graveyard".
+  def holds?(game, :subject_from_graveyard, _player, %{ability: %{subject: id}}) do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil -> false
+      o -> o.cast_from == :graveyard or o.moved_from == :graveyard
+    end
+  end
+
+  # 106.7: a land they control could produce mana of that type: one of its mana abilities would
+  # make it, whatever that costs. (Not one that asks the same of other lands, 106.7b: two of them
+  # would ask each other for ever.)
+  def holds?(game, {:lands_could_produce, colour}, player, _object) do
+    Enum.any?(game.battlefield, fn o ->
+      o.controller == player and :land in Doppelgang.Characteristics.types(game, o) and
+        Enum.any?(Doppelgang.Characteristics.abilities(game, o), fn
+          %{condition: {:lands_could_produce, _}} ->
+            false
+
+          %{kind: :mana, chosen: chosen} ->
+            chosen == colour and o.colour == colour
+
+          %{kind: :mana, add: add} ->
+            Enum.any?(add, fn {key, _} -> colour in Doppelgang.Mana.colours_of(key) end)
+
+          _ ->
+            false
+        end)
+    end)
+  end
+
+  # "The amount of mana spent to cast it was less than its mana value" (601.2h, 202.3b).
+  def holds?(game, :underpaid, _player, %{ability: %{subject: id}}) do
+    spell =
+      Enum.find(game.stack, &(&1.id == id)) ||
+        with(%{^id => %{object: o}} <- game.last_known, do: o, else: (_ -> nil))
+
+    spell != nil and
+      spell.spent |> Map.values() |> Enum.sum() < Card.mana_value(spell.card, spell.x || 0)
+  end
+
   def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
 
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).
@@ -467,6 +638,8 @@ defmodule Doppelgang.Condition do
   # 122.1f: poison counters an opponent has (corrupted).
   def holds?(game, {:poison_at_least, :opponent, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
+
+  def holds?(game, {:life_at_most, n}, player, _object), do: game.players[player].life <= n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
@@ -520,9 +693,80 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:source_subtype, s}, _player, %Doppelgang.Object{} = o),
     do: s in Characteristics.subtypes(game, o)
 
+  def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{id: id} = o) do
+    gone? = Doppelgang.State.permanent(game, id) == nil
+
+    # 608.2h: one that's gone had the power it last had.
+    {powers, filters} =
+      case gone? && Map.get(game, :last_known, %{}) do
+        %{^id => %{power_toughness: {power, _}}} ->
+          {limits, filters} =
+            Enum.split_with(filters, &match?({k, _} when k in [:min_power, :max_power], &1))
+
+          {for({k, n} <- limits, do: if(k == :min_power, do: power >= n, else: power <= n)),
+           filters}
+
+        _ ->
+          {[], filters}
+      end
+
+    Enum.all?(powers) and Target.matches?(game, o, {:permanent, filters}, player, o.id)
+  end
+
+  # "If it was cast from your graveyard."
+  def holds?(_game, {:source_is, {:cast_from, zone}}, player, %Doppelgang.Object{} = o),
+    do: o.cast_from == zone and o.owner == player
+
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+
+  # 702.179: how a player's speed compares, none being less than 1.
+  def holds?(game, :opponent_is_faster, player, _object) do
+    speed = &(Map.get(game.players[&1], :speed) || 0)
+    Enum.all?(game.order, &(&1 == player or speed.(&1) > speed.(player)))
+  end
+
+  def holds?(game, :opponent_max_speed, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and Map.get(game.players[&1], :speed) == 4))
+
+  # 406: "seven or more cards in exile", whoever owns them.
+  def holds?(game, {:exile_at_least, n}, _player, _object),
+    do: Enum.sum(for p <- game.order, do: length(game.players[p].exile)) >= n
+
+  # 508.1: a creature of each kind attacked this combat ("a Pirate and a Vehicle attacked ...").
+  def holds?(game, {:attacking_each, requirements}, player, object) do
+    attackers = for id <- game.attackers, o = Doppelgang.State.permanent(game, id), do: o
+
+    Enum.all?(requirements, fn requirement ->
+      Enum.any?(attackers, &Target.matches?(game, &1, requirement, player, source(object)))
+    end)
+  end
+
+  # 513: "during your end step".
+  def holds?(game, :end_step, _player, _object), do: game.step == :end
+
+  # 120.1: since it entered (400.7), damage of any kind.
+  def holds?(_game, {:source_is, :dealt_damage}, _player, %Doppelgang.Object{} = o),
+    do: o.dealt_damage
+
+  # 614.12b: the anchor word chosen as it entered.
+  def holds?(_game, {:source_is, {:chosen, word}}, _player, %Doppelgang.Object{} = o),
+    do: o.chosen_type == word
+
+  # 122.1: how many kinds of counters are on the permanents that meet the requirement.
+  def holds?(game, {:counter_kinds_at_least, n, requirement}, player, object) do
+    kinds =
+      for o <- game.battlefield,
+          o.counters != %{},
+          Target.matches?(game, o, requirement, player, source(object)),
+          {kind, k} <- o.counters,
+          k > 0,
+          uniq: true,
+          do: kind
+
+    length(kinds) >= n
+  end
 
   def holds?(_game, {:source_is, :dealt_combat_damage}, _player, %Doppelgang.Object{} = o),
     do: o.dealt_combat_damage
@@ -559,6 +803,9 @@ defmodule Doppelgang.Condition do
   # As it is now, not as it last existed.
   def holds?(game, {:source_is, :on_battlefield}, _player, %Doppelgang.Object{} = o),
     do: Enum.any?(game.battlefield, &(&1.id == o.id))
+
+  def holds?(game, {:source_is, :entered_this_turn}, _player, %Doppelgang.Object{} = o),
+    do: o.entered == game.turn
 
   def holds?(_game, {:source_is, :token}, _player, %Doppelgang.Object{} = o), do: o.token
 
@@ -675,6 +922,30 @@ defmodule Doppelgang.Condition do
   end
 
   # The permanent whose ability it is: of an ability on the stack, its source.
+  defp yours({kind, filters}), do: {kind, [{:controller, :you} | filters]}
+  defp yours(kind), do: {kind, [{:controller, :you}]}
+
+  @doc "201.2: how many different names the permanents that meet the requirement have."
+  def different_names(game, requirement, player, object \\ nil) do
+    # A permanent with no name shares none.
+    game.battlefield
+    |> Enum.filter(&Target.matches?(game, &1, requirement, player, source(object)))
+    |> Enum.map(&Characteristics.name(game, &1))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> length()
+  end
+
+  @doc "205.3m: how many creature types there are among the permanents that meet the requirement."
+  def creature_types_among(game, requirement, player, object \\ nil) do
+    game.battlefield
+    |> Enum.filter(&Target.matches?(game, &1, requirement, player, source(object)))
+    |> Enum.flat_map(&Characteristics.subtypes(game, &1))
+    |> Enum.uniq()
+    |> Enum.count(&Doppelgang.Oracle.Words.creature_type?/1)
+  end
+
+  # 201.2: a permanent with no name shares none.
   defp source(%{ability: %{source: id}}), do: id
   defp source(%{id: id}), do: id
   defp source(_object), do: nil

@@ -24,7 +24,7 @@ defmodule Doppelgang.Oracle.Copy do
   quoted ability with that index).
   """
 
-  alias Doppelgang.Oracle.{Description, Object}
+  alias Doppelgang.Oracle.{Description, Object, Words}
 
   @doc """
   A copy at the start of `tokens`: `{:ok, object, exceptions, rest}` (the
@@ -75,6 +75,10 @@ defmodule Doppelgang.Oracle.Copy do
 
   defp one([{:word, w}, {:pt, p, t} | rest]) when w in @its and is_integer(p),
     do: {:ok, {:pt, p, t}, rest}
+
+  # 205.4b: "it's legendary".
+  defp one([{:word, w}, {:supertype, s} | rest]) when w in @its,
+    do: {:ok, {:add_supertypes, [s]}, rest}
 
   # Any other description in addition to its other types (`Doppelgang.Oracle.Description`): "a
   # legendary 4/4 Human Villain creature", "an artifact".
@@ -141,6 +145,10 @@ defmodule Doppelgang.Oracle.Copy do
 
   defp one([{:word, "they"}, {:word, "aren't"}, {:supertype, s} | rest]),
     do: {:ok, {:not_supertype, s}, rest}
+
+  # 702.73a: every creature type.
+  defp one([{:word, "it"}, {:word, "has"}, {:word, "changeling"} | rest]),
+    do: {:ok, {:add_subtypes, Words.creature_types()}, rest}
 
   defp one([{:word, who}, {:word, has} | rest])
        when who in ["it", "they"] and has in ["has", "have"] do

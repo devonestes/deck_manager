@@ -130,6 +130,7 @@ defmodule Doppelgang.View do
              mana: player.mana,
              creature_mana: player.creature_mana,
              kept_mana: player.kept_mana,
+             combat_mana: player.combat_mana,
              lands_played: player.lands_played,
              mulligans: player.mulligans,
              drew_from_empty: player.drew_from_empty,
