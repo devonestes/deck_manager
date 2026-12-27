@@ -44,6 +44,7 @@ defmodule Doppelgang.DeckImprove do
     Drafter,
     Pod,
     Practice,
+    Seating,
     SeenFit,
     StageLoop,
     TrainCycle,
@@ -484,17 +485,12 @@ defmodule Doppelgang.DeckImprove do
     |> List.to_tuple()
   end
 
-  # Which type each seat of a pod is steered into. With fewer types than seats some are there twice.
+  # Which type each seat of the draft `seed` is steered into (`Doppelgang.Seating`).
   @doc false
   def seats(bots, seed) do
-    :rand.seed(:exsss, {seed, 5, 5})
-
     bots.ids
-    |> Enum.shuffle()
-    |> Stream.cycle()
-    |> Enum.take(8)
-    |> Enum.with_index()
-    |> Map.new(fn {id, i} -> {i, id} end)
+    |> Enum.map(&%{id: &1, colours: bots.play.entries[&1].meta.colours})
+    |> Seating.seats(seed)
   end
 
   ## More for one type
