@@ -727,6 +727,10 @@ defmodule Doppelgang.Mana do
        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
        do: Casting.cost_candidates(s, p, cost, object.id) != []
 
+  # 701.21a: "You can't sacrifice Treasure tokens."
+  defp cost_payable?(s, _p, object, :sacrifice, _pool),
+    do: not Characteristics.has?(s, object, :cant_be_sacrificed)
+
   defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
   defp cost_payable?(_s, _p, _object, {:mana, cost}, pool), do: spend(pool, cost) != nil
   defp cost_payable?(_s, _p, _object, _cost, _pool), do: true
@@ -764,6 +768,13 @@ defmodule Doppelgang.Mana do
       p,
       &if(object.card.types != [] and Characteristics.creature?(s, object),
         do: %{&1 | creature_mana: add(&1.creature_mana, add)},
+        else: &1
+      )
+    )
+    |> State.update_player(
+      p,
+      &if(:treasure in object.card.subtypes,
+        do: %{&1 | treasure_mana: add(&1.treasure_mana, add)},
         else: &1
       )
     )
@@ -815,7 +826,14 @@ defmodule Doppelgang.Mana do
         State.update_player(
           s,
           p,
-          &%{&1 | mana: mana, kept_mana: kept, combat_mana: combat || %{}, creature_mana: %{}}
+          &%{
+            &1
+            | mana: mana,
+              kept_mana: kept,
+              combat_mana: combat || %{},
+              creature_mana: %{},
+              treasure_mana: %{}
+          }
         )
       end
     end)

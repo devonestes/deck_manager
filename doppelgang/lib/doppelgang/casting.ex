@@ -1164,6 +1164,9 @@ defmodule Doppelgang.Casting do
         :chosen_type ->
           source.chosen_type in card.types
 
+        [:chosen] ->
+          source.chosen_type != nil and Target.spell?(spell, [source.chosen_type], p, s)
+
         # A creature type.
         {:chosen_type, filters} ->
           source.chosen_type != nil and
@@ -1891,6 +1894,13 @@ defmodule Doppelgang.Casting do
   end
 
   # 116.2g: it goes straight to the hand, a card of the game from now on.
+  # 508.1h-j: attacking a player who says it costs mana (`Doppelgang.Combat`).
+  defp pay_foretell(%State{pending: {:foretelling, p, _, cost, {:attack, declared, exerted}}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [],
+      do: Doppelgang.Combat.attack_paid(%{s | pending: nil, priority: nil}, p, declared, exerted),
+      else: s
+  end
+
   defp pay_foretell(%State{pending: {:foretelling, p, id, cost, :companion}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [] do
       {object, s} = State.move(%{s | pending: nil}, p, :companion, id, :hand)
@@ -3180,7 +3190,13 @@ defmodule Doppelgang.Casting do
 
   # "Exile a white card from your hand".
   defp choosable(s, p, {:cost, :exile, {:hand, colour}}, _source, self),
-    do: for(o <- State.hand(s, p), o.id != self, colour in Card.colours(o.card), do: o.id)
+    do:
+      for(
+        o <- State.hand(s, p),
+        o.id != self,
+        colour == :any or colour in Card.colours(o.card),
+        do: o.id
+      )
 
   # 702.167a: craft with creature, "Exile a creature you control or a creature card from your
   # graveyard".
@@ -3259,6 +3275,10 @@ defmodule Doppelgang.Casting do
   ## Starting to cast
 
   def start(%State{priority: p} = s, id), do: start(s, p, id, :normal)
+
+  @doc "508.1h: `p` pays `n` for attacking with `declared`."
+  def start_attack_cost(%State{} = s, p, n, declared, exerted),
+    do: %{s | pending: {:foretelling, p, nil, [n], {:attack, declared, exerted}}, priority: p}
 
   @doc """
   702.34a: casting with flashback. The card goes from the graveyard to the
@@ -4227,6 +4247,21 @@ defmodule Doppelgang.Casting do
           &%{&1 | creature_mana: Map.put(&1.creature_mana, colour, by_creature - 1)}
         )
         |> State.update_spell(id, &%{&1 | creature_mana: &1.creature_mana + 1})
+      else
+        s
+      end
+
+    # And so is what a Treasure made.
+    by_treasure = Map.get(State.player(s, p).treasure_mana, colour, 0)
+
+    s =
+      if by_treasure > 0 do
+        s
+        |> State.update_player(
+          p,
+          &%{&1 | treasure_mana: Map.put(&1.treasure_mana, colour, by_treasure - 1)}
+        )
+        |> State.update_spell(id, &%{&1 | treasure_mana: &1.treasure_mana + 1})
       else
         s
       end

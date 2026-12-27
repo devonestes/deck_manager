@@ -63,6 +63,8 @@ defmodule Doppelgang.Combat do
           for id <- able,
               o = State.permanent(s, id),
               has?(s, o, :attacks_each_combat) or has?(s, o, :attacks_that_player),
+              # 508.1d: nobody has to pay to attack.
+              attack_cost(s, s.active) == 0,
               do: id
 
         %{s | pending: {:declare_attackers, s.active, required}}
@@ -114,6 +116,8 @@ defmodule Doppelgang.Combat do
     others? =
       Enum.any?(s.effects, fn
         %{combat_only: which} -> not Target.matches?(s, attacker, which, attacker.controller)
+        # "They can't attack this turn."
+        %{attacks_barred: p} -> attacker.controller == p
         _ -> false
       end)
 
@@ -138,6 +142,17 @@ defmodule Doppelgang.Combat do
           not enough_attackers?(s, State.permanent(s, w), declared),
           do: w
 
+    # 508.1h: only as many attack the player as can be paid for.
+    each = attack_cost(s, p)
+    at_player = Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+
+    at_player? = fn id ->
+      each == 0 or
+        s
+        |> tapped_to_attack(declared ++ [id])
+        |> Doppelgang.Mana.affordable?(p, [each * (at_player + 1)])
+    end
+
     # 506.5, 508.1c: one that can't attack alone is declared after another.
     alone? = &(declared == [] and has?(s, State.permanent(s, &1), :cant_attack_alone))
 
@@ -146,7 +161,9 @@ defmodule Doppelgang.Combat do
         id <- can_attack(s, p),
         id not in declared,
         not alone?.(id),
-        option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
+        option <-
+          if(at_player?.(id), do: [{:attack, id}], else: []) ++
+            for(w <- walkers, do: {:attack, id, w}),
         do: option
       ) ++
         for(
@@ -281,16 +298,44 @@ defmodule Doppelgang.Combat do
   defp may_exert?(s, o),
     do: o.card.may_exert and not Characteristics.abilities_lost?(s, o)
 
-  # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.2: then the
-  # active player gets priority.
+  # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.1h-j: then what
+  # attacking costs is paid. 508.2: then the active player gets priority.
   defp declared(s, p, declared, exerted) do
-    s =
-      Enum.reduce(declared, s, fn id, s ->
-        if has?(s, State.permanent(s, id), :vigilance),
-          do: s,
-          else: State.tap(s, id)
-      end)
+    n = attack_cost(s, p) * Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+    s = tapped_to_attack(s, declared)
 
+    if n == 0,
+      do: attack_paid(s, p, declared, exerted),
+      else: Doppelgang.Casting.start_attack_cost(s, p, n, declared, exerted)
+  end
+
+  defp tapped_to_attack(s, declared) do
+    Enum.reduce(declared, s, fn id, s ->
+      if has?(s, State.permanent(s, id), :vigilance), do: s, else: State.tap(s, id)
+    end)
+  end
+
+  # "Creatures can't attack you unless their controller pays {1} for each of those creatures"
+  # (`player_has: {:attack_costs, n}`), of `p`'s opponent's permanents.
+  defp attack_cost(s, p) do
+    Enum.sum(
+      for o <- Characteristics.saying(s, :player_has),
+          o.controller != p,
+          said <- o.card.player_has,
+          n = attack_costs(s, o, said),
+          do: n
+    )
+  end
+
+  defp attack_costs(_s, _o, {:attack_costs, n}), do: n
+
+  defp attack_costs(s, o, {:if, condition, {:attack_costs, n}}),
+    do: if(Doppelgang.Condition.holds?(s, condition, o.controller, o), do: n)
+
+  defp attack_costs(_s, _o, _said), do: nil
+
+  @doc "The attack declared, once what it costs is paid."
+  def attack_paid(s, p, declared, exerted) do
     s = Enum.reduce(exerted, s, &State.exert(&2, &1))
     names = for id <- declared, do: {id, State.permanent(s, id).card.name, attacked(s, id)}
 

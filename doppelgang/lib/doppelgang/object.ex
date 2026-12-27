@@ -190,6 +190,10 @@ defmodule Doppelgang.Object do
     paired_with: nil,
     # A card in exile that has gained suspend (702.62).
     suspended: false,
+    # The activated abilities a card in exile was given for as long as it stays there.
+    exile_abilities: [],
+    # How much of the mana spent to cast it Treasures made.
+    treasure_mana: 0,
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.
     permission_used: nil,

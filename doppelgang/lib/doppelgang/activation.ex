@@ -64,7 +64,24 @@ defmodule Doppelgang.Activation do
           activatable?(s, p, o, ability),
           do: {:activate_in_graveyard, o.id, i}
 
-    on_battlefield ++ in_hand ++ in_graveyard
+    # 113.6: abilities a card was given to have in exile (`Object.exile_abilities`).
+    in_exile =
+      for o <- State.player(s, p).exile,
+          o.exile_abilities != [],
+          {ability, i} <- Enum.with_index(o.exile_abilities),
+          activatable?(s, p, o, ability),
+          do: {:activate_in_exile, o.id, i}
+
+    on_battlefield ++ in_hand ++ in_graveyard ++ in_exile
+  end
+
+  # 602.5: "Activated abilities of sources with the chosen name can't be activated unless they're
+  # mana abilities" (`player_has: {:chosen_abilities, :never}`), or how much more they cost.
+  defp chosen_abilities(s, o) do
+    for q <- Characteristics.saying(s, :player_has),
+        {:chosen_abilities, more} <- q.card.player_has,
+        match?({:named, name} when name == o.card.name, q.chosen_type),
+        do: more
   end
 
   @doc """
@@ -100,8 +117,9 @@ defmodule Doppelgang.Activation do
     cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, for_less(s, p, ability))
     s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
-    (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
-       instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
+    :never not in chosen_abilities(s, o) and
+      (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
+         instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
       in_step?(s, Map.get(ability, :step)) and
       not Mana.used_up?(s, o, ability) and
       not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
@@ -253,7 +271,7 @@ defmodule Doppelgang.Activation do
   least one mana.
   """
   def reduced(s, p, o, ability) do
-    ability = powered_up(s, o, ability)
+    ability = s |> powered_up(o, ability) |> dearer(s, o)
 
     if Enum.any?(ability.cost, &match?({:mana, _}, &1)) do
       case {cost_changers(s), ability} do
@@ -262,6 +280,19 @@ defmodule Doppelgang.Activation do
       end
     else
       ability
+    end
+  end
+
+  # 601.2f: increases before reductions.
+  defp dearer(ability, s, o) do
+    case Enum.sum(for(n <- chosen_abilities(s, o), is_integer(n), do: n)) do
+      0 ->
+        ability
+
+      n ->
+        {mana, other} = Enum.split_with(ability.cost, &match?({:mana, _}, &1))
+        symbols = for {:mana, symbols} <- mana, symbol <- symbols, do: symbol
+        %{ability | cost: [{:mana, Mana.add_generic(symbols, n)} | other]}
     end
   end
 
@@ -523,6 +554,13 @@ defmodule Doppelgang.Activation do
   def start_in_hand(%State{priority: p} = s, id, index) do
     source = Enum.find(State.hand(s, p), &(&1.id == id))
     ability = Enum.at(Characteristics.hand_abilities(s, source), index)
+    put_on_stack(s, p, source, reduced(s, p, source, ability))
+  end
+
+  @doc "An ability of a card `p` owns in exile, as `start/3`."
+  def start_in_exile(%State{priority: p} = s, id, index) do
+    source = Enum.find(State.player(s, p).exile, &(&1.id == id))
+    ability = Enum.at(source.exile_abilities, index)
     put_on_stack(s, p, source, reduced(s, p, source, ability))
   end
 

@@ -1045,6 +1045,18 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  # Another player's library searched (701.23): `p` looks through `q`'s.
+  def decision(%State{pending: {:resolving, _id, {:search_other, p, q, groups, _to}, _}} = s) do
+    found = s |> searchable(q, groups) |> Enum.uniq_by(& &1.card.name)
+
+    %Decision{
+      player: p,
+      kind: :search,
+      options: for(o <- found, do: {:search, o.id}) ++ [:fail_to_find],
+      context: %{found: found, zones: Map.new(found, &{&1.id, :library}), player: q}
+    }
+  end
+
   def decision(%State{pending: {:resolving, _id, {:search, p, filter, to}, _}} = s) do
     found = s |> searchable(p, filter) |> Enum.uniq_by(& &1.card.name)
     # 701.23d: searching simply for a card, with no quality said, it must be found.
@@ -1091,6 +1103,33 @@ defmodule Doppelgang.Resolution do
       :fail_to_find ->
         s |> State.shuffle_library(q) |> run(spell, rest)
     end
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:search_other, p, q, _groups, to}, rest}} = s,
+        choice
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    s =
+      case {choice, to} do
+        {:fail_to_find, _} ->
+          s
+
+        {{:search, card}, :exile} ->
+          {exiled, s} = State.move(s, q, :library, card, :exile)
+
+          s
+          |> State.event({:search_to_exile, q, exiled.card.name})
+          |> State.event({:exiled_card, q, exiled.id})
+
+        # 110.2a: under the searching player's control.
+        {{:search, card}, :battlefield} ->
+          s |> State.put_onto_battlefield(q, :library, card, controller: p) |> elem(1)
+      end
+
+    s |> State.shuffle_library(q) |> run(spell, rest)
   end
 
   # 701.19a, 305.6: a land put onto the battlefield isn't played, so it isn't the turn's
@@ -1184,11 +1223,11 @@ defmodule Doppelgang.Resolution do
       # Up to so many: another, while there are any left to find.
       {:up_to, n, where} when n > 1 ->
         kind = if is_map(filter), do: :search_land, else: :search_card
-        run(s, spell, [{kind, filter, {:up_to, n - 1, where}} | rest])
+        run(s, spell, [their_search(spell, p, {kind, filter, {:up_to, n - 1, where}}) | rest])
 
       {:any, _} ->
         kind = if is_map(filter), do: :search_land, else: :search_card
-        run(s, spell, [{kind, filter, to} | rest])
+        run(s, spell, [their_search(spell, p, {kind, filter, to}) | rest])
 
       :library_top ->
         s |> State.shuffle_library(p) |> put_on_top(p, card) |> run(spell, rest)
@@ -5809,6 +5848,14 @@ defmodule Doppelgang.Resolution do
   defp target_index({:picks, _steps}), do: :you
   defp target_index({:get_poison, _n, who}), do: who
   defp target_index({:exile_top_until, _kind, who}), do: who
+  defp target_index({:cease_all, _ids}), do: nil
+  defp target_index({:card_copies, _which, _times, _n, _pay}), do: nil
+  defp target_index({:exiled_gains, _abilities}), do: nil
+  defp target_index({:gains_text, _said, i}), do: i
+  defp target_index({:player_cant_attack, who}), do: who
+  defp target_index({:search_other, who, _groups, _to}), do: who
+  defp target_index({:attach_targets, _from, _i, _then}), do: nil
+  defp target_index({:reflexive_about, _trigger, _i}), do: nil
   defp target_index({:cast_among, _which, _n, _pay}), do: :you
   defp target_index({:play_exiled, _pay}), do: :you
   defp target_index({:extra_land_plays, _n, who}), do: who
@@ -6184,6 +6231,12 @@ defmodule Doppelgang.Resolution do
 
       %{until: :your_next_turn} ->
         become(s, spell, id, %{changes | until: {:next_turn, spell.controller}})
+
+      # "For as long as ~ remains tapped" (`State.event/2` ends it).
+      %{until: :while_tapped} ->
+        if match?(%{tapped: true}, State.permanent(s, source)),
+          do: become(s, spell, id, %{changes | until: {:while_tapped, source}}),
+          else: s
 
       # "For as long as it has a flood counter on it" (`State.event/2` ends it).
       %{until: {:while_counter, kind}} ->
@@ -6673,6 +6726,84 @@ defmodule Doppelgang.Resolution do
       State.update_player(s, spell.controller, fn player ->
         %{player | exile: Enum.reject(player.exile, &(&1.id == id))}
       end)
+
+  # 704.5e: a copy of a card that isn't on the stack or the battlefield ceases to exist.
+  defp apply_effect(s, {:cease_all, ids}, spell, nil) do
+    State.update_player(s, spell.controller, fn player ->
+      %{player | exile: Enum.reject(player.exile, &(&1.id in ids))}
+    end)
+  end
+
+  # 707.12: "Copy that card X times. You may cast the copies without paying their mana costs.":
+  # up to `n` of them.
+  defp apply_effect(s, {:card_copies, which, times, n, pay}, spell, nil) do
+    {ids, s} = copy_cards(s, spell.controller, copied_cards(s, spell, which), times)
+    {:then, [{:cast_among, {:ids, ids}, n, pay}, {:cease_all, ids}], s}
+  end
+
+  # 113.6: the card just exiled has these abilities while it's there.
+  defp apply_effect(s, {:exiled_gains, abilities}, spell, nil) do
+    case exiled_now(s, spell) do
+      {_owner, id} -> State.update_card(s, id, &%{&1 | exile_abilities: abilities})
+      nil -> s
+    end
+  end
+
+  # What it gains that isn't of objects ("you may play lands from your graveyard"): its card says
+  # it from now on, though a copy of it doesn't (707.2).
+  defp apply_effect(s, {:gains_text, said, _}, _spell, {:permanent, id}),
+    do: State.update_permanent(s, id, &Copy.gaining(&1, said))
+
+  # 508.1c: "they can't attack this turn".
+  defp apply_effect(s, {:player_cant_attack, _}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{attacks_barred: p})
+
+  # Another player's library is searched by the effect's controller.
+  defp apply_effect(s, {:search_other, _, groups, to}, spell, {:player, q}) do
+    p = spell.controller
+    s = State.event(s, {:searches, p})
+
+    if searchable(s, q, groups) == [],
+      do: State.shuffle_library(s, q),
+      else: {:choice, {:search_other, p, q, groups, to}, s}
+  end
+
+  # 701.3: each of the targets from `from` on attached to target `i`; `then` if one was.
+  defp apply_effect(s, {:attach_targets, from, i, then}, spell, nil) do
+    legal? = fn k -> legal_target?(s, spell, k, Enum.at(spell.targets, k)) end
+
+    equipment =
+      for {{:permanent, id}, k} <- spell.targets |> Enum.with_index() |> Enum.drop(from),
+          legal?.(k),
+          do: id
+
+    with {:permanent, host} <- Enum.at(spell.targets, i),
+         true <- legal?.(i) do
+      attached =
+        for id <- equipment,
+            o = State.permanent(s, id),
+            o.attached_to != host and
+              attachable?(s, o.card, State.permanent(s, host), o.controller),
+            do: id
+
+      s =
+        Enum.reduce(attached, s, fn id, s ->
+          s |> State.set_attached(id, host) |> State.event({:attach, id, host})
+        end)
+
+      if attached == [], do: s, else: {:then, then, s}
+    else
+      _ -> s
+    end
+  end
+
+  # 603.12, of a reflexive ability about a target of this one ("that creature deals damage ...").
+  defp apply_effect(s, {:reflexive_about, trigger, i}, spell, nil) do
+    {_, id} = Enum.at(spell.targets, i)
+    source = if spell.ability, do: spell.ability.source, else: spell.id
+    trigger = Map.put(trigger, :subject, id)
+    State.event(s, {:reflexive, spell.controller, source, spell.card.name, trigger})
+  end
 
   # Paradigm: a copy of the exiled spell's card, cast from exile without paying its mana cost.
   # (What isn't cast ceases to exist, 704.5e.)
@@ -7861,7 +7992,11 @@ defmodule Doppelgang.Resolution do
         do:
           State.may_play(
             s,
-            if(who == :owner, do: owner, else: p),
+            case who do
+              :owner -> owner
+              i when is_integer(i) -> who(s, spell, i)
+              _ -> p
+            end,
             id,
             if(until == :until_another,
               do: {:until_another, spell.ability.source, id},
@@ -8266,6 +8401,16 @@ defmodule Doppelgang.Resolution do
     kind = sharing_type(s, spell, kind)
     library = State.player(s, p).library
     {misses, found} = Enum.split_while(library, &(not card_kind?(&1.card, kind)))
+
+    # "If its mana value is less than or equal to ..., put it onto the battlefield. Otherwise, ...".
+    to =
+      case {to, found} do
+        {{:within, most, yes, no}, [card | _]} ->
+          if Card.mana_value(card.card) <= amounts(s, spell, most), do: yes, else: no
+
+        _ ->
+          to
+      end
 
     s =
       case found do
@@ -9241,6 +9386,7 @@ defmodule Doppelgang.Resolution do
         :you -> [spell.controller]
         :nobody -> []
         :owner -> :owner
+        {:only, who} -> [who(s, spell, who)]
       end
 
     %{s | hiding: seers}
@@ -10709,6 +10855,24 @@ defmodule Doppelgang.Resolution do
     up ++ State.hand(s, p) ++ State.player(s, p).library
   end
 
+  @doc """
+  The card names `p` may choose (201.3), of a `kind` (`:any`, `:nonland`, `:land`): those of cards
+  they know of, the ones most seen of their opponents' first.
+  """
+  def card_names(s, p, kind) do
+    known =
+      for o <- nameable(s, p),
+          kind == :any or kind == :land == Card.land?(o.card),
+          :basic not in o.card.supertypes,
+          do: {o.card.name, o.owner != p}
+
+    known
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {{name, theirs?}, n} -> {not theirs?, -n, name} end)
+    |> Enum.map(fn {{name, _}, _} -> name end)
+    |> Enum.uniq()
+  end
+
   defp search_namesakes(s, p, q, name, zones) do
     if namesakes(s, q, name, zones) == [],
       do: State.shuffle_library(s, q),
@@ -10759,10 +10923,49 @@ defmodule Doppelgang.Resolution do
     |> State.event({:looked_at, p, kept})
   end
 
+  # Cards copied, `times` each, into `p`'s exile, to be cast from there (707.12): their ids.
+  defp copy_cards(s, p, cards, times) do
+    Enum.flat_map_reduce(for(card <- cards, _ <- 1..times//1, do: card), s, fn card, s ->
+      card = card |> Copy.original() |> Card.whole()
+      copy = %Object{id: s.next_id, card: card, owner: p, controller: p, copy: true}
+      s = State.update_player(s, p, &%{&1 | exile: &1.exile ++ [copy]})
+      {[copy.id], %{s | next_id: s.next_id + 1}}
+    end)
+  end
+
+  # The cards an effect copies: a target, the card of the ability's source, or those exiled this
+  # way.
+  defp copied_cards(s, spell, which) do
+    ids =
+      case which do
+        i when is_integer(i) ->
+          for {_, id} <- [Enum.at(spell.targets, i)], do: id
+
+        {:each_from, i} ->
+          for {_, id} <- Enum.drop(spell.targets, i), do: id
+
+        :source_card ->
+          [spell.ability.source]
+
+        :this_way ->
+          for {_owner, id} <- Enum.reverse(exiled_since(s, spell)), do: id
+      end
+
+    for id <- ids, o = known(s, id) || card_anywhere(s, id), do: o.card
+  end
+
   # The ways to cast cards exiled this way that `p` has now, or cards revealed from their
   # library, for `pay`.
   defp castable_among(s, _spell, p, {:revealed, ids}, pay) do
     for card <- State.player(s, p).library,
+        card.id in ids,
+        method <- cast_methods(s, p, card, pay),
+        do: cast_choice(card.id, method)
+  end
+
+  # Copies of cards, those not cast yet.
+  defp castable_among(s, _spell, p, {:ids, ids}, pay) do
+    for card <- State.player(s, p).exile,
         card.id in ids,
         method <- cast_methods(s, p, card, pay),
         do: cast_choice(card.id, method)
@@ -11580,6 +11783,10 @@ defmodule Doppelgang.Resolution do
     do: Enum.map(groups, &target_filters(&1, spell, s))
 
   defp named_as_target(filter, _spell, _s), do: filter
+
+  # The search goes on by the player who began it ("that player may search their library for ...").
+  defp their_search(%{controller: p}, p, search), do: search
+  defp their_search(_spell, p, search), do: {:as_player, p, search}
 
   # "With mana value X or less": the X of the spell or ability that searches.
   defp search_x(groups, x) when is_list(groups),

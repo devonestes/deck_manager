@@ -672,6 +672,15 @@ defmodule Doppelgang.Condition do
       spell.spent |> Map.values() |> Enum.sum() < Card.mana_value(spell.card, spell.x || 0)
   end
 
+  def holds?(game, {:treasure_mana_spent, n}, _player, %{ability: %{subject: id}}) do
+    spell =
+      Enum.find(game.stack, &(&1.id == id)) ||
+        with(%{^id => %{object: o}} <- game.last_known, do: o, else: (_ -> nil))
+
+    spell != nil and spell.treasure_mana >= n
+  end
+
+  def holds?(_game, {:treasure_mana_spent, _n}, _player, _object), do: false
   def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
 
   # The X its spell was cast with (107.3), "if X is 5 or more" (ravenous).

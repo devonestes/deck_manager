@@ -269,6 +269,7 @@ defmodule Doppelgang.State do
     %{s | events: [event | s.events], event_count: s.event_count + 1}
     |> end_exiles(event)
     |> end_effects(event)
+    |> enters_attacking(event)
   end
 
   # 614.1c: "The next time one or more enchantment creatures you control enter this turn": this
@@ -305,6 +306,12 @@ defmodule Doppelgang.State do
     if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
   end
 
+  # "For as long as ~ remains tapped."
+  defp end_effects(%{effects: [_ | _]} = s, {:becomes_untapped, id}) do
+    over? = &match?(%{until: {:while_tapped, ^id}}, &1)
+    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+  end
+
   # "For as long as it has a flood counter on it."
   defp end_effects(%{effects: [_ | _]} = s, {:remove_counters, id, kind, _}) do
     left = with %{counters: counters} <- permanent(s, id), do: Map.get(counters, kind, 0)
@@ -316,6 +323,42 @@ defmodule Doppelgang.State do
   end
 
   defp end_effects(s, _event), do: s
+
+  # 614.1c, 508.4: "If a creature you control would enter while you control an attacking creature,
+  # instead it enters tapped and attacking." (`player_has: :enters_attacking`): the player, or a
+  # planeswalker or battle its controller chooses if there is one (`enters_choices`).
+  defp enters_attacking(%{attackers: [_ | _]} = s, {kind, _, _, id})
+       when kind in [:enters, :put_onto_battlefield, :create_token] do
+    with %{controller: p} = o <- permanent(s, id),
+         true <- id not in s.attackers and p == s.active,
+         true <- player_has?(s, p, :enters_attacking) and Characteristics.creature?(s, o),
+         true <- Enum.any?(s.attackers, &match?(%{controller: ^p}, permanent(s, &1))) do
+      defender = next_player(s, p)
+
+      other? =
+        Doppelgang.Combat.planeswalkers(s, defender) ++ Doppelgang.Combat.battles(s, defender) !=
+          []
+
+      choice = if other?, do: [:attacked], else: []
+
+      update_permanent(
+        %{s | attackers: s.attackers ++ [id]},
+        id,
+        &%{&1 | tapped: true, enters_choices: &1.enters_choices ++ choice}
+      )
+    else
+      _ -> s
+    end
+  end
+
+  defp enters_attacking(s, _event), do: s
+
+  @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
+  def look_at_hand(s, p, q) do
+    cards = for o <- hand(s, q), do: {q, :hand, o.card.name}
+    seen = Map.update(s.seen, p, cards, &(cards ++ &1))
+    event(%{s | seen: seen}, {:look, p, q, :hand})
+  end
 
   @unseen "a face-down card"
 
@@ -639,6 +682,11 @@ defmodule Doppelgang.State do
 
   @doc "702.26a: `p`'s phased-out permanents phase in (as their untap step begins)."
   def phase_in(s, p) do
+    # "Permanents can't phase in."
+    if s.phased_out != [] and player_has?(s, p, :no_phasing_in), do: s, else: do_phase_in(s, p)
+  end
+
+  defp do_phase_in(s, p) do
     {back, still} = Enum.split_with(s.phased_out, &(elem(&1, 0) == p))
     objects = Enum.flat_map(back, &elem(&1, 1))
     %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
@@ -836,6 +884,7 @@ defmodule Doppelgang.State do
         became: false,
         copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
+        exile_abilities: [],
         paired_with: nil,
         suspended: false,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
@@ -1549,6 +1598,10 @@ defmodule Doppelgang.State do
           |> link_exile(o.id, object.owner, moved.id, false)
           |> Doppelgang.Events.apply({:gain_life, o.controller, n})
 
+        # 603.12: "When you do, ...".
+        {:then, trigger, o} when to == :exile ->
+          event(s, {:reflexive, o.controller, o.id, o.card.name, trigger})
+
         _ ->
           s
       end
@@ -1566,6 +1619,7 @@ defmodule Doppelgang.State do
     |> Enum.find_value(false, fn o ->
       Enum.find_value(o.card.dying_exiled, fn
         {:gaining, n, requirement} -> if fits?.(o, requirement), do: {:gaining, n, o}
+        {:then, trigger, requirement} -> if fits?.(o, requirement), do: {:then, trigger, o}
         requirement -> fits?.(o, requirement)
       end)
     end)
@@ -1598,8 +1652,11 @@ defmodule Doppelgang.State do
   defp end_while_on_battlefield(s, id) do
     {ended, effects} =
       Enum.split_with(s.effects, fn
-        %{until: {:leaves, source}} = e -> source == id or e.object == id
-        _ -> false
+        %{until: {kind, source}} = e when kind in [:leaves, :while_tapped] ->
+          source == id or e.object == id
+
+        _ ->
+          false
       end)
 
     ended

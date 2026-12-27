@@ -1,0 +1,153 @@
+# The last cards of the sets TRK HOB MSH SOS TMT ECL TLA SPM EOE TDM DFT DSK BLB MH3 FIN FRA: those that needed a rule of
+# their own. (Its tokens are read last, so none of an older set's is renamed for one of these.)
+
+Infinite Diversity {7}{R}{R}
+Sorcery
+Federation — Exile target instant or sorcery card from your graveyard. Copy that card X times, where X is the number of creature types among non-Borg creatures you control. You may cast the copies without paying their mana costs. Exile Infinite Diversity.
+
+Kai Winn, Faithless Leader {1}{B}
+Legendary Creature — Bajoran Cleric 3/1
+As Kai Winn enters, choose a nonland card name.
+Whenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life.
+
+Kira Nerys, Firebrand {1}{R}{W}
+Legendary Creature — Bajoran Soldier 4/3
+Trample
+If a creature you control would enter while you control an attacking creature, instead it enters tapped and attacking.
+Whenever another creature you control enters, it gets +1/+1 until end of turn.
+
+Lwaxana Troi, Charming Guest {1}{R}
+Legendary Creature — Betazoid Advisor 2/2
+You may choose not to untap Lwaxana Troi during your untap step.
+{2}, {T}: Choose another target creature you control. For as long as Lwaxana Troi remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time.
+
+Nog, Ambitious Cadet {B}{G}
+Legendary Creature — Ferengi Rogue 2/2
+Menace
+{1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."
+{3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."
+
+Nyota Uhura, Communications {2}{U}
+Legendary Creature — Human Officer 2/4
+Hailing Frequencies — As Nyota Uhura enters, choose a number between 0 and 10.
+Open a Channel — Whenever an opponent casts a spell with mana value equal to the chosen number, you draw a card.
+
+Peace in Our Time {3}{W}
+Enchantment
+At the beginning of combat on each player's turn, that player may draw a card. If they do, they can't attack this turn and you put a peace counter on this enchantment.
+At the beginning of your upkeep, if this enchantment has twelve or more peace counters on it, you win the game.
+
+Q, Stacking the Deck {2}{R}{R}
+Legendary Creature — Q 4/4
+When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains "Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled."
+
+Quark, Humble Proprietor {2}{R}
+Legendary Creature — Ferengi Rogue 1/2
+You can't sacrifice Treasure tokens.
+At the beginning of each upkeep, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+The City on the Edge of Forever {3}{W}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — All artifacts and creatures phase out. Create a 0/1 white Human creature token with "Permanents can't phase in." (Treat phased-out permanents and anything attached to them as though they don't exist.)
+II — You draw two cards and each player loses 2 life.
+III — Sacrifice a creature token. If you do, you gain 5 life.
+
+Vulcan Mind-Meld {U}
+Sorcery
+Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way.
+
+Thada Adel, Acquisitor {1}{U}{U}
+Legendary Creature — Merfolk Rogue 2/2
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+Whenever Thada Adel deals combat damage to a player, search that player's library for an artifact card and exile it. Then that player shuffles. Until end of turn, you may play that card.
+
+Bribery {3}{U}{U}
+Sorcery
+Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles.
+
+Bilbo, Luckwearer {1}{U}
+Legendary Creature — Halfling Rogue 1/1
+Bilbo can't be blocked.
+Whenever Bilbo deals combat damage to a player, draw a card, then discard a card.
+//
+Burglar's Plot {4}{U}
+Sorcery — Adventure
+Exchange control of two target nonland permanents that share a card type. (Then exile this card. You may cast the creature later from exile.)
+
+Dáin, Lord of the Iron Hills {1}{W}
+Legendary Creature — Dwarf Noble 2/2
+Vigilance
+Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)
+As long as you have an enduring story, creatures can't attack you unless their controller pays {1} for each of those creatures.
+
+Gollum, Riddle Master {1}{B}
+Legendary Creature — Halfling Horror 3/1
+As Gollum enters, choose odd or even. (Zero is even.)
+Whenever an opponent casts a spell with mana value of the chosen quality, choose one that hasn't been chosen —
+• Put a +1/+1 counter on Gollum.
+• Each opponent loses 2 life and you gain 2 life.
+• Draw a card.
+
+Head of the Hunt {2}{B}{B}
+Creature — Wolf 4/3
+Flash
+If a creature an opponent controls would die, exile it instead. When you do, create a 2/2 green Wolf creature token.
+
+Last Light of Durin's Day {1}{R}
+Enchantment
+Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle.
+Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+Part in Friendship {4}{G}
+Enchantment
+Whenever a nontoken creature you control dies, reveal cards from the top of your library until you reveal a creature card. If its mana value is less than or equal to the number of lands you control, put it onto the battlefield. Otherwise, put it into your hand. Put the rest on the bottom of your library in a random order. This ability triggers only once each turn.
+
+Settle the Wreckage {2}{W}{W}
+Instant
+Exile all attacking creatures target player controls. That player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle.
+
+Smaug, Wicked Worm {3}{B}{R}
+Legendary Creature — Dragon 5/5
+Flying
+When Smaug enters, create X tapped Treasure tokens, where X is the number of artifacts your opponents control.
+Whenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and lose 1 life.
+
+Supper for Spiders {1}{B}
+Instant
+Put onto the battlefield under your control all creature cards in your opponents' graveyards that were put there from the battlefield this turn. They are Food artifacts with "{2}, {T}, Sacrifice this artifact: You gain 3 life." (They lose all other types and subtypes.)
+
+The Eagles Are Coming! {1}{W}
+Instant
+Kicker {2}{W}{W} (You may pay an additional {2}{W}{W} as you cast this spell.)
+Choose target creature you own. If this spell was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand. At the beginning of the next upkeep, create a 4/4 white Bird Soldier creature token with flying for each creature returned to your hand this way.
+
+Thorin, Mountain-king {3}{R}
+Legendary Creature — Dwarf Noble 3/4
+Trample
+When Thorin enters, attach any number of target Equipment you control to target creature you control. When one or more Equipment become attached to that creature this way, that creature deals damage equal to its power to up to one target creature.
+
+Thranduil, the Elvenking {2}{B}{G}{U}
+Legendary Creature — Elf Noble 5/6
+Thranduil has all activated abilities of all Elf cards in your graveyard.
+Whenever another legendary Elf you control enters, draw two cards, then discard a card.
+
+Disruptor Flute {2}
+Artifact
+Flash
+As this artifact enters, choose a card name.
+Spells with the chosen name cost {3} more to cast.
+Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
+
+Skyseer's Chariot {1}{W}
+Artifact — Vehicle 3/3
+Flying
+As this Vehicle enters, choose a nonland card name.
+Activated abilities of sources with the chosen name cost {2} more to activate.
+Crew 2
+
+Arachne, Psionic Weaver {2}{W}
+Legendary Creature — Spider Human Hero 3/3
+Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you control to its owner's hand.)
+As Arachne enters, look at an opponent's hand, then choose a card type other than creature.
+Spells of the chosen type cost {1} more to cast.

@@ -94,7 +94,7 @@ defmodule Doppelgang.Oracle.Object do
                     max_toughness min_toughness owner
                     with cast_from)a
   @spell_qualities ~w(toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
-                      single_target permanent chosen_type x_in_cost)a
+                      single_target permanent chosen_type chosen x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -952,6 +952,33 @@ defmodule Doppelgang.Oracle.Object do
   # source chose as it entered (`Object.chosen_type`, `Object.colour`).
   defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "type"} | rest]),
     do: {:chosen_type, rest}
+
+  # (A name, a number or a quality of mana values chosen as it entered: the filter it is.)
+  defp qualifier([{:word, "with"}, {:word, "the"}, {:word, "chosen"}, {:word, "name"} | rest]),
+    do: {:chosen, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "chosen"},
+         {:word, "number"} | rest
+       ]),
+       do: {:chosen, rest}
+
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "of"},
+         {:word, "the"},
+         {:word, "chosen"},
+         {:word, "quality"} | rest
+       ]),
+       do: {:chosen, rest}
 
   defp qualifier([{:word, "of"}, {:word, "the"}, {:word, "chosen"}, {:word, "color"} | rest]),
     do: {:chosen_colour, rest}

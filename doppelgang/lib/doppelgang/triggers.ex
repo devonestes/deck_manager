@@ -213,14 +213,18 @@ defmodule Doppelgang.Triggers do
   # `:own_and_equipments`: "As long as ~ is equipped, if a triggered ability of ~ or an Equipment
   # attached to it triggers, that ability triggers an additional time", whatever caused it.
   defp again(s, event, [_ | _] = triggered) do
+    # "For as long as ~ remains tapped, if a triggered ability of that creature triggers, ...".
+    given = for %{triggers_again: true, object: id} <- s.effects, do: id
+
     case Characteristics.saying(s, :triggers_again) do
-      [] ->
+      [] when given == [] ->
         triggered
 
       doubling ->
         Enum.flat_map(triggered, fn a ->
           own? = not is_map_key(a, :delayed_group)
-          more = if own?, do: Enum.count(doubling, &again?(s, &1, event, a)), else: 0
+          given = Enum.count(given, &(&1 == a.source))
+          more = if own?, do: given + Enum.count(doubling, &again?(s, &1, event, a)), else: 0
 
           for i <- 0..more, do: another(a, i)
         end)
@@ -911,6 +915,7 @@ defmodule Doppelgang.Triggers do
     filters =
       Enum.map(filters, fn
         :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
+        :chosen -> l.chosen_type || {:any_of, []}
         filter -> filter
       end)
 
@@ -996,6 +1001,8 @@ defmodule Doppelgang.Triggers do
       host?(s, Map.get(opts, :host), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
       card?(Map.get(opts, :card), Map.get(info, :card)) and
+      (not Map.get(opts, :chosen_name, false) or
+         Map.get(l, :chosen_type) == {:named, Map.get(info, :source_name)}) and
       from?(Map.get(opts, :entered_from), Map.get(info, :entered_from), l) and
       (not Map.has_key?(opts, :while) or
          Condition.holds?(
@@ -1424,7 +1431,7 @@ defmodule Doppelgang.Triggers do
   end
 
   # 602.2: an ability is activated ("whenever you activate a ninjutsu ability").
-  defp occurrences(s, {:activate, p, _name, id}) do
+  defp occurrences(s, {:activate, p, name, id}) do
     ability = Enum.find(s.stack, &(&1.id == id))
 
     info =
@@ -1460,7 +1467,8 @@ defmodule Doppelgang.Triggers do
     types = if source, do: Characteristics.types(s, source), else: []
     # (The ability itself, for what's done with "it".)
     id = if info.ability == :exhaust and ability != nil, do: id
-    [%{occurrence([:activate], nil, Map.put(info, :source_types, types)) | player: p, id: id}]
+    info = Map.merge(info, %{source_types: types, source_name: name})
+    [%{occurrence([:activate], nil, info) | player: p, id: id}]
   end
 
   # 702.177, 605.3b: an exhaust ability that's a mana ability never is on the stack.
@@ -2145,7 +2153,7 @@ defmodule Doppelgang.Triggers do
 
   # The mana spent on the spell that triggered the ability (601.2h).
   def condition_holds?(s, %{condition: {kind, _} = condition} = ability)
-      when kind in [:mana_spent_at_least, :creature_mana_spent],
+      when kind in [:mana_spent_at_least, :creature_mana_spent, :treasure_mana_spent],
       do:
         Condition.holds?(s, condition, ability.controller, %{
           ability: Map.take(ability, [:amount, :subject])

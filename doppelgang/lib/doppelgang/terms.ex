@@ -40,7 +40,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns: ~w(extra_turns additional_combat additional_combats extra_end_step)a,
@@ -67,7 +67,7 @@ defmodule Doppelgang.Terms do
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
-      ~w(player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
+      ~w(player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
@@ -131,7 +131,7 @@ defmodule Doppelgang.Terms do
     refills: ~w(redraw_hand graveyard_to_library zones_to_library graveyard_to_bottom)a,
     # Equipment and Auras are attached or moved without paying.
     attaches_free:
-      ~w(attach_between attach_entered attach_one attach_subject attach_target attach_to
+      ~w(attach_targets attach_between attach_entered attach_one attach_subject attach_target attach_to
          attach_to_army attach_tokens attach_token_to_source return_source_attached attach_entered_to_source)a,
     # --- Meanings older inputs have.
     makes_tokens:
@@ -153,7 +153,7 @@ defmodule Doppelgang.Terms do
     ramps:
       ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
     steals:
-      ~w(gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
+      ~w(search_other gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
     protected:
       ~w(prevent_combat_damage damage_to_counters hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
          phantom spells_uncounterable next_spell_uncounterable player_protection
@@ -189,7 +189,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -210,7 +210,7 @@ defmodule Doppelgang.Terms do
       ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
-      ~w(no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
+      ~w(may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
       ~w(next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
@@ -220,7 +220,7 @@ defmodule Doppelgang.Terms do
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least

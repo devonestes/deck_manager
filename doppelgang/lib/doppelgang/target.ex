@@ -559,6 +559,10 @@ defmodule Doppelgang.Target do
           _ -> {:subtypes, []}
         end
 
+      # "With the chosen name", "of the chosen quality": the filter chosen (`Object.chosen_type`).
+      :chosen ->
+        chosen_filter(game, source)
+
       # "With mana value X or less, where X is the number of modified creatures you control".
       {:max_mana_value, {:count, requirement}} ->
         n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
@@ -590,6 +594,14 @@ defmodule Doppelgang.Target do
       filter ->
         filter
     end)
+  end
+
+  # What the source chose as it entered, as a filter; one nothing has if it's not known.
+  defp chosen_filter(game, source) do
+    case source && (State.permanent(game, source) || get_in(game.last_known, [source, :object])) do
+      %{chosen_type: chosen} when chosen != nil -> chosen
+      _ -> {:any_of, []}
+    end
   end
 
   defp source_counters(game, source, kind) do
@@ -661,6 +673,12 @@ defmodule Doppelgang.Target do
   # "Target player shuffles up to four target cards from their graveyard ...".
   defp related?(game, :controllers_graveyard, {:player, p}, {:card, b}),
     do: p == graveyard_of(game, b)
+
+  # 205.1: "two target nonland permanents that share a card type".
+  defp related?(game, :shares_card_type, {:permanent, a}, {:permanent, b}) do
+    types = &Characteristics.types(game, permanent_of(game, &1))
+    a != b and Enum.any?(types.(a), &(&1 in types.(b)))
+  end
 
   defp related?(_game, :different, first, other), do: first != other
 
@@ -902,8 +920,10 @@ defmodule Doppelgang.Target do
   """
   def requirement(%{ability: %{targets: [{:any_number_of, r}]}}, _index), do: r
 
-  def requirement(%{ability: %{targets: targets}}, index),
-    do: targets |> Enum.at(index, divided(List.last(targets))) |> among()
+  def requirement(%{ability: %{targets: targets}}, index) do
+    last = List.last(targets)
+    targets |> Enum.at(index, any_number(last) || divided(last)) |> any_number_or_one() |> among()
+  end
 
   # "X target creature cards", "any number of target permanents", damage divided among any
   # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
@@ -919,11 +939,19 @@ defmodule Doppelgang.Target do
         last = List.last(targets)
 
         targets
-        |> Enum.at(index, x_times(last) || divided(last))
+        |> Enum.at(index, x_times(last) || any_number(last) || divided(last))
+        |> any_number_or_one()
         |> among()
         |> with_x(spell.x || 0)
     end
   end
+
+  # "Target creature you control ... any number of target Equipment you control": the rest have the
+  # last one.
+  defp any_number({:any_number_of, r}), do: r
+  defp any_number(_requirement), do: nil
+
+  defp any_number_or_one(requirement), do: any_number(requirement) || requirement
 
   @doc """
   601.2d: where the targets damage is divided among begin among a stack object's targets, after
@@ -1360,6 +1388,10 @@ defmodule Doppelgang.Target do
       _ -> false
     end
   end
+
+  # "With the chosen name", of a permanent.
+  defp holds?(game, o, :chosen, caster, source),
+    do: holds?(game, o, chosen_filter(game, source), caster, source)
 
   # "Exile all other Nightmare tokens": other than the token just created.
   defp holds?(game, o, :other_than_token, _caster, _source) do

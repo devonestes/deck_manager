@@ -64,6 +64,17 @@ defmodule Doppelgang.Copy do
   @doc "A copy of `card` (a token's), with `exceptions` (707.9)."
   def of(%Card{} = card, exceptions), do: card |> copiable() |> except(exceptions)
 
+  @doc """
+  `object` with what else it says from now on (613.1f, the fields of a card): not among its copiable
+  values, nor its card's anywhere else (400.7).
+  """
+  def gaining(%Object{card: card} = object, said) do
+    gained = Card.merged(card, [struct(Card, said)])
+    before = Map.new(said, fn {field, _} -> {field, Map.fetch!(card, field)} end)
+    was = Map.merge(before, card.was || %{})
+    %{object | card: %{gained | was: was, original: card.original || card}}
+  end
+
   @doc "The card it was before any copy effect (and a no-op if there's none)."
   def original(%Card{original: nil} = card), do: card
   def original(%Card{original: card}), do: card

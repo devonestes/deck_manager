@@ -227,29 +227,7 @@ defmodule Doppelgang.Turn do
   defp start(s, :untap) do
     # 502.1: phasing first, then day and night (502.2), then untapping.
     s = s |> State.phase_in(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
-
-    battlefield =
-      for object <- s.battlefield do
-        if untaps?(s, object) and
-             not (object.tapped and
-                    (Characteristics.has?(s, object, :doesnt_untap) or
-                       Characteristics.has?(s, object, :cant_untap))),
-           do: untap(object),
-           else: object
-      end
-
-    # 603.2: "whenever equipped creature becomes untapped".
-    untapped =
-      for {before, after_} <- Enum.zip(s.battlefield, battlefield),
-          before.tapped and not after_.tapped,
-          do: before.id
-
-    untapped
-    |> Enum.reduce(
-      State.put_battlefield(s, battlefield),
-      &State.event(&2, {:becomes_untapped, &1})
-    )
-    |> end_step()
+    untap_step(s, [])
   end
 
   # 504.1: the active player draws.
@@ -286,6 +264,84 @@ defmodule Doppelgang.Turn do
   end
 
   defp start(s, _step), do: give_priority(s, s.active)
+
+  @doc """
+  502.3: the active player's permanents untap, but those in `kept`. First they choose which don't
+  ("you may choose not to untap ~", "players can't untap more than one nonbasic land"), one
+  question at a time (`{:untap_step, player, question, kept}`, `Doppelgang.Rules`).
+  """
+  def untap_step(s, kept) do
+    case untap_question(s, kept) do
+      nil -> untap_all(s, kept)
+      question -> %{s | pending: {:untap_step, s.active, question, kept}, priority: nil}
+    end
+  end
+
+  defp untap_question(s, kept) do
+    staying =
+      Enum.find(s.battlefield, fn o ->
+        o.tapped and :may_stay_tapped in o.card.keywords and {:asked, o.id} not in kept and
+          untapping?(s, o, kept) and Characteristics.has?(s, o, :may_stay_tapped)
+      end)
+
+    case staying do
+      nil -> one_untaps(s, kept)
+      o -> {:stay, o.id}
+    end
+  end
+
+  # "Players can't untap more than one nonbasic land during their untap steps.": which one does.
+  defp one_untaps(s, kept) do
+    Enum.find_value(Characteristics.saying(s, :player_has), fn o ->
+      Enum.find_value(o.card.player_has, fn
+        {:untaps_one, requirement} ->
+          ids =
+            for u <- s.battlefield,
+                untapping?(s, u, kept),
+                Target.matches?(s, u, requirement, o.controller),
+                do: u.id
+
+          if length(ids) > 1, do: {:one, ids}
+
+        _ ->
+          nil
+      end)
+    end)
+  end
+
+  defp untapping?(s, o, kept),
+    do: o.tapped and not o.skip_untap and o.id not in kept and untaps_now?(s, o)
+
+  defp untaps_now?(s, object),
+    do:
+      untaps?(s, object) and
+        not (object.tapped and
+               (Characteristics.has?(s, object, :doesnt_untap) or
+                  Characteristics.has?(s, object, :cant_untap)))
+
+  defp untap_all(s, kept) do
+    battlefield =
+      for object <- s.battlefield do
+        cond do
+          object.id in kept -> %{object | skip_untap: false}
+          untaps_now?(s, object) -> untap(object)
+          true -> object
+        end
+      end
+
+    # 603.2: "whenever equipped creature becomes untapped".
+    untapped =
+      for {before, after_} <- Enum.zip(s.battlefield, battlefield),
+          before.tapped and not after_.tapped,
+          do: before.id
+
+    untapped
+    |> Enum.reduce(
+      State.put_battlefield(s, battlefield),
+      &State.event(&2, {:becomes_untapped, &1})
+    )
+    |> end_step()
+  end
 
   @doc """
   504.1: `p` draws `n` more cards for the draw step (one, unless something says more), and
@@ -399,7 +455,14 @@ defmodule Doppelgang.Turn do
         State.update_player(
           s,
           p,
-          &%{&1 | mana: %{}, kept_mana: %{}, combat_mana: %{}, creature_mana: %{}}
+          &%{
+            &1
+            | mana: %{},
+              kept_mana: %{},
+              combat_mana: %{},
+              creature_mana: %{},
+              treasure_mana: %{}
+          }
         )
       end)
 
@@ -520,6 +583,17 @@ defmodule Doppelgang.Turn do
 
       type && type.card.choose_type == :card_type ->
         as_enters(s, :card_type, type, p)
+
+      # A name, a number or a quality (what's looked at first is known from now on).
+      type && match?({:choose, _}, type.card.choose_type) ->
+        {:choose, kind} = type.card.choose_type
+
+        s =
+          if match?({_, _, :look_at_hand}, kind),
+            do: State.look_at_hand(s, type.controller, State.next_player(s, type.controller)),
+            else: s
+
+        as_enters(s, {:choose, kind}, type, p)
 
       type && match?({:one_of, _}, type.card.choose_type) ->
         pending = {:choose_type, type.controller, type.id, type.card.choose_type, p}
@@ -972,6 +1046,7 @@ defmodule Doppelgang.Turn do
   # Until the turn whose combat phases they are is over.
   defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
+  defp lasting?(_s, %{until: {:while_tapped, _}}), do: true
   defp lasting?(_s, %{until: {:leaves, _}}), do: true
 
   defp lasting?(s, %{until: {:while_counter, _}, object: id}), do: State.permanent(s, id) != nil

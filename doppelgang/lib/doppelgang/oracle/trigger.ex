@@ -423,6 +423,10 @@ defmodule Doppelgang.Oracle.Trigger do
   defp step([{:word, "end"}, {:word, "step"}], whose), do: {:ok, :end, whose}
   defp step([{:word, "combat"}], whose), do: {:ok, :beginning_of_combat, whose}
 
+  # "The beginning of combat on each player's turn".
+  defp step([{:word, "combat"}, {:word, "on"}, {:word, "each"}, {:word, "player's"}, _turn], nil),
+    do: {:ok, :beginning_of_combat, nil}
+
   # "The beginning of combat on your turn" (507.1).
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}], nil),
     do: {:ok, :beginning_of_combat, :you}
@@ -702,6 +706,21 @@ defmodule Doppelgang.Oracle.Trigger do
        ])
        when w in ["activate", "activates"],
        do: {:ok, {:acts, [:activate], %{of_type: :creature}}, rest}
+
+  # The name chosen as the ability's source entered.
+  defp verb([
+         {:word, "activates"},
+         {:word, "an"},
+         {:noun, :ability},
+         {:word, "of"},
+         {:word, "a"},
+         {:noun, :source},
+         {:word, "with"},
+         {:word, "the"},
+         {:word, "chosen"},
+         {:word, "name"} | rest
+       ]),
+       do: {:ok, {:acts, [:activate], %{chosen_name: true}}, rest}
 
   # "You face a dilemma": as they choose one or more modes for a spell or ability (700.2).
   defp verb([{:word, w}, {:word, "a"}, {:word, "dilemma"} | rest]) when w in ["face", "faces"],

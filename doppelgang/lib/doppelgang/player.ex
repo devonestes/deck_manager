@@ -39,6 +39,7 @@ defmodule Doppelgang.Player do
     # Of the mana in the pool (`mana`), by the same keys: what creatures made, and what isn't lost
     # as steps and phases end this turn (106.4: "until end of turn, you don't lose this mana").
     creature_mana: %{},
+    treasure_mana: %{},
     kept_mana: %{},
     # 702.189a: of it, what firebending added, which lasts until the end of combat.
     combat_mana: %{},

@@ -129,6 +129,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you lost life this way", {:x_at_least, 1}},
            # 601.2h: of the spell that triggered the ability.
            {"the amount of mana spent to cast it was less than its mana value", :underpaid},
+           {"mana from a Treasure was spent to cast it", {:treasure_mana_spent, 1}},
            {"three or more mana from creatures was spent to cast it", {:creature_mana_spent, 3}},
            {"no spells were cast last turn",
             {:not, {:last_turn, [{:cast, {:spell, []}, %{}}], 1}}},

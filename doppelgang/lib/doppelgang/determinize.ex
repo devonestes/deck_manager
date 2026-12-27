@@ -203,6 +203,7 @@ defmodule Doppelgang.Determinize do
       lost: Map.get(public, :lost, false),
       energy: Map.get(public, :energy, 0),
       creature_mana: Map.get(public, :creature_mana, %{}),
+      treasure_mana: Map.get(public, :treasure_mana, %{}),
       kept_mana: Map.get(public, :kept_mana, %{}),
       combat_mana: Map.get(public, :combat_mana, %{}),
       experience: Map.get(public, :experience, 0),

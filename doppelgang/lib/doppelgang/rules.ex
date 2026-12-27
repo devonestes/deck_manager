@@ -177,6 +177,22 @@ defmodule Doppelgang.Rules do
       context: %{permanent: id}
     }
 
+  # 502.3: whether it stays tapped (first, if it's what an effect of its own lasts for), or which
+  # one of several untaps.
+  def decision(%State{pending: {:untap_step, p, {:stay, id}, _}} = s) do
+    lasting? = Enum.any?(s.effects, &(Map.get(&1, :until) == {:while_tapped, id}))
+    options = [{:untap, [id]}, {:stay_tapped, id}]
+
+    %Decision{
+      player: p,
+      kind: :untap_step,
+      options: if(lasting?, do: Enum.reverse(options), else: options)
+    }
+  end
+
+  def decision(%State{pending: {:untap_step, p, {:one, ids}, _}}),
+    do: %Decision{player: p, kind: :untap_step, options: for(id <- ids, do: {:untap, [id]})}
+
   # What's chosen for a permanent as it enters (614.12): a card type, another permanent, or what
   # it enters with.
   def decision(%State{pending: {:as_enters, what, p, id, _}} = s) do
@@ -251,6 +267,11 @@ defmodule Doppelgang.Rules do
          do: {:card_type, t}
        )}
 
+  # 201.3, 614.12: a name, a number, odd or even, or a card type but one, for what's said of "the
+  # chosen" one.
+  defp as_enters(s, {:choose, kind}, p, o),
+    do: {:choose_kind, for(choice <- choices(s, kind, p, o), do: {:choose, choice})}
+
   # 614.12b: an anchor word.
   defp as_enters(_s, :anchor, _p, %{card: %{choose_type: {:anchor, words}}}),
     do: {:anchor_word, for(word <- words, do: {:anchor, word})}
@@ -276,9 +297,41 @@ defmodule Doppelgang.Rules do
     {:enter_with, [{:enter_with, []} | food]}
   end
 
+  # 508.4: what it attacks.
+  defp as_enters(s, :with, p, %{enters_choices: [:attacked | _]}) do
+    defender = State.next_player(s, p)
+
+    permanents =
+      Doppelgang.Combat.planeswalkers(s, defender) ++ Doppelgang.Combat.battles(s, defender)
+
+    {:enter_with,
+     [
+       {:enter_with, []}
+       | for(id <- permanents, do: {:enter_with, [{:attacking, id}]})
+     ]}
+  end
+
   # 122.1: so many different ones.
   defp as_enters(_s, :with, _p, %{enters_choices: [%{n: n, of: of} | _]}),
     do: {:enter_with, for(chosen <- combinations(of, n), do: {:enter_with, chosen})}
+
+  defp choices(s, {:name, kind}, p, o) do
+    case Resolution.card_names(s, p, kind) do
+      [] -> [o.card.name]
+      names -> names
+    end
+  end
+
+  # (From the middle: what most spells cost comes before what few do.)
+  defp choices(_s, {:number, least, most}, _p, _o),
+    do: Enum.sort_by(least..most, &{abs(&1 - (least + 2)), &1})
+
+  defp choices(_s, :parity, _p, _o), do: [:even, :odd]
+
+  defp choices(_s, {:card_type, but, _look}, _p, _o),
+    do:
+      ~w(instant sorcery artifact enchantment planeswalker land battle creature)a
+      |> List.delete(but)
 
   defp combinations(_of, 0), do: [[]]
   defp combinations([], _n), do: []
@@ -639,13 +692,17 @@ defmodule Doppelgang.Rules do
     |> Turn.give_priority(next)
   end
 
-  def apply(%State{pending: {:as_enters, _what, p, id, next}} = s, choice) do
+  def apply(%State{pending: {:as_enters, what, p, id, next}} = s, choice) do
     s = %{s | pending: nil}
 
     s =
       case choice do
         {kind, type} when kind in [:card_type, :anchor] ->
           State.update_permanent(s, id, &%{&1 | chosen_type: type})
+
+        # What it chose, as the filter it is for a card or spell (`Target`, `:chosen`).
+        {:choose, chosen} when is_tuple(what) ->
+          State.update_permanent(s, id, &%{&1 | chosen_type: chosen_filter(what, chosen)})
 
         {:choose, other} ->
           State.update_permanent(s, id, &%{&1 | chosen_permanent: other})
@@ -665,6 +722,15 @@ defmodule Doppelgang.Rules do
 
     s |> State.event({:as_enters, p, id, choice}) |> Turn.give_priority(next)
   end
+
+  def apply(%State{pending: {:untap_step, _p, {:stay, id}, kept}} = s, choice) do
+    kept = [{:asked, id} | kept]
+    kept = if match?({:stay_tapped, _}, choice), do: [id | kept], else: kept
+    Turn.untap_step(%{s | pending: nil}, kept)
+  end
+
+  def apply(%State{pending: {:untap_step, _p, {:one, ids}, kept}} = s, {:untap, [id]}),
+    do: Turn.untap_step(%{s | pending: nil}, (ids -- [id]) ++ kept)
 
   # 704.5j: the rest aren't destroyed or sacrificed; they're put into the graveyard.
   def apply(%State{pending: {:legend_rule, p, ids, next}} = s, {:keep, kept}) do
@@ -762,6 +828,8 @@ defmodule Doppelgang.Rules do
 
   def apply(%State{} = s, {:take_companion, id}), do: Casting.start_foretell(s, id, :companion)
 
+  def apply(%State{} = s, {:activate_in_exile, id, i}), do: Activation.start_in_exile(s, id, i)
+
   def apply(%State{} = s, {:activate_in_graveyard, id, i}),
     do: Activation.start_in_graveyard(s, id, i)
 
@@ -846,6 +914,9 @@ defmodule Doppelgang.Rules do
     s |> State.sacrifice(food.controller, food) |> enter_with(id, {:counter, :p1p1, n})
   end
 
+  defp enter_with(s, id, {:attacking, what}),
+    do: %{s | attack_targets: Map.put(s.attack_targets, id, what)}
+
   defp enter_with(s, id, {:counter, kind}), do: enter_with(s, id, {:counter, kind, 1})
 
   defp enter_with(s, id, {:counter, kind, n}) do
@@ -860,6 +931,12 @@ defmodule Doppelgang.Rules do
 
   defp enter_with(s, id, {:keyword, keyword}),
     do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
+
+  defp chosen_filter({:choose, {:name, _}}, name), do: {:named, name}
+  defp chosen_filter({:choose, {:number, _, _}}, n), do: {:mana_value, n}
+  defp chosen_filter({:choose, :parity}, :odd), do: :odd_mana_value
+  defp chosen_filter({:choose, :parity}, :even), do: :even_mana_value
+  defp chosen_filter({:choose, {:card_type, _, _}}, type), do: type
 
   defp then_about(s, nil, _object, _copied), do: s
 

@@ -1382,6 +1382,17 @@ defmodule Doppelgang.Characteristics do
     Map.put(static, :abilities, abilities)
   end
 
+  # "All activated abilities of all Elf cards in your graveyard."
+  defp abilities_of(%{abilities_of: {:your_graveyard, filters}} = static, game, a) do
+    abilities =
+      for o <- game.players[a.controller].graveyard,
+          Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1)),
+          ability <- Card.abilities(o.card),
+          do: ability
+
+    Map.put(static, :abilities, abilities)
+  end
+
   defp abilities_of(static, _game, _a), do: static
 
   # 114.4: an emblem's static ability affects what its player controls, now or later.
