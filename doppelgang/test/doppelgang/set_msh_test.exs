@@ -262,6 +262,20 @@ defmodule Doppelgang.SetMshTest do
       assert Doppelgang.Combat.can_block?(s, get.(flier), get.(bears))
     end
 
+    test "Stature can't be blocked while her power is 1 or less" do
+      {s, a, b, _} = main()
+      {stature, s} = put(s, a, "Stature, Size Shifter")
+      {bears, s} = put(s, b, "Grizzly Bears")
+
+      blocks? = fn s ->
+        Doppelgang.Combat.can_block?(s, State.permanent(s, bears), State.permanent(s, stature))
+      end
+
+      refute blocks?.(s)
+      s = State.add_counters(s, stature, :p1p1, 1, a)
+      assert blocks?.(s)
+    end
+
     test "Frozen in Ice: nothing untaps it" do
       {s, a, b, _} = main()
       {bears, s} = put(s, b, "Grizzly Bears", tapped: true)
@@ -400,4 +414,66 @@ defmodule Doppelgang.SetMshTest do
   end
 
   defp resolve_triggers(s), do: s |> Doppelgang.Turn.give_priority(s.active) |> finish()
+
+  # What random games stopped on.
+  describe "faults found by random play" do
+    test "a Hero card of low mana value put from the hand" do
+      {s, a, _b, _} = main()
+      {hero, s} = give(s, a, "Stature, Size Shifter")
+      {_, s} = give(s, a, "Ronin, Shadow Stalker")
+      may = Doppelgang.Card.get("Origin of the Avengers").triggers |> Enum.at(1)
+
+      assert {:may, :you, [{:put_from_hand, kind, nil, false}], [], [{:draw, 1, :you}]} =
+               hd(may.effects)
+
+      assert kind == {:creature, [{:subtype, :hero}, {:max_mana_value, 3}]}
+      card = Enum.find(State.hand(s, a), &(&1.id == hero)).card
+      assert Enum.all?(elem(kind, 1), &Doppelgang.Target.card_holds?(card, &1))
+    end
+
+    test "Restorative Technique: the player targeted searches" do
+      {s, a, b, _} = main()
+      {id, s} = give(s, a, "Restorative Technique")
+      lands = length(mine(s, b, "Forest"))
+
+      s =
+        s
+        |> cast(id, [{:player, b}])
+        |> finish(fn d ->
+          Enum.find(d.options, &match?({:search, _}, &1)) || hd(d.options)
+        end)
+
+      assert life(s, b) == 22
+
+      assert length(
+               Enum.filter(
+                 s.battlefield,
+                 &(&1.controller == b and &1.card.supertypes == [:basic])
+               )
+             ) == lands + 13
+    end
+
+    test "Mister Hyde takes a counter off a creature and draws" do
+      {s, a, _b} = table()
+      {hyde, s} = put(s, a, "Mister Hyde, Monster Within", counters: %{p1p1: 2})
+
+      s =
+        pass_until(
+          s,
+          &(&1.turn == 3 and &1.pending != nil and decision(&1).kind == :choose_modes)
+        )
+
+      n = length(hand(s, a))
+      s = s |> act!({:modes, [1]}) |> finish()
+      assert counters(s, hyde, :p1p1) == 1
+      assert length(hand(s, a)) == n + 1
+    end
+
+    test "The Ten Rings draws up to ten" do
+      {s, a, _b} = table()
+      {_, s} = put(s, a, "The Ten Rings")
+      s = s |> pass_until(&(&1.step == :end)) |> finish()
+      assert length(hand(s, a)) == 10
+    end
+  end
 end

@@ -5202,6 +5202,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:graveyard_take, _types}), do: :you
   defp target_index({:return_then_discard, i}), do: i
   defp target_index({:transform}), do: :source
+  defp target_index({:transform, what}), do: what
+  defp target_index({:remove_one_counter, i}), do: i
   defp target_index({:remove_time_counter}), do: :source
   defp target_index({:exile_return_transformed}), do: nil
   defp target_index({:meld, _name}), do: nil
@@ -6894,6 +6896,22 @@ defmodule Doppelgang.Resolution do
   # 701.28f: an ability of a permanent transforms it only if it hasn't transformed since the
   # ability was put on the stack (a delayed one: since it was created).
   # 702.145b: one with daybound or nightbound doesn't.
+  # (Of a card with another face; one without can't transform, 701.28d.)
+  defp apply_effect(s, {:transform, _}, spell, {:permanent, id}) do
+    if State.permanent(s, id).card.back,
+      do: apply_effect(s, {:transform}, spell, {:permanent, id}),
+      else: s
+  end
+
+  # "Remove a counter from a creature you control". (Which kind comes off one with several isn't
+  # asked: its most numerous.)
+  defp apply_effect(s, {:remove_one_counter, _}, _spell, {:permanent, id}) do
+    case Enum.max_by(State.permanent(s, id).counters, &elem(&1, 1), fn -> nil end) do
+      {kind, n} when n > 0 -> Doppelgang.Activation.remove_counters(s, id, kind, 1)
+      _ -> s
+    end
+  end
+
   defp apply_effect(s, {:transform}, spell, {:permanent, id}) do
     since = spell.ability && Map.get(spell.ability, :since)
 

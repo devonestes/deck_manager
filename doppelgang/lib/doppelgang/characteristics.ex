@@ -1054,6 +1054,9 @@ defmodule Doppelgang.Characteristics do
   end
 
   # Whether a condition names permanents by a requirement (`{:control, {:permanent, filters}}`).
+  # (Or of the permanent itself: "~ can't be blocked as long as its power is 1 or less".)
+  defp asks_permanents?({:source_is, {:fits, _}}), do: true
+
   defp asks_permanents?({kind, filters})
        when kind in [:permanent, :creature] and is_list(filters),
        do: true

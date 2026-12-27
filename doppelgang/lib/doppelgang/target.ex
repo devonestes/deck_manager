@@ -629,6 +629,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {:total_mana_value, _n}), do: true
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  def card_holds?(card, {:subtype, subtype}), do: subtype in card.subtypes
   def card_holds?(card, :even_mana_value), do: rem(Card.mana_value(card), 2) == 0
   def card_holds?(card, :odd_mana_value), do: rem(Card.mana_value(card), 2) == 1
   def card_holds?(card, :activated_ability), do: Card.activated_ability?(card)

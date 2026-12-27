@@ -3615,6 +3615,8 @@ defmodule Doppelgang.Oracle do
 
         ctx = text |> effect([], trigger_overrides(events)) |> only_once(do_once)
         ctx = if counted, do: %{ctx | effects: replace_x(ctx.effects, counted)}, else: ctx
+        # "If you have fewer than ten cards in hand, draw cards equal to the difference."
+        ctx = compared(ctx, condition)
 
         triggers =
           for e <- events do
@@ -11107,6 +11109,9 @@ defmodule Doppelgang.Oracle do
           amount = {:amount, {:difference, most + 1, {:hand_cards, :any}}}
           {:if, condition, [{verb, amount, who}], otherwise}
 
+        {verb, {:amount, :difference}, who} ->
+          {verb, {:amount, {:difference, most + 1, {:hand_cards, :any}}}, who}
+
         other ->
           other
       end
@@ -12846,7 +12851,7 @@ defmodule Doppelgang.Oracle do
 
         search = if search =~ "shuffle", do: search, else: search <> ", then shuffle"
         inner = sentences(["search your " <> search], %{ctx | effects: []})
-        emit(ctx, {:as_player, ctx.player, inner.effects})
+        Enum.reduce(inner.effects, ctx, &emit(&2, {:as_player, ctx.player, &1}))
 
       # "Move all +1/+1 counters from target land you control onto target creature. If one or
       # more +1/+1 counters are moved this way, you gain that much life ...".
@@ -12866,7 +12871,7 @@ defmodule Doppelgang.Oracle do
             kind -> {kind, [{:counter, :any}]}
           end
 
-        emit(ctx, {:each_chosen, {1, 1}, requirement, [{:remove_any_counters, 1, :each}]})
+        emit(ctx, {:each_chosen, {1, 1}, requirement, [{:remove_one_counter, :each}]})
 
       # 122.5: every counter on the source moves.
       match = Regex.run(~r/^move all counters from ~ onto (.+)$/, text) ->
