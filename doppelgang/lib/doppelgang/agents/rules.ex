@@ -11,7 +11,8 @@ defmodule Doppelgang.Agents.Rules do
       `hand_model:` (`Doppelgang.HandModel`) it keeps a hand unless that network rates a
       mulligan better by `hand_margin:` (default 0.01), and puts back the cards that leave the
       best hand. `explore_hand:` (default 0.0) is the chance that such a decision is made at
-      random instead, to learn from.
+      random instead, to learn from; `explore_keep:` (default 0.0) that a hand is kept whatever the
+      network says, which alone shows what the hands it would send back were worth.
     * Bottom and discard: gets rid of whatever it has most of. Lands go first
       when it has more than 3 in 7 in hand, or 6 or more counting the
       battlefield.
@@ -182,6 +183,7 @@ defmodule Doppelgang.Agents.Rules do
       hand_model: Keyword.get(opts, :hand_model),
       hand_margin: Keyword.get(opts, :hand_margin, 0.01),
       explore_hand: Keyword.get(opts, :explore_hand, 0.0),
+      explore_keep: Keyword.get(opts, :explore_keep, 0.0),
       plan_keep_use: Keyword.get(opts, :plan_keep_use, 0.15),
       plan_keep_cast: Keyword.get(opts, :plan_keep_cast, 1),
       perturb: Keyword.get(opts, :perturb, 0.0),
@@ -346,9 +348,11 @@ defmodule Doppelgang.Agents.Rules do
   defp choose_with(view, %Decision{} = decision, config),
     do: {decide(view, decision, config), config}
 
-  # A random option for `explore_hand:` of the decisions about an opening hand, else nil. The
-  # hand decides the roll, so the same hand is treated the same way each time it is asked.
-  defp explored(_view, _options, %{explore_hand: share}) when share <= 0, do: nil
+  # A random option for `explore_hand:` of the decisions about an opening hand, keeping it for `explore_keep:` of
+  # them, else nil. The hand decides the roll, so the same hand is treated the same way each time it is asked.
+  defp explored(_view, _options, %{explore_hand: share, explore_keep: keep})
+       when share <= 0 and keep <= 0,
+       do: nil
 
   defp explored(view, options, config) do
     ids = Enum.map(view.hand, & &1.id)
@@ -357,7 +361,12 @@ defmodule Doppelgang.Agents.Rules do
     rng = :rand.seed_s(:exsss, {config.perturb_seed, seed, 23})
     {roll, rng} = :rand.uniform_s(rng)
     {i, _} = :rand.uniform_s(length(options), rng)
-    if roll < config.explore_hand, do: Enum.at(options, i - 1)
+
+    cond do
+      roll < config.explore_hand -> Enum.at(options, i - 1)
+      :keep in options and roll >= 1.0 - config.explore_keep -> :keep
+      true -> nil
+    end
   end
 
   defp mulligan(view, options, config) do
