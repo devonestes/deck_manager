@@ -8,6 +8,7 @@ defmodule Doppelgang.Environment do
   alias Doppelgang.{CardModel, CardSet, Cube, Rating}
 
   @sets %{
+    ecl: %{title: "Lorwyn Eclipsed", file: Path.expand("../../priv/sets/ecl.txt", __DIR__)},
     fdn: %{title: "Foundations", file: Path.expand("../../priv/sets/fdn.txt", __DIR__)},
     fin: %{title: "Final Fantasy", file: Path.expand("../../priv/sets/fin.txt", __DIR__)},
     fra: %{title: "Reality Fracture", file: Path.expand("../../priv/sets/fra.txt", __DIR__)},
@@ -15,6 +16,10 @@ defmodule Doppelgang.Environment do
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
+    },
+    tmt: %{
+      title: "Teenage Mutant Ninja Turtles",
+      file: Path.expand("../../priv/sets/tmt.txt", __DIR__)
     },
     trk: %{title: "Star Trek", file: Path.expand("../../priv/sets/trk.txt", __DIR__)}
   }

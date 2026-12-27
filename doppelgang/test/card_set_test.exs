@@ -207,6 +207,22 @@ defmodule Doppelgang.CardSetTest do
     assert all - ready == 12 and length(missing(:hob)) == 12
   end
 
+  test "Teenage Mutant Ninja Turtles and Lorwyn Eclipsed are Play Boosters of 14 cards" do
+    for {code, title, left_out} <- [
+          {:tmt, "Teenage Mutant Ninja Turtles", 4},
+          {:ecl, "Lorwyn Eclipsed", 8}
+        ] do
+      parsed = "priv/sets/#{code}.txt" |> File.read!() |> CardSet.parse()
+      assert parsed.booster == "play"
+      assert Enum.all?(parsed.variants, fn {_, n} -> n |> Map.values() |> Enum.sum() == 14 end)
+      assert Environment.title(code) == title
+      {pack, _} = CardSet.pack(Environment.set(code), :rand.seed_s(:exsss, 6))
+      assert length(pack) == 14
+      {ready, all} = Environment.ready(code)
+      assert all - ready == left_out and length(missing(code)) == left_out
+    end
+  end
+
   # Left out of the packs until the engine plays them (`CardSet.load/4`).
   test "the new sets are opened without the cards the engine can't play yet" do
     assert missing(:fra) == ["Extrapolate the Impossible", "Uldaros Theorix"]
@@ -298,11 +314,13 @@ defmodule Doppelgang.CardSetTest do
                :vintage,
                :peasant,
                :temur,
+               :ecl,
                :fdn,
                :fin,
                :fra,
                :hob,
                :neo,
+               :tmt,
                :trk
              ]
 
