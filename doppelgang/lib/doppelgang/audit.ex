@@ -239,7 +239,8 @@ defmodule Doppelgang.Audit do
     dead =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.poison >= 10 or player.drew_from_empty,
+          (player.life <= 0 and not State.player_has?(s, p, :lives_at_zero)) or
+            player.poison >= 10 or player.drew_from_empty,
           not State.player_has?(s, p, :cant_lose),
           not State.cant_win?(s, State.next_player(s, p)),
           do: {:still_playing, {p, player.life, player.poison, player.drew_from_empty}}

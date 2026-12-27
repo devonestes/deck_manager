@@ -232,6 +232,7 @@ defmodule Doppelgang.Damage do
 
   defp prevented_by_effect?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
+      (source != nil and Characteristics.has?(s, source, :deals_no_damage)) or
       (kind == :combat_damage and
          (Characteristics.has?(s, source, :no_combat_damage) or
             (permanent != nil and

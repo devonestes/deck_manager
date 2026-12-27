@@ -78,6 +78,7 @@ defmodule Doppelgang.Oracle.Conditions do
            # 702.138: cast for its escape cost.
            {"it escaped", {:paid, :escape}},
            {"you have the city's blessing", :blessing},
+           {"you have an enduring story", {:player_has, :enduring_story}},
            {"it's your turn", :your_turn},
            {"it's not your turn", {:not, :your_turn}},
            {"~ is the first spell you've cast this game", :first_spell_this_game},
@@ -273,6 +274,18 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, "type"} | rest
        ]),
        do: {:ok, :exiled_share_type, rest}
+
+  # "They're not a token", "they were a creature", of a card about several characters: ~.
+  defp clause_of([
+         {:word, "they're"},
+         {:word, "not"},
+         {:word, "a"},
+         {:noun, :token} | rest
+       ]),
+       do: {:ok, {:not, {:source_is, :token}}, rest}
+
+  defp clause_of([{:word, "they"}, {:word, "were"}, {:word, "a"}, {:type, :creature} | rest]),
+    do: {:ok, :was_creature, rest}
 
   # "It's a Saga spell", the spell that triggered the ability.
   defp clause_of([{:word, "it's"}, {:word, "a"}, {:subtype, subtype}, {:noun, :spell} | rest]),

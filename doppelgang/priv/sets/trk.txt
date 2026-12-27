@@ -1,0 +1,961 @@
+booster|play
+variant|96|common=7,foil=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|24|common=7,foil=1,foilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|4|common=6,foil=1,nonFoilLand=1,rareMythic=1,stardates=1,uncommon=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythic=1,stardates=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|A Good Day to Die|3
+card|Andromedan Automatons|3
+card|Assault Drone|3
+card|Astute Terraformer|3
+card|Automated Warfare System|3
+card|Battle-Scarred Survivalist|3
+card|Boarding Action|3
+card|Cantankerous Captain|3
+card|Captain's Tutelage|3
+card|Cetacean Ops|3
+card|Cha'DIch Investigator|3
+card|Class-F Shuttlecraft|3
+card|Cloistered Telepath|3
+card|Cold-Blooded Crew|3
+card|Command Decision|3
+card|Common Goal|3
+card|Consider the Prime Directive|3
+card|Cybernetic Specialist|3
+card|DOT-7 Repair Squad|3
+card|Dahar Master|3
+card|Dathon and Picard at El-Adrel|3
+card|Dominion Assault Force|3
+card|Dominion Supervisor|3
+card|Eject the Warp Core|3
+card|Emergency Holographic Crew|3
+card|Emergency Medical Hologram|3
+card|Federation Field Medic|3
+card|Federation Probe|3
+card|Final Frontier|3
+card|First Contact|3
+card|Free Borg Revolutionaries|3
+card|Fugitive Listener|3
+card|Genesis Effect|3
+card|Guidance Failure|3
+card|He's Dead, Jim|3
+card|Horta|3
+card|Humpback Whales|3
+card|I'm a Doctor, Not a . . .|3
+card|Interstellar Effigy|3
+card|Make It So|3
+card|Malfunctioning Holodeck|3
+card|Marooned|3
+card|Melkotian Adjudicator|3
+card|Moopsy|3
+card|Oberth-Class Starship|3
+card|Obsidian Order Operative|3
+card|Open Communications|3
+card|Pattern Buffer Preservation|3
+card|Perils of the Past|3
+card|Pet Sehlat|3
+card|Photosynthetic Physician|3
+card|Planetary Bombardment|3
+card|Planetary Patrol|3
+card|Plasma Cascade|3
+card|Pure Energy|3
+card|Reckless Impulse|3
+card|Relentless Drednok|3
+card|Rogue Artificial Intelligence|3
+card|Saurian Explorer|3
+card|Savvy Profiteer|3
+card|Set Phasers to . . .|3
+card|Shields Up!|3
+card|Shuttle Ace|3
+card|Silicate Surveyor|3
+card|Starfleet Security|3
+card|Starfleet Spanner Jockey|3
+card|Stray from History|3
+card|Suurok-Class Science Vessel|3
+card|Suus Mahna Practitioner|3
+card|Tactical Officer|3
+card|Tal Shiar Analyst|3
+card|Tal Shiar Operative|3
+card|Tea, Earl Grey, Hot|3
+card|Temporal Conqueror|3
+card|Tenacious Drone|3
+card|Tricorder|3
+card|Unexplored Territory|3
+card|Vexing Drone|3
+card|Warp Core|3
+card|Xenobotanist|3
+card|Xindi Surveyors|3
+sheet|foil|foil|false
+card|70,000 Light-Years from Home|16
+card|A Good Day to Die|48
+card|Academy Instructor|16
+card|Adversary by Algorithm|16
+card|All Good Things...|4
+card|Amok Time|16
+card|Andromedan Automatons|32
+card|Antagonist Incorporator|4
+card|Anthropological Mission|16
+card|Armus, Skin of Evil|4
+card|Artificial Anomaly|16
+card|Assault Drone|32
+card|Assembly Specialist|16
+card|Astute Terraformer|32
+card|Automated Warfare System|32
+card|Bat'leth|24
+card|Battle-Scarred Survivalist|32
+card|Beckett Mariner, Impetuous Ensign|16
+card|Blastoneuron|16
+card|Blood Crypt|6
+card|Boarding Action|32
+card|Borg Cube|2
+card|Brad Boimler, Eager Ensign|16
+card|Branching Timeline|4
+card|Brazen Bluff|4
+card|Breeding Pool|6
+card|Cantankerous Captain|32
+card|Captain Benjamin Sisko|6
+card|Captain James T. Kirk|3
+card|Captain Jean-Luc Picard|3
+card|Captain Jonathan Archer|4
+card|Captain Kathryn Janeway|4
+card|Captain Michael Burnham|16
+card|Captain Pike, Fullness of Time|4
+card|Captain's Tutelage|32
+card|Cetacean Ops|32
+card|Cha'DIch Investigator|32
+card|Class-F Shuttlecraft|32
+card|Cleveland Booker, Empath|16
+card|Cloak and Phaser|16
+card|Cloistered Telepath|32
+card|Cold-Blooded Crew|32
+card|Collation Trimatrix|4
+card|Collective Drone|16
+card|Combadge|16
+card|Command Decision|32
+card|Command Subadjunct|32
+card|Commander Raffi Musiker|16
+card|Common Goal|32
+card|Conquest Mission|24
+card|Consider the Prime Directive|32
+card|Constable Odo|24
+card|Crystalline Entity|2
+card|Culber and Stamets, Star-Crossed|16
+card|Cybernetic Specialist|32
+card|D'Ghor Bloodletter|16
+card|D'Vana Tendi, Optimistic Ensign|16
+card|D-7 Battle Cruiser|4
+card|DOT-7 Repair Squad|32
+card|Dahar Master|32
+card|Dal R'El, Augment Orphan|16
+card|Daniels, Temporal Agent|16
+card|Data, New Life|16
+card|Dathon and Picard at El-Adrel|32
+card|Dathon, His Heart Open|6
+card|David and Carol Marcus, Creators|16
+card|De-evolve|16
+card|Deanna Troi, Psychic Counsel|6
+card|Death Is Irrelevant|4
+card|Deep Space 9|2
+card|Deep Space Scan|6
+card|Dominion Assault Force|32
+card|Dominion Infiltration|8
+card|Dominion Saboteur|24
+card|Dominion Supervisor|32
+card|Dr. Beverly Crusher|3
+card|Dr. Joseph M'Benga|2
+card|Dr. Leonard "Bones" McCoy|11
+card|Dr. McCoy, Surly Surgeon|16
+card|Eject the Warp Core|32
+card|Elim Garak, Simple Tailor|4
+card|Emergency Holographic Crew|32
+card|Emergency Medical Hologram|32
+card|Encounter the Unknown|6
+card|Energize|16
+card|Engineered Explosives|4
+card|Ensign Pavel Chekov|16
+card|Enterprise NX-01|16
+card|Erica Ortegas, Plucky Pilot|16
+card|Excalbian Gamemaster|3
+card|Exploratory Mission|16
+card|Federation Field Medic|32
+card|Federation Outpost|6
+card|Federation Probe|32
+card|Federation Resupply|6
+card|Final Frontier|32
+card|First Contact|32
+card|Free Borg Revolutionaries|32
+card|Fugitive Listener|32
+card|Gabriel Lorca, Mirror Menace|16
+card|Gaseous Anomaly|16
+card|General Chang, Cold Warrior|8
+card|Genesis Device|6
+card|Genesis Effect|32
+card|Georgiou, Terran Emperor|2
+card|Ghost of Illyria|16
+card|Godless Shrine|6
+card|Gowron, Eager for Battle|6
+card|Grand Nagus Zek|4
+card|Gray and Adira, Forever Joined|16
+card|Guidance Failure|32
+card|Gul Dukat, Colonial Prefect|2
+card|Gwyndala, the Progeny|4
+card|H.M.S. Bounty, Unlikely Timeship|4
+card|Hallowed Fountain|6
+card|He's Dead, Jim|32
+card|Hemmer, Fixing What Is Broken|16
+card|Highly Illogical|16
+card|Hit It!|4
+card|Hive Mind Coprocessor|16
+card|Holo-Engineer|4
+card|Hologram Janeway|16
+card|Hologram Stalker|16
+card|Horta|32
+card|Hoshi Sato, Exolinguist|16
+card|Humpback Whales|32
+card|I'm a Doctor, Not a . . .|32
+card|Impossible Choice|16
+card|In the Pale Moonlight|16
+card|Infinite Diversity|4
+card|Interstellar Effigy|32
+card|Isolinear Processor|16
+card|Jadzia Dax, Living Legacy|3
+card|Jake Sisko, War Correspondent|16
+card|Jett Reno, Problem Solver|16
+card|Kai Winn, Faithless Leader|4
+card|Khaaaaaaaaaaaannn!|16
+card|Khan, Despot by Design|16
+card|Khan, Vengeful Heart|3
+card|Kira Nerys, Firebrand|4
+card|Kirk, Commanding Officer|29
+card|Kobayashi Maru Scenario|3
+card|L'Rell, Fierce Visionary|24
+card|La'An Noonien-Singh, Security|16
+card|Lieutenant Commander Data|4
+card|Live Long and Prosper|6
+card|Locutus, the One Who Speaks|32
+card|Lore, Positronic Provocateur|16
+card|Lt. Cmdr. Geordi La Forge|6
+card|Lwaxana Troi, Charming Guest|4
+card|MACO Strike Team|4
+card|Make It So|32
+card|Malfunctioning Holodeck|32
+card|Marooned|32
+card|Melkotian Adjudicator|32
+card|Miles O'Brien, Transporter Ops|4
+card|Mirror Universe Intrusion|8
+card|Moopsy|32
+card|Mr. Spock, Science Officer|4
+card|Mugato|16
+card|Munitions Enthusiast|16
+card|Neelix, Moral Support|16
+card|Ni'Var Science Academy|6
+card|Nog, Ambitious Cadet|6
+card|Nyota Uhura, Communications|13
+card|Oberth-Class Starship|32
+card|Obsidian Order Operative|32
+card|Open Communications|32
+card|Organic Avulsion Unit|24
+card|Overflow Submatrix|6
+card|Overgrown Tomb|6
+card|Pah-Wraith|4
+card|Pattern Buffer Preservation|32
+card|Peace in Our Time|6
+card|Perils of the Past|32
+card|Pet Sehlat|32
+card|Phlox, Unorthodox Doctor|16
+card|Photosynthetic Physician|32
+card|Picard, Leading by Example|16
+card|Planetary Bombardment|32
+card|Planetary Patrol|32
+card|Plasma Cascade|32
+card|Primary Unimatrix Adjunct|6
+card|Pure Energy|32
+card|Q Continuum|6
+card|Q, Stacking the Deck|3
+card|Quark's Bar|8
+card|Quark, Humble Proprietor|3
+card|Ravenous Cosmozoan|16
+card|Reckless Impulse|32
+card|Red Alert!|16
+card|Relentless Drednok|32
+card|Replicator|6
+card|Resistance Is Futile|32
+card|Rogue Artificial Intelligence|32
+card|Rok-Tahk, Budding Scientist|2
+card|Romulan Bird-of-Prey|4
+card|Rules of Acquisition|16
+card|Rutherford, Upgraded Ensign|16
+card|Saavik, Stoic Student|16
+card|Sacred Foundry|6
+card|Salt Vampire|6
+card|Sarcophagus, Ship of the Dead|16
+card|Sarek, Federation Ambassador|6
+card|Saru, Unthreatened|16
+card|Saurian Explorer|32
+card|Savvy Profiteer|32
+card|Scotty, Miracle Worker|8
+card|Sela, Tal Shiar Paradox|6
+card|Set Phasers to . . .|32
+card|Seven of Nine|24
+card|Seven of Nine, Unassimilated|3
+card|Shields Up!|32
+card|Shuttle Ace|32
+card|Sickbay|16
+card|Silicate Surveyor|32
+card|Spatial Anomaly|16
+card|Species 8472|16
+card|Spock, Always Your Friend|21
+card|Stable Wormhole|4
+card|Starfleet Academy|3
+card|Starfleet Security|32
+card|Starfleet Spanner Jockey|32
+card|Steam Vents|6
+card|Stomping Ground|6
+card|Storied Veteran|24
+card|Stray from History|32
+card|Subcommander T'Pol|4
+card|Subspace Anomaly|16
+card|Sulu, Space Swashbuckler|8
+card|Support Mission|16
+card|Suurok-Class Science Vessel|32
+card|Suus Mahna Practitioner|32
+card|Sylvia Tilly, Joy of Discovery|16
+card|Syndicate Liquidators|16
+card|Tactical Officer|32
+card|Tal Shiar Analyst|32
+card|Tal Shiar Operative|32
+card|Targ Wrangler|16
+card|Tasha Yar, Out of Time|6
+card|Tea, Earl Grey, Hot|32
+card|Tell Me What You See|16
+card|Temple Garden|6
+card|Temporal Anomaly|16
+card|Temporal Conqueror|32
+card|Tenacious Drone|32
+card|Test of Conviction|16
+card|Test of Courage|24
+card|Test of Identity|16
+card|Test of Loyalty|16
+card|Test of Priorities|16
+card|The Caretaker|4
+card|The City on the Edge of Forever|4
+card|The Destruction of Praxis|6
+card|The Doctor, EMH|16
+card|The Duras Sisters|24
+card|The Holodeck|6
+card|The Inner Light|4
+card|The Measure of a Man|16
+card|The Naked Time|16
+card|The Needs of the Many|6
+card|The Traveler|16
+card|The Unicomplex|6
+card|The Wrath of Khan|4
+card|There's Coffee in that Nebula|24
+card|Those Old Scientists|16
+card|Transporter Malfunction|24
+card|Tricorder|32
+card|Troubling Tribbles|6
+card|Type-2 Phaser|16
+card|U.S.S. Cerritos, Following Up|16
+card|U.S.S. Discovery, at Black Alert|4
+card|U.S.S. Enterprise-A, Free Spirit|2
+card|U.S.S. Enterprise-D, Galaxy-Class|4
+card|U.S.S. Excelsior, Cutting Edge|16
+card|U.S.S. Reliant, From Hell's Heart|4
+card|U.S.S. Voyager, Lone Wanderer|16
+card|Una Chin-Riley, Number One|16
+card|Unexplored Territory|32
+card|V'Ger, the Intruder|16
+card|Vash, Freelance Archaeologist|16
+card|Vengeance Mission|24
+card|Vexing Drone|32
+card|Vulcan Mind-Meld|16
+card|Warp Core|32
+card|Warp Speed|24
+card|Watery Grave|6
+card|Wesley Crusher, Starfleet Cadet|6
+card|Will Riker, First in the Field|6
+card|Worf, Honor-Bound Warrior|32
+card|Worf, Intelligence Contractor|6
+card|Xenobotanist|32
+card|Xindi Surveyors|32
+card|Year of Hell|4
+card|Zefram Cochrane, Warp Pioneer|16
+card|Zero, Incorporeal Sensate|16
+sheet|foilLand|foil|false
+card|Andoria|3
+card|Bajor|3
+card|Cardassia Prime|3
+card|Earth, Sector 001|3
+card|Ferenginar|3
+card|Forest|6
+card|Island|6
+card|Mountain|6
+card|Orion|3
+card|Plains|6
+card|Qo'noS|3
+card|Risa|3
+card|Romulus|3
+card|Swamp|6
+card|Vulcan|3
+sheet|nonFoilLand|plain|false
+card|Andoria|3
+card|Bajor|3
+card|Cardassia Prime|3
+card|Earth, Sector 001|3
+card|Ferenginar|3
+card|Forest|6
+card|Island|6
+card|Mountain|6
+card|Orion|3
+card|Plains|6
+card|Qo'noS|3
+card|Risa|3
+card|Romulus|3
+card|Swamp|6
+card|Vulcan|3
+sheet|rareMythic|plain|false
+card|All Good Things...|32
+card|Antagonist Incorporator|32
+card|Armus, Skin of Evil|32
+card|Blood Crypt|32
+card|Borg Cube|16
+card|Branching Timeline|32
+card|Brazen Bluff|32
+card|Breeding Pool|32
+card|Captain Benjamin Sisko|32
+card|Captain James T. Kirk|16
+card|Captain Jean-Luc Picard|16
+card|Captain Jonathan Archer|32
+card|Captain Kathryn Janeway|16
+card|Captain Pike, Fullness of Time|32
+card|Collation Trimatrix|32
+card|Crystalline Entity|16
+card|D-7 Battle Cruiser|32
+card|Dathon, His Heart Open|32
+card|Deanna Troi, Psychic Counsel|32
+card|Death Is Irrelevant|16
+card|Deep Space 9|16
+card|Deep Space Scan|32
+card|Dominion Infiltration|32
+card|Dr. Beverly Crusher|16
+card|Dr. Joseph M'Benga|16
+card|Dr. Leonard "Bones" McCoy|32
+card|Elim Garak, Simple Tailor|32
+card|Encounter the Unknown|32
+card|Engineered Explosives|32
+card|Excalbian Gamemaster|16
+card|Federation Outpost|32
+card|Federation Resupply|32
+card|General Chang, Cold Warrior|32
+card|Genesis Device|32
+card|Georgiou, Terran Emperor|16
+card|Godless Shrine|32
+card|Gowron, Eager for Battle|32
+card|Grand Nagus Zek|32
+card|Gul Dukat, Colonial Prefect|16
+card|Gwyndala, the Progeny|32
+card|H.M.S. Bounty, Unlikely Timeship|32
+card|Hallowed Fountain|32
+card|Hit It!|32
+card|Holo-Engineer|32
+card|Infinite Diversity|16
+card|Jadzia Dax, Living Legacy|16
+card|Kai Winn, Faithless Leader|32
+card|Khan, Vengeful Heart|16
+card|Kira Nerys, Firebrand|32
+card|Kobayashi Maru Scenario|16
+card|Lieutenant Commander Data|16
+card|Live Long and Prosper|32
+card|Lt. Cmdr. Geordi La Forge|32
+card|Lwaxana Troi, Charming Guest|32
+card|MACO Strike Team|32
+card|Miles O'Brien, Transporter Ops|32
+card|Mirror Universe Intrusion|32
+card|Mr. Spock, Science Officer|16
+card|Ni'Var Science Academy|32
+card|Nog, Ambitious Cadet|32
+card|Nyota Uhura, Communications|32
+card|Overflow Submatrix|32
+card|Overgrown Tomb|32
+card|Pah-Wraith|32
+card|Peace in Our Time|32
+card|Primary Unimatrix Adjunct|32
+card|Q Continuum|32
+card|Q, Stacking the Deck|16
+card|Quark's Bar|32
+card|Quark, Humble Proprietor|16
+card|Replicator|32
+card|Rok-Tahk, Budding Scientist|16
+card|Romulan Bird-of-Prey|32
+card|Sacred Foundry|32
+card|Salt Vampire|32
+card|Sarek, Federation Ambassador|32
+card|Scotty, Miracle Worker|16
+card|Sela, Tal Shiar Paradox|32
+card|Seven of Nine, Unassimilated|16
+card|Stable Wormhole|32
+card|Starfleet Academy|16
+card|Steam Vents|32
+card|Stomping Ground|32
+card|Subcommander T'Pol|32
+card|Sulu, Space Swashbuckler|32
+card|Tasha Yar, Out of Time|32
+card|Temple Garden|32
+card|The Caretaker|32
+card|The City on the Edge of Forever|32
+card|The Destruction of Praxis|32
+card|The Holodeck|32
+card|The Inner Light|32
+card|The Needs of the Many|32
+card|The Unicomplex|32
+card|The Wrath of Khan|32
+card|Troubling Tribbles|32
+card|U.S.S. Discovery, at Black Alert|32
+card|U.S.S. Enterprise-A, Free Spirit|16
+card|U.S.S. Enterprise-D, Galaxy-Class|32
+card|U.S.S. Reliant, From Hell's Heart|32
+card|Watery Grave|32
+card|Wesley Crusher, Starfleet Cadet|32
+card|Will Riker, First in the Field|32
+card|Worf, Intelligence Contractor|32
+card|Year of Hell|32
+sheet|stardates|plain|false
+card|Arcum Dagsson|1
+card|Bristly Bill, Spine Sower|1
+card|Bruvac the Grandiloquent|1
+card|Captain Sisay|1
+card|Decree of Pain|1
+card|Drivnod, Carnage Dominus|1
+card|Empress Galina|1
+card|Ertai Resurrected|1
+card|Flare of Fortitude|1
+card|Hull Breach|1
+card|Isshin, Two Heavens as One|1
+card|Jhoira, Weatherlight Captain|1
+card|Kenrith, the Returned King|1
+card|Loot, Exuberant Explorer|1
+card|Mikaeus, the Lunarch|1
+card|Minamo, School at Water's Edge|1
+card|Mogis, God of Slaughter|1
+card|Phyrexian Tower|1
+card|Prosper, Tome-Bound|1
+card|Riku of Many Paths|1
+card|Rishkar, Peema Renegade|1
+card|Sen Triplets|1
+card|Sheoldred, the Apocalypse|1
+card|Shizo, Death's Storehouse|1
+card|Sisay, Weatherlight Captain|1
+card|Stella Lee, Wild Card|1
+card|Talon Gates of Madara|1
+card|Tatyova, Benthic Druid|1
+card|Thada Adel, Acquisitor|1
+card|Torbran, Thane of Red Fell|1
+sheet|uncommon|plain|false
+card|70,000 Light-Years from Home|6
+card|Academy Instructor|6
+card|Adversary by Algorithm|6
+card|Amok Time|6
+card|Anthropological Mission|6
+card|Artificial Anomaly|6
+card|Assembly Specialist|6
+card|Bat'leth|6
+card|Beckett Mariner, Impetuous Ensign|6
+card|Blastoneuron|6
+card|Brad Boimler, Eager Ensign|6
+card|Captain Michael Burnham|6
+card|Cleveland Booker, Empath|6
+card|Cloak and Phaser|6
+card|Collective Drone|6
+card|Combadge|6
+card|Command Subadjunct|6
+card|Commander Raffi Musiker|6
+card|Conquest Mission|6
+card|Constable Odo|6
+card|Culber and Stamets, Star-Crossed|6
+card|D'Ghor Bloodletter|6
+card|D'Vana Tendi, Optimistic Ensign|6
+card|Dal R'El, Augment Orphan|6
+card|Daniels, Temporal Agent|6
+card|Data, New Life|6
+card|David and Carol Marcus, Creators|6
+card|De-evolve|6
+card|Dominion Saboteur|6
+card|Dr. McCoy, Surly Surgeon|6
+card|Energize|6
+card|Ensign Pavel Chekov|6
+card|Enterprise NX-01|6
+card|Erica Ortegas, Plucky Pilot|6
+card|Exploratory Mission|6
+card|Gabriel Lorca, Mirror Menace|6
+card|Gaseous Anomaly|6
+card|Ghost of Illyria|6
+card|Gray and Adira, Forever Joined|6
+card|Hemmer, Fixing What Is Broken|6
+card|Highly Illogical|6
+card|Hive Mind Coprocessor|6
+card|Hologram Janeway|6
+card|Hologram Stalker|6
+card|Hoshi Sato, Exolinguist|6
+card|Impossible Choice|6
+card|In the Pale Moonlight|6
+card|Isolinear Processor|6
+card|Jake Sisko, War Correspondent|6
+card|Jett Reno, Problem Solver|6
+card|Khaaaaaaaaaaaannn!|6
+card|Khan, Despot by Design|6
+card|Kirk, Commanding Officer|6
+card|L'Rell, Fierce Visionary|6
+card|La'An Noonien-Singh, Security|6
+card|Locutus, the One Who Speaks|6
+card|Lore, Positronic Provocateur|6
+card|Mugato|6
+card|Munitions Enthusiast|6
+card|Neelix, Moral Support|6
+card|Organic Avulsion Unit|6
+card|Phlox, Unorthodox Doctor|6
+card|Picard, Leading by Example|6
+card|Ravenous Cosmozoan|6
+card|Red Alert!|6
+card|Resistance Is Futile|6
+card|Rules of Acquisition|6
+card|Rutherford, Upgraded Ensign|6
+card|Saavik, Stoic Student|6
+card|Sarcophagus, Ship of the Dead|6
+card|Saru, Unthreatened|6
+card|Seven of Nine|6
+card|Sickbay|6
+card|Spatial Anomaly|6
+card|Species 8472|6
+card|Spock, Always Your Friend|6
+card|Storied Veteran|6
+card|Subspace Anomaly|6
+card|Support Mission|6
+card|Sylvia Tilly, Joy of Discovery|6
+card|Syndicate Liquidators|6
+card|Targ Wrangler|6
+card|Tell Me What You See|6
+card|Temporal Anomaly|6
+card|Test of Conviction|6
+card|Test of Courage|6
+card|Test of Identity|6
+card|Test of Loyalty|6
+card|Test of Priorities|6
+card|The Doctor, EMH|6
+card|The Duras Sisters|6
+card|The Measure of a Man|6
+card|The Naked Time|6
+card|The Traveler|6
+card|There's Coffee in that Nebula|6
+card|Those Old Scientists|6
+card|Transporter Malfunction|6
+card|Type-2 Phaser|6
+card|U.S.S. Cerritos, Following Up|6
+card|U.S.S. Excelsior, Cutting Edge|6
+card|U.S.S. Voyager, Lone Wanderer|6
+card|Una Chin-Riley, Number One|6
+card|V'Ger, the Intruder|6
+card|Vash, Freelance Archaeologist|6
+card|Vengeance Mission|6
+card|Vulcan Mind-Meld|6
+card|Warp Speed|6
+card|Worf, Honor-Bound Warrior|6
+card|Zefram Cochrane, Warp Pioneer|6
+card|Zero, Incorporeal Sensate|6
+sheet|wildcard|plain|false
+card|70,000 Light-Years from Home|206469324
+card|A Good Day to Die|102026760
+card|Academy Instructor|206469324
+card|Adversary by Algorithm|206469324
+card|All Good Things...|89214048
+card|Amok Time|206469324
+card|Andromedan Automatons|102026760
+card|Antagonist Incorporator|89214048
+card|Anthropological Mission|206469324
+card|Armus, Skin of Evil|89214048
+card|Artificial Anomaly|206469324
+card|Assault Drone|102026760
+card|Assembly Specialist|206469324
+card|Astute Terraformer|102026760
+card|Automated Warfare System|102026760
+card|Bat'leth|206469324
+card|Battle-Scarred Survivalist|102026760
+card|Beckett Mariner, Impetuous Ensign|206469324
+card|Blastoneuron|206469324
+card|Blood Crypt|89214048
+card|Boarding Action|102026760
+card|Borg Cube|44607024
+card|Brad Boimler, Eager Ensign|206469324
+card|Branching Timeline|89214048
+card|Brazen Bluff|89214048
+card|Breeding Pool|89214048
+card|Cantankerous Captain|102026760
+card|Captain Benjamin Sisko|89214048
+card|Captain James T. Kirk|44607024
+card|Captain Jean-Luc Picard|44607024
+card|Captain Jonathan Archer|89214048
+card|Captain Kathryn Janeway|44607024
+card|Captain Michael Burnham|206469324
+card|Captain Pike, Fullness of Time|89214048
+card|Captain's Tutelage|102026760
+card|Cetacean Ops|102026760
+card|Cha'DIch Investigator|102026760
+card|Class-F Shuttlecraft|102026760
+card|Cleveland Booker, Empath|206469324
+card|Cloak and Phaser|206469324
+card|Cloistered Telepath|102026760
+card|Cold-Blooded Crew|102026760
+card|Collation Trimatrix|89214048
+card|Collective Drone|206469324
+card|Combadge|206469324
+card|Command Decision|102026760
+card|Command Subadjunct|206469324
+card|Commander Raffi Musiker|206469324
+card|Common Goal|102026760
+card|Conquest Mission|206469324
+card|Consider the Prime Directive|102026760
+card|Constable Odo|206469324
+card|Crystalline Entity|44607024
+card|Culber and Stamets, Star-Crossed|206469324
+card|Cybernetic Specialist|102026760
+card|D'Ghor Bloodletter|206469324
+card|D'Vana Tendi, Optimistic Ensign|206469324
+card|D-7 Battle Cruiser|89214048
+card|DOT-7 Repair Squad|102026760
+card|Dahar Master|102026760
+card|Dal R'El, Augment Orphan|206469324
+card|Daniels, Temporal Agent|206469324
+card|Data, New Life|206469324
+card|Dathon and Picard at El-Adrel|102026760
+card|Dathon, His Heart Open|89214048
+card|David and Carol Marcus, Creators|206469324
+card|De-evolve|206469324
+card|Deanna Troi, Psychic Counsel|89214048
+card|Death Is Irrelevant|44607024
+card|Deep Space 9|44607024
+card|Deep Space Scan|89214048
+card|Dominion Assault Force|102026760
+card|Dominion Infiltration|89214048
+card|Dominion Saboteur|206469324
+card|Dominion Supervisor|102026760
+card|Dr. Beverly Crusher|44607024
+card|Dr. Joseph M'Benga|44607024
+card|Dr. Leonard "Bones" McCoy|89214048
+card|Dr. McCoy, Surly Surgeon|206469324
+card|Eject the Warp Core|102026760
+card|Elim Garak, Simple Tailor|89214048
+card|Emergency Holographic Crew|102026760
+card|Emergency Medical Hologram|102026760
+card|Encounter the Unknown|89214048
+card|Energize|206469324
+card|Engineered Explosives|89214048
+card|Ensign Pavel Chekov|206469324
+card|Enterprise NX-01|206469324
+card|Erica Ortegas, Plucky Pilot|206469324
+card|Excalbian Gamemaster|44607024
+card|Exploratory Mission|206469324
+card|Federation Field Medic|102026760
+card|Federation Outpost|89214048
+card|Federation Probe|102026760
+card|Federation Resupply|89214048
+card|Final Frontier|102026760
+card|First Contact|102026760
+card|Free Borg Revolutionaries|102026760
+card|Fugitive Listener|102026760
+card|Gabriel Lorca, Mirror Menace|206469324
+card|Gaseous Anomaly|206469324
+card|General Chang, Cold Warrior|89214048
+card|Genesis Device|89214048
+card|Genesis Effect|102026760
+card|Georgiou, Terran Emperor|44607024
+card|Ghost of Illyria|206469324
+card|Godless Shrine|89214048
+card|Gowron, Eager for Battle|89214048
+card|Grand Nagus Zek|89214048
+card|Gray and Adira, Forever Joined|206469324
+card|Guidance Failure|102026760
+card|Gul Dukat, Colonial Prefect|44607024
+card|Gwyndala, the Progeny|89214048
+card|H.M.S. Bounty, Unlikely Timeship|89214048
+card|Hallowed Fountain|89214048
+card|He's Dead, Jim|102026760
+card|Hemmer, Fixing What Is Broken|206469324
+card|Highly Illogical|206469324
+card|Hit It!|89214048
+card|Hive Mind Coprocessor|206469324
+card|Holo-Engineer|89214048
+card|Hologram Janeway|206469324
+card|Hologram Stalker|206469324
+card|Horta|102026760
+card|Hoshi Sato, Exolinguist|206469324
+card|Humpback Whales|102026760
+card|I'm a Doctor, Not a . . .|102026760
+card|Impossible Choice|206469324
+card|In the Pale Moonlight|206469324
+card|Infinite Diversity|44607024
+card|Interstellar Effigy|102026760
+card|Isolinear Processor|206469324
+card|Jadzia Dax, Living Legacy|44607024
+card|Jake Sisko, War Correspondent|206469324
+card|Jett Reno, Problem Solver|206469324
+card|Kai Winn, Faithless Leader|89214048
+card|Khaaaaaaaaaaaannn!|206469324
+card|Khan, Despot by Design|206469324
+card|Khan, Vengeful Heart|44607024
+card|Kira Nerys, Firebrand|89214048
+card|Kirk, Commanding Officer|206469324
+card|Kobayashi Maru Scenario|44607024
+card|L'Rell, Fierce Visionary|206469324
+card|La'An Noonien-Singh, Security|206469324
+card|Lieutenant Commander Data|44607024
+card|Live Long and Prosper|89214048
+card|Locutus, the One Who Speaks|206469324
+card|Lore, Positronic Provocateur|206469324
+card|Lt. Cmdr. Geordi La Forge|89214048
+card|Lwaxana Troi, Charming Guest|89214048
+card|MACO Strike Team|89214048
+card|Make It So|102026760
+card|Malfunctioning Holodeck|102026760
+card|Marooned|102026760
+card|Melkotian Adjudicator|102026760
+card|Miles O'Brien, Transporter Ops|89214048
+card|Mirror Universe Intrusion|89214048
+card|Moopsy|102026760
+card|Mr. Spock, Science Officer|44607024
+card|Mugato|206469324
+card|Munitions Enthusiast|206469324
+card|Neelix, Moral Support|206469324
+card|Ni'Var Science Academy|89214048
+card|Nog, Ambitious Cadet|89214048
+card|Nyota Uhura, Communications|89214048
+card|Oberth-Class Starship|102026760
+card|Obsidian Order Operative|102026760
+card|Open Communications|102026760
+card|Organic Avulsion Unit|206469324
+card|Overflow Submatrix|89214048
+card|Overgrown Tomb|89214048
+card|Pah-Wraith|89214048
+card|Pattern Buffer Preservation|102026760
+card|Peace in Our Time|89214048
+card|Perils of the Past|102026760
+card|Pet Sehlat|102026760
+card|Phlox, Unorthodox Doctor|206469324
+card|Photosynthetic Physician|102026760
+card|Picard, Leading by Example|206469324
+card|Planetary Bombardment|102026760
+card|Planetary Patrol|102026760
+card|Plasma Cascade|102026760
+card|Primary Unimatrix Adjunct|89214048
+card|Pure Energy|102026760
+card|Q Continuum|89214048
+card|Q, Stacking the Deck|44607024
+card|Quark's Bar|89214048
+card|Quark, Humble Proprietor|44607024
+card|Ravenous Cosmozoan|206469324
+card|Reckless Impulse|102026760
+card|Red Alert!|206469324
+card|Relentless Drednok|102026760
+card|Replicator|89214048
+card|Resistance Is Futile|206469324
+card|Rogue Artificial Intelligence|102026760
+card|Rok-Tahk, Budding Scientist|44607024
+card|Romulan Bird-of-Prey|89214048
+card|Rules of Acquisition|206469324
+card|Rutherford, Upgraded Ensign|206469324
+card|Saavik, Stoic Student|206469324
+card|Sacred Foundry|89214048
+card|Salt Vampire|89214048
+card|Sarcophagus, Ship of the Dead|206469324
+card|Sarek, Federation Ambassador|89214048
+card|Saru, Unthreatened|206469324
+card|Saurian Explorer|102026760
+card|Savvy Profiteer|102026760
+card|Scotty, Miracle Worker|44607024
+card|Sela, Tal Shiar Paradox|89214048
+card|Set Phasers to . . .|102026760
+card|Seven of Nine|206469324
+card|Seven of Nine, Unassimilated|44607024
+card|Shields Up!|102026760
+card|Shuttle Ace|102026760
+card|Sickbay|206469324
+card|Silicate Surveyor|102026760
+card|Spatial Anomaly|206469324
+card|Species 8472|206469324
+card|Spock, Always Your Friend|206469324
+card|Stable Wormhole|89214048
+card|Starfleet Academy|44607024
+card|Starfleet Security|102026760
+card|Starfleet Spanner Jockey|102026760
+card|Steam Vents|89214048
+card|Stomping Ground|89214048
+card|Storied Veteran|206469324
+card|Stray from History|102026760
+card|Subcommander T'Pol|89214048
+card|Subspace Anomaly|206469324
+card|Sulu, Space Swashbuckler|89214048
+card|Support Mission|206469324
+card|Suurok-Class Science Vessel|102026760
+card|Suus Mahna Practitioner|102026760
+card|Sylvia Tilly, Joy of Discovery|206469324
+card|Syndicate Liquidators|206469324
+card|Tactical Officer|102026760
+card|Tal Shiar Analyst|102026760
+card|Tal Shiar Operative|102026760
+card|Targ Wrangler|206469324
+card|Tasha Yar, Out of Time|89214048
+card|Tea, Earl Grey, Hot|102026760
+card|Tell Me What You See|206469324
+card|Temple Garden|89214048
+card|Temporal Anomaly|206469324
+card|Temporal Conqueror|102026760
+card|Tenacious Drone|102026760
+card|Test of Conviction|206469324
+card|Test of Courage|206469324
+card|Test of Identity|206469324
+card|Test of Loyalty|206469324
+card|Test of Priorities|206469324
+card|The Caretaker|89214048
+card|The City on the Edge of Forever|89214048
+card|The Destruction of Praxis|89214048
+card|The Doctor, EMH|206469324
+card|The Duras Sisters|206469324
+card|The Holodeck|89214048
+card|The Inner Light|89214048
+card|The Measure of a Man|206469324
+card|The Naked Time|206469324
+card|The Needs of the Many|89214048
+card|The Traveler|206469324
+card|The Unicomplex|89214048
+card|The Wrath of Khan|89214048
+card|There's Coffee in that Nebula|206469324
+card|Those Old Scientists|206469324
+card|Transporter Malfunction|206469324
+card|Tricorder|102026760
+card|Troubling Tribbles|89214048
+card|Type-2 Phaser|206469324
+card|U.S.S. Cerritos, Following Up|206469324
+card|U.S.S. Discovery, at Black Alert|89214048
+card|U.S.S. Enterprise-A, Free Spirit|44607024
+card|U.S.S. Enterprise-D, Galaxy-Class|89214048
+card|U.S.S. Excelsior, Cutting Edge|206469324
+card|U.S.S. Reliant, From Hell's Heart|89214048
+card|U.S.S. Voyager, Lone Wanderer|206469324
+card|Una Chin-Riley, Number One|206469324
+card|Unexplored Territory|102026760
+card|V'Ger, the Intruder|206469324
+card|Vash, Freelance Archaeologist|206469324
+card|Vengeance Mission|206469324
+card|Vexing Drone|102026760
+card|Vulcan Mind-Meld|206469324
+card|Warp Core|102026760
+card|Warp Speed|206469324
+card|Watery Grave|89214048
+card|Wesley Crusher, Starfleet Cadet|89214048
+card|Will Riker, First in the Field|89214048
+card|Worf, Honor-Bound Warrior|206469324
+card|Worf, Intelligence Contractor|89214048
+card|Xenobotanist|102026760
+card|Xindi Surveyors|102026760
+card|Year of Hell|89214048
+card|Zefram Cochrane, Warp Pioneer|206469324
+card|Zero, Incorporeal Sensate|206469324

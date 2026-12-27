@@ -77,7 +77,10 @@ defmodule Doppelgang.SetTrkCardsTest do
   test "counters put are doubled, and one more for the turn" do
     {s, me, _, [bear, _]} = ready(["Moopsy", "Dr. Joseph M'Benga"])
     {id, s} = give(s, me, "Pure Energy")
-    s = s |> act!({:cast, id}) |> act!(at_permanent(bear)) |> act!(:no_target) |> pay() |> finish()
+
+    s =
+      s |> act!({:cast, id}) |> act!(at_permanent(bear)) |> act!(:no_target) |> pay() |> finish()
+
     assert counters(s, bear, :p1p1) == 4
     {ship, s} = put(s, me, "Oberth-Class Starship")
     {_, s} = put(s, me, "Lt. Cmdr. Geordi La Forge")
@@ -231,7 +234,9 @@ defmodule Doppelgang.SetTrkCardsTest do
   end
 
   test "two lands revealed, and sacrificed at the next end step" do
-    {s, me, _, []} = ready(["Will Riker, First in the Field"]) |> then(fn {s, m, t, _} -> {s, m, t, []} end)
+    {s, me, _, []} =
+      ready(["Will Riker, First in the Field"]) |> then(fn {s, m, t, _} -> {s, m, t, []} end)
+
     n = Enum.count(s.battlefield, &(:land in &1.card.types))
     {_, s} = on_top(s, me, "Moopsy")
     s = pass_until(s, at(1, :beginning_of_combat)) |> finish()
@@ -299,7 +304,9 @@ defmodule Doppelgang.SetTrkCardsTest do
   end
 
   test "Captain Picard's seven officers bring a manned Spacecraft" do
-    {s, me, _, [picard | _]} = ready(["Captain Jean-Luc Picard" | List.duplicate("Tactical Officer", 7)])
+    {s, me, _, [picard | _]} =
+      ready(["Captain Jean-Luc Picard" | List.duplicate("Tactical Officer", 7)])
+
     {_, s} = on_top(s, me, "U.S.S. Cerritos, Following Up")
     s = act!(s, {:activate, picard, 0}) |> finish()
     [ship] = mine(s, me, "U.S.S. Cerritos, Following Up")
@@ -335,10 +342,24 @@ defmodule Doppelgang.SetTrkCardsTest do
     {a, s} = put(s, them, "Mugato")
     {b, s} = put(s, them, "Moopsy")
     {id, s} = give(s, me, "Dominion Infiltration")
-    s = s |> act!({:cast, id}) |> act!({:x, 2}) |> act!(at_permanent(a)) |> act!(at_permanent(b)) |> pay() |> finish()
+
+    s =
+      s
+      |> act!({:cast, id})
+      |> act!({:x, 2})
+      |> act!(at_permanent(a))
+      |> act!(at_permanent(b))
+      |> pay()
+      |> finish()
+
     copies = for o <- s.battlefield, o.token, do: o
     assert length(copies) == 2
-    assert Enum.all?(copies, &(has?(s, &1.id, :haste) and :goblin in Characteristics.subtypes(s, &1)))
+
+    assert Enum.all?(
+             copies,
+             &(has?(s, &1.id, :haste) and :goblin in Characteristics.subtypes(s, &1))
+           )
+
     s = pass_until(s, at(1, :end)) |> finish()
     assert Enum.count(s.battlefield, & &1.token) == 0
   end
@@ -357,10 +378,114 @@ defmodule Doppelgang.SetTrkCardsTest do
     {_, s} = on_top(s, them, "Mugato")
     s = play(s, me, "Ensign Pavel Chekov")
     assert length(State.player(s, them).exile) == 5
-    assert Enum.count(State.player(s, them).exile, &({:play_exiled_land, &1.id} in options(s))) == 1
+
+    assert Enum.count(State.player(s, them).exile, &({:play_exiled_land, &1.id} in options(s))) ==
+             1
+
     {id, s} = in_graveyard(s, me, "Daniels, Temporal Agent")
     s = act!(s, {:activate_in_graveyard, id, 0}) |> pay() |> finish()
     assert List.last(State.player(s, me).library).card.name == "Daniels, Temporal Agent"
     assert life(s, me) == 22
+  end
+
+  # What games of random choices stopped on.
+  test "The Caretaker casts the card exiled" do
+    {s, me, them, [_]} = ready(["The Caretaker"])
+    {_, s} = on_top(s, them, "Mugato")
+    {_, s} = on_top(s, them, "Forest")
+    s = play(s, me, "Command Decision", [{:modes, [1]}])
+    s = pass_until(s, at(1, :end)) |> yes()
+    assert [_] = mine(s, me, "Mugato")
+  end
+
+  test "Gowron: a Klingon sacrificed for it draws a card, another creature doesn't" do
+    {s, me, _, [gowron, bear, klingon]} =
+      ready(["Gowron, Eager for Battle", "Moopsy", "Tal Shiar Analyst"])
+
+    {k, s} = put(s, me, "Munitions Enthusiast")
+    n = length(hand(s, me))
+    s = act!(s, {:activate, gowron, 0}) |> act!({:sacrifice, bear}) |> finish()
+    assert length(hand(s, me)) == n
+    s = act!(s, {:activate, gowron, 0}) |> act!({:sacrifice, k}) |> finish()
+    assert length(hand(s, me)) == n + 1
+    assert on_battlefield?(s, klingon)
+  end
+
+  test "Tasha Yar's copy; the first spell of the game" do
+    {s, me, _, []} = ready()
+    {id, s} = in_graveyard(s, me, "Tasha Yar, Out of Time")
+    s = act!(s, {:activate_in_graveyard, id, 0}) |> pay() |> finish()
+    assert [%{token: true}] = mine(s, me, "Tasha Yar, Out of Time")
+    s = play(s, me, "First Contact")
+    assert life(s, me) == 22
+    s = play(s, me, "First Contact")
+    assert life(s, me) == 22
+  end
+
+  test "Borg Cube assimilates what it exiled, or exiles" do
+    {s, me, them, []} = ready()
+    {bear, s} = put(s, them, "Mugato")
+    {cube, s} = give(s, me, "Borg Cube")
+    s = s |> cast(cube) |> resolve()
+    s = if s.pending, do: act!(s, at_permanent(bear)), else: s
+    s = finish(s)
+    [cube] = mine(s, me, "Borg Cube")
+    refute on_battlefield?(s, bear)
+
+    s =
+      State.update_permanent(s, cube.id, &%{&1 | counters: %{charge: 12}, summoning_sick: false})
+
+    s =
+      pass_until(s, at(1, :declare_attackers))
+      |> attack([cube.id])
+      |> finish(&List.last(&1.options))
+
+    s = finish(s)
+    assert [borg] = mine(s, me, "Mugato")
+    assert size(s, borg.id) == {7, 7} and has?(s, borg.id, :flying)
+  end
+
+  test "Arcum Dagsson's bargain, Worf's contract, Seven's discard" do
+    {s, me, them, [arcum, _]} = ready(["Arcum Dagsson", "Seven of Nine, Unassimilated"], 1)
+    {drone, s} = put(s, them, "Assault Drone")
+    {_, s} = on_top(s, them, "Warp Core")
+    s = activate(s, arcum, 0, [at_permanent(drone)]) |> resolve()
+    assert decision(s).player == them
+    s = finish(act!(s, :yes))
+    assert [_] = mine(s, them, "Warp Core")
+    {big, s} = put(s, them, "Moopsy", tapped: true)
+    s = play(rich(s, me), me, "Worf, Intelligence Contractor", [])
+    o = State.permanent(s, big)
+    assert o.controller == me and not o.tapped and has?(s, big, :haste)
+    assert :warrior in Characteristics.subtypes(s, o)
+  end
+
+  test "counters from a Spacecraft that stops being a creature on the way" do
+    {s, me, _, [data, ship]} = ready(["Lieutenant Commander Data", "Romulan Bird-of-Prey"])
+    s = State.update_permanent(s, ship, &%{&1 | counters: %{charge: 8}})
+    n = length(hand(s, me))
+    s = act!(s, {:activate, data, 0})
+    s = Enum.reduce(1..3, s, fn _, s -> act!(s, {:remove_counter, ship}) end) |> pay() |> finish()
+    assert counters(s, ship, :charge) == 5 and length(hand(s, me)) == n + 1
+  end
+
+  test "Branching Timeline's rest goes under the library; All Good Things... share a type" do
+    {s, me, _, []} = ready()
+    {_, s} = on_top(s, me, "Command Decision")
+    s = play(s, me, "Branching Timeline")
+    assert hd(State.player(s, me).library).card.name != "Command Decision"
+    assert Enum.any?(State.player(s, me).library, &(&1.card.name == "Command Decision"))
+
+    {saga, s} = put(s, me, "All Good Things...", counters: %{lore: 1})
+    s = pass_until(s, at(3, :draw))
+    {bear, s} = give(s, me, "Moopsy")
+    choose = &if({:exile, bear} in &1.options, do: {:exile, bear}, else: hd(&1.options))
+    s = s |> pass_until(&(&1.pending != nil)) |> finish(choose)
+    assert exiled = Enum.find(State.player(s, me).exile, &(&1.card.name == "Moopsy"))
+    assert exiled.id in Enum.map(Doppelgang.Target.exiled_with(s, saga), & &1.id)
+    s = State.update_permanent(s, saga, &%{&1 | counters: %{lore: 3}})
+    n = life(s, me)
+    s = pass_until(s, at(5, :main1)) |> finish()
+    assert life(s, me) == n + 10
   end
 end

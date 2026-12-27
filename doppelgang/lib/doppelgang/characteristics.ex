@@ -113,10 +113,20 @@ defmodule Doppelgang.Characteristics do
         {p + Map.get(e, :power, 0), t + Map.get(e, :toughness, 0)}
       end)
 
+    power = power + honed(game, o)
+
     # 613.4d: layer 7d, once for each effect that switches them.
     if Enum.count(effects, &Map.get(&1, :switch_pt, false)) |> rem(2) == 1,
       do: {toughness, power},
       else: {power, toughness}
+  end
+
+  # "Each hone counter on an Equipment grants +1/+0 to equipped creature."
+  defp honed(game, %{id: id}) do
+    for %{attached_to: ^id, counters: %{hone: n}, card: card} <- game.battlefield,
+        :equipment in card.subtypes,
+        reduce: 0,
+        do: (sum -> sum + n)
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
@@ -626,6 +636,9 @@ defmodule Doppelgang.Characteristics do
   def has_quality?(_game, nil, _quality), do: false
   def has_quality?(_game, _source, nil), do: false
 
+  # "Can't be blocked by tokens."
+  def has_quality?(_game, %Object{token: token?}, :tokens), do: token?
+
   def has_quality?(game, source, quality), do: has_any_quality?(game, source, [quality])
 
   defp subtypes_of(_game, %Card{} = card), do: card.subtypes
@@ -862,6 +875,11 @@ defmodule Doppelgang.Characteristics do
           reduce: 0,
           do: (n -> n + 1)
 
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  defp per_card(%{per_card: {:graveyards_of, k}} = static, game, _a) do
+    n = Doppelgang.State.graveyards_of(game, k)
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 
@@ -1519,7 +1537,7 @@ defmodule Doppelgang.Characteristics do
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_costs
               spells_have spells_uncounterable
-              top_revealed graveyard_beam triggers_again uncast_exiled)a
+              top_revealed graveyard_beam equipped_for_less triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 
   @doc """

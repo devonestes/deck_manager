@@ -640,6 +640,8 @@ defmodule Doppelgang.Card do
     # "You may pay {0} rather than pay the equip cost of the first equip ability you activate
     # during each of your turns."
     first_equip_free: false,
+    # "Equip abilities you activate that target ~ cost {2} less to activate": how much less.
+    equipped_for_less: nil,
     # "You may look at the top card of your library any time."
     looks_at_top: false,
     while: %{},
@@ -674,6 +676,8 @@ defmodule Doppelgang.Card do
     retyped: false,
     replacements: [],
     flash_for: [],
+    # "You may cast ~ as though it had flash if ...": the condition.
+    flash_if: nil,
     cast_only: nil,
     # The `{:as_cast, amount | condition}` in its spell ("each modified creature you controlled
     # as you cast this spell"), worked out once it's cast (`Object.as_cast`).

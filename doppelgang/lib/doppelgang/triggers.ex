@@ -260,6 +260,16 @@ defmodule Doppelgang.Triggers do
 
   defp again?(_s, %{card: %{triggers_again: {:enters, _}}}, _event, _a), do: false
 
+  defp again?(_s, %{card: %{triggers_again: {:of, :attached}}} = o, _event, a),
+    do: o.attached_to != nil and a.source == o.attached_to
+
+  defp again?(s, %{card: %{triggers_again: {:of, what}}} = o, _event, a) do
+    source = State.permanent(s, a.source) || get_in(s.last_known, [a.source, :object])
+
+    source != nil and o.controller == a.controller and
+      Target.matches?(s, source, what, o.controller, o.id)
+  end
+
   defp again?(s, %{card: %{triggers_again: :own_and_equipments}, id: id}, _event, a) do
     equipments =
       for %{attached_to: ^id, card: card} = e <- s.battlefield,
@@ -734,9 +744,11 @@ defmodule Doppelgang.Triggers do
 
     # The player the event was by ("that spell's controller").
     a =
-      case Map.get(occurrence.info, :player) do
-        nil -> a
-        p -> Map.put(a, :player, p)
+      case {Map.get(occurrence.info, :player), t.when} do
+        # "Whenever a player loses life, that player ...".
+        {nil, {_, :player, _}} -> Map.put(a, :player, occurrence.player)
+        {nil, _} -> a
+        {p, _} -> Map.put(a, :player, p)
       end
 
     cond do
@@ -906,6 +918,7 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
+      (Map.get(opts, :of_type) == nil or opts.of_type in Map.get(info, :source_types, [])) and
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
       attacked?(s, Map.get(opts, :attacked), info, l) and
@@ -1307,7 +1320,11 @@ defmodule Doppelgang.Triggers do
           %{ability: nil}
       end
 
-    [%{occurrence([:activate], nil, info) | player: p}]
+    # "An ability of a creature": what its source is (or was).
+    source = ability && ability.ability[:source]
+    source = source && (State.permanent(s, source) || get_in(s.last_known, [source, :object]))
+    types = if source, do: Characteristics.types(s, source), else: []
+    [%{occurrence([:activate], nil, Map.put(info, :source_types, types)) | player: p}]
   end
 
   # 707.10: a copy of a spell put on the stack isn't cast ("whenever you cast or copy").

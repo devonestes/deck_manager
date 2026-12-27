@@ -586,6 +586,18 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
 
+  # 602.2: "you activate an ability of a creature".
+  defp verb([
+         {:word, w},
+         {:word, "an"},
+         {:noun, :ability},
+         {:word, "of"},
+         {:word, "a"},
+         {:type, :creature} | rest
+       ])
+       when w in ["activate", "activates"],
+       do: {:ok, {:acts, [:activate], %{of_type: :creature}}, rest}
+
   # "You face a dilemma": as they choose one or more modes for a spell or ability (700.2).
   defp verb([{:word, w}, {:word, "a"}, {:word, "dilemma"} | rest]) when w in ["face", "faces"],
     do: {:ok, {:acts, [:dilemma], %{}}, rest}

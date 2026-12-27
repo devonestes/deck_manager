@@ -983,7 +983,7 @@ defmodule Doppelgang.Casting do
     {basis, _way} = parts(method)
 
     case basis do
-      :library_top -> top_permission(s, p, object) |> elem(0)
+      :library_top -> s |> top_permission(p, object) |> top_costs()
       :granted_escape -> granted_escape(s, p, object) || []
       :beam_up -> [{:return_a, beamed()}]
       :granted_beam_up -> [{:return_a, beamed(granted_beam(s, p, object.card))}]
@@ -1001,6 +1001,9 @@ defmodule Doppelgang.Casting do
     except = if except, do: [{:not_ids, [except.id]}], else: []
     {:creature, [{:controller, :you}, {:without, :cant_be_beamed} | except]}
   end
+
+  defp top_costs(nil), do: nil
+  defp top_costs(permission), do: elem(permission, 0)
 
   defp permitted_costs(s, p, object) do
     case permission(s, p, object) do
@@ -1032,7 +1035,7 @@ defmodule Doppelgang.Casting do
 
     generic =
       for {o, %{mana: nil} = change} <- changes,
-          do: change.n * if(change.per, do: reduction(s, o.controller, change.per), else: 1)
+          do: change.n * if(change.per, do: per_change(s, o, change.per), else: 1)
 
     # Increases come first ("spells they cast this turn cost {2} more to cast", "spells
     # your opponents cast from graveyards or from exile cost {2} more to cast").
@@ -1073,6 +1076,16 @@ defmodule Doppelgang.Casting do
         {:not, zone} -> from == nil or from != zone
       end and not (change.first and cast_this_turn?(s, p, change.of))
   end
+
+  # "Where X is equipped creature's power": of what the permanent that says so is attached to.
+  defp per_change(s, o, :host_power) do
+    case State.permanent(s, o.attached_to) do
+      nil -> 0
+      host -> max(Characteristics.power(s, host), 0)
+    end
+  end
+
+  defp per_change(s, o, per), do: reduction(s, o.controller, per)
 
   # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
   defp cast_this_turn?(s, p, filters) do
@@ -1548,22 +1561,33 @@ defmodule Doppelgang.Casting do
   # colour and a type), "you may cast sorcery spells and Dragon spells as though they had
   # flash" (types or subtypes).
   defp flash_granted?(s, p, card) do
-    Enum.any?(
-      Characteristics.saying(s, :flash_for),
-      &(&1.controller == p and flash_for?(&1.card.flash_for, card))
-    ) or
+    (card.flash_if != nil and Condition.holds?(s, card.flash_if, p)) or
+      Enum.any?(
+        Characteristics.saying(s, :flash_for),
+        &(&1.controller == p and flash_for?(s, p, &1.card.flash_for, card))
+      ) or
       Enum.any?(s.effects, fn
-        %{flash_for: kinds, player: ^p} -> flash_for?(kinds, card)
+        %{flash_for: kinds, player: ^p} -> flash_for?(s, p, kinds, card)
         _ -> false
       end)
   end
 
-  defp flash_for?(kinds, card) do
+  defp flash_for?(s, p, kinds, card) do
     Enum.any?(kinds, fn
-      :any -> true
-      {:type, type} -> type in card.types
-      {:subtype, subtype} -> subtype in card.subtypes
-      {:coloured, colour, type} -> colour in Card.colours(card) and type in card.types
+      {:first_each_turn, type} ->
+        type in card.types and not cast_this_turn?(s, p, [{:types, [type]}])
+
+      :any ->
+        true
+
+      {:type, type} ->
+        type in card.types
+
+      {:subtype, subtype} ->
+        subtype in card.subtypes
+
+      {:coloured, colour, type} ->
+        colour in Card.colours(card) and type in card.types
     end)
   end
 
@@ -2694,6 +2718,20 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, :discard_x, _source, self),
     do: for(o <- State.hand(s, p), o.id != self, do: o.id)
 
+  defp choosable(s, p, {:cost, :discard, {:namesake_of, supertype}}, _source, self) do
+    names =
+      for o <- s.battlefield,
+          o.controller == p,
+          supertype in Characteristics.supertypes(s, o),
+          do: Characteristics.name(s, o)
+
+    for o <- State.hand(s, p),
+        o.id != self,
+        supertype in o.card.supertypes,
+        o.card.name in names,
+        do: o.id
+  end
+
   # "Discard another card named ~", "discard a legendary card".
   defp choosable(s, p, {:cost, :discard, {kind, value}}, source, self) do
     filter =
@@ -3081,7 +3119,9 @@ defmodule Doppelgang.Casting do
       end
 
     # Everything has been added to the cost: what's still to be taken off it is now.
-    shared = if spell.modes == nil and spell.card.spell, do: shared(spell.card.spell.effects), else: []
+    shared =
+      if spell.modes == nil and spell.card.spell, do: shared(spell.card.spell.effects), else: []
+
     continue(s, p, id, requirements ++ shared ++ cost_choices(costs), with_x(mana, 0))
   end
 
@@ -3376,10 +3416,25 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(
-        %State{pending: {:casting, p, id, [{:cost, :remove_counter, {kind, _}} | rest], cost}} =
+        %State{pending: {:casting, p, id, [{:cost, :remove_counter, {kind, r}} | rest], cost}} =
           s,
         {:remove_counter, o}
       ) do
+    # One action: what fits as it's paid does for all of it, though a Spacecraft with fewer
+    # charge counters is no creature any more.
+    fits = [
+      {:ids,
+       Enum.uniq(choosable(s, p, {:cost, :remove_counter, {kind, r}}, source_of(s, id), id))}
+    ]
+
+    rest =
+      for c <- rest,
+          do:
+            if(c == {:cost, :remove_counter, {kind, r}},
+              do: put_elem(c, 2, {kind, {:permanent, fits}}),
+              else: c
+            )
+
     s
     |> Doppelgang.Activation.remove_counters(o, counter_kind(s, o, kind), 1)
     |> continue(p, id, rest, cost)

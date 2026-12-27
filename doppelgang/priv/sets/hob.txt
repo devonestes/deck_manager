@@ -1,0 +1,579 @@
+booster|play
+variant|4|common=7,foil=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|1|common=7,foil=1,foilLand=1,rareMythic=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|Attercop|3
+card|Beorn, Reluctant Host // Till and Tend|3
+card|Bilbo Baggins, Burglar // Take a Glance|3
+card|Bilbo's Deadly Slice|3
+card|Boughside Wanderers|3
+card|Confusticate and Bebother|3
+card|Crude Bent Blade|3
+card|Dori, Bearer of Friends|3
+card|Duskwatch Hunter|3
+card|Dwarven Provisioner|3
+card|Dwarven Shortsword|3
+card|Elvenking's Harper|3
+card|Enchanted River's Grasp|3
+card|Esgaroth Garrison|3
+card|Front Porch Sentries|3
+card|Gandalf, Wandering Wizard|3
+card|Giant's Boulder|3
+card|Goblin Plate Mail|3
+card|Goblin-town Flunkies|3
+card|Gollum, Silent Slinker // Meager Meal|3
+card|Great Fierce Bee|3
+card|Guardian of the Halls|3
+card|Gundabad Opportunist|3
+card|Hobbit Hole|3
+card|Iron Hills Stalwart|3
+card|Lake-town Lookout|3
+card|Lakeshore Apothecary|3
+card|Little Bear|3
+card|Long Lake Nuisance|3
+card|Long-Bodied Grey Dog|3
+card|Magnificent End|3
+card|Mirkwood Meditator|3
+card|Mirkwood Nurturer|3
+card|Moment of Glory|3
+card|Nori, Teller of Tales|3
+card|Old Thrush|3
+card|Ordinary Bear|3
+card|Ori, Keeper of Songs|3
+card|Patient Instructor|3
+card|Pinecone Strike|3
+card|Plunder the Trollshaws|3
+card|Quarrel|3
+card|Rage into the Valley|3
+card|Ragged Short Spear|3
+card|Ravening Warg|3
+card|Reverent Howl|3
+card|Smaug's Fury|3
+card|Smaug, the Great Calamity // Spew Flame|3
+card|Stir Up Trouble|3
+card|Stony-Voiced Goblins|3
+card|Thorin's Last Stand|3
+card|Tidings of War|3
+card|Uneasy Partings|3
+card|Velvetwing Butterflies // Gaze in Wonder|3
+card|Vow to Erebor|3
+card|Warg Tactics|3
+card|Wargling|3
+card|Well-Worn Spatula|3
+card|Wood Elves|3
+card|Óin the Brave|3
+sheet|foil|foil|false
+card|Along the Crooked Way|622800
+card|An Unexpected Party // At the Door|622800
+card|Attercop|4390122
+card|Azog, Moria's Ruin|622800
+card|Balin, Loremaster|622800
+card|Bard the Bowman|2454408
+card|Bard's Company|622800
+card|Bard, King of Dale|311400
+card|Bejeweled Warg|622800
+card|Belladonna Took|622800
+card|Beorn the Fierce|311400
+card|Beorn's Hospitality|2454408
+card|Beorn, Reluctant Host // Till and Tend|4390122
+card|Bifur, Melodic Rider|2454408
+card|Bilbo Baggins, Burglar // Take a Glance|4390122
+card|Bilbo's Deadly Slice|4390122
+card|Bilbo's Gambit|622800
+card|Bilbo, Luckwearer // Burglar's Plot|2454408
+card|Bilbo, Thief in the Night|311400
+card|Bofur, Reliable Guardian // Concerted Care|2454408
+card|Bolg of the North|2454408
+card|Bolg's Company|622800
+card|Bombur, Gentle Dreamer|2454408
+card|Bothersome Noisemaker|2454408
+card|Boughside Wanderers|4390122
+card|Burn, Burn, Tree and Fern|2454408
+card|Cantankerous Keepers|622800
+card|Celebrate the Mountain-king|2454408
+card|Chief Warg's Company|622800
+card|Confusticate and Bebother|4390122
+card|Crude Bent Blade|4390122
+card|Dancing from Dark to Dawn|311400
+card|Desert Were-Worm|622800
+card|Desolation Prowler|2454408
+card|Desolation of Smaug|622800
+card|Dori, Bearer of Friends|4390122
+card|Down in the Valley|622800
+card|Down, Down to Goblin-town|2454408
+card|Dreaded Bat-Cloud|2454408
+card|Duskwatch Hunter|4390122
+card|Dwalin, Weaponmaster|622800
+card|Dwarven Mattock|2454408
+card|Dwarven Mauler|2454408
+card|Dwarven Provisioner|4390122
+card|Dwarven Shortsword|4390122
+card|Dáin Ironfoot|622800
+card|Dáin's Company|622800
+card|Dáin, Lord of the Iron Hills|2454408
+card|Eagle of the Great Shelf|2454408
+card|Eagle's Rescue|2454408
+card|Elrond, Moon-Reader|311400
+card|Elven Passage|622800
+card|Elven Raft-Steerer|2454408
+card|Elvenking's Harper|4390122
+card|Enchanted River's Grasp|4390122
+card|Esgaroth Garrison|4390122
+card|Fateful Discovery|311400
+card|Fearsome Goblin Pair|2454408
+card|Front Porch Sentries|4390122
+card|Fíli the Pathfinder|622800
+card|Galion, Elvenking's Butler|2454408
+card|Gandalf, Goblins' Bane // Flameshape|311400
+card|Gandalf, Spark Starter|2454408
+card|Gandalf, Wandering Wizard|4390122
+card|Gathering of Darkness|2454408
+card|Getaway Barrel|622800
+card|Giant's Boulder|4390122
+card|Gigantic Big Bear|622800
+card|Glamdring, Foe-hammer // Gleam of Death|622800
+card|Gleaming Splendor|311400
+card|Glóin the Mighty // Easy Pickings|2454408
+card|Gnashing of Teeth|2454408
+card|Goblin Plate Mail|4390122
+card|Goblin-town Flunkies|4390122
+card|Gollum the Abandoned|2454408
+card|Gollum, Riddle Master|311400
+card|Gollum, Silent Slinker // Meager Meal|4390122
+card|Great Fierce Bee|4390122
+card|Great Gilded Boat|622800
+card|Great Ugly-Looking Goblin // Clap! Snap!|2454408
+card|Guardian of the Halls|4390122
+card|Gundabad Opportunist|4390122
+card|Head of the Hunt|622800
+card|Hobbit Hole|4390122
+card|Inside Information|311400
+card|Iron Hills Blacksmith|2454408
+card|Iron Hills Stalwart|4390122
+card|Key to the Side-Door|2454408
+card|Kíli the Resourceful|622800
+card|Lake-town Lookout|4390122
+card|Lake-town Mariners // Gone Fishing|2454408
+card|Lake-town Toymaker|2454408
+card|Lakeshore Apothecary|4390122
+card|Large Bear|2454408
+card|Last Light of Durin's Day|622800
+card|Little Bear|4390122
+card|Long Lake Nuisance|4390122
+card|Long-Bodied Grey Dog|4390122
+card|Magnificent End|4390122
+card|Master's Councillors|2454408
+card|Mirkwood Meditator|4390122
+card|Mirkwood Nurturer|4390122
+card|Mirkwood Pathmaker|2454408
+card|Misty Mountains Raider|2454408
+card|Moment of Glory|4390122
+card|Most Decrepit Old Bird // Speak Secrets|622800
+card|My Precious // Allure of Power|622800
+card|Nasty Little Rabbit|2454408
+card|Nighthowl Pursuer|2454408
+card|Nori, Teller of Tales|4390122
+card|Old Fat Spider|2454408
+card|Old Fat Spider Can't See Me|2454408
+card|Old Thrush|4390122
+card|Orcrist, Goblin-cleaver|311400
+card|Ordinary Bear|4390122
+card|Ori, Keeper of Songs|4390122
+card|Part in Friendship|622800
+card|Patient Instructor|4390122
+card|Pinecone Strike|4390122
+card|Plunder the Trollshaws|4390122
+card|Quarrel|4390122
+card|Radagast of Rhosgobel|622800
+card|Rage into the Valley|4390122
+card|Ragged Short Spear|4390122
+card|Ravenhill Flock|2454408
+card|Ravening Warg|4390122
+card|Reverent Howl|4390122
+card|Rhovanion Rampager|622800
+card|Riddles in the Dark|622800
+card|Roads Go Ever, Ever On|622800
+card|Roll-Roll-Roll-Roll|622800
+card|Settle the Wreckage|622800
+card|Silvan Reveler|2454408
+card|Smaug the Magnificent|311400
+card|Smaug's Fury|4390122
+card|Smaug, Wicked Worm|622800
+card|Smaug, the Great Calamity // Spew Flame|4390122
+card|Snowslope Hunter|2454408
+card|Sound the Trumpets|2454408
+card|Sting, Bilbo's Sword|622800
+card|Stir Up Trouble|4390122
+card|Stone by Sunlight|2454408
+card|Stone-Giant of High Pass|622800
+card|Stony-Voiced Goblins|4390122
+card|Supper for Spiders|622800
+card|The Arkenstone // Seek the Heart|311400
+card|The Black Arrow|2454408
+card|The Chief Warg|2454408
+card|The Eagles Are Coming!|622800
+card|The Great Goblin|622800
+card|The Lonely Mountain|622800
+card|The Lord of the Eagles|622800
+card|The Master of Lake-town|622800
+card|The Misty Mountains Cold|622800
+card|The Mountain-king's Return|2454408
+card|The Notary Hobbits|622800
+card|The Queen of Dale|311400
+card|The Sackville-Bagginses|622800
+card|Thorin Oakenshield|2454408
+card|Thorin's Last Stand|4390122
+card|Thorin, Mountain-king|311400
+card|Thranduil's Company|622800
+card|Thranduil's Decree|2454408
+card|Thranduil, Sindarin Liege // Silvan Rally|2454408
+card|Thranduil, the Elvenking|622800
+card|Through the Forest Gate|622800
+card|Thrór's Map|2454408
+card|Tidings of War|4390122
+card|Tom, Bert, and William|622800
+card|Troll Negotiations|2454408
+card|Troop of Ponies|2454408
+card|Uncover the Moon-Letters|622800
+card|Uneasy Partings|4390122
+card|Velvetwing Butterflies // Gaze in Wonder|4390122
+card|Vow to Erebor|4390122
+card|Warg Tactics|4390122
+card|Wargling|4390122
+card|Well-Worn Spatula|4390122
+card|Wilderland Scrounger|2454408
+card|Wizard's Staff|622800
+card|Wood Elves|4390122
+card|Woodland Weavemaster|2454408
+card|Óin the Brave|4390122
+sheet|foilLand|foil|false
+card|Elvenking's Halls|3
+card|Forest|3
+card|Goblin-town|3
+card|Iron Hills|3
+card|Island|3
+card|Lake-town|3
+card|Mirkwood|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|nonFoilLand|plain|false
+card|Elvenking's Halls|3
+card|Forest|3
+card|Goblin-town|3
+card|Iron Hills|3
+card|Island|3
+card|Lake-town|3
+card|Mirkwood|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|rareMythic|plain|false
+card|Along the Crooked Way|16
+card|An Unexpected Party // At the Door|16
+card|Azog, Moria's Ruin|16
+card|Balin, Loremaster|16
+card|Bard's Company|16
+card|Bard, King of Dale|8
+card|Bejeweled Warg|16
+card|Belladonna Took|16
+card|Beorn the Fierce|8
+card|Bilbo's Gambit|16
+card|Bilbo, Thief in the Night|8
+card|Bolg's Company|16
+card|Cantankerous Keepers|16
+card|Chief Warg's Company|16
+card|Dancing from Dark to Dawn|8
+card|Desert Were-Worm|16
+card|Desolation of Smaug|16
+card|Down in the Valley|16
+card|Dwalin, Weaponmaster|16
+card|Dáin Ironfoot|16
+card|Dáin's Company|16
+card|Elrond, Moon-Reader|8
+card|Elven Passage|16
+card|Fateful Discovery|8
+card|Fíli the Pathfinder|16
+card|Gandalf, Goblins' Bane // Flameshape|8
+card|Getaway Barrel|16
+card|Gigantic Big Bear|16
+card|Glamdring, Foe-hammer // Gleam of Death|16
+card|Gleaming Splendor|8
+card|Gollum, Riddle Master|8
+card|Great Gilded Boat|16
+card|Head of the Hunt|16
+card|Inside Information|8
+card|Kíli the Resourceful|16
+card|Last Light of Durin's Day|16
+card|Most Decrepit Old Bird // Speak Secrets|16
+card|My Precious // Allure of Power|16
+card|Orcrist, Goblin-cleaver|8
+card|Part in Friendship|16
+card|Radagast of Rhosgobel|16
+card|Rhovanion Rampager|16
+card|Riddles in the Dark|16
+card|Roads Go Ever, Ever On|16
+card|Roll-Roll-Roll-Roll|16
+card|Settle the Wreckage|16
+card|Smaug the Magnificent|8
+card|Smaug, Wicked Worm|16
+card|Sting, Bilbo's Sword|16
+card|Stone-Giant of High Pass|16
+card|Supper for Spiders|16
+card|The Arkenstone // Seek the Heart|8
+card|The Eagles Are Coming!|16
+card|The Great Goblin|16
+card|The Lonely Mountain|16
+card|The Lord of the Eagles|16
+card|The Master of Lake-town|16
+card|The Misty Mountains Cold|16
+card|The Notary Hobbits|16
+card|The Queen of Dale|8
+card|The Sackville-Bagginses|16
+card|Thorin, Mountain-king|8
+card|Thranduil's Company|16
+card|Thranduil, the Elvenking|16
+card|Through the Forest Gate|16
+card|Tom, Bert, and William|16
+card|Uncover the Moon-Letters|16
+card|Wizard's Staff|16
+sheet|uncommon|plain|false
+card|Bard the Bowman|12
+card|Beorn's Hospitality|12
+card|Bifur, Melodic Rider|12
+card|Bilbo, Luckwearer // Burglar's Plot|12
+card|Bofur, Reliable Guardian // Concerted Care|12
+card|Bolg of the North|12
+card|Bombur, Gentle Dreamer|12
+card|Bothersome Noisemaker|12
+card|Burn, Burn, Tree and Fern|12
+card|Celebrate the Mountain-king|12
+card|Desolation Prowler|12
+card|Down, Down to Goblin-town|12
+card|Dreaded Bat-Cloud|12
+card|Dwarven Mattock|12
+card|Dwarven Mauler|12
+card|Dáin, Lord of the Iron Hills|12
+card|Eagle of the Great Shelf|12
+card|Eagle's Rescue|12
+card|Elven Raft-Steerer|12
+card|Fearsome Goblin Pair|12
+card|Galion, Elvenking's Butler|12
+card|Gandalf, Spark Starter|12
+card|Gathering of Darkness|12
+card|Glóin the Mighty // Easy Pickings|12
+card|Gnashing of Teeth|12
+card|Gollum the Abandoned|12
+card|Great Ugly-Looking Goblin // Clap! Snap!|12
+card|Iron Hills Blacksmith|12
+card|Key to the Side-Door|12
+card|Lake-town Mariners // Gone Fishing|12
+card|Lake-town Toymaker|12
+card|Large Bear|12
+card|Master's Councillors|12
+card|Mirkwood Pathmaker|12
+card|Misty Mountains Raider|12
+card|Nasty Little Rabbit|12
+card|Nighthowl Pursuer|12
+card|Old Fat Spider|12
+card|Old Fat Spider Can't See Me|12
+card|Ravenhill Flock|12
+card|Silvan Reveler|12
+card|Snowslope Hunter|12
+card|Sound the Trumpets|12
+card|Stone by Sunlight|12
+card|The Black Arrow|12
+card|The Chief Warg|12
+card|The Mountain-king's Return|12
+card|Thorin Oakenshield|12
+card|Thranduil's Decree|12
+card|Thranduil, Sindarin Liege // Silvan Rally|12
+card|Thrór's Map|12
+card|Troll Negotiations|12
+card|Troop of Ponies|12
+card|Wilderland Scrounger|12
+card|Woodland Weavemaster|12
+sheet|wildcard|plain|false
+card|Along the Crooked Way|251280
+card|An Unexpected Party // At the Door|251280
+card|Attercop|907500
+card|Azog, Moria's Ruin|251280
+card|Balin, Loremaster|251280
+card|Bard the Bowman|54516
+card|Bard's Company|251280
+card|Bard, King of Dale|125640
+card|Bejeweled Warg|251280
+card|Belladonna Took|251280
+card|Beorn the Fierce|125640
+card|Beorn's Hospitality|54516
+card|Beorn, Reluctant Host // Till and Tend|907500
+card|Bifur, Melodic Rider|54516
+card|Bilbo Baggins, Burglar // Take a Glance|907500
+card|Bilbo's Deadly Slice|907500
+card|Bilbo's Gambit|251280
+card|Bilbo, Luckwearer // Burglar's Plot|54516
+card|Bilbo, Thief in the Night|125640
+card|Bofur, Reliable Guardian // Concerted Care|54516
+card|Bolg of the North|54516
+card|Bolg's Company|251280
+card|Bombur, Gentle Dreamer|54516
+card|Bothersome Noisemaker|54516
+card|Boughside Wanderers|907500
+card|Burn, Burn, Tree and Fern|54516
+card|Cantankerous Keepers|251280
+card|Celebrate the Mountain-king|54516
+card|Chief Warg's Company|251280
+card|Confusticate and Bebother|907500
+card|Crude Bent Blade|907500
+card|Dancing from Dark to Dawn|125640
+card|Desert Were-Worm|251280
+card|Desolation Prowler|54516
+card|Desolation of Smaug|251280
+card|Dori, Bearer of Friends|907500
+card|Down in the Valley|251280
+card|Down, Down to Goblin-town|54516
+card|Dreaded Bat-Cloud|54516
+card|Duskwatch Hunter|907500
+card|Dwalin, Weaponmaster|251280
+card|Dwarven Mattock|54516
+card|Dwarven Mauler|54516
+card|Dwarven Provisioner|907500
+card|Dwarven Shortsword|907500
+card|Dáin Ironfoot|251280
+card|Dáin's Company|251280
+card|Dáin, Lord of the Iron Hills|54516
+card|Eagle of the Great Shelf|54516
+card|Eagle's Rescue|54516
+card|Elrond, Moon-Reader|125640
+card|Elven Passage|251280
+card|Elven Raft-Steerer|54516
+card|Elvenking's Harper|907500
+card|Enchanted River's Grasp|907500
+card|Esgaroth Garrison|907500
+card|Fateful Discovery|125640
+card|Fearsome Goblin Pair|54516
+card|Front Porch Sentries|907500
+card|Fíli the Pathfinder|251280
+card|Galion, Elvenking's Butler|54516
+card|Gandalf, Goblins' Bane // Flameshape|125640
+card|Gandalf, Spark Starter|54516
+card|Gandalf, Wandering Wizard|907500
+card|Gathering of Darkness|54516
+card|Getaway Barrel|251280
+card|Giant's Boulder|907500
+card|Gigantic Big Bear|251280
+card|Glamdring, Foe-hammer // Gleam of Death|251280
+card|Gleaming Splendor|125640
+card|Glóin the Mighty // Easy Pickings|54516
+card|Gnashing of Teeth|54516
+card|Goblin Plate Mail|907500
+card|Goblin-town Flunkies|907500
+card|Gollum the Abandoned|54516
+card|Gollum, Riddle Master|125640
+card|Gollum, Silent Slinker // Meager Meal|907500
+card|Great Fierce Bee|907500
+card|Great Gilded Boat|251280
+card|Great Ugly-Looking Goblin // Clap! Snap!|54516
+card|Guardian of the Halls|907500
+card|Gundabad Opportunist|907500
+card|Head of the Hunt|251280
+card|Hobbit Hole|907500
+card|Inside Information|125640
+card|Iron Hills Blacksmith|54516
+card|Iron Hills Stalwart|907500
+card|Key to the Side-Door|54516
+card|Kíli the Resourceful|251280
+card|Lake-town Lookout|907500
+card|Lake-town Mariners // Gone Fishing|54516
+card|Lake-town Toymaker|54516
+card|Lakeshore Apothecary|907500
+card|Large Bear|54516
+card|Last Light of Durin's Day|251280
+card|Little Bear|907500
+card|Long Lake Nuisance|907500
+card|Long-Bodied Grey Dog|907500
+card|Magnificent End|907500
+card|Master's Councillors|54516
+card|Mirkwood Meditator|907500
+card|Mirkwood Nurturer|907500
+card|Mirkwood Pathmaker|54516
+card|Misty Mountains Raider|54516
+card|Moment of Glory|907500
+card|Most Decrepit Old Bird // Speak Secrets|251280
+card|My Precious // Allure of Power|251280
+card|Nasty Little Rabbit|54516
+card|Nighthowl Pursuer|54516
+card|Nori, Teller of Tales|907500
+card|Old Fat Spider|54516
+card|Old Fat Spider Can't See Me|54516
+card|Old Thrush|907500
+card|Orcrist, Goblin-cleaver|125640
+card|Ordinary Bear|907500
+card|Ori, Keeper of Songs|907500
+card|Part in Friendship|251280
+card|Patient Instructor|907500
+card|Pinecone Strike|907500
+card|Plunder the Trollshaws|907500
+card|Quarrel|907500
+card|Radagast of Rhosgobel|251280
+card|Rage into the Valley|907500
+card|Ragged Short Spear|907500
+card|Ravenhill Flock|54516
+card|Ravening Warg|907500
+card|Reverent Howl|907500
+card|Rhovanion Rampager|251280
+card|Riddles in the Dark|251280
+card|Roads Go Ever, Ever On|251280
+card|Roll-Roll-Roll-Roll|251280
+card|Settle the Wreckage|251280
+card|Silvan Reveler|54516
+card|Smaug the Magnificent|125640
+card|Smaug's Fury|907500
+card|Smaug, Wicked Worm|251280
+card|Smaug, the Great Calamity // Spew Flame|907500
+card|Snowslope Hunter|54516
+card|Sound the Trumpets|54516
+card|Sting, Bilbo's Sword|251280
+card|Stir Up Trouble|907500
+card|Stone by Sunlight|54516
+card|Stone-Giant of High Pass|251280
+card|Stony-Voiced Goblins|907500
+card|Supper for Spiders|251280
+card|The Arkenstone // Seek the Heart|125640
+card|The Black Arrow|54516
+card|The Chief Warg|54516
+card|The Eagles Are Coming!|251280
+card|The Great Goblin|251280
+card|The Lonely Mountain|251280
+card|The Lord of the Eagles|251280
+card|The Master of Lake-town|251280
+card|The Misty Mountains Cold|251280
+card|The Mountain-king's Return|54516
+card|The Notary Hobbits|251280
+card|The Queen of Dale|125640
+card|The Sackville-Bagginses|251280
+card|Thorin Oakenshield|54516
+card|Thorin's Last Stand|907500
+card|Thorin, Mountain-king|125640
+card|Thranduil's Company|251280
+card|Thranduil's Decree|54516
+card|Thranduil, Sindarin Liege // Silvan Rally|54516
+card|Thranduil, the Elvenking|251280
+card|Through the Forest Gate|251280
+card|Thrór's Map|54516
+card|Tidings of War|907500
+card|Tom, Bert, and William|251280
+card|Troll Negotiations|54516
+card|Troop of Ponies|54516
+card|Uncover the Moon-Letters|251280
+card|Uneasy Partings|907500
+card|Velvetwing Butterflies // Gaze in Wonder|907500
+card|Vow to Erebor|907500
+card|Warg Tactics|907500
+card|Wargling|907500
+card|Well-Worn Spatula|907500
+card|Wilderland Scrounger|54516
+card|Wizard's Staff|251280
+card|Wood Elves|907500
+card|Woodland Weavemaster|54516
+card|Óin the Brave|907500

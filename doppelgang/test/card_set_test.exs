@@ -176,6 +176,37 @@ defmodule Doppelgang.CardSetTest do
     end
   end
 
+  test "Star Trek is a Play Booster of 14 cards, a stardate card in a few for a common" do
+    parsed = "priv/sets/trk.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "play"
+
+    for {_, counts} <- parsed.variants do
+      assert Enum.map(~w(rareMythic uncommon wildcard foil), &counts[&1]) == [1, 3, 1, 1]
+      assert Map.get(counts, "nonFoilLand", 0) + Map.get(counts, "foilLand", 0) == 1
+      assert counts["common"] + Map.get(counts, "stardates", 0) == 7
+    end
+
+    set = Environment.set(:trk)
+    assert Environment.title(:trk) == "Star Trek"
+    {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 6))
+    assert length(pack) == 14
+    assert Environment.ready(:trk) == {328, 341}
+    assert length(missing(:trk)) == 13
+  end
+
+  test "The Hobbit is a Play Booster of 14 cards" do
+    parsed = "priv/sets/hob.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "play"
+    assert Enum.all?(parsed.variants, fn {_, n} -> n |> Map.values() |> Enum.sum() == 14 end)
+
+    set = Environment.set(:hob)
+    assert Environment.title(:hob) == "The Hobbit"
+    {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 6))
+    assert length(pack) == 14
+    {ready, all} = Environment.ready(:hob)
+    assert all - ready == 12 and length(missing(:hob)) == 12
+  end
+
   # Left out of the packs until the engine plays them (`CardSet.load/4`).
   test "the new sets are opened without the cards the engine can't play yet" do
     assert missing(:fra) == ["Extrapolate the Impossible", "Uldaros Theorix"]
@@ -270,7 +301,9 @@ defmodule Doppelgang.CardSetTest do
                :fdn,
                :fin,
                :fra,
-               :neo
+               :hob,
+               :neo,
+               :trk
              ]
 
     assert Environment.kind(:fdn) == :set

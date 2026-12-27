@@ -780,12 +780,33 @@ defmodule Doppelgang.Turn do
   city's blessing for the rest of the game.
   """
   def ascend(s) do
+    s = storied(s)
+
     Enum.reduce(s.battlefield, s, fn o, s ->
       if :ascend in o.card.keywords and not State.player(s, o.controller).blessing and
            Enum.count(s.battlefield, &(&1.controller == o.controller)) >= 10,
          do: State.update_player(s, o.controller, &%{&1 | blessing: true}),
          else: s
     end)
+  end
+
+  # Storied, in the same way: three or more artifacts, legendaries, and/or Sagas.
+  defp storied(s) do
+    for o <- s.battlefield,
+        :storied in o.card.keywords,
+        p = o.controller,
+        :enduring_story not in State.player(s, p).has,
+        told =
+          Enum.count(s.battlefield, fn q ->
+            q.controller == p and
+              (:artifact in Characteristics.types(s, q) or
+                 :legendary in Characteristics.supertypes(s, q) or
+                 :saga in Characteristics.subtypes(s, q))
+          end),
+        told >= 3,
+        reduce: s do
+      s -> State.update_player(s, p, &%{&1 | has: Enum.uniq([:enduring_story | &1.has])})
+    end
   end
 
   # 702.179a: "Start your engines!": a player with no speed who controls a permanent with it

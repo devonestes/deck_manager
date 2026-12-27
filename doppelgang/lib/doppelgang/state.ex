@@ -1880,6 +1880,10 @@ defmodule Doppelgang.State do
     end
   end
 
+  @doc "How many graveyards have `n` or more cards in them."
+  def graveyards_of(s, n),
+    do: Enum.count(s.players, fn {_, player} -> length(player.graveyard) >= n end)
+
   # The kind of counter it loses instead of being destroyed, its damage healed.
   defp mended_without(s, object) do
     Enum.find_value(Characteristics.saying(s, :replacements), fn o ->

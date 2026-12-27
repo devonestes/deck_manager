@@ -745,6 +745,20 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, {:this_way, [{:dies, :creature, %{}}]}, rest}
 
+  # "For each graveyard with seven or more cards in it."
+  def count([
+        {:word, "graveyard"},
+        {:word, "with"},
+        {:number, n},
+        {:word, "or"},
+        {:word, "more"},
+        {:plural, {:noun, :card}},
+        {:word, "in"},
+        {:word, "it"} | rest
+      ])
+      when is_integer(n),
+      do: {:ok, {:graveyards_of, n}, rest}
+
   # 201.2: "differently named lands you control", each name once.
   def count([{:word, "differently"}, {:word, "named"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

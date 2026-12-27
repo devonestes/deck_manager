@@ -27,7 +27,8 @@ defmodule Doppelgang.Condition do
     * `{:your_turn_at_most, n}`: it's their turn, one of their first n of the game
     * `:first_spell_this_game`: they haven't cast a spell this game
     * `:monarch`: they're the monarch (724)
-    * `:blessing`: they have the city's blessing (702.131)
+    * `:blessing`: they have the city's blessing (702.131); `{:player_has, flag}`: something else
+      for the rest of the game (`:enduring_story`, of storied)
     * `:creature`: the object is a creature
     * `{:source_subtype, subtype}`: the object (the source) has that subtype now
     * `:controlled_by_you`: they control the object
@@ -206,10 +207,20 @@ defmodule Doppelgang.Condition do
         Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
 
   # The spells cast so far (601.2i: one being cast isn't among them yet).
+  # Of a spell itself: it's the first they cast.
+  def holds?(game, :first_spell_this_game, player, %{ability: nil, id: id, cast_from: zone})
+      when zone != nil do
+    first = for {:cast, ^player, _, cast} <- game.events, reduce: nil, do: (_ -> cast)
+    first == id
+  end
+
   def holds?(game, :first_spell_this_game, player, _object),
     do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
 
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+
+  def holds?(game, {:player_has, flag}, player, _object),
+    do: flag in game.players[player].has
 
   def holds?(game, :blessing, player, _object),
     do: Doppelgang.State.player(game, player).blessing

@@ -97,7 +97,7 @@ defmodule Doppelgang.Activation do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
     except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
-    cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, ability)
+    cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, for_less(s, p, ability))
     s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
     (not Map.get(ability, :sorcery, false) or Casting.sorcery_speed?(s, p) or
@@ -191,9 +191,25 @@ defmodule Doppelgang.Activation do
           {:permanent, id} <- targets,
           o = State.permanent(s, id),
           o != nil,
-          do: n * Map.get(o.counters, kind, 0)
+          do: n * reduced_by(o, kind)
     )
   end
+
+  defp reduced_by(%{id: id}, {:is, that}), do: if(that == id, do: 1, else: 0)
+  defp reduced_by(o, kind), do: Map.get(o.counters, kind, 0)
+
+  # "Equip abilities you activate that target ~ cost {2} less": what each such creature of theirs
+  # takes off (`{:is, id}`).
+  defp for_less(s, p, %{equip: true} = ability) do
+    case for q <- Characteristics.saying(s, :equipped_for_less),
+             q.controller == p,
+             do: {q.card.equipped_for_less, {:is, q.id}} do
+      [] -> ability
+      less -> Map.update(ability, :target_reductions, less, &(&1 ++ less))
+    end
+  end
+
+  defp for_less(_s, _p, ability), do: ability
 
   # What it costs with the target that makes it cost least, till one is chosen.
   defp at_best_target(cost, s, p, o, %{target_reductions: reductions, targets: [requirement]}) do
@@ -218,8 +234,11 @@ defmodule Doppelgang.Activation do
   # 118.9: the first equip ability a player activates each of their turns costs {0} when a
   # permanent of theirs says so.
   defp effective_cost(s, p, o, ability) do
-    if Map.get(ability, :equip, false) and s.active == p and {:equip, p} not in s.activated and
-         Enum.any?(Characteristics.saying(s, :first_equip_free), &(&1.controller == p)),
+    if Map.get(ability, :equip, false) and {:equip, p} not in s.activated and
+         Enum.any?(
+           Characteristics.saying(s, :first_equip_free),
+           &(&1.controller == p and (s.active == p or &1.card.first_equip_free == :any_turn))
+         ),
        do: [{:mana, [0]}],
        else: reduced(s, p, o, ability).cost
   end
@@ -419,6 +438,7 @@ defmodule Doppelgang.Activation do
     # 606.3: one loyalty ability of a permanent each turn, whichever it is.
     loyalty = if Map.get(ability, :loyalty, false), do: [{:loyalty, id}], else: []
     equip = if Map.get(ability, :equip, false), do: [{:equip, p}], else: []
+    ability = for_less(s, p, ability)
     cost = effective_cost(s, p, source, ability)
     s = s |> Mana.used(id, index, ability) |> Mana.exhaust(id, ability)
     s = %{s | activated: equip ++ loyalty ++ s.activated}
