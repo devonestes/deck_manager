@@ -1,5 +1,5 @@
 # Marvel's Spider-Man (SPM): the cards other files don't have already.
-# Left out: Arachne, Psionic Weaver; Behold the Sinister Six!; Black Cat, Cunning Thief; Comeuppance; Gwenom, Remorseless; Jackal, Genius Geneticist; Kraven the Hunter; Maximum Carnage; Opposition Agent; Parker Luck; Peter Parker; Saw in Half; Spider-Verse; Symbiote Spider-Man; The Clone Saga; Wedding Ring.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Agent Venom {2}{B}
 Legendary Creature — Symbiote Soldier Hero 2/3

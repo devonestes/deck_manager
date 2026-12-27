@@ -1,5 +1,5 @@
 # Aetherdrift (DFT): the cards other files don't have already.
-# Left out: Cursecloth Wrappings; Gonti, Night Minister; Mimeoplasm, Revered One; Skyseer's Chariot.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Aatchik, Emerald Radian {3}{B}{B}{G}
 Legendary Creature — Insect Druid 3/3

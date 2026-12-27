@@ -1,5 +1,5 @@
 # Modern Horizons 3 (MH3): the cards other files don't have already.
-# Left out: Abstruse Appropriation; Arna Kennerüd, Skycaptain; Coram, the Undertaker; Corrupted Shapeshifter; Cursed Mirror; Devourer of Destiny; Disa the Restless; Disruptor Flute; Echoes of Eternity; Emissary of Soulfire; Emrakul, the World Anew; Etched Slith; Glimpse the Impossible; Herigast, Erupting Nullkite; Kozilek, the Broken Reality; Omo, Queen of Vesuva; Party Thrasher; Powerbalance; Rosheen, Roaring Prophet; Shadow of the Second Sun; The Creation of Avacyn; Ugin's Labyrinth; Ulalek, Fused Atrocity; Volatile Stormdrake; Wastescape Battlemage; Winter Moon.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Aether Revolt {2}{R}{R}
 Enchantment

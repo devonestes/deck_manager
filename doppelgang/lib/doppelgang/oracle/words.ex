@@ -174,5 +174,9 @@ defmodule Doppelgang.Oracle.Words do
 
   @doc "Every creature type (205.3m), for \"all creature types\" (702.73a)."
   def creature_types, do: @creature_types
+  @doc "Every land type (205.3i), for \"every land type\"."
+  def land_types,
+    do: for({_, subtype, _, :land} <- Doppelgang.Oracle.Vocabulary.subtypes(), do: subtype)
+
   def nouns, do: @nouns
 end

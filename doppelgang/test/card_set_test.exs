@@ -190,8 +190,7 @@ defmodule Doppelgang.CardSetTest do
     assert Environment.title(:trk) == "Star Trek"
     {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 6))
     assert length(pack) == 14
-    assert Environment.ready(:trk) == {328, 341}
-    assert length(missing(:trk)) == 13
+    assert Environment.ready(:trk) == {341, 341}
   end
 
   test "The Hobbit is a Play Booster of 14 cards" do
@@ -203,22 +202,20 @@ defmodule Doppelgang.CardSetTest do
     assert Environment.title(:hob) == "The Hobbit"
     {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 6))
     assert length(pack) == 14
-    {ready, all} = Environment.ready(:hob)
-    assert all - ready == 12 and length(missing(:hob)) == 12
   end
 
   test "the sets of late 2025 and early 2026 are Play Boosters of 14 cards" do
-    for {code, title, left_out} <- [
-          {:dft, "Aetherdrift", 4},
-          {:blb, "Bloomburrow", 1},
-          {:dsk, "Duskmourn: House of Horror", 3},
-          {:mh3, "Modern Horizons 3", 26},
-          {:eoe, "Edge of Eternities", 7},
-          {:tdm, "Tarkir: Dragonstorm", 3},
-          {:tla, "Avatar: The Last Airbender", 14},
-          {:spm, "Marvel's Spider-Man", 16},
-          {:tmt, "Teenage Mutant Ninja Turtles", 4},
-          {:ecl, "Lorwyn Eclipsed", 8}
+    for {code, title} <- [
+          {:dft, "Aetherdrift"},
+          {:blb, "Bloomburrow"},
+          {:dsk, "Duskmourn: House of Horror"},
+          {:mh3, "Modern Horizons 3"},
+          {:eoe, "Edge of Eternities"},
+          {:tdm, "Tarkir: Dragonstorm"},
+          {:tla, "Avatar: The Last Airbender"},
+          {:spm, "Marvel's Spider-Man"},
+          {:tmt, "Teenage Mutant Ninja Turtles"},
+          {:ecl, "Lorwyn Eclipsed"}
         ] do
       parsed = "priv/sets/#{code}.txt" |> File.read!() |> CardSet.parse()
       assert parsed.booster == "play"
@@ -226,76 +223,20 @@ defmodule Doppelgang.CardSetTest do
       assert Environment.title(code) == title
       {pack, _} = CardSet.pack(Environment.set(code), :rand.seed_s(:exsss, 6))
       assert length(pack) == 14
-      {ready, all} = Environment.ready(code)
-      assert all - ready == left_out and length(missing(code)) == left_out
     end
   end
 
-  # Left out of the packs until the engine plays them (`CardSet.load/4`).
-  test "the new sets are opened without the cards the engine can't play yet" do
-    assert missing(:fra) == ["Extrapolate the Impossible", "Uldaros Theorix"]
-    assert Environment.ready(:fra) == {293, 295}
-
-    assert missing(:fin) == ["Mizzix's Mastery", "The Masamune", "Ultima, Origin of Oblivion"]
-    assert Environment.ready(:fin) == {360, 363}
+  test "every card of every set is in the engine, so none is left out of the packs" do
+    for id <-
+          [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl] ++
+            [:trk, :hob, :msh, :sos, :fra, :fin, :neo, :fdn] do
+      assert {id, missing(id)} == {id, []}
+      {ready, all} = Environment.ready(id)
+      assert ready == all
+    end
   end
 
-  test "Marvel Super Heroes and Secrets of Strixhaven, without the cards left out" do
-    assert missing(:msh) ==
-             [
-               "Baron Helmut Zemo",
-               "Captain America, First Avenger",
-               "Concerted Effort",
-               "Construct a Cosmic Cube",
-               "Cosmic Cube",
-               "Doom Reigns Supreme",
-               "Hawkeye, Master Marksman",
-               "Heroic Feast",
-               "Iron Man, Titan of Innovation",
-               "Ms. Marvel, Kamala Khan",
-               "Namor the Sub-Mariner",
-               "Ravenous Tyrannosaurus",
-               "Secret Invasion",
-               "Super-Adaptoid",
-               "Super-Soldier Serum",
-               "Taskmaster, Mercenary Mimic",
-               "Teferi's Protection",
-               "The Ruinous Wrecking Crew",
-               "Ultron, Artificial Malevolence",
-               "Vision Quest",
-               "World War Hulk",
-               "Worlds Within Worlds"
-             ]
-
-    assert missing(:sos) ==
-             [
-               "Angel's Grace",
-               "Bring to Light",
-               "Choreographed Sparks",
-               "Codie, Vociferous Codex",
-               "Crackle with Power",
-               "Culling Ritual",
-               "Deflecting Palm",
-               "Dina's Guidance",
-               "Improvisation Capstone",
-               "Jeska's Will",
-               "Library of Leng",
-               "Living End",
-               "Lorehold, the Historian",
-               "Moseo, Vein's New Dean",
-               "Petrified Hamlet",
-               "Pox Plague",
-               "Ral Zarek, Guest Lecturer",
-               "Return the Favor",
-               "Silverquill, the Disputant",
-               "Slumbering Trudge",
-               "Smallpox",
-               "Suspend Aggression",
-               "Sylvan Library",
-               "Veil of Summer",
-               "Zaffai and the Tempests"
-             ]
-
+  test "Marvel Super Heroes and Secrets of Strixhaven" do
     for id <- [:msh, :sos] do
       set = Environment.set(id)
       assert set.booster == "play"

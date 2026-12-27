@@ -353,6 +353,10 @@ defmodule Doppelgang.Rules do
     {:enter_with, [{:enter_with, []} | cards]}
   end
 
+  # "It becomes your choice of ..." (the values chosen are copiable, 707.2).
+  defp as_enters(_s, :with, _p, %{enters_choices: [%{becomes: ways} | _]}),
+    do: {:enter_with, for(way <- ways, do: {:enter_with, [{:becoming, way}]})}
+
   # 508.4: what it attacks.
   defp as_enters(s, :with, p, %{enters_choices: [:attacked | _]}) do
     defender = State.next_player(s, p)
@@ -438,6 +442,11 @@ defmodule Doppelgang.Rules do
             do: land
           ) ++
           Casting.exiled_lands(s, p) ++
+          for(
+            {o, _} <- Casting.milled(s, p, :land),
+            land = Casting.land_play(o, :play_graveyard_land),
+            do: land
+          ) ++
           graveyard_lands(s, p) ++
           library_top_land(s, p),
       else: []
@@ -560,14 +569,8 @@ defmodule Doppelgang.Rules do
     do: opening_hands(%{s | pending: nil}, rest)
 
   def apply(%State{pending: {:opening_hand, [p | rest]}} = s, {:begin, id}) do
-    how = Enum.find_value(State.hand(s, p), &(&1.id == id && &1.card.begins_on_battlefield))
-    with_ = if is_map(how), do: [counters: how.counters], else: []
-    {_, s} = State.put_onto_battlefield(s, p, :hand, id, with_)
-    s = %{s | pending: nil}
-
-    if is_map(how) and State.hand(s, p) != [],
-      do: %{s | pending: {:opening_exile, p, [p | rest]}},
-      else: opening_hands(s, [p | rest])
+    revealed = Enum.find(State.hand(s, p), &(&1.id == id))
+    begin(%{s | pending: nil}, [p | rest], revealed, revealed.card.begins_on_battlefield)
   end
 
   def apply(%State{pending: {:opening_exile, p, queue}} = s, {:discard, card}) do
@@ -689,6 +692,8 @@ defmodule Doppelgang.Rules do
                   State.enters_tapped?(s, p, card) or
                   State.others_enter_tapped?(s, copy),
               pay_life_or_tap: State.pay_life_or_tap(card),
+              # "Until end of turn."
+              copy_until: choice[:until],
               prepared: card.enters_prepared,
               echo: card.echo != nil,
               copy_choice: again && Map.put(again, :seen, seen)
@@ -940,17 +945,23 @@ defmodule Doppelgang.Rules do
           exiled = Enum.find(State.player(s, owner).exile, &(&1.id == id))
           {owner, State.permission_used(s, exiled)}
 
-        # (108.3: from another's hand too.)
-        :hand ->
+        # (108.3: from another's hand or graveyard too.)
+        zone when zone in [:hand, :graveyard] ->
           {owner, s}
 
         _ ->
           {p, s}
       end
 
+    milled =
+      from == :graveyard and not any_graveyard_land?(s, p) and
+        Enum.find_value(Casting.milled(s, p, :land), fn {o, by} -> o.id == id && by end)
+
+    s = if milled, do: Casting.milled_used(s, milled, :land), else: s
+
     # A permission used once a turn, if no other lets them play it from there.
     by =
-      if from == :graveyard and not any_graveyard_land?(s, p),
+      if not is_integer(milled) and from == :graveyard and not any_graveyard_land?(s, p),
         do: Casting.land_permission(s, p)
 
     {object, s} = State.move(s, owner, from, id, :battlefield, :top, face)
@@ -1010,6 +1021,12 @@ defmodule Doppelgang.Rules do
     |> State.update_permanent(id, &%{&1 | enters_choices: [choice | tl(&1.enters_choices)]})
     |> enter_with(id, {:counter, choice.counter, choice.each})
   end
+
+  defp enter_with(s, id, {:becoming, way}),
+    do:
+      State.update_permanent(s, id, fn o ->
+        %{o | card: %{Copy.excepting(o.card, way) | original: o.card.original || o.card}}
+      end)
 
   defp enter_with(s, id, {:attacking, what}),
     do: %{s | attack_targets: Map.put(s.attack_targets, id, what)}
@@ -1132,10 +1149,37 @@ defmodule Doppelgang.Rules do
 
   defp opening_hands(s, []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
 
+  # 103.6b: a card revealed from the opening hand, whose ability triggers later.
+  defp begin(s, [p | _] = queue, %{id: id, card: card}, %{reveals: trigger}) do
+    s
+    |> State.event({:reveal, p, [card.name]})
+    |> State.event({:revealed_opening, p, id})
+    |> State.add_effect(nil, %{
+      delayed: Map.put(trigger, :since, s.event_count),
+      player: p,
+      source: id,
+      card: card,
+      group: id,
+      until: trigger.until
+    })
+    |> opening_hands(queue)
+  end
+
+  defp begin(s, [p | rest], %{id: id}, how) do
+    with_ = if is_map(how), do: [counters: how.counters], else: []
+    {_, s} = State.put_onto_battlefield(s, p, :hand, id, with_)
+
+    if is_map(how) and State.hand(s, p) != [],
+      do: %{s | pending: {:opening_exile, p, [p | rest]}},
+      else: opening_hands(s, [p | rest])
+  end
+
+  # (One revealed once, `reveals`, isn't again.)
   # (103.1: the starting player is the first in turn order. "And you're not the starting player".)
   defp beginners(s, p) do
     for %{card: %{begins_on_battlefield: how}} = o when how != false <- State.hand(s, p),
-        how == true or p != hd(s.order),
+        how == true or is_map_key(how, :reveals) or p != hd(s.order),
+        {:revealed_opening, p, o.id} not in s.events,
         do: o.id
   end
 

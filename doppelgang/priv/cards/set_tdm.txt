@@ -1,5 +1,5 @@
 # Tarkir: Dragonstorm (TDM): the cards other files don't have already.
-# Left out: Emergent Ultimatum; New Way Forward; Taigam, Master Opportunist.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Abzan Devotee {1}{B}
 Creature — Dog Cleric 2/1

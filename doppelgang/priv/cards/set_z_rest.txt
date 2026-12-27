@@ -725,3 +725,136 @@ Overload {5}{R}{R}{R} (You may cast this spell for its overload cost. If you do,
 Sen Triplets {2}{W}{U}{B}
 Legendary Artifact Creature — Human Wizard 3/3
 At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn.
+
+Corrupted Shapeshifter {3}{U}
+Creature — Eldrazi Shapeshifter */*
+Devoid (This card has no color.)
+As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5 creature with vigilance, or a 0/12 creature with defender.
+
+Glimpse the Impossible {2}{R}
+Sorcery
+Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."
+
+Abstruse Appropriation {2}{W}{B}
+Instant
+Devoid (This card has no color.)
+Exile target nonland permanent. You may cast that card for as long as it remains exiled, and you may spend colorless mana as though it were mana of any color to cast that spell.
+
+Arna Kennerüd, Skycaptain {2}{W}{U}{B}
+Legendary Creature — Human Knight 4/4
+Flying, lifelink
+Ward—Discard a card.
+Whenever a modified creature you control attacks, double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature.
+
+Coram, the Undertaker {1}{B}{R}{G}
+Legendary Creature — Human Warrior 0/5
+Coram gets +X/+0, where X is the greatest power among creature cards in all graveyards.
+Whenever Coram attacks, each player mills a card.
+During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn.
+
+Cursed Mirror {2}{R}
+Artifact
+{T}: Add {R}.
+As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
+
+Devourer of Destiny {5}{C}{C}
+Creature — Eldrazi 6/6
+You may reveal this card from your opening hand. If you do, at the beginning of your first upkeep, look at the top four cards of your library. You may put one of those cards back on top of your library. Exile the rest.
+When you cast this spell, exile target permanent that's one or more colors.
+
+Disa the Restless {2}{B}{R}{G}
+Legendary Creature — Human Scout 5/6
+Whenever a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield, put it onto the battlefield.
+Whenever one or more creatures you control deal combat damage to a player, create a Tarmogoyf token.
+
+Echoes of Eternity {3}{C}{C}{C}
+Kindred Enchantment — Eldrazi
+If a triggered ability of a colorless spell you control or another colorless permanent you control triggers, that ability triggers an additional time.
+Whenever you cast a colorless spell, copy it. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
+
+Emissary of Soulfire {1}{W}{U}
+Creature — Djinn Monk 1/4
+When this creature enters, you get {E}{E}{E} (three energy counters).
+Pay {E}{E}: Put an exalted counter on target creature you control. Activate only as a sorcery. (Whenever a creature you control attacks alone, it gets +1/+1 until end of turn for each instance of exalted among permanents you control.)
+
+Emrakul, the World Anew {12}
+Legendary Creature — Eldrazi 12/12
+When you cast this spell, gain control of all creatures target player controls.
+Flying, protection from spells and from permanents that were cast this turn
+When Emrakul leaves the battlefield, sacrifice all creatures you control.
+Madness—Pay six {C}.
+
+Etched Slith {1}{B}
+Artifact Creature — Phyrexian Slith 1/1
+Menace
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it. When you do, you may remove a counter from another target permanent or opponent.
+
+Herigast, Erupting Nullkite {9}
+Legendary Creature — Eldrazi Dragon 6/6
+Emerge {6}{R}{R} (You may cast this spell by sacrificing a creature and paying the emerge cost reduced by that creature's mana value.)
+When you cast this spell, you may exile your hand. If you do, draw three cards.
+Flying
+Each creature spell you cast has emerge. The emerge cost is equal to its mana cost.
+
+Kozilek, the Broken Reality {9}
+Legendary Creature — Eldrazi 9/9
+When you cast this spell, up to two target players each manifest two cards from their hands. For each card manifested this way, you draw a card. (To manifest a card, put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+Other colorless creatures you control get +3/+2.
+
+Omo, Queen of Vesuva {2}{G/U}
+Legendary Creature — Shapeshifter Noble 1/5
+Whenever Omo enters or attacks, put an everything counter on each of up to one target land and up to one target creature.
+Each land with an everything counter on it is every land type in addition to its other types.
+Each nonland creature with an everything counter on it is every creature type.
+
+Party Thrasher {1}{R}
+Creature — Lizard Wizard 1/4
+Noncreature spells you cast from exile have convoke. (Each creature you tap while casting a noncreature spell from exile pays for {1} or one mana of that creature's color.)
+At the beginning of your first main phase, you may discard a card. If you do, exile the top two cards of your library, then choose one of them. You may play that card this turn.
+
+Powerbalance {R}{R}
+Enchantment
+Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value.
+
+Rosheen, Roaring Prophet {2}{R}{G}
+Legendary Creature — Giant Shaman 4/4
+When Rosheen enters, mill six cards. You may put a card with {X} in its mana cost from among them into your hand.
+{T}: Reveal any number of cards with {X} in their mana cost in your hand. Add {C}{C} for each card revealed this way. Spend this mana only on costs that contain {X}.
+
+Shadow of the Second Sun {4}{U}{U}
+Enchantment — Aura
+Enchant player
+At the beginning of each of enchanted player's postcombat main phases, there is an additional beginning phase after this phase. (The end step happens after the added untap, upkeep, and draw steps.)
+
+The Creation of Avacyn {1}{B}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Search your library for a card, exile it face down, then shuffle.
+II — Turn the exiled card face up. If it's a creature card, you lose life equal to its mana value.
+III — You may put the exiled card onto the battlefield if it's a creature card. If you don't put it onto the battlefield, put it into its owner's hand.
+
+Ugin's Labyrinth
+Land
+Imprint — When this land enters, you may exile a colorless card with mana value 7 or greater from your hand.
+{T}: Add {C}. If a card is exiled with this land, add {C}{C} instead.
+{T}: Return the exiled card to its owner's hand.
+
+Ulalek, Fused Atrocity {C/W}{C/U}{C/B}{C/R}{C/G}
+Legendary Creature — Eldrazi 2/5
+Devoid (This card has no color.)
+Whenever you cast an Eldrazi spell, you may pay {C}{C}. If you do, copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies. (Mana abilities can't be copied.)
+
+Volatile Stormdrake {1}{U}
+Creature — Drake 3/2
+Flying, hexproof from activated and triggered abilities
+When this creature enters, exchange control of this creature and target creature an opponent controls. If you do, you get {E}{E}{E}{E}, then sacrifice that creature unless you pay an amount of {E} equal to its mana value.
+
+Wastescape Battlemage {1}{C}
+Creature — Eldrazi Wizard 2/2
+Kicker {G} and/or {1}{U}
+When you cast this spell, if it was kicked with its {G} kicker, exile target artifact or enchantment an opponent controls.
+When you cast this spell, if it was kicked with its {1}{U} kicker, return target creature an opponent controls to its owner's hand.
+
+Winter Moon {2}
+Artifact
+Players can't untap more than one nonbasic land during their untap steps.

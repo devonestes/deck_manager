@@ -256,6 +256,19 @@ defmodule Doppelgang.Triggers do
 
   defp again?(_s, %{card: %{triggers_again: {:dies, _}}}, _event, _a), do: false
 
+  # "A triggered ability of a colorless spell you control or another colorless permanent you control."
+  defp again?(s, %{card: %{triggers_again: {:of_spell_or, {_, filters} = what}}} = o, _event, a) do
+    source = State.permanent(s, a.source) || get_in(s.last_known, [a.source, :object])
+    spell = source == nil && Enum.find(s.stack, &(&1.id == a.source and &1.ability == nil))
+
+    cond do
+      a.controller != o.controller -> false
+      source != nil -> Target.matches?(s, source, what, o.controller, o.id)
+      spell -> Target.spell?(spell, filters -- [:another], o.controller, s)
+      true -> false
+    end
+  end
+
   # Of the creature it's attached to, or of an emblem of that creature's controller.
   defp again?(
          s,
@@ -866,12 +879,21 @@ defmodule Doppelgang.Triggers do
          match?(%{controller: c} when c == l.controller, occurrence.object)) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
       own_power?(s, opts, occurrence, l) and
+      card_fits?(opts, occurrence.info) and
       (not Map.get(opts, :not_owned, false) or occurrence.object.owner != occurrence.player) and
       greatest_power?(s, opts, occurrence) and
       (not Map.get(opts, :by_enchanted, false) or l.attached_to == {:player, occurrence.player}) and
       not excepted?(s, opts, occurrence) and
       at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
   end
+
+  # What the card is besides its type ("a Lhurgoyf permanent card").
+  defp card_fits?(%{fits: filters}, %{card: name}) do
+    Card.known?(name) and
+      Enum.all?(filters, &Target.card_holds?(Card.get_any(name), &1))
+  end
+
+  defp card_fits?(_opts, _info), do: true
 
   # "With mana value equal to ~'s power".
   defp own_power?(s, %{mana_value: :own_power}, %{object: %{} = spell}, l) do

@@ -436,7 +436,7 @@ defmodule Doppelgang.Resolution do
           options: for(o <- cards, do: {:exile, o.id}) ++ done
         }
 
-      {:battlefield, :hand} ->
+      {action, :hand} when action in [:battlefield, :manifest] ->
         %Decision{
           player: p,
           kind: :put_from_hand,
@@ -1475,9 +1475,19 @@ defmodule Doppelgang.Resolution do
         :exile ->
           {exiled, s} = State.move(s, p, :library, card, :exile)
 
-          s
-          |> State.event({:search_to_exile, p, exiled.card.name})
-          |> State.event({:exiled_card, p, exiled.id})
+          s =
+            s
+            |> State.event({:search_to_exile, p, exiled.card.name})
+            |> State.event({:exiled_card, p, exiled.id})
+
+          # 607.2a: "the exiled card" of what the ability is of.
+          case spell.ability do
+            %{source: source} when source != nil ->
+              State.link_exile(s, source, p, exiled.id, false)
+
+            _ ->
+              s
+          end
 
         # "Onto the battlefield with seven charge counters on it."
         {:battlefield_with, counters} ->
@@ -1903,6 +1913,12 @@ defmodule Doppelgang.Resolution do
         :graveyard ->
           Enum.reduce(others, s, fn c, s ->
             s |> State.move(p, :library, c, :graveyard) |> elem(1)
+          end)
+
+        :exile ->
+          Enum.reduce(others, s, fn c, s ->
+            {exiled, s} = State.move(s, p, :library, c, :exile)
+            State.event(s, {:exile_top, p, exiled.card.name})
           end)
 
         :bottom_random ->
@@ -2788,6 +2804,13 @@ defmodule Doppelgang.Resolution do
     do: amounts(s, spell, a) >= amounts(s, spell, b)
 
   defp holds?(_s, spell, :kicked), do: spell.kicked
+
+  # 702.33b: of the spell itself, whose ability triggered as it was cast.
+  defp holds?(s, %{ability: %{source: source}} = spell, {:kicked_with, _} = condition) do
+    source = Enum.find(s.stack, &(&1.id == source)) || known(s, source)
+    Condition.holds?(s, condition, spell.controller, source)
+  end
+
   defp holds?(_s, spell, :bargained), do: spell.bargained
   # (Of a permanent's ability: of its source, as it last existed.)
   defp holds?(s, %{ability: %{source: source}}, :gifted),
@@ -4611,6 +4634,12 @@ defmodule Doppelgang.Resolution do
     Enum.sum(for p <- s.order, do: Enum.count(State.player(s, p).exile, &(&1.id in those)))
   end
 
+  defp amount(s, spell, :put_back_this_way),
+    do: Enum.count(this_way(s, spell), &match?({:graveyard_card, :enter, _, :exile, _, _}, &1))
+
+  defp amount(s, spell, :manifested_this_way),
+    do: Enum.count(this_way(s, spell), &match?({:manifested, _}, &1))
+
   defp amount(s, spell, {:half, way, amount}) do
     n = max(amount(s, spell, amount), 0)
     if way == :up, do: div(n + 1, 2), else: div(n, 2)
@@ -5354,10 +5383,11 @@ defmodule Doppelgang.Resolution do
 
   # 701.40a: a card of `p`'s library put onto the battlefield face down, a 2/2 creature; 701.58a:
   # cloaked, one with ward {2}. (It may be exiled instead.)
-  defp manifest(s, p, id, how) do
-    card = Card.face_down(Enum.find(State.player(s, p).library, &(&1.id == id)).card)
+  defp manifest(s, p, id, how, zone \\ :library) do
+    cards = Map.fetch!(State.player(s, p), zone)
+    card = Card.face_down(Enum.find(cards, &(&1.id == id)).card)
     card = if how == :cloak, do: %{card | ward: [2]}, else: card
-    {manifested, s} = State.move(s, p, :library, id, :battlefield, :top, card)
+    {manifested, s} = State.move(s, p, zone, id, :battlefield, :top, card)
 
     if State.permanent(s, manifested.id),
       do: State.event(s, {:put_onto_battlefield, p, manifested.card.name, manifested.id}),
@@ -5546,9 +5576,20 @@ defmodule Doppelgang.Resolution do
   # no longer legal, nothing is exchanged (701.12b). A permanent's new controller hasn't
   # controlled it since their turn began (302.6).
   defp effect(s, {:exchange_control, i, j}, spell) do
-    targets = for k <- [i, j], do: {Enum.at(spell.targets, k), k}
+    # ("Exchange control of ~ and target ...": the ability's source, if it's still there.)
+    targets =
+      for k <- [i, j] do
+        if k == :source,
+          do: {{:permanent, spell.ability.source}, k},
+          else: {Enum.at(spell.targets, k), k}
+      end
 
-    if Enum.all?(targets, fn {t, k} -> t != nil and legal_target?(s, spell, k, t) end) do
+    legal? = fn
+      {{:permanent, id}, :source} -> State.permanent(s, id) != nil
+      {t, k} -> t != nil and legal_target?(s, spell, k, t)
+    end
+
+    if Enum.all?(targets, legal?) do
       [a, b] = for {t, _} <- targets, do: {t, controller_of(s, elem(t, 1))}
       s |> give_control(a, elem(b, 1)) |> give_control(b, elem(a, 1))
     else
@@ -6285,6 +6326,16 @@ defmodule Doppelgang.Resolution do
   defp target_index({:found_put, _card, _to}), do: :you
   defp target_index({:each_player_chooses, _requirement, _actions}), do: nil
   defp target_index({:player_cant_activate, i}), do: i
+  defp target_index({:those_to_graveyard, _those}), do: nil
+  defp target_index({:manifest_from_hands, _indices, _n}), do: nil
+  defp target_index({:copy_attached, i}), do: i
+  defp target_index({:create_card_token, _name}), do: nil
+  defp target_index({:remove_a_counter, i}), do: i
+  defp target_index({:less_of, _kind, who}), do: who
+  defp target_index({:cast_top_if_equal}), do: nil
+  defp target_index({:turn_exiled_up, _then}), do: nil
+  defp target_index({:copy_all_yours}), do: nil
+  defp target_index({:energy_or_sacrifice, i}), do: i
   defp target_index({:plays_from_hand, i}), do: i
   defp target_index({:exile_spell_suspended, _n}), do: nil
   defp target_index({:grant_embalm, i}), do: i
@@ -7325,6 +7376,129 @@ defmodule Doppelgang.Resolution do
         do: {:then, [{:cast_among, {:ids, rest}, :any, :free}], s},
         else: s
     end
+  end
+
+  # "If any of those cards remain exiled, put them into your graveyard."
+  defp apply_effect(s, {:those_to_graveyard, _}, spell, nil) do
+    those = Map.get(spell.ability, :those, [])
+
+    for p <- s.order, o <- State.player(s, p).exile, o.id in those, reduce: s do
+      s -> s |> State.move(p, :exile, o.id, :graveyard) |> elem(1)
+    end
+  end
+
+  # 701.34a.
+  defp apply_effect(s, {:manifest_from_hands, indices, n}, spell, nil) do
+    queue =
+      for i <- indices,
+          {:player, p} = target <- [Enum.at(spell.targets, i)],
+          legal_target?(s, spell, i, target),
+          k = min(n, length(State.hand(s, p))),
+          k > 0,
+          do: {p, k, k}
+
+    queue = Enum.sort_by(queue, fn {p, _, _} -> Enum.find_index(apnap(s), &(&1 == p)) end)
+    next_card(s, queue, {:hand, [:any], :manifest}, [])
+  end
+
+  # A token that's a copy of each nontoken permanent attached to it, attached to it too (303.4i: one that
+  # can't be is put into the graveyard as state-based actions are checked, an Aura).
+  defp apply_effect(s, {:copy_attached, _}, spell, {:permanent, id}) do
+    for %{attached_to: ^id, token: false, card: card} <- s.battlefield, reduce: s do
+      s ->
+        copy = Copy.of(card, [])
+        first = s.next_id
+        s = create_tokens(s, spell.controller, 1, copy.name, false, spell, copy)
+
+        for token <- created(s, first), reduce: s do
+          s ->
+            s
+            |> State.update_permanent(token, &%{&1 | choose_host: false})
+            |> State.set_attached(token, id)
+        end
+    end
+  end
+
+  # 111.10: a token that's a copy of the card of that name.
+  defp apply_effect(s, {:create_card_token, name}, spell, nil) do
+    card = Copy.of(Card.get(name), [])
+    create_tokens(s, spell.controller, 1, name, false, spell, card)
+  end
+
+  # A counter of a kind chosen among those it has, or the player has (122.1).
+  defp apply_effect(s, {:remove_a_counter, i}, _spell, {:permanent, id}) do
+    case for {kind, n} <- State.permanent(s, id).counters, n > 0, do: kind do
+      [] -> s
+      [kind] -> Doppelgang.Activation.remove_counters(s, id, kind, 1)
+      kinds -> {:then, [{:choose_quality, Enum.sort(kinds), {:remove_counters, :chosen, 1, i}}]}
+    end
+  end
+
+  defp apply_effect(s, {:remove_a_counter, _}, _spell, {:player, p}) do
+    player = State.player(s, p)
+
+    case for kind <- [:poison, :energy, :experience], Map.fetch!(player, kind) > 0, do: kind do
+      [] -> s
+      [kind] -> State.update_player(s, p, &Map.update!(&1, kind, fn n -> n - 1 end))
+      kinds -> {:then, [{:choose_quality, kinds, {:less_of, :chosen, {:player, p}}}]}
+    end
+  end
+
+  defp apply_effect(s, {:less_of, kind, _}, _spell, {:player, p}),
+    do: State.update_player(s, p, &Map.update!(&1, kind, fn n -> max(n - 1, 0) end))
+
+  # The top card, just revealed, may be cast without paying its mana cost if it's a spell with the mana
+  # value of the one that triggered the ability.
+  defp apply_effect(s, {:cast_top_if_equal}, spell, nil) do
+    id = spell.ability.subject
+
+    case {State.player(s, spell.controller).library,
+          Enum.find(s.stack, &(&1.id == id)) || known(s, id)} do
+      {[_ | _], %Object{} = subject} ->
+        n = Target.mana_value(s, subject)
+        cast = {:cast_card, {:from_library_top, [{:mana_value, n}]}, :free}
+        {:then, [{:may, {:player, spell.controller}, [cast], [], []}]}
+
+      _ ->
+        s
+    end
+  end
+
+  # 406.3: the card exiled with it is face up from now on, and its owner loses life for it if it's of a kind.
+  defp apply_effect(s, {:turn_exiled_up, then}, spell, nil) do
+    for {:exiled_card, owner, id} <- exiled_cards(s, spell, :linked), reduce: s do
+      s ->
+        case Enum.find(State.player(s, owner).exile, &(&1.id == id)) do
+          nil ->
+            s
+
+          %{card: card} ->
+            s =
+              s
+              |> State.update_card(id, &%{&1 | seers: nil})
+              |> State.event({:reveal, owner, [card.name]})
+
+            n = Card.mana_value(card)
+
+            if Enum.any?(then, fn {type, _} -> type in card.types end) and n > 0,
+              do: Doppelgang.Events.apply(s, {:lose_life, spell.controller, n}),
+              else: s
+        end
+    end
+  end
+
+  # 707.10: every spell of theirs, and then every other ability of theirs on the stack.
+  defp apply_effect(s, {:copy_all_yours}, spell, nil) do
+    mine = for o <- s.stack, o.controller == spell.controller, o.id != spell.id, do: o
+    {spells, abilities} = mine |> Enum.reverse() |> Enum.split_with(&(&1.ability == nil))
+    {:then, for(o <- spells ++ abilities, do: {:copy_spell, o.id, 1})}
+  end
+
+  # "Sacrifice that creature unless you pay an amount of {E} equal to its mana value."
+  defp apply_effect(s, {:energy_or_sacrifice, _}, spell, {:permanent, id}) do
+    n = Target.mana_value(s, State.permanent(s, id))
+    sacrifice = [{:sacrifice, {:permanent, id}}]
+    {:then, [{:may, {:player, spell.controller}, [{:pay_energy, n}], [], sacrifice}]}
   end
 
   # 101.2, 402.3: they can't activate abilities this turn; another may play what's in their hand, which is
@@ -12268,6 +12442,13 @@ defmodule Doppelgang.Resolution do
         |> State.event({:exiled_card, p, card.id})
     end
   end
+
+  # 701.34a: manifested from there.
+  defp act_on_cards(s, zone, :manifest, chosen),
+    do:
+      Enum.reduce(chosen, s, fn {p, id}, s ->
+        s |> manifest(p, id, :manifest, zone) |> State.event({:manifested, p})
+      end)
 
   defp act_on_cards(s, _zone, :discard, chosen),
     do: Enum.reduce(chosen, s, fn {p, id}, s -> discard(s, p, id) end)

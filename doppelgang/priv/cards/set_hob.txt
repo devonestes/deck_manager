@@ -1,5 +1,5 @@
 # The Hobbit (HOB): the cards other files don't have already.
-# Left out: Bilbo, Luckwearer; Dáin, Lord of the Iron Hills; Gollum, Riddle Master; Head of the Hunt; Last Light of Durin's Day; Part in Friendship; Settle the Wreckage; Smaug, Wicked Worm; Supper for Spiders; The Eagles Are Coming!; Thorin, Mountain-king; Thranduil, the Elvenking.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Along the Crooked Way {2}{B}
 Enchantment

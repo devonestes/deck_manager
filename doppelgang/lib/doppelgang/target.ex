@@ -129,6 +129,12 @@ defmodule Doppelgang.Target do
   def candidates(game, {:divided, {:most, _n, requirement}, _amount}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
+  # "Another target permanent or opponent."
+  def candidates(game, {:or_opponent, requirement}, caster, casting, card),
+    do:
+      candidates(game, :opponent, caster, casting, card) ++
+        candidates(game, requirement, caster, casting, card)
+
   # 115.1: "of an opponent's choice": a target like any other, which another player chooses
   # (`Doppelgang.Casting`).
   def candidates(game, {:by_opponent, requirement}, caster, casting, card),
@@ -479,6 +485,9 @@ defmodule Doppelgang.Target do
   def matches?(game, object, {:not_source, requirement}, controller, source),
     do: object.id != source and matches?(game, object, requirement, controller, source)
 
+  def matches?(game, object, {:or_opponent, requirement}, controller, source),
+    do: matches?(game, object, requirement, controller, source)
+
   def matches?(game, object, {:by_opponent, requirement}, controller, source),
     do: matches?(game, object, requirement, controller, source)
 
@@ -518,6 +527,9 @@ defmodule Doppelgang.Target do
   defp protected?(game, o, card, caster, spell?),
     do:
       Characteristics.protected_from?(game, o, card) or
+        (spell? and Characteristics.has?(game, o, {:protection, :spells})) or
+        (not spell? and o.controller != caster and
+           Characteristics.has?(game, o, {:hexproof_from, :abilities})) or
         (spell? and Card.colours(card) != [] and
            Characteristics.has?(game, o, {:protection, :coloured_spells})) or
         (o.controller != caster and
@@ -884,6 +896,9 @@ defmodule Doppelgang.Target do
   back it's a new object) or no longer fits the requirement is illegal.
   """
   def legal?(game, object, requirement, target)
+
+  def legal?(game, object, {:or_opponent, requirement}, {:permanent, _} = target),
+    do: legal?(game, object, requirement, target)
 
   def legal?(game, object, {:by_opponent, requirement}, target),
     do: legal?(game, object, requirement, target)

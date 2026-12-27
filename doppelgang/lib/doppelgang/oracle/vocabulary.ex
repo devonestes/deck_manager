@@ -652,6 +652,7 @@ defmodule Doppelgang.Oracle.Vocabulary do
       {"fetch", :fetch},
       {"filibuster", :filibuster},
       {"film", :film},
+      {"everything", :everything},
       {"finality", :finality},
       {"fire", :fire},
       {"first strike", :first_strike},

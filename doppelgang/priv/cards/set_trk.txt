@@ -1,5 +1,5 @@
 # Star Trek (TRK): the cards other files don't have already.
-# Left out: Infinite Diversity; Kai Winn, Faithless Leader; Kira Nerys, Firebrand; Lwaxana Troi, Charming Guest; Nog, Ambitious Cadet; Nyota Uhura, Communications; Peace in Our Time; Q, Stacking the Deck; Quark, Humble Proprietor; Sen Triplets; Thada Adel, Acquisitor; The City on the Edge of Forever; Vulcan Mind-Meld.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 70,000 Light-Years from Home {1}{W}
 Sorcery

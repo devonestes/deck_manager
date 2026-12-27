@@ -470,6 +470,10 @@ defmodule Doppelgang.Condition do
     level >= n and (m == :infinity or level <= m)
   end
 
+  # 702.33b: with that one of its kickers. (A spell on the stack, or the permanent it became.)
+  def holds?(_game, {:kicked_with, cost}, _player, object),
+    do: object != nil and cost in Map.get(object.paid, :kickers, [])
+
   def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
   # 702.174: the gift was promised as it was cast.
   def holds?(_game, :gifted, _player, object), do: object != nil and object.gifted

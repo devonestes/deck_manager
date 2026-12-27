@@ -170,7 +170,9 @@ defmodule Doppelgang.State do
             # (`Doppelgang.Resolution`), nil when nothing changes them.
             token_choice: nil,
             # Whether cards off the battlefield have types given them (`repaint/1`).
-            retyped: false
+            retyped: false,
+            # Where the spell is cast from for which it's being worked out what it would cost.
+            casting_from: nil
 
   @type t :: %__MODULE__{}
 

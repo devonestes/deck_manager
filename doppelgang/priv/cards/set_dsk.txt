@@ -1,5 +1,5 @@
 # Duskmourn: House of Horror (DSK): the cards other files don't have already.
-# Left out: Expropriate; Leyline of Transformation; Valgavoth, Terror Eater.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Abandoned Campground
 Land

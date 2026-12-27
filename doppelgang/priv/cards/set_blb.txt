@@ -1,5 +1,5 @@
 # Bloomburrow (BLB): the cards other files don't have already.
-# Left out: Osteomancer Adept.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Agate Assault {2}{R}
 Sorcery

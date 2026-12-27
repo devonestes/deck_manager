@@ -1,5 +1,5 @@
 # Avatar: The Last Airbender (TLA): the cards other files don't have already.
-# Left out: Azula, Cunning Usurper; Bribery; Diaochan, Artful Beauty; Elemental Teachings; Firebender Ascension; Hama, the Bloodbender; Iroh, Grand Lotus; Koh, the Face Stealer; Mirrorwing Dragon; Sakashima of a Thousand Faces; Secret of Bloodbending; Teferi's Protection; The Legend of Yangchen; The Rise of Sozin.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Aang's Journey {2}
 Sorcery — Lesson

@@ -370,7 +370,18 @@ defmodule Doppelgang.Characteristics do
       effects ->
         layer6(effects, card.triggers, :triggers)
     end
+    |> then(
+      &if(is_map_key(o.counters, :exalted), do: &1 ++ exalted(o.counters.exalted), else: &1)
+    )
   end
+
+  # 122.1b, 702.83b: an exalted counter gives it exalted, each an ability of its own.
+  @exalted %{
+    when: {:attacks, {:creature, [{:controller, :you}]}, %{alone: true}},
+    targets: [],
+    effects: [{:pump, 1, 1, :subject}]
+  }
+  defp exalted(n), do: List.duplicate(@exalted, max(n, 0))
 
   @doc """
   Its activated abilities, mana abilities included: printed ones unless it
@@ -639,6 +650,10 @@ defmodule Doppelgang.Characteristics do
         %{no_creature_types: true} ->
           Enum.reject(subtypes, &(Words.subtype_of(&1) == :creature))
 
+        # 305.7: "Every land type in addition to its other types".
+        %{all_land_types: true} ->
+          Enum.uniq(subtypes ++ Words.land_types())
+
         # "Loses all land types".
         %{no_land_types: true} ->
           Enum.reject(subtypes, &(Words.subtype_of(&1) == :land))
@@ -728,6 +743,8 @@ defmodule Doppelgang.Characteristics do
     has_any_quality?(game, source, qualities) or
       (:opponents in qualities and match?(%Object{}, source) and
          source.controller != object.controller) or
+      (:spells in qualities and spell?(game, source)) or
+      (:cast_this_turn in qualities and cast_this_turn?(game, source)) or
       (:coloured_spells in qualities and spell?(game, source) and
          elem(qualities(game, source), 0) != [])
   end
@@ -735,6 +752,12 @@ defmodule Doppelgang.Characteristics do
   # An object on the stack that isn't an ability.
   defp spell?(game, %Object{id: id, ability: nil}), do: Enum.any?(game.stack, &(&1.id == id))
   defp spell?(_game, _source), do: false
+
+  # "Permanents that were cast this turn": what's on the battlefield since then.
+  defp cast_this_turn?(game, %Object{cast: true, entered: turn, id: id}),
+    do: turn == game.turn and Enum.any?(game.battlefield, &(&1.id == id))
+
+  defp cast_this_turn?(_game, _source), do: false
 
   @doc """
   702.11d: whether `object` has hexproof from a quality `source` has
@@ -804,7 +827,10 @@ defmodule Doppelgang.Characteristics do
   defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
   # `Doppelgang.Target` know whether the source is a spell.
-  defp quality?(:coloured_spells, _colours, _types), do: false
+  defp quality?(kind, _colours, _types)
+       when kind in [:coloured_spells, :spells, :cast_this_turn, :abilities],
+       do: false
+
   # Who controls the source, which isn't a characteristic of it: `protected_from?/3`.
   defp quality?(:opponents, _colours, _types), do: false
   # 702.16j: protection from everything.
@@ -1024,6 +1050,18 @@ defmodule Doppelgang.Characteristics do
           types == :any or Enum.any?(types, &(&1 in o.card.types)),
           reduce: 0,
           do: (n -> n + 1)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # (208.2a: a power that's no number yet, of a card that defines it, counts 0 here.)
+  defp per_card(%{per_card: :greatest_power_in_graveyards} = static, game, _a) do
+    n =
+      for {_, player} <- game.players,
+          %{card: %{types: types} = card} = o <- player.graveyard,
+          :creature in types,
+          reduce: 0,
+          do: (n -> max(n, elem(cda(game, o, {card.power || 0, card.toughness || 0}), 0)))
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
@@ -1674,6 +1712,7 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(%{add_subtypes: _}), do: true
   defp changes_types?(%{no_creature_types: _}), do: true
   defp changes_types?(%{no_land_types: _}), do: true
+  defp changes_types?(%{all_land_types: _}), do: true
   defp changes_types?(%{all_creature_types: _}), do: true
   defp changes_types?(_), do: false
 
@@ -1999,7 +2038,8 @@ defmodule Doppelgang.Characteristics do
                    :add_subtypes,
                    :all_creature_types,
                    :no_creature_types,
-                   :no_land_types
+                   :no_land_types,
+                   :all_land_types
                  ] ++
                    [:land_type, :colours, :add_colours]
 

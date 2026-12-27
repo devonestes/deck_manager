@@ -141,6 +141,10 @@ defmodule Doppelgang.Mana do
   defp spending?(%{spending_on: object}, _p, {:ability_of, [:equip]}),
     do: object.ability != nil and Map.get(object.ability, :equip, false)
 
+  # "Only on costs that contain {X}": of an ability, that has an X chosen for it.
+  defp spending?(%{spending_on: object}, _p, {:ability_of, [:x_cost]}),
+    do: object.ability != nil and object.x != nil
+
   # An ability of a source with those qualities (on the battlefield, or a card elsewhere).
   defp spending?(%{spending_on: object} = s, p, {:ability_of, filters}) do
     source = object.ability && State.permanent(s, object.ability.source)
@@ -306,6 +310,14 @@ defmodule Doppelgang.Mana do
 
   defp coloured_symbol?(symbol) when is_tuple(symbol), do: elem(symbol, 0) != :less
   defp coloured_symbol?(symbol), do: symbol in [:W, :U, :B, :R, :G]
+
+  @doc """
+  609.4b: `cost` with colorless mana spent on it as though it were mana of any color: each coloured symbol
+  takes {C} too.
+  """
+  def colourless_as_any(cost) do
+    Enum.map(cost, &if(&1 in [:W, :U, :B, :R, :G], do: {:hybrid, :C, &1}, else: &1))
+  end
 
   @doc "The cost with `n` of its generic mana taken off (as far as it has any)."
   def reduce_generic(cost, 0), do: cost
@@ -505,6 +517,11 @@ defmodule Doppelgang.Mana do
 
           times(ability.add, n)
 
+        # "Add {C}{C} for each card revealed this way": all of them that may be (more mana is never
+        # worse: what's left of it is lost at no cost).
+        {:revealed, filters} ->
+          times(ability.add, length(in_hand(s, object.controller, filters)))
+
         # "Add X mana ..., where X is ~'s power."
         :source_power ->
           times(ability.add, Characteristics.power(s, object))
@@ -543,6 +560,23 @@ defmodule Doppelgang.Mana do
   defp extra_mana(total, more, _made), do: add(total, more)
 
   defp times(add, n), do: for({key, k} <- add, n > 0, into: %{}, do: {key, k * n})
+
+  # (Not the card that's about to be cast with the mana: it's on the stack by then.)
+  defp in_hand(s, p, filters) do
+    cards =
+      for o <- State.hand(s, p), Enum.all?(filters, &Target.card_holds?(o.card, &1)), do: o
+
+    case s.spending_on do
+      %{ability: nil, id: id, card: %{name: name}} ->
+        if Enum.any?(s.stack, &(&1.id == id)) or
+             match?({kind, _, _, _, _} when kind in [:announcing, :casting], s.pending),
+           do: cards,
+           else: List.delete(cards, Enum.find(cards, &(&1.card.name == name)))
+
+      _ ->
+        cards
+    end
+  end
 
   # "Of the chosen type": the type the source chose as it entered.
   defp of_chosen_type({kind, filters}, object) when is_list(filters),
@@ -744,6 +778,10 @@ defmodule Doppelgang.Mana do
   defp cost_payable?(s, p, object, cost, _pool)
        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
        do: Casting.cost_candidates(s, p, cost, object.id) != []
+
+  # "Reveal any number of cards with {X} in their mana cost in your hand": there's one to reveal.
+  defp cost_payable?(s, p, _object, {:reveal_all, filters}, _pool),
+    do: in_hand(s, p, filters) != []
 
   # 701.21a: "You can't sacrifice Treasure tokens."
   defp cost_payable?(s, _p, object, :sacrifice, _pool),
@@ -986,6 +1024,9 @@ defmodule Doppelgang.Mana do
 
   # 701.43a: exerted, it won't untap during its controller's next untap step.
   defp pay_cost(s, _p, id, :exert), do: State.exert(s, id)
+
+  defp pay_cost(s, p, _id, {:reveal_all, filters}),
+    do: State.event(s, {:reveal, p, for(o <- in_hand(s, p, filters), do: o.card.name)})
 
   defp pay_cost(s, p, _id, :discard_hand), do: State.discard_hand(s, p)
 

@@ -536,6 +536,8 @@ defmodule Doppelgang.Card do
     static: nil,
     ward: nil,
     kicker: nil,
+    # 702.33b: "Kicker [cost 1] and/or [cost 2]" (`Object.paid` `:kickers` says which was paid).
+    second_kicker: nil,
     # 702.33c: a kicker cost paid any number of times (`Object.paid`).
     multikicker: nil,
     # "X can't be 0": the least X may be (107.3).

@@ -1,5 +1,5 @@
 # Edge of Eternities (EOE): the cards other files don't have already.
-# Left out: Gemstone Caverns; Lightstall Inquisitor; Moonlit Meditation; Paradox Haze; Tannuk, Steadfast Second; The Dominion Bracelet; Weftwalking.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Adagia, Windswept Bastion
 Land — Planet

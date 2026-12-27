@@ -1,5 +1,5 @@
 # Lorwyn Eclipsed (ECL): the cards other files don't have already.
-# Left out: Celestial Reunion; Dawnhand Dissident; Maralen, Fae Ascendant; Mirrormind Crown; Raiding Schemes; Sanar, Innovative First-Year; Spry and Mighty; Taster of Wares.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Abigale, Eloquent First-Year {W/B}{W/B}
 Legendary Creature — Bird Bard 1/1

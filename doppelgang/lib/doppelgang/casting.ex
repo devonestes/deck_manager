@@ -306,7 +306,7 @@ defmodule Doppelgang.Casting do
     # play it this turn"). (A rebound card is cast by its trigger.)
     # The card may be another player's (108.3), with a permission for `p` (`cast_by`).
     their_hand =
-      for {object, _} <- in_their_hands(s, p),
+      for {object, _} <- in_their_hands(s, p) ++ milled(s, p, :spell),
           not Card.land?(object.card),
           timely?(s, p, object.card),
           castable?(s, p, object, :permitted),
@@ -476,7 +476,10 @@ defmodule Doppelgang.Casting do
     exile =
       for q <- s.order, o <- others.(State.player(s, q).exile), do: {o, exile_bases(s, p, o)}
 
-    theirs = for {o, _} <- in_their_hands(s, p), others.([o]) != [], do: {o, [:permitted]}
+    theirs =
+      for {o, _} <- in_their_hands(s, p) ++ milled(s, p, :spell),
+          others.([o]) != [],
+          do: {o, [:permitted]}
 
     hand ++ graveyard ++ top ++ exile ++ theirs
   end
@@ -604,7 +607,7 @@ defmodule Doppelgang.Casting do
 
   defp for_mana_cost?(_s, _p, object, basis) when basis in [:may_play, :may_cast],
     do:
-      how_paid(object.pay) in [:mana_cost, :any_type, :any_colour] or
+      how_paid(object.pay) in [:mana_cost, :any_type, :any_colour, :colourless_as_any] or
         match?({:more, _}, how_paid(object.pay))
 
   defp for_mana_cost?(_s, _p, _object, basis),
@@ -781,10 +784,40 @@ defmodule Doppelgang.Casting do
   # graveyard", unused this turn), and an effect's ("you may cast a creature spell from
   # your graveyard this turn", `%{graveyard_cast: type, player: p}` among the effects).
   defp permission(s, p, object) do
-    if Enum.any?(in_their_hands(s, p), fn {o, _} -> o.id == object.id end),
-      do: :their_hand,
-      else: graveyard_permission(s, p, object)
+    cond do
+      Enum.any?(in_their_hands(s, p), fn {o, _} -> o.id == object.id end) ->
+        :their_hand
+
+      by = Enum.find_value(milled(s, p, :spell), fn {o, by} -> o.id == object.id && by end) ->
+        {:milled, by}
+
+      true ->
+        graveyard_permission(s, p, object)
+    end
   end
+
+  @doc """
+  "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were
+  put there from libraries this turn" (`Card.player_has` `:plays_milled`): those cards, in any graveyard,
+  with the permanent of `p`'s that lets them and hasn't yet this turn for this `use` (`:land`, `:spell`).
+  """
+  def milled(s, p, use) do
+    with true <- s.active == p,
+         by when by != nil <-
+           Enum.find(Characteristics.saying(s, :player_has), fn o ->
+             o.controller == p and :plays_milled in o.card.player_has and
+               {:milled, use} not in used(s, o)
+           end) do
+      ids = for {:graveyard_card, :enter, _, :library, _, id} <- State.this_turn(s), do: id
+
+      for {_, player} <- s.players, o <- player.graveyard, o.id in ids, do: {o, by.id}
+    else
+      _ -> []
+    end
+  end
+
+  @doc "Notes that a permission of permanent `id` (`milled/3`) was used this turn."
+  def milled_used(s, id, use), do: use_permission(s, id, {:milled, use})
 
   # "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying
   # their other costs": an effect's permission, as a permanent's is (`Card.graveyard_casting`), if no other
@@ -1094,6 +1127,8 @@ defmodule Doppelgang.Casting do
         nil -> nil
       end
 
+    s = if from == :exile, do: %{s | casting_from: :exile}, else: s
+
     # What lasts until it's cast from exile is over by then (601.2a).
     s = if from == :exile, do: State.cast_from_exile(s, object.id), else: s
 
@@ -1217,6 +1252,7 @@ defmodule Doppelgang.Casting do
     case pay do
       :any_type -> {Mana.any_type(mana), costs}
       :any_colour -> {Mana.any_colour(mana), costs}
+      :colourless_as_any -> {Mana.colourless_as_any(mana), costs}
       _ -> {mana, costs}
     end
   end
@@ -2511,6 +2547,8 @@ defmodule Doppelgang.Casting do
   defp unwrap(requirement), do: requirement
 
   # 601.2c: not kicked only if the spell has targets that way too.
+  defp announcement(_s, _p, _spell, _costs, :second_kicker), do: {:kicker, [:kick, :no_kick]}
+
   defp announcement(s, p, spell, _costs, :kicker) do
     {:kicker, with_targets(s, p, spell, :kick, :no_kick)}
   end
@@ -2949,7 +2987,7 @@ defmodule Doppelgang.Casting do
   # ability, convoke if it says so ("For each mana in this ability's activation cost, you may
   # tap an untapped creature you control rather than pay that mana").
   defp tap_kinds(s, %Object{ability: nil} = spell, card),
-    do: card_tap_kinds(s, spell.controller, card)
+    do: card_tap_kinds(%{s | casting_from: spell.cast_from}, spell.controller, card)
 
   # Or waterbend (701.67: artifacts and creatures, each for {1}).
   defp tap_kinds(_s, %Object{ability: ability}, _card), do: Map.get(ability, :convoke) || []
@@ -2963,7 +3001,11 @@ defmodule Doppelgang.Casting do
       Enum.filter([:convoke, :improvise], fn keyword ->
         keyword in card.keywords or
           (sayers != [] and
-             Characteristics.spell_has?(s, %Object{card: card, controller: p, owner: p}, keyword))
+             Characteristics.spell_has?(
+               s,
+               %Object{card: card, controller: p, owner: p, cast_from: cast_from(s)},
+               keyword
+             ))
       end)
 
     # 701.67: "As an additional cost to cast this spell, waterbend {5}": what's generic of its
@@ -2973,6 +3015,14 @@ defmodule Doppelgang.Casting do
       _ -> kinds
     end
   end
+
+  # Where the spell is cast from that's being asked about (`State.casting_from`), or that's being cast.
+  defp cast_from(%{casting_from: from}) when from != nil, do: from
+
+  defp cast_from(%{pending: {kind, _p, id, _, _}} = s) when kind in [:casting, :announcing],
+    do: with(%{cast_from: from} <- spell(s, id), do: from)
+
+  defp cast_from(_s), do: nil
 
   # 702.66: its own, or "spells you cast have delve".
   defp delves?(s, p, card) do
@@ -3648,6 +3698,9 @@ defmodule Doppelgang.Casting do
       :their_hand ->
         start_cast(s, p, object, method)
 
+      {:milled, by} ->
+        s |> start_cast(p, object, method) |> milled_used(by, :spell)
+
       permitted ->
         {permission, s} =
           case permitted do
@@ -3881,11 +3934,21 @@ defmodule Doppelgang.Casting do
     )
   end
 
+  # 702.33d: kicked, and with which kicker.
+  defp kicked(s, p, id, kicker) do
+    s
+    |> State.update_spell(id, fn spell ->
+      %{spell | kicked: true, paid: Map.update(spell.paid, :kickers, [kicker], &[kicker | &1])}
+    end)
+    |> State.event({:kicked, p, id})
+  end
+
   # 601.2b: the announcements this card could need, in order.
   defp steps(card) do
     [
       (card.additional_either || card.additional_each) && :additional,
       card.kicker && :kicker,
+      card.second_kicker && :second_kicker,
       card.multikicker && :multikicker,
       card.buyback && :buyback,
       card.bargain && :bargain,
@@ -3980,6 +4043,9 @@ defmodule Doppelgang.Casting do
           afford.(with_x(card.kicker, card.x_min)) and
             (not is_map_key(card.spell || %{}, :kicked_targets) or
                kicked_targets?(s, p, card, id))
+
+        :second_kicker ->
+          afford.(card.second_kicker)
 
         :buyback ->
           afford.(card.buyback)
@@ -4101,8 +4167,12 @@ defmodule Doppelgang.Casting do
       case {step, choice} do
         # 702.33d: kicked, it costs its kicker too.
         {:kicker, :kick} ->
-          s = s |> State.update_spell(id, &%{&1 | kicked: true}) |> State.event({:kicked, p, id})
+          s = kicked(s, p, id, card.kicker)
           {s, mana ++ card.kicker, costs}
+
+        {:second_kicker, :kick} ->
+          s = kicked(s, p, id, card.second_kicker)
+          {s, mana ++ card.second_kicker, costs}
 
         {{:copy_for, keyword}, :copy} ->
           s =

@@ -1,5 +1,5 @@
 # Teenage Mutant Ninja Turtles (TMT): the cards other files don't have already.
-# Left out: All Will Be One; Ninja Teen; Plague of Vermin; Turtles Forever.
+# (The rest of the set is in the other files; the last of it, each a system of its own, in set_z_rest.txt.)
 
 Action News Crew {1}{W}
 Creature — Human Citizen 2/2
