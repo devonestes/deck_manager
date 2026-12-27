@@ -9032,8 +9032,16 @@ defmodule Doppelgang.Oracle do
        ),
        do: sentences(rest, emit(ctx, {:copy_attached, ctx.it || :subject}))
 
-  defp uncommon_sentences(106, ["create a Tarmogoyf token" | rest], ctx),
-    do: sentences(rest, emit(ctx, {:create_card_token, "Tarmogoyf"}))
+  # 111.10: "Create a Tarmogoyf token": a token that's a copy of the card of that name (which has to be in
+  # the engine), if it's none of the predefined ones.
+  defp uncommon_sentences(106, ["create a " <> token | rest], ctx) do
+    with [_, name] <- Regex.run(~r/^([A-Z][a-z]+) token$/, token),
+         false <- predefined?(name) do
+      sentences(rest, emit(ctx, {:create_card_token, name}))
+    else
+      _ -> nil
+    end
+  end
 
   # 122.1b: "Put an exalted counter on target creature you control."
   defp uncommon_sentences(
@@ -24494,6 +24502,8 @@ defmodule Doppelgang.Oracle do
     "Incubator" =>
       "Incubator\nArtifact — Incubator\n{2}: Transform this artifact.\n//\nPhyrexian Token\nArtifact Creature — Phyrexian 0/0"
   }
+
+  defp predefined?(name), do: is_map_key(@predefined, name)
 
   defp predefined(name, n, ctx, kind) do
     ctx = predefined_token(name, ctx)
