@@ -26,7 +26,7 @@ defmodule Doppelgang.Deckbuilder do
   sources count per 40 cards.
   """
 
-  alias Doppelgang.{Card, Companion, Cube, Fit, SynergyModel}
+  alias Doppelgang.{Card, Companion, Cube, Fit, Judgement, SynergyModel}
 
   @colours [:W, :U, :B, :R, :G]
   @basics %{W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest"}
@@ -477,7 +477,7 @@ defmodule Doppelgang.Deckbuilder do
         |> Enum.map(fn part -> Enum.map(part, & &1.name) end)
         |> Enum.map(&climb(Companion.starting(names), &1, model, opts))
         |> Enum.filter(&Companion.met?(condition, Enum.map(&1, fn n -> Card.get(n) end)))
-        |> Enum.max_by(&Doppelgang.DeckModel.strength(model, &1), fn -> names end)
+        |> Enum.max_by(&Judgement.strength(model, &1), fn -> names end)
         |> Companion.attach(companion)
     end
   end
@@ -524,18 +524,23 @@ defmodule Doppelgang.Deckbuilder do
       outs = (more |> Enum.sort_by(worth) |> Enum.take(@swap_choices)) ++ out_lands
       lands = Enum.count(deck, land?)
 
-      best =
+      changes =
         for out <- outs,
             into <- ins,
             into != out,
             (lands - flag(land?.(out)) + flag(land?.(into))) in land_range,
             candidate = [into | List.delete(deck, out)],
-            length(original -- candidate) <= max_swaps,
-            reduce: nil do
-          best ->
-            s = Doppelgang.DeckModel.strength(model, candidate, spells.(pool -- candidate))
-            if s > strength and (best == nil or s > elem(best, 1)), do: {candidate, s}, else: best
+            length(original -- candidate) <= max_swaps do
+          {land?.(out) or land?.(into), candidate,
+           Judgement.glance(model, candidate, spells.(pool -- candidate))}
         end
+
+      best =
+        changes
+        |> shortlist(model)
+        |> Enum.map(&{&1, Judgement.strength(model, &1, spells.(pool -- &1))})
+        |> Enum.filter(fn {_, s} -> s > strength end)
+        |> Enum.max_by(&elem(&1, 1), fn -> nil end)
 
       case best do
         nil -> deck
@@ -543,8 +548,20 @@ defmodule Doppelgang.Deckbuilder do
       end
     end
 
-    climb.(climb, names, Doppelgang.DeckModel.strength(model, names, spells.(pool -- names)))
+    climb.(climb, names, Judgement.strength(model, names, spells.(pool -- names)))
   end
+
+  # The changes worth a closer look, by a first one: what they do to the mana takes long to work out, and a change of
+  # lands is about nothing else.
+  @closer 3
+  defp shortlist(changes, model) do
+    if Judgement.knows_mana?(model),
+      do: changes |> Enum.group_by(&elem(&1, 0)) |> Enum.flat_map(&best(elem(&1, 1), @closer)),
+      else: best(changes, 1)
+  end
+
+  defp best(changes, n),
+    do: changes |> Enum.sort_by(&(-elem(&1, 2))) |> Enum.take(n) |> Enum.map(&elem(&1, 1))
 
   defp flag(true), do: 1
   defp flag(false), do: 0
