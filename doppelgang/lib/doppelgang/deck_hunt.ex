@@ -11,8 +11,8 @@ defmodule Doppelgang.DeckHunt do
   cards that were in winning decks together more than their worth promises were tried as ideas too: in 12,000 games
   of a deck they said nothing of the games they weren't found in.)
 
-  `probe/5` lets them draft against the known decks: each pair of colours has at most one seat of a draft, which
-  goes to the deck of these colours that sat least; all decks of a draft play each other. After each round the
+  `probe/5` lets them draft against the known decks: seats are dealt as in training (`Doppelgang.Seating`): each
+  pair of colours has at most one seat of a draft, which goes to the deck of these colours that sat least; all decks of a draft play each other. After each round the
   weaker half of a pair's new decks goes; the last judges the few best. What a deck wins is counted with who it played (`rates/2`).
 
   A new deck is worth having (`worth_adding?/3`) when it can be told from the known deck of its colours by its cards
@@ -22,7 +22,7 @@ defmodule Doppelgang.DeckHunt do
   """
 
   alias Doppelgang.{Card, Cube, DeckImprove, DeckNets, DeckSearch, DeckSet, Environment}
-  alias Doppelgang.{Identify, Pod, StageLoop, Trophy, TypeTable, WholeDeck}
+  alias Doppelgang.{Identify, Pod, Seating, StageLoop, Trophy, TypeTable, WholeDeck}
 
   # How much more a card of the idea is worth to a new deck: in standard deviations of what its cards are worth.
   @pull 2.0
@@ -177,33 +177,6 @@ defmodule Doppelgang.DeckHunt do
   ## Trying them
 
   @doc """
-  Which deck sits where in each of `pods` drafts: `[%{seat => id}]`. No two decks of a draft have the same colours; of a
-  pair's decks (`arms`: `[%{id:, colours:}]`) the one that sat least so far (`sat`: `%{id => seats}`) goes next.
-  """
-  def seating(arms, pods, seed, sat \\ %{}) do
-    :rand.seed(:exsss, {seed, 11, 13})
-    pairs = arms |> Enum.group_by(&Enum.sort(&1.colours), & &1.id) |> Map.values()
-
-    {plans, _} =
-      Enum.map_reduce(1..pods//1, sat, fn _, sat ->
-        # With fewer pairs than seats some come twice.
-        {ids, sat} =
-          fn -> Enum.shuffle(pairs) end
-          |> Stream.repeatedly()
-          |> Stream.concat()
-          |> Enum.take(8)
-          |> Enum.map_reduce(sat, fn ids, sat ->
-            id = Enum.min_by(ids, &{Map.get(sat, &1, 0), :rand.uniform()})
-            {id, Map.update(sat, id, 1, fn n -> n + 1 end)}
-          end)
-
-        {ids |> Enum.shuffle() |> Enum.with_index() |> Map.new(fn {id, i} -> {i, id} end), sat}
-      end)
-
-    plans
-  end
-
-  @doc """
   Drafts seated as `plans` say, seeds from `base`, each deck against each other: `[%{seats: [%{id:, deck:}],
   games: [{seat, seat, points of the first}]}]`.
   """
@@ -289,7 +262,10 @@ defmodule Doppelgang.DeckHunt do
     |> Enum.reduce(%{left: new, pods: [], last: %{}}, fn {n, round}, acc ->
       last? = round == count
       sat = acc.pods |> Enum.flat_map(& &1.seats) |> Enum.frequencies_by(& &1.id)
-      plans = seating(known ++ acc.left, n, base + round, if(last?, do: %{}, else: sat))
+
+      plans =
+        Seating.deal(known ++ acc.left, n, base + round, if(last?, do: %{}, else: sat))
+
       these = play.(cfg, all, plans, base + round * 10_000)
       pods = acc.pods ++ these
 
