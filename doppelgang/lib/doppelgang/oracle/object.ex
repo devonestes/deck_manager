@@ -1587,7 +1587,7 @@ defmodule Doppelgang.Oracle.Object do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,
-         true <- Enum.all?(filters, &(&1 == :single_target)),
+         true <- Enum.all?(filters, &(&1 == :single_target or match?({:targets, _}, &1))),
          {:ok, types} <- spell_types(init) do
       {:ok, {:spell, [{:types, types ++ [type]} | filters]}}
     else

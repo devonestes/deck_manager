@@ -200,6 +200,10 @@ defmodule Doppelgang.Oracle.Quantity do
     do: {:ok, {:devotion, c}, rest}
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
+
+  def parse([:self, {:word, "'s"}, {:word, "toughness"} | rest]),
+    do: {:ok, :source_toughness, rest}
+
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
 
   def parse([{:word, "its"}, {:word, "mana"}, {:word, "value"} | rest]),
@@ -698,6 +702,18 @@ defmodule Doppelgang.Oracle.Quantity do
          do: {:ok, {:different_mana_values, requirement}, rest},
          else: (_ -> :error)
   end
+
+  # 702.40a: "other spell cast before it this turn", by anyone.
+  def count([
+        {:word, "other"},
+        {:noun, :spell},
+        {:word, "cast"},
+        {:word, "before"},
+        {:word, "it"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:spells_cast_before, :any}, rest}
 
   # "For each creature destroyed this way", "the number of creatures destroyed this way".
   def count([creature, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest])

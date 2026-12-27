@@ -2302,6 +2302,10 @@ defmodule Doppelgang.Triggers do
         do: {:target, t}
   end
 
+  defp divided_options(s, object, {:most, k, r}, amount) do
+    if length(object.targets) >= k, do: [], else: divided_options(s, object, r, amount)
+  end
+
   # Who or what else could be one of the targets damage is divided among.
   defp divided_options(s, object, r, amount) do
     if length(object.targets) >= amount,

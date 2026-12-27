@@ -996,7 +996,7 @@ defmodule Doppelgang.Casting do
 
     generic =
       for {o, %{mana: nil} = change} <- changes,
-          do: change.n * if(change.per, do: reduction(s, o.controller, change.per), else: 1)
+          do: change.n * times_less(s, o, change.per)
 
     # "Artifact spells you cast this turn cost {1} less to cast."
     generic =
@@ -1218,6 +1218,7 @@ defmodule Doppelgang.Casting do
   """
   def divided_targets(requirements) do
     Enum.map(requirements, fn
+      {:divided, {:most, k, r}, amount} -> {:any_number, r, min(k, amount)}
       {:divided, r, amount} -> {:any_number, r, amount}
       r -> r
     end)
@@ -1329,6 +1330,7 @@ defmodule Doppelgang.Casting do
     Enum.flat_map(requirements, fn
       {:x_times, r} -> List.duplicate(r, n)
       {:divided, r} -> [{:any_number, r, n}]
+      {:divided, {:most, k, r}, amount} -> [{:any_number, r, min(k, amount)}]
       {:divided, r, amount} -> [{:any_number, r, amount}]
       r -> [Target.with_x(r, n)]
     end)
@@ -1474,6 +1476,11 @@ defmodule Doppelgang.Casting do
         card -> enough_targets?(s, p, x_targets(Card.targets(card), 0), id, card)
       end
   end
+
+  # What a permanent's change of what spells cost is for each of.
+  defp times_less(_s, _o, nil), do: 1
+  defp times_less(s, o, :source_power), do: max(Characteristics.power(s, o), 0)
+  defp times_less(s, o, per), do: reduction(s, o.controller, per)
 
   # The choices of modes whose targets can all be chosen.
   defp modes(s, p, card, id, choices) do

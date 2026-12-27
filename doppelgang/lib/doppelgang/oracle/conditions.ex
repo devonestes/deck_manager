@@ -110,6 +110,9 @@ defmodule Doppelgang.Oracle.Conditions do
             :subject_greatest_power},
            # 702.100a: of the creature that triggered the ability.
            {"it has greater power or toughness than ~", :evolve},
+           {"one or more +1/+1 counters are moved this way", {:x_at_least, 1}},
+           {"~ dealt damage to another creature this turn",
+            {:happened, [{:deals_damage, :self, %{to: :creature}}], 1}},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},
@@ -162,6 +165,7 @@ defmodule Doppelgang.Oracle.Conditions do
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || this_turn(tokens) || last_turn(tokens) || this_way(tokens) || is_state(tokens) ||
+      same_name(tokens) ||
       clause_of(tokens)
   end
 
@@ -193,6 +197,29 @@ defmodule Doppelgang.Oracle.Conditions do
     term = {if(it == :self, do: :source_is, else: :it_is), state}
     if state, do: {:ok, if(negated?, do: {:not, term}, else: term), rest}
   end
+
+  # "You control eight or more artifacts with the same name as one another".
+  defp same_name([
+         {:word, "you"},
+         {:word, "control"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"} | rest
+       ]) do
+    same =
+      [{:word, "with"}, {:word, "the"}, {:word, "same"}, {:word, "name"}, {:word, "as"}] ++
+        Lexer.lex("one another")
+
+    with {:ok, object, more} <- Object.parse(rest),
+         true <- is_integer(n) and List.starts_with?(more, same),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:control_same_name, n, requirement}, Enum.drop(more, length(same))}
+    else
+      _ -> nil
+    end
+  end
+
+  defp same_name(_tokens), do: nil
 
   # "A creature died this turn", "you've cast two or more spells this turn", "you haven't
   # attacked this turn", "a nonland permanent left the battlefield this turn": events

@@ -889,6 +889,8 @@ defmodule Doppelgang.Turn do
   defp loss(%{poison: n}) when n >= 10, do: :poison
   defp loss(_player), do: :effect
 
+  # "Until the end of your next turn."
+  defp lasting?(s, %{until: {:end_of_turn, turn}}), do: s.turn < turn
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
   defp lasting?(_s, %{until: {:leaves, _}}), do: true

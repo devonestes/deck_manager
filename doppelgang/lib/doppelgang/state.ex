@@ -416,6 +416,10 @@ defmodule Doppelgang.State do
         Enum.any?(s.effects, &match?(%{player_flag: ^flag, player: ^p}, &1)) or
         Enum.any?(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
 
+  @doc "How many of `p`'s permanents say that they have this (`player_has?/3`)."
+  def count_player_has(s, p, flag),
+    do: Enum.count(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
+
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),
     do: Enum.any?(s.effects, &match?(%{player_protection: :everything, player: ^p}, &1))

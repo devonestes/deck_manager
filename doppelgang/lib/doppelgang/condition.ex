@@ -321,6 +321,17 @@ defmodule Doppelgang.Condition do
             Target.matches?(game, &1, requirement, player, source(object)))
       ) >= n
 
+  # Permanents they control that have the same name as one another, n or more.
+  def holds?(game, {:control_same_name, n, requirement}, player, object) do
+    names =
+      for o <- game.battlefield,
+          o.controller == player,
+          Target.matches?(game, o, requirement, player, source(object)),
+          do: Characteristics.name(game, o)
+
+    names |> Enum.frequencies() |> Enum.any?(fn {_, k} -> k >= n end)
+  end
+
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
   # ability, which is itself among the effects `Characteristics.creature?/2` applies.
   def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)

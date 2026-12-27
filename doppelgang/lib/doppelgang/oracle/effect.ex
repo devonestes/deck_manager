@@ -839,8 +839,8 @@ defmodule Doppelgang.Oracle.Effect do
 
   # 613.1f: "that permanent loses all abilities for as long as ~ remains on the
   # battlefield" (or until end of turn).
-  defp predicate(subject, [{:word, "loses"}, {:word, "all"}, {:plural, {:noun, :ability}} | rest])
-       when subject != nil do
+  defp predicate(subject, [{:word, w}, {:word, "all"}, {:plural, {:noun, :ability}} | rest])
+       when subject != nil and w in ["loses", "lose"] do
     effect = %__MODULE__{verb: :lose_abilities, subject: subject}
 
     case while_on_battlefield(rest) do

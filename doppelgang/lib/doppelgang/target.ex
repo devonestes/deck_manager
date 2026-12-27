@@ -854,6 +854,7 @@ defmodule Doppelgang.Target do
   defp divided(_requirement), do: nil
 
   # What each of the targets damage is divided among has to be.
+  defp among({:divided, {:most, _k, r}, _amount}), do: r
   defp among({:divided, r}), do: r
   defp among({:divided, r, _amount}), do: r
   defp among(requirement), do: requirement
@@ -1075,6 +1076,10 @@ defmodule Doppelgang.Target do
     |> Doppelgang.State.this_turn()
     |> Enum.any?(&match?({:counters, ^id, ^kind, n, ^caster} when n > 0, &1))
   end
+
+  # "With mana value of the chosen quality" (0 is even).
+  defp holds?(game, o, {:mana_value_parity, parity}, _caster, _source),
+    do: rem(mana_value(game, o), 2) == if(parity == :odd, do: 1, else: 0)
 
   # 506.5: attacking alone, the only creature attacking.
   defp holds?(game, o, :attacking_alone, _caster, _source), do: game.attackers == [o.id]

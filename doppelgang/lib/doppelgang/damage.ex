@@ -394,6 +394,11 @@ defmodule Doppelgang.Damage do
       end
 
     s =
+      if Characteristics.has?(s, target, :heals_other_damage),
+        do: State.update_permanent(s, id, &%{&1 | damage: 0}),
+        else: s
+
+    s =
       cond do
         (planeswalker? or battle?) and not Characteristics.creature?(s, target) ->
           s

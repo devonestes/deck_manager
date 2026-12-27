@@ -1,0 +1,899 @@
+booster|play
+variant|92|common=7,foil=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|23|common=7,foil=1,foilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|4|common=6,foil=1,nonFoilLand=1,rareMythic=1,sourceMaterial=1,uncommon=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythic=1,sourceMaterial=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|A.I.M. Scientists|3
+card|A.I.M. Synthoids|3
+card|Aerial Doombot|3
+card|Agent of Atlas|3
+card|Agents of HYDRA|3
+card|Agents of S.H.I.E.L.D.|3
+card|Ant-Man's Army|3
+card|Atlantean Cavalry|3
+card|Atlantis Attacks|3
+card|Blazing Crescendo|3
+card|Bold Biochemist|3
+card|Borough Backup|3
+card|Brave Brawler|3
+card|Call Damage Control|3
+card|Crimson Operative|3
+card|Crowd of True Believers|3
+card|Cruel Alliance|3
+card|Decoy Ploy|3
+card|Dependable Quinjet|3
+card|Depower|3
+card|Frozen in Ice|3
+card|Futurist Forge|3
+card|Giant Growth|3
+card|Giant-Sized Flying Ant|3
+card|Go Nuts!|3
+card|Guerrilla Gorilla|3
+card|H.E.R.B.I.E. Scout Unit|3
+card|HULK SMASH!|3
+card|HYDRA Assault Robot|3
+card|HYDRA Infiltration|3
+card|HYDRA Troopers|3
+card|Hawkeye's Bow|3
+card|Helicarrier Strike|3
+card|Hero in Training|3
+card|Hire a Crew|3
+card|Hour of Defeat|3
+card|Hydraulic Helper|3
+card|I Am Iron Man|3
+card|K'un-Lun Warrior|3
+card|Kingpin's Enforcers|3
+card|Knight of Wundagore|3
+card|Kree Commandos|3
+card|Kree Sentinel|3
+card|Lightning Strike|3
+card|Machinesmith Automaton|3
+card|Murdock's Crusade|3
+card|Ninja of the Hand|3
+card|Panther Pounce|3
+card|Pet Avengers|3
+card|Powerful Broker|3
+card|Project Deathlok Soldier|3
+card|Raft Security Officer|3
+card|Rapid Rescue|3
+card|Red Room Recruit|3
+card|Repulsor Blast|3
+card|Restorative Technique|3
+card|Roxxon Brutes|3
+card|S.H.I.E.L.D. Deployment Drone|3
+card|S.H.I.E.L.D. Spy Kit|3
+card|Savage Land Dinosaur|3
+card|Serpent Specialist|3
+card|Stark Industries Executive|3
+card|Stolen Stark Tech|3
+card|Super Speed|3
+card|Super Strength|3
+card|Super Suit|3
+card|Surveillance Room|3
+card|Take Up the Shield|3
+card|Trickster's Stratagem|3
+card|Ultron Drone|3
+card|Undercover Skrull|3
+card|Unliving Legionnaire|3
+card|Vibranium Energy Daggers|3
+card|Vision of Love|3
+card|Visions of Villainy|3
+card|Volcanic Villain|3
+card|Wakandan Drone Flock|3
+card|Wakandan Royal Guard|3
+card|We Say Thee Nay!|3
+card|Web Up|3
+card|Widow's Bite|3
+sheet|foil|foil|false
+card|A.I.M. Scientists|43283474400
+card|A.I.M. Synthoids|43283474400
+card|Abomination, Terrifying Titan|17760462489
+card|Absorbing Man|6211080000
+card|Aerial Doombot|43283474400
+card|Agent 13, Sharon Carter|17760462489
+card|Agent Maria Hill|17760462489
+card|Agent Phil Coulson|6211080000
+card|Agent of Atlas|43283474400
+card|Agents of HYDRA|43283474400
+card|Agents of S.H.I.E.L.D.|43283474400
+card|Alien Invasion|6211080000
+card|Ant-Man's Army|43283474400
+card|Ant-Man, Colony Commander|17760462489
+card|Arc Reactor|5434695000
+card|Ares, God of War|6211080000
+card|Armor Wars|5434695000
+card|Arnim Zola, Bio-Fanatic|17760462489
+card|Atlantean Cavalry|43283474400
+card|Atlantis Attacks|43283474400
+card|Attuma, Atlantean Warlord|17760462489
+card|Avengers Assemble!|3150646875
+card|Avengers Disassembled|5434695000
+card|Avengers Tower|17760462489
+card|Avengers: Under Siege|5434695000
+card|Baron Helmut Zemo|6211080000
+card|Baron Strucker, HYDRA Overlord|17760462489
+card|Baxter Building|17760462489
+card|Beast, Erudite Aerialist|17760462489
+card|Black Panther, Vanguard|17760462489
+card|Black Widow, Double Agent|17760462489
+card|Black Widow, Super Spy|3150646875
+card|Blazing Crescendo|43283474400
+card|Bold Biochemist|43283474400
+card|Borough Backup|43283474400
+card|Brave Brawler|43283474400
+card|Bruce Banner|3150646875
+card|Bullseye, Death Dealer|17760462489
+card|Call Damage Control|43283474400
+card|Captain America's Shield|6987465000
+card|Captain America, Living Legend|17760462489
+card|Captain America, Super-Soldier|3150646875
+card|Captain America, Wings of Freedom|5434695000
+card|Captain Mar-Vell, Space-Born|17760462489
+card|Captain Marvel, Earth's Protector|3150646875
+card|Castle Doom|6211080000
+card|Claim the Kingdom|17760462489
+card|Cloak and Dagger, Entwined|6211080000
+card|Colleen Wing, Street Samurai|17760462489
+card|Construct a Cosmic Cube|6211080000
+card|Cosmic Cube|3150646875
+card|Crimson Operative|43283474400
+card|Crossbones, Malicious Mercenary|17760462489
+card|Crowd of True Believers|43283474400
+card|Cruel Alliance|43283474400
+card|Daredevil, Man Without Fear|6987465000
+card|Dark Deed|17760462489
+card|Dark Fortress|16590571065
+card|Death to Our Enemies|17760462489
+card|Decoy Ploy|43283474400
+card|Dependable Quinjet|43283474400
+card|Depower|43283474400
+card|Doc Samson, Super Psychiatrist|17760462489
+card|Doctor Doom|3150646875
+card|Doom Reigns Supreme|6211080000
+card|Earth's Mightiest Heroes|2730560625
+card|Echo, Perceptive Prodigy|17760462489
+card|Elektra, Daughter of the Hand|6987465000
+card|Epic Fight|5434695000
+card|Evil's Thrall|17760462489
+card|Falcon's Wing Harness|17760462489
+card|Falcon, Winged Wonder|17760462489
+card|Fin Fang Foom|6211080000
+card|Frozen in Ice|43283474400
+card|Futurist Forge|43283474400
+card|Gathering Place|16590571065
+card|Ghost, Spectral Saboteur|17760462489
+card|Giant Growth|43283474400
+card|Giant-Sized Flying Ant|43283474400
+card|Gleaming Bastion|16590571065
+card|Go Nuts!|43283474400
+card|Grim Reaper, Lethal Legionnaire|17760462489
+card|Guerrilla Gorilla|43283474400
+card|H.E.R.B.I.E. Scout Unit|43283474400
+card|HULK SMASH!|43283474400
+card|HYDRA Assault Robot|43283474400
+card|HYDRA Infiltration|43283474400
+card|HYDRA Troopers|43283474400
+card|Hawkeye's Bow|43283474400
+card|Hawkeye, Master Marksman|5434695000
+card|Hawkeye, Young Avenger|17760462489
+card|Helicarrier Strike|43283474400
+card|Hellcat, Undying Vigilante|17760462489
+card|Hercules, Prince of Power|17760462489
+card|Hero in Training|43283474400
+card|Heroic Feast|6211080000
+card|Hex Magic|17760462489
+card|Hidden Lair|16590571065
+card|Hire a Crew|43283474400
+card|Hour of Defeat|43283474400
+card|Hulk, Gamma Goliath|17760462489
+card|Hulkling, Burgeoning Bruiser|17760462489
+card|Human Torch, Johnny Storm|17760462489
+card|Hydraulic Helper|43283474400
+card|I Am Iron Man|43283474400
+card|Invisible Woman, Sue Storm|17760462489
+card|Iron Fist, Living Weapon|17760462489
+card|Iron Lad, Diverging Destiny|17760462489
+card|Iron Man Armor|2940603750
+card|Iron Man, Master of Machines|17760462489
+card|Ironheart, Clever Champion|5434695000
+card|Jennifer Walters|3150646875
+card|Jessica Jones, Private Eye|17760462489
+card|Justice, Vance Astrovik|17760462489
+card|K'un-Lun Warrior|43283474400
+card|Ka-Zar of the Savage Land|17760462489
+card|Kang the Conqueror|2940603750
+card|Kang, Temporal Tyrant|17760462489
+card|Kid Loki|17760462489
+card|Killmonger, Scourge of Wakanda|17760462489
+card|King T'Challa|3150646875
+card|Kingpin's Enforcers|43283474400
+card|Klaw, Sonic Subjugator|17760462489
+card|Knight of Wundagore|43283474400
+card|Kree Commandos|43283474400
+card|Kree Sentinel|43283474400
+card|Leader, Super-Genius|5434695000
+card|Lightning Strike|43283474400
+card|Loki Laufeyson|17760462489
+card|Loki, God of Mischief|5434695000
+card|Luke Cage, Power Man|17760462489
+card|M.O.D.O.K.|2940603750
+card|Machinesmith Automaton|43283474400
+card|Madame Hydra|17760462489
+card|Madame Masque|17760462489
+card|Mister Fantastic, Reed Richards|17760462489
+card|Mister Hyde, Monster Within|17760462489
+card|Misty Knight, Hero for Hire|17760462489
+card|Mjölnir, Hammer of Thor|3150646875
+card|Mockingbird, Ace Agent|17760462489
+card|Mole Man, Moloid Master|6211080000
+card|Monica Rambeau|3150646875
+card|Moon Girl and Devil Dinosaur|6211080000
+card|Moonstone, Harsh Mistress|17760462489
+card|Ms. Marvel, Kamala Khan|5434695000
+card|Multiversal Incursion|2730560625
+card|Murdock's Crusade|43283474400
+card|Namor the Sub-Mariner|2730560625
+card|Nick Fury, Agent of S.H.I.E.L.D.|6987465000
+card|Night Nurse, Healer of Heroes|17760462489
+card|Ninja of the Hand|43283474400
+card|Okoye, Dora Milaje Leader|17760462489
+card|Origin of the Avengers|5434695000
+card|Panther Pounce|43283474400
+card|Patriot, Shield Wielder|17760462489
+card|Pet Avengers|43283474400
+card|Photon Blast Barrage|17760462489
+card|Political Triumph|17760462489
+card|Powerful Broker|43283474400
+card|Project Deathlok Soldier|43283474400
+card|Punishing Punch|17760462489
+card|Pym Particles|17760462489
+card|Quake, Agent of S.H.I.E.L.D.|17760462489
+card|Quicksilver, Brash Blur|6211080000
+card|Raft Security Officer|43283474400
+card|Rapid Rescue|43283474400
+card|Red Guardian, Super-Soldier|17760462489
+card|Red Hulk|17760462489
+card|Red Room Recruit|43283474400
+card|Reptil, Dinomorpher|17760462489
+card|Repulsor Blast|43283474400
+card|Restorative Technique|43283474400
+card|Rewrite History|17760462489
+card|Rick Jones, Destined Sidekick|17760462489
+card|Robot Domination|17760462489
+card|Ronin, Shadow Stalker|17760462489
+card|Roxxon Brutes|43283474400
+card|S.H.I.E.L.D. Deployment Drone|43283474400
+card|S.H.I.E.L.D. Flying Car|6211080000
+card|S.H.I.E.L.D. Helicarrier|17760462489
+card|S.H.I.E.L.D. Spy Kit|43283474400
+card|Savage Land Dinosaur|43283474400
+card|Scientist Supreme of A.I.M.|6211080000
+card|Secret Invasion|5434695000
+card|Serpent Specialist|43283474400
+card|Shang-Chi, Master of Kung Fu|2730560625
+card|She-Hulk, Jade Defender|17760462489
+card|Shuri, Wakandan Inventor|17760462489
+card|Speed, Young Avenger|17760462489
+card|Speedball, New Warrior|17760462489
+card|Spider-Man, To the Rescue|17760462489
+card|Spider-Woman, Secret Agent|17760462489
+card|Stark Industries Executive|43283474400
+card|Stature, Size Shifter|17760462489
+card|Stolen Stark Tech|43283474400
+card|Storm, Windrider|5434695000
+card|Super Intelligence|17760462489
+card|Super Speed|43283474400
+card|Super Strength|43283474400
+card|Super Suit|43283474400
+card|Super Villain Lockup|17760462489
+card|Super-Adaptoid|6211080000
+card|Super-Skrull|6211080000
+card|Super-Soldier Serum|5434695000
+card|Surveillance Room|43283474400
+card|Swordsman, Sharp Scoundrel|17760462489
+card|Take Up the Shield|43283474400
+card|Taskmaster, Mercenary Mimic|6211080000
+card|Team Tactics|17760462489
+card|Thanos, the Mad Titan|2730560625
+card|The Astonishing Ant-Man|6211080000
+card|The Coming of Galactus|2730560625
+card|The Kingpin of Crime|6987465000
+card|The Masters of Evil|17760462489
+card|The Mighty Thor, Jane Foster|6211080000
+card|The Mind Stone|2940603750
+card|The Ruinous Wrecking Crew|6211080000
+card|The Scarlet Witch|5434695000
+card|The Sentry, Golden Guardian|5434695000
+card|The Serpent Society|6211080000
+card|The Super Hero Civil War|5434695000
+card|The Ten Rings|2730560625
+card|The Thing, Ben Grimm|17760462489
+card|The Unbeatable Squirrel Girl|5434695000
+card|The Vision|5434695000
+card|The Wondrous Wasp|6211080000
+card|Thirst for Knowledge|17760462489
+card|Thor Odinson|17760462489
+card|Thor, God of Thunder|3150646875
+card|Thunderbolts Conspiracy|6211080000
+card|Tigra, Feline Fury|17760462489
+card|Titania, Rugged Rumbler|17760462489
+card|Tony Stark|3150646875
+card|Too Evil to Stay Dead|17760462489
+card|Training Compound|16590571065
+card|Training Regimen|17760462489
+card|Trickster's Stratagem|43283474400
+card|Truck Toss|17760462489
+card|U.S.Agent, John Walker|17760462489
+card|Ultron Drone|43283474400
+card|Ultron, Artificial Malevolence|2730560625
+card|Undercover Skrull|43283474400
+card|Unliving Legionnaire|43283474400
+card|Vibranium Energy Daggers|43283474400
+card|Villainous Hideout|17760462489
+card|Vision Quest|5434695000
+card|Vision of Love|43283474400
+card|Visions of Villainy|43283474400
+card|Viv Vision, Teen Synthezoid|17760462489
+card|Volcanic Villain|43283474400
+card|Wakandan Drone Flock|43283474400
+card|Wakandan Royal Guard|43283474400
+card|War Machine, Legacy of Iron|17760462489
+card|We Say Thee Nay!|43283474400
+card|Web Up|43283474400
+card|Whiplash, Vengeful Engineer|17760462489
+card|White Tiger, Ava Ayala|17760462489
+card|White Widow, Free Agent|17760462489
+card|Wiccan, Rising Magician|17760462489
+card|Widow's Bite|43283474400
+card|Winter Soldier, Icy Assassin|5434695000
+card|Wolverine, Fierce Fighter|5434695000
+card|Wonder Man, Hollywood Hero|17760462489
+card|World War Hulk|5434695000
+card|Worlds Within Worlds|6211080000
+card|Yellowjacket, Heartless Marauder|17760462489
+sheet|foilLand|foil|false
+card|A.I.M. Labs|2
+card|Asgardian Citadel|2
+card|Avengers Hangar|2
+card|Birnin Zana Plaza|2
+card|Fisk Tower|2
+card|Forest|4
+card|Hell's Kitchen|2
+card|Island|4
+card|Los Diablos Missile Base|2
+card|Mountain|4
+card|Plains|4
+card|Pym Technologies|2
+card|Stark Industries|2
+card|Subterranean Cavern|2
+card|Swamp|4
+sheet|nonFoilLand|plain|false
+card|A.I.M. Labs|2
+card|Asgardian Citadel|2
+card|Avengers Hangar|2
+card|Birnin Zana Plaza|2
+card|Fisk Tower|2
+card|Forest|4
+card|Hell's Kitchen|2
+card|Island|4
+card|Los Diablos Missile Base|2
+card|Mountain|4
+card|Plains|4
+card|Pym Technologies|2
+card|Stark Industries|2
+card|Subterranean Cavern|2
+card|Swamp|4
+sheet|rareMythic|plain|false
+card|Absorbing Man|13632
+card|Agent Phil Coulson|13632
+card|Alien Invasion|13632
+card|Arc Reactor|11928
+card|Ares, God of War|13632
+card|Armor Wars|11928
+card|Avengers Assemble!|6915
+card|Avengers Disassembled|11928
+card|Avengers: Under Siege|11928
+card|Baron Helmut Zemo|13632
+card|Black Widow, Super Spy|6915
+card|Bruce Banner|6915
+card|Captain America's Shield|15336
+card|Captain America, Super-Soldier|6915
+card|Captain America, Wings of Freedom|11928
+card|Captain Marvel, Earth's Protector|6915
+card|Castle Doom|13632
+card|Cloak and Dagger, Entwined|13632
+card|Construct a Cosmic Cube|13632
+card|Cosmic Cube|6915
+card|Daredevil, Man Without Fear|15336
+card|Dark Fortress|13632
+card|Doctor Doom|6915
+card|Doom Reigns Supreme|13632
+card|Earth's Mightiest Heroes|5993
+card|Elektra, Daughter of the Hand|15336
+card|Epic Fight|11928
+card|Fin Fang Foom|13632
+card|Gathering Place|13632
+card|Gleaming Bastion|13632
+card|Hawkeye, Master Marksman|11928
+card|Heroic Feast|13632
+card|Hidden Lair|13632
+card|Iron Man Armor|6454
+card|Ironheart, Clever Champion|11928
+card|Jennifer Walters|6915
+card|Kang the Conqueror|6454
+card|King T'Challa|6915
+card|Leader, Super-Genius|11928
+card|Loki, God of Mischief|11928
+card|M.O.D.O.K.|6454
+card|Mjölnir, Hammer of Thor|6915
+card|Mole Man, Moloid Master|13632
+card|Monica Rambeau|6915
+card|Moon Girl and Devil Dinosaur|13632
+card|Ms. Marvel, Kamala Khan|11928
+card|Multiversal Incursion|5993
+card|Namor the Sub-Mariner|5993
+card|Nick Fury, Agent of S.H.I.E.L.D.|15336
+card|Origin of the Avengers|11928
+card|Quicksilver, Brash Blur|13632
+card|S.H.I.E.L.D. Flying Car|13632
+card|Scientist Supreme of A.I.M.|13632
+card|Secret Invasion|11928
+card|Shang-Chi, Master of Kung Fu|5993
+card|Storm, Windrider|11928
+card|Super-Adaptoid|13632
+card|Super-Skrull|13632
+card|Super-Soldier Serum|11928
+card|Taskmaster, Mercenary Mimic|13632
+card|Thanos, the Mad Titan|5993
+card|The Astonishing Ant-Man|13632
+card|The Coming of Galactus|5993
+card|The Kingpin of Crime|15336
+card|The Mighty Thor, Jane Foster|13632
+card|The Mind Stone|6454
+card|The Ruinous Wrecking Crew|13632
+card|The Scarlet Witch|11928
+card|The Sentry, Golden Guardian|11928
+card|The Serpent Society|13632
+card|The Super Hero Civil War|11928
+card|The Ten Rings|5993
+card|The Unbeatable Squirrel Girl|11928
+card|The Vision|11928
+card|The Wondrous Wasp|13632
+card|Thor, God of Thunder|6915
+card|Thunderbolts Conspiracy|13632
+card|Tony Stark|6915
+card|Training Compound|13632
+card|Ultron, Artificial Malevolence|5993
+card|Vision Quest|11928
+card|Winter Soldier, Icy Assassin|11928
+card|Wolverine, Fierce Fighter|11928
+card|World War Hulk|11928
+card|Worlds Within Worlds|13632
+sheet|sourceMaterial|plain|false
+card|Anthem of Champions|1
+card|Archangel of Thune|1
+card|Aurelia, the Warleader|1
+card|Beast Within|1
+card|Bedlam|1
+card|Black Panther, Wakandan King|1
+card|Captain America, First Avenger|1
+card|Chaos Warp|1
+card|Concerted Effort|1
+card|Counterspell|1
+card|Cyberdrive Awakener|1
+card|Dauthi Voidwalker|1
+card|Deadly Dispute|1
+card|Defense of the Heart|1
+card|Dig Through Time|1
+card|Don't Move|1
+card|Ephemerate|1
+card|Escape to the Wilds|1
+card|Extinction Event|1
+card|Fiery Emancipation|1
+card|Fight to the Death|1
+card|Final Act|1
+card|Final Showdown|1
+card|Force of Vigor|1
+card|Fury of the Horde|1
+card|Harbinger of the Seas|1
+card|Heroic Intervention|3
+card|Horn of Greed|1
+card|Iron Man, Titan of Innovation|1
+card|Light of Promise|1
+card|Lord of Atlantis|1
+card|Massacre Girl|1
+card|Mechanized Production|1
+card|Monstrous Rage|1
+card|Narset's Reversal|1
+card|No Mercy|1
+card|Path to Exile|1
+card|Primal Vigor|1
+card|Privileged Position|1
+card|Rancor|1
+card|Ravenous Tyrannosaurus|1
+card|Reconnaissance Mission|1
+card|Return to the Ranks|1
+card|Righteous Fury|1
+card|Roaming Throne|1
+card|Seize the Day|1
+card|Show and Tell|1
+card|Simulacrum Synthesizer|1
+card|Steelshaper's Gift|1
+card|Steely Resolve|1
+card|Storm, Force of Nature|1
+card|Sundering Growth|1
+card|Sword of Fire and Ice|1
+card|Teferi's Protection|1
+card|Three Steps Ahead|1
+card|Unnatural Growth|1
+card|Warleader's Call|1
+card|Wolverine, Best There Is|1
+sheet|uncommon|plain|false
+card|Abomination, Terrifying Titan|3
+card|Agent 13, Sharon Carter|3
+card|Agent Maria Hill|3
+card|Ant-Man, Colony Commander|3
+card|Arnim Zola, Bio-Fanatic|3
+card|Attuma, Atlantean Warlord|3
+card|Avengers Tower|3
+card|Baron Strucker, HYDRA Overlord|3
+card|Baxter Building|3
+card|Beast, Erudite Aerialist|3
+card|Black Panther, Vanguard|3
+card|Black Widow, Double Agent|3
+card|Bullseye, Death Dealer|3
+card|Captain America, Living Legend|3
+card|Captain Mar-Vell, Space-Born|3
+card|Claim the Kingdom|3
+card|Colleen Wing, Street Samurai|3
+card|Crossbones, Malicious Mercenary|3
+card|Dark Deed|3
+card|Death to Our Enemies|3
+card|Doc Samson, Super Psychiatrist|3
+card|Echo, Perceptive Prodigy|3
+card|Evil's Thrall|3
+card|Falcon's Wing Harness|3
+card|Falcon, Winged Wonder|3
+card|Ghost, Spectral Saboteur|3
+card|Grim Reaper, Lethal Legionnaire|3
+card|Hawkeye, Young Avenger|3
+card|Hellcat, Undying Vigilante|3
+card|Hercules, Prince of Power|3
+card|Hex Magic|3
+card|Hulk, Gamma Goliath|3
+card|Hulkling, Burgeoning Bruiser|3
+card|Human Torch, Johnny Storm|3
+card|Invisible Woman, Sue Storm|3
+card|Iron Fist, Living Weapon|3
+card|Iron Lad, Diverging Destiny|3
+card|Iron Man, Master of Machines|3
+card|Jessica Jones, Private Eye|3
+card|Justice, Vance Astrovik|3
+card|Ka-Zar of the Savage Land|3
+card|Kang, Temporal Tyrant|3
+card|Kid Loki|3
+card|Killmonger, Scourge of Wakanda|3
+card|Klaw, Sonic Subjugator|3
+card|Loki Laufeyson|3
+card|Luke Cage, Power Man|3
+card|Madame Hydra|3
+card|Madame Masque|3
+card|Mister Fantastic, Reed Richards|3
+card|Mister Hyde, Monster Within|3
+card|Misty Knight, Hero for Hire|3
+card|Mockingbird, Ace Agent|3
+card|Moonstone, Harsh Mistress|3
+card|Night Nurse, Healer of Heroes|3
+card|Okoye, Dora Milaje Leader|3
+card|Patriot, Shield Wielder|3
+card|Photon Blast Barrage|3
+card|Political Triumph|3
+card|Punishing Punch|3
+card|Pym Particles|3
+card|Quake, Agent of S.H.I.E.L.D.|3
+card|Red Guardian, Super-Soldier|3
+card|Red Hulk|3
+card|Reptil, Dinomorpher|3
+card|Rewrite History|3
+card|Rick Jones, Destined Sidekick|3
+card|Robot Domination|3
+card|Ronin, Shadow Stalker|3
+card|S.H.I.E.L.D. Helicarrier|3
+card|She-Hulk, Jade Defender|3
+card|Shuri, Wakandan Inventor|3
+card|Speed, Young Avenger|3
+card|Speedball, New Warrior|3
+card|Spider-Man, To the Rescue|3
+card|Spider-Woman, Secret Agent|3
+card|Stature, Size Shifter|3
+card|Super Intelligence|3
+card|Super Villain Lockup|3
+card|Swordsman, Sharp Scoundrel|3
+card|Team Tactics|3
+card|The Masters of Evil|3
+card|The Thing, Ben Grimm|3
+card|Thirst for Knowledge|3
+card|Thor Odinson|3
+card|Tigra, Feline Fury|3
+card|Titania, Rugged Rumbler|3
+card|Too Evil to Stay Dead|3
+card|Training Regimen|3
+card|Truck Toss|3
+card|U.S.Agent, John Walker|3
+card|Villainous Hideout|3
+card|Viv Vision, Teen Synthezoid|3
+card|War Machine, Legacy of Iron|3
+card|Whiplash, Vengeful Engineer|3
+card|White Tiger, Ava Ayala|3
+card|White Widow, Free Agent|3
+card|Wiccan, Rising Magician|3
+card|Wonder Man, Hollywood Hero|3
+card|Yellowjacket, Heartless Marauder|3
+sheet|wildcard|plain|false
+card|A.I.M. Scientists|1276509000
+card|A.I.M. Synthoids|1276509000
+card|Abomination, Terrifying Titan|5305073211
+card|Absorbing Man|2374012800
+card|Aerial Doombot|1276509000
+card|Agent 13, Sharon Carter|5305073211
+card|Agent Maria Hill|5305073211
+card|Agent Phil Coulson|2374012800
+card|Agent of Atlas|1276509000
+card|Agents of HYDRA|1276509000
+card|Agents of S.H.I.E.L.D.|1276509000
+card|Alien Invasion|2374012800
+card|Ant-Man's Army|1276509000
+card|Ant-Man, Colony Commander|5305073211
+card|Arc Reactor|2077261200
+card|Ares, God of War|2374012800
+card|Armor Wars|2077261200
+card|Arnim Zola, Bio-Fanatic|5305073211
+card|Atlantean Cavalry|1276509000
+card|Atlantis Attacks|1276509000
+card|Attuma, Atlantean Warlord|5305073211
+card|Avengers Assemble!|705744900
+card|Avengers Disassembled|2077261200
+card|Avengers Tower|5305073211
+card|Avengers: Under Siege|2077261200
+card|Baron Helmut Zemo|2374012800
+card|Baron Strucker, HYDRA Overlord|5305073211
+card|Baxter Building|5305073211
+card|Beast, Erudite Aerialist|5305073211
+card|Black Panther, Vanguard|5305073211
+card|Black Widow, Double Agent|5305073211
+card|Black Widow, Super Spy|705744900
+card|Blazing Crescendo|1276509000
+card|Bold Biochemist|1276509000
+card|Borough Backup|1276509000
+card|Brave Brawler|1276509000
+card|Bruce Banner|705744900
+card|Bullseye, Death Dealer|5305073211
+card|Call Damage Control|1276509000
+card|Captain America's Shield|2670764400
+card|Captain America, Living Legend|5305073211
+card|Captain America, Super-Soldier|705744900
+card|Captain America, Wings of Freedom|2077261200
+card|Captain Mar-Vell, Space-Born|5305073211
+card|Captain Marvel, Earth's Protector|705744900
+card|Castle Doom|2374012800
+card|Claim the Kingdom|5305073211
+card|Cloak and Dagger, Entwined|2374012800
+card|Colleen Wing, Street Samurai|5305073211
+card|Construct a Cosmic Cube|2374012800
+card|Cosmic Cube|705744900
+card|Crimson Operative|1276509000
+card|Crossbones, Malicious Mercenary|5305073211
+card|Crowd of True Believers|1276509000
+card|Cruel Alliance|1276509000
+card|Daredevil, Man Without Fear|2670764400
+card|Dark Deed|5305073211
+card|Dark Fortress|3964739400
+card|Death to Our Enemies|5305073211
+card|Decoy Ploy|1276509000
+card|Dependable Quinjet|1276509000
+card|Depower|1276509000
+card|Doc Samson, Super Psychiatrist|5305073211
+card|Doctor Doom|705744900
+card|Doom Reigns Supreme|2374012800
+card|Earth's Mightiest Heroes|611645580
+card|Echo, Perceptive Prodigy|5305073211
+card|Elektra, Daughter of the Hand|2670764400
+card|Epic Fight|2077261200
+card|Evil's Thrall|5305073211
+card|Falcon's Wing Harness|5305073211
+card|Falcon, Winged Wonder|5305073211
+card|Fin Fang Foom|2374012800
+card|Frozen in Ice|1276509000
+card|Futurist Forge|1276509000
+card|Gathering Place|3964739400
+card|Ghost, Spectral Saboteur|5305073211
+card|Giant Growth|1276509000
+card|Giant-Sized Flying Ant|1276509000
+card|Gleaming Bastion|3964739400
+card|Go Nuts!|1276509000
+card|Grim Reaper, Lethal Legionnaire|5305073211
+card|Guerrilla Gorilla|1276509000
+card|H.E.R.B.I.E. Scout Unit|1276509000
+card|HULK SMASH!|1276509000
+card|HYDRA Assault Robot|1276509000
+card|HYDRA Infiltration|1276509000
+card|HYDRA Troopers|1276509000
+card|Hawkeye's Bow|1276509000
+card|Hawkeye, Master Marksman|2077261200
+card|Hawkeye, Young Avenger|5305073211
+card|Helicarrier Strike|1276509000
+card|Hellcat, Undying Vigilante|5305073211
+card|Hercules, Prince of Power|5305073211
+card|Hero in Training|1276509000
+card|Heroic Feast|2374012800
+card|Hex Magic|5305073211
+card|Hidden Lair|3964739400
+card|Hire a Crew|1276509000
+card|Hour of Defeat|1276509000
+card|Hulk, Gamma Goliath|5305073211
+card|Hulkling, Burgeoning Bruiser|5305073211
+card|Human Torch, Johnny Storm|5305073211
+card|Hydraulic Helper|1276509000
+card|I Am Iron Man|1276509000
+card|Invisible Woman, Sue Storm|5305073211
+card|Iron Fist, Living Weapon|5305073211
+card|Iron Lad, Diverging Destiny|5305073211
+card|Iron Man Armor|658695240
+card|Iron Man, Master of Machines|5305073211
+card|Ironheart, Clever Champion|2077261200
+card|Jennifer Walters|705744900
+card|Jessica Jones, Private Eye|5305073211
+card|Justice, Vance Astrovik|5305073211
+card|K'un-Lun Warrior|1276509000
+card|Ka-Zar of the Savage Land|5305073211
+card|Kang the Conqueror|658695240
+card|Kang, Temporal Tyrant|5305073211
+card|Kid Loki|5305073211
+card|Killmonger, Scourge of Wakanda|5305073211
+card|King T'Challa|705744900
+card|Kingpin's Enforcers|1276509000
+card|Klaw, Sonic Subjugator|5305073211
+card|Knight of Wundagore|1276509000
+card|Kree Commandos|1276509000
+card|Kree Sentinel|1276509000
+card|Leader, Super-Genius|2077261200
+card|Lightning Strike|1276509000
+card|Loki Laufeyson|5305073211
+card|Loki, God of Mischief|2077261200
+card|Luke Cage, Power Man|5305073211
+card|M.O.D.O.K.|658695240
+card|Machinesmith Automaton|1276509000
+card|Madame Hydra|5305073211
+card|Madame Masque|5305073211
+card|Mister Fantastic, Reed Richards|5305073211
+card|Mister Hyde, Monster Within|5305073211
+card|Misty Knight, Hero for Hire|5305073211
+card|Mjölnir, Hammer of Thor|705744900
+card|Mockingbird, Ace Agent|5305073211
+card|Mole Man, Moloid Master|2374012800
+card|Monica Rambeau|705744900
+card|Moon Girl and Devil Dinosaur|2374012800
+card|Moonstone, Harsh Mistress|5305073211
+card|Ms. Marvel, Kamala Khan|2077261200
+card|Multiversal Incursion|611645580
+card|Murdock's Crusade|1276509000
+card|Namor the Sub-Mariner|611645580
+card|Nick Fury, Agent of S.H.I.E.L.D.|2670764400
+card|Night Nurse, Healer of Heroes|5305073211
+card|Ninja of the Hand|1276509000
+card|Okoye, Dora Milaje Leader|5305073211
+card|Origin of the Avengers|2077261200
+card|Panther Pounce|1276509000
+card|Patriot, Shield Wielder|5305073211
+card|Pet Avengers|1276509000
+card|Photon Blast Barrage|5305073211
+card|Political Triumph|5305073211
+card|Powerful Broker|1276509000
+card|Project Deathlok Soldier|1276509000
+card|Punishing Punch|5305073211
+card|Pym Particles|5305073211
+card|Quake, Agent of S.H.I.E.L.D.|5305073211
+card|Quicksilver, Brash Blur|2374012800
+card|Raft Security Officer|1276509000
+card|Rapid Rescue|1276509000
+card|Red Guardian, Super-Soldier|5305073211
+card|Red Hulk|5305073211
+card|Red Room Recruit|1276509000
+card|Reptil, Dinomorpher|5305073211
+card|Repulsor Blast|1276509000
+card|Restorative Technique|1276509000
+card|Rewrite History|5305073211
+card|Rick Jones, Destined Sidekick|5305073211
+card|Robot Domination|5305073211
+card|Ronin, Shadow Stalker|5305073211
+card|Roxxon Brutes|1276509000
+card|S.H.I.E.L.D. Deployment Drone|1276509000
+card|S.H.I.E.L.D. Flying Car|2374012800
+card|S.H.I.E.L.D. Helicarrier|5305073211
+card|S.H.I.E.L.D. Spy Kit|1276509000
+card|Savage Land Dinosaur|1276509000
+card|Scientist Supreme of A.I.M.|2374012800
+card|Secret Invasion|2077261200
+card|Serpent Specialist|1276509000
+card|Shang-Chi, Master of Kung Fu|611645580
+card|She-Hulk, Jade Defender|5305073211
+card|Shuri, Wakandan Inventor|5305073211
+card|Speed, Young Avenger|5305073211
+card|Speedball, New Warrior|5305073211
+card|Spider-Man, To the Rescue|5305073211
+card|Spider-Woman, Secret Agent|5305073211
+card|Stark Industries Executive|1276509000
+card|Stature, Size Shifter|5305073211
+card|Stolen Stark Tech|1276509000
+card|Storm, Windrider|2077261200
+card|Super Intelligence|5305073211
+card|Super Speed|1276509000
+card|Super Strength|1276509000
+card|Super Suit|1276509000
+card|Super Villain Lockup|5305073211
+card|Super-Adaptoid|2374012800
+card|Super-Skrull|2374012800
+card|Super-Soldier Serum|2077261200
+card|Surveillance Room|1276509000
+card|Swordsman, Sharp Scoundrel|5305073211
+card|Take Up the Shield|1276509000
+card|Taskmaster, Mercenary Mimic|2374012800
+card|Team Tactics|5305073211
+card|Thanos, the Mad Titan|611645580
+card|The Astonishing Ant-Man|2374012800
+card|The Coming of Galactus|611645580
+card|The Kingpin of Crime|2670764400
+card|The Masters of Evil|5305073211
+card|The Mighty Thor, Jane Foster|2374012800
+card|The Mind Stone|658695240
+card|The Ruinous Wrecking Crew|2374012800
+card|The Scarlet Witch|2077261200
+card|The Sentry, Golden Guardian|2077261200
+card|The Serpent Society|2374012800
+card|The Super Hero Civil War|2077261200
+card|The Ten Rings|611645580
+card|The Thing, Ben Grimm|5305073211
+card|The Unbeatable Squirrel Girl|2077261200
+card|The Vision|2077261200
+card|The Wondrous Wasp|2374012800
+card|Thirst for Knowledge|5305073211
+card|Thor Odinson|5305073211
+card|Thor, God of Thunder|705744900
+card|Thunderbolts Conspiracy|2374012800
+card|Tigra, Feline Fury|5305073211
+card|Titania, Rugged Rumbler|5305073211
+card|Tony Stark|705744900
+card|Too Evil to Stay Dead|5305073211
+card|Training Compound|3964739400
+card|Training Regimen|5305073211
+card|Trickster's Stratagem|1276509000
+card|Truck Toss|5305073211
+card|U.S.Agent, John Walker|5305073211
+card|Ultron Drone|1276509000
+card|Ultron, Artificial Malevolence|611645580
+card|Undercover Skrull|1276509000
+card|Unliving Legionnaire|1276509000
+card|Vibranium Energy Daggers|1276509000
+card|Villainous Hideout|5305073211
+card|Vision Quest|2077261200
+card|Vision of Love|1276509000
+card|Visions of Villainy|1276509000
+card|Viv Vision, Teen Synthezoid|5305073211
+card|Volcanic Villain|1276509000
+card|Wakandan Drone Flock|1276509000
+card|Wakandan Royal Guard|1276509000
+card|War Machine, Legacy of Iron|5305073211
+card|We Say Thee Nay!|1276509000
+card|Web Up|1276509000
+card|Whiplash, Vengeful Engineer|5305073211
+card|White Tiger, Ava Ayala|5305073211
+card|White Widow, Free Agent|5305073211
+card|Wiccan, Rising Magician|5305073211
+card|Widow's Bite|1276509000
+card|Winter Soldier, Icy Assassin|2077261200
+card|Wolverine, Fierce Fighter|2077261200
+card|Wonder Man, Hollywood Hero|5305073211
+card|World War Hulk|2077261200
+card|Worlds Within Worlds|2374012800
+card|Yellowjacket, Heartless Marauder|5305073211
