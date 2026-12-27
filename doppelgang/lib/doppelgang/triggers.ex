@@ -113,6 +113,7 @@ defmodule Doppelgang.Triggers do
           controller: &1.controller,
           condition: Map.get(&1.trigger, :condition),
           subject: Map.get(&1, :subject),
+          subjects: Map.get(&1, :subjects, []),
           amount: Map.get(&1, :amount)
         })
       )
@@ -277,6 +278,11 @@ defmodule Doppelgang.Triggers do
           do: e.id
 
     equipments != [] and a.source in [id | equipments]
+  end
+
+  defp again?(s, %{card: %{triggers_again: {:source, what}}} = o, _event, a) do
+    source = State.permanent(s, a.source) || get_in(s.last_known, [a.source, :object])
+    source != nil and Target.matches?(s, source, what, o.controller, o.id)
   end
 
   # One that triggers once for several things happening at once (`merge_once/1`) does so each
@@ -474,6 +480,16 @@ defmodule Doppelgang.Triggers do
     case Enum.find(s.stack, &(&1.id == id)) do
       %{ability: nil} = spell -> replicate(p, spell) ++ storm(s, p, spell)
       _ -> []
+    end
+  end
+
+  # Paradigm: "at the beginning of each of your first main phases", for each such spell its
+  # controller has resolved.
+  defp triggered(s, {:step, :main1}) do
+    for {:paradigm, p, name} <- Enum.uniq(s.events), p == s.active do
+      card = Card.get(name)
+      source = Enum.find_value(State.player(s, p).exile, 0, &(&1.card.name == name && &1.id))
+      ability(p, source, card, %{when: :paradigm, targets: [], effects: [{:cast_paradigm, name}]})
     end
   end
 
@@ -916,7 +932,8 @@ defmodule Doppelgang.Triggers do
          (Map.get(opts, :to) == :creature and Map.get(info, :creature, false))) and
       Map.get(opts, :min, 0) <= Map.get(info, :amount, 0) and
       reaching?(Map.get(opts, :reaching), info) and
-      (not Map.has_key?(opts, :player) or Map.get(info, :player) != l.controller) and
+      (not Map.has_key?(opts, :player) or
+         Map.get(info, :player) == l.controller == (opts.player == :you)) and
       (Map.get(opts, :control_from) != :you or Map.get(info, :control_from) == l.controller) and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
@@ -1197,6 +1214,15 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # (A player, of an ability.)
+  defp occurrences(s, {:target, p, stack_id, {:player, player} = target}) do
+    ability? = Enum.any?(s.stack, &(&1.id == stack_id and &1.ability != nil))
+    info = %{by: :ability, player: p, once: {:target, stack_id}}
+
+    if(ability?, do: [%{occurrence([:becomes_target], nil, info) | player: player}], else: []) ++
+      crime(s, p, stack_id, target)
+  end
+
   defp occurrences(s, {:target, p, stack_id, target}), do: crime(s, p, stack_id, target)
 
   # 702.149d: a creature trains as its training ability puts a counter on it.
@@ -1236,6 +1262,11 @@ defmodule Doppelgang.Triggers do
           do: occurrence([:unblocked], o, %{player: o.controller})
 
     once ++ each ++ unblocked
+  end
+
+  defp occurrences(s, {:teamwork, _p, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: occurrence([:tapped_for_teamwork], o, %{})
   end
 
   defp occurrences(s, {:becomes_tapped, id}) do
@@ -1669,6 +1700,8 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # "The first time that creature has become tapped this turn".
+  defp counted({:becomes_tapped, _} = event), do: &(&1 == event)
   defp counted({:draw, p}), do: &(&1 == {:draw, p})
   defp counted({:gain_life, p, _}), do: &match?({:gain_life, ^p, _}, &1)
 
@@ -1802,7 +1835,7 @@ defmodule Doppelgang.Triggers do
       |> Enum.drop(1)
       |> Enum.count(&match?({:cast, _, _, _}, &1))
 
-    if :storm in keywords and before > 0 do
+    if before > 0 and (:storm in keywords or Characteristics.spell_has?(s, spell, :storm)) do
       trigger = %{when: :storm, targets: [], effects: [{:copy_spell, spell.id, before}]}
       [ability(p, spell.id, spell.card, trigger)]
     else
@@ -1914,6 +1947,19 @@ defmodule Doppelgang.Triggers do
       %{cast_from: :hand} -> false
       _ -> true
     end
+  end
+
+  # "If they entered or were cast from a graveyard"; "if the amount of mana spent to cast it was less
+  # than its mana value".
+  # (Of several at once, one that did is enough.)
+  def condition_holds?(s, %{condition: condition} = ability)
+      when condition in [:subject_from_graveyard, :underpaid] do
+    ids = List.wrap(Map.get(ability, :subject)) ++ Map.get(ability, :subjects, [])
+
+    Enum.any?(
+      ids,
+      &Condition.holds?(s, condition, ability.controller, %{ability: %{subject: &1}})
+    )
   end
 
   # "Whenever an Aura you control enters, if you cast it".
@@ -2352,6 +2398,10 @@ defmodule Doppelgang.Triggers do
         t not in object.targets,
         Target.together?(s, r, object.targets, t),
         do: {:target, t}
+  end
+
+  defp divided_options(s, object, {:most, k, r}, amount) do
+    if length(object.targets) >= k, do: [], else: divided_options(s, object, r, amount)
   end
 
   # Who or what else could be one of the targets damage is divided among.

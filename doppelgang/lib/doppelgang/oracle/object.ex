@@ -91,8 +91,8 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(toughness_over_power colourless multicoloured monocoloured historic kicked modal prepared single_target
-                      permanent chosen_type)a
+  @spell_qualities ~w(toughness_over_power colourless multicoloured monocoloured historic kicked modal prepared
+                      single_target permanent chosen_type x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -585,6 +585,9 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
+
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
     do: {:attacking_or_blocking, rest}
 
@@ -1045,6 +1048,87 @@ defmodule Doppelgang.Oracle.Object do
   # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
+
+  # 107.3: "a spell with {X} in its mana cost".
+  defp qualifier([
+         {:word, "with"},
+         {:mana, :x},
+         {:word, "in"},
+         {:word, "its"},
+         {:word, "mana"},
+         {:word, "cost"} | rest
+       ]),
+       do: {:x_in_cost, rest}
+
+  # "With power or toughness 4 or greater".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {{:min_power_or_toughness, n}, rest}
+
+  # Converge: "with mana value less than or equal to the number of colors of mana spent to cast ~".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"},
+         {:word, colors},
+         {:word, "of"},
+         {:word, "mana"},
+         {:word, "spent"},
+         {:word, "to"},
+         {:word, "cast"},
+         :self | rest
+       ])
+       when colors in ["color", "colors"],
+       do: {{:max_mana_value, :source_colours_spent}, rest}
+
+  # "Target creature you control that's attacking alone" (506.5).
+  defp qualifier([{:word, "that's"}, {:word, "attacking"}, {:word, "alone"} | rest]),
+    do: {:attacking_alone, rest}
+
+  # "Target creature that dealt damage this turn" (120.1), to anything.
+  defp qualifier([
+         {:word, "that"},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:dealt_damage_as_source_this_turn, rest}
+
+  # "An Equipment attached to ~".
+  defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
+    do: {:attached_to_source, rest}
+
+  # "Each creature you control that you've put one or more +1/+1 counters on this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "you've"},
+         {:word, "put"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:counter, kind}},
+         {:word, "on"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {{:counters_put_this_turn, kind}, rest}
 
   # "Target creature that was dealt damage this turn" (120.1).
   defp qualifier([
@@ -1603,7 +1687,7 @@ defmodule Doppelgang.Oracle.Object do
     {init, [last]} = Enum.split(nouns, -1)
 
     with [{:type, type}, {:noun, :spell}] <- last,
-         true <- Enum.all?(filters, &(&1 == :single_target)),
+         true <- Enum.all?(filters, &(&1 == :single_target or match?({:targets, _}, &1))),
          {:ok, types} <- spell_types(init) do
       {:ok, {:spell, [{:types, types ++ [type]} | filters]}}
     else

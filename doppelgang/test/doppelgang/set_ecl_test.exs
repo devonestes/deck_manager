@@ -21,9 +21,13 @@ defmodule Doppelgang.SetEclTest do
   defp choosing(s, wanted \\ []) do
     finish(s, fn d ->
       Enum.find(wanted, &(&1 in d.options)) ||
-        if(:yes in d.options, do: :yes, else: hd(d.options))
+        if(:yes in d.options, do: :yes, else: something(d.options))
     end)
   end
+
+  # The first thing to do rather than nothing.
+  defp something(options),
+    do: Enum.find(options, hd(options), &(&1 not in [:no, :done, :no_target, :decline]))
 
   defp play(s, me, name, wanted \\ []) do
     {id, s} = give(s, me, name)
@@ -41,7 +45,10 @@ defmodule Doppelgang.SetEclTest do
 
         answer =
           Enum.find(wanted, &(&1 in d.options)) ||
-            Enum.find([:yes, :done], hd(d.options), &(&1 in d.options))
+            if(:yes in d.options or d.kind == :block,
+              do: hd(d.options),
+              else: something(d.options)
+            )
 
         s |> act!(answer) |> onward(stop?, wanted)
 
@@ -57,7 +64,9 @@ defmodule Doppelgang.SetEclTest do
     |> onward(&(&1.step == :main2), wanted)
   end
 
-  defp next_turn(s, me), do: onward(s, &(&1.turn > s.turn and &1.active == me and &1.step == :main1))
+  defp next_turn(s, me),
+    do: onward(s, &(&1.turn > s.turn and &1.active == me and &1.step == :main1))
+
   defp types(s, id), do: Characteristics.subtypes(s, State.permanent(s, id))
   defp every_type?(types), do: Enum.all?(Words.creature_types(), &(&1 in types))
 
@@ -198,12 +207,12 @@ defmodule Doppelgang.SetEclTest do
   end
 
   test "wither deals its damage to creatures as counters" do
-    {s, me, them, [slinger]} = ready(["Ordinary Bear"])
+    {s, me, them, [slinger]} = ready(["Little Bear"])
     {champion, s} = put(s, them, "Champion of the Clachan")
     s = play(s, me, "Barbed Bloodletter", [at_permanent(slinger)])
     s = s |> pass_until(at(1, :declare_attackers)) |> attack([slinger])
     s = s |> block([{champion, slinger}]) |> onward(&(&1.step == :main2))
-    assert counters(s, champion, :m1m1) == 3
+    assert counters(s, champion, :m1m1) == 4
   end
 
   test "Bark of Doran: the greater of its power and toughness" do
@@ -229,7 +238,10 @@ defmodule Doppelgang.SetEclTest do
     assert State.permanent(s, ashling).card.name == "Ashling, Rimebound"
     s = s |> pass_until(&(&1.turn == 5 and &1.step == :upkeep)) |> onward(&(&1.step == :main1))
     lands = for o <- s.battlefield, :land in o.card.types, do: o.id
-    s = Enum.reduce(lands, s, fn id, s -> State.update_permanent(s, id, &%{&1 | tapped: true}) end)
+
+    s =
+      Enum.reduce(lands, s, fn id, s -> State.update_permanent(s, id, &%{&1 | tapped: true}) end)
+
     {small, s} = give(s, me, "Little Bear")
     refute {:cast, small} in options(s)
   end
@@ -360,8 +372,8 @@ defmodule Doppelgang.SetEclTest do
 
   test "Gathering Stone keeps a card of its type, and may bury another" do
     {s, me, _, []} = ready([], 4)
-    {_, s} = on_top(s, me, "Prideful Feastling")
-    s = play(s, me, "Gathering Stone")
+    {card, s} = on_top(s, me, "Prideful Feastling")
+    s = play(s, me, "Gathering Stone", [{:creature_type, :shapeshifter}, {:take, [card]}])
     assert "Prideful Feastling" in hand(s, me)
     {_, s} = on_top(s, me, "Forest")
     s = onward(s, &(&1.turn == 3 and &1.step == :draw))
@@ -386,7 +398,7 @@ defmodule Doppelgang.SetEclTest do
     s = pass_until(s, &(&1.priority == me))
     s = play(s, me, "Glen Elendra's Answer")
     assert on_battlefield?(s, bear)
-    assert [_] = mine(s, me, "Faerie")
+    assert [_] = for(o <- s.battlefield, o.token, :faerie in o.card.subtypes, do: o)
   end
 
   test "Gloom Ripper: Elves here and in the graveyard" do
@@ -414,7 +426,11 @@ defmodule Doppelgang.SetEclTest do
     {bear, s} = put(s, me, "Prideful Feastling")
 
     s =
-      play(s, me, "Grub's Command", [{:modes, [0, 3]}, at_permanent(bear), {:target, {:player, me}}])
+      play(s, me, "Grub's Command", [
+        {:modes, [0, 3]},
+        at_permanent(bear),
+        {:target, {:player, me}}
+      ])
 
     assert "Gristle Glutton" in hand(s, me)
     assert length(mine(s, me, "Prideful Feastling")) == 2
@@ -432,28 +448,34 @@ defmodule Doppelgang.SetEclTest do
 
   test "Kinbinding counts the creatures that entered this turn" do
     {s, me, _, [_, bear]} = ready(["Kinbinding", "Ordinary Bear"])
-    {power, _} = size(s, bear)
-    s = play(s, me, "Little Bear")
-    s = play(s, me, "Little Bear")
-    assert size(s, bear) == {power + 2, 2 + 2}
+    {power, toughness} = size(s, bear)
+    s = play(s, me, "Prideful Feastling")
+    s = play(s, me, "Prideful Feastling")
+    assert size(s, bear) == {power + 2, toughness + 2}
     s = onward(s, &(&1.turn == 2))
-    assert size(s, bear) == {2, 2}
+    assert size(s, bear) == {4, 5}
   end
 
   test "Kirol copies a triggered ability" do
-    {s, me, _, [_, _, _]} = ready(["Kirol, Attentive First-Year", "Little Bear", "Little Bear"])
+    {s, me, _, [_, _, _]} =
+      ready(["Kirol, Attentive First-Year", "Ordinary Bear", "Ordinary Bear"])
+
     {id, s} = give(s, me, "Blighted Blackthorn")
-    s = s |> act!({:cast, id}) |> pay() |> pass_until(&(&1.stack != [] and hd(&1.stack).ability != nil))
+
+    s =
+      s
+      |> act!({:cast, id})
+      |> pay()
+      |> pass_until(&(&1.stack != [] and hd(&1.stack).ability != nil))
+
     copy = Enum.find(options(s), &match?({:activate, _, _}, &1))
     n = length(s.stack)
+    [bear | _] = mine(s, me, "Ordinary Bear")
     kirol = hd(mine(s, me, "Kirol, Attentive First-Year")).id
     assert Enum.any?(options(s), &match?({:activate, ^kirol, _}, &1)), inspect({copy, n})
-    s = activate(s, kirol, 0) |> choosing()
-    assert counters_among(s, me) == 4
+    s = activate(s, kirol, 0) |> choosing([{:choose, bear.id}])
+    assert counters(s, bear.id, :m1m1) == 4
   end
-
-  defp counters_among(s, p),
-    do: Enum.sum(for o <- s.battlefield, o.controller == p, do: Map.get(o.counters, :m1m1, 0))
 
   test "Lavaleaper: haste for all, and basics make one more for whoever taps them" do
     {s, me, them, [_, bear]} = ready(["Lavaleaper", "Ordinary Bear"], 0)
@@ -469,13 +491,13 @@ defmodule Doppelgang.SetEclTest do
     {_, s} = give(s, me, "Champion of the Clachan")
     s = activate(s, attack, 0) |> choosing()
     assert mine(s, me, "Champion of the Clachan") == []
-    {_, s} = give(s, me, "Ordinary Bear")
+    {_, s} = give(s, me, "Little Bear")
     s = activate(s, attack, 0) |> choosing()
-    [bear] = mine(s, me, "Ordinary Bear")
+    [bear] = mine(s, me, "Little Bear")
     s = hit(s, bear.id)
-    assert life(s, them) == 18
+    assert life(s, them) == 17
     s = onward(s, &(&1.turn == 2))
-    assert mine(s, me, "Ordinary Bear") == []
+    assert mine(s, me, "Little Bear") == []
   end
 
   test "Morningtide's Light: no damage to you, and the creatures back tapped" do
@@ -629,7 +651,11 @@ defmodule Doppelgang.SetEclTest do
     {s, me, them, [_, _, _]} = ready(["Ordinary Bear", "Little Bear", "Dawnhand Eulogist"], 6)
     {_, s} = put_all(s, them, ["Dawnhand Eulogist", "Ordinary Bear"])
     s = play(s, me, "Winnowing")
-    creatures = fn p -> for o <- s.battlefield, o.controller == p, :creature in o.card.types, do: o end
+
+    creatures = fn p ->
+      for o <- s.battlefield, o.controller == p, :creature in o.card.types, do: o
+    end
+
     assert length(creatures.(them)) == 1
     assert length(creatures.(me)) in [1, 2]
   end
@@ -638,9 +664,10 @@ defmodule Doppelgang.SetEclTest do
     {s, me, them, []} = ready([], 0)
     s = lands(s, me, "Island", 2)
     {bear, s} = put(s, them, "Ordinary Bear")
+    s = pass_until(s, at(2, :declare_attackers))
     {swat, s} = give(s, me, "Swat Away")
-    s = pass_until(s, at(2, :declare_attackers)) |> attack([bear])
-    s = pass_until(s, &(&1.priority == me or &1.step == :main2))
+    s = s |> act!({:attack, bear}) |> act!(:done)
+    s = pass_until(s, &(&1.priority == me))
     assert {:cast, swat} in options(s)
   end
 end

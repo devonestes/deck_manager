@@ -1,0 +1,1482 @@
+# Marvel Super Heroes (MSH): the cards of its Play Boosters the engine hadn't yet.
+
+A.I.M. Labs
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {U} or {B}.
+
+A.I.M. Scientists {3}{U}
+Creature — Human Scientist Villain 3/3
+When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+A.I.M. Synthoids {2}
+Artifact Creature — Robot Villain 1/3
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Abomination, Terrifying Titan {3}{R/G}
+Legendary Creature — Gamma Villain 4/4
+Trample
+Power-up — {5}{R/G}{R/G}: Put a +1/+1 counter on Abomination. He fights up to one target creature an opponent controls. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Aerial Doombot {U}
+Artifact Creature — Robot Villain 1/1
+Flying
+Power-up — {5}{U}: Put three +1/+1 counters on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Agent 13, Sharon Carter {2}{W}
+Legendary Creature — Human Spy Hero 3/2
+Whenever a creature you control attacks alone, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Agent Maria Hill {W}
+Legendary Creature — Human Spy Hero 2/1
+Whenever Agent Maria Hill becomes tapped to pay a teamwork cost, put a +1/+1 counter on her and draw a card.
+
+Agent Phil Coulson {1}{W}
+Legendary Creature — Human Spy Hero 2/2
+Vigilance
+{T}: Put a +1/+1 counter on each other Hero you control.
+
+Agent of Atlas {1}{W}
+Creature — Human Spy Hero 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Agents of HYDRA {1}{B}
+Creature — Human Spy Villain 1/1
+When this creature dies, create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)
+
+Agents of S.H.I.E.L.D. {2}{W}
+Creature — Human Spy Hero 2/4
+Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.
+
+Alien Invasion {1}{R}{R}{G}
+Enchantment
+At the beginning of combat on your turn, create a 1/1 red Alien creature token with haste and "This token attacks each combat if able." Put a +1/+1 counter on it for each invasion counter on this enchantment, then put an invasion counter on this enchantment.
+
+Ant-Man's Army {2}{G}
+Creature — Insect 3/2
+When this creature enters, create a Food token or a Treasure token. (A Food token is an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life." A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Ant-Man, Colony Commander {1}{G}{U}
+Legendary Creature — Human Rogue Hero 2/2
+Whenever Ant-Man attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature.
+Whenever you put a +1/+1 counter on a creature, create a 1/1 green Insect creature token. This ability triggers only once each turn.
+
+Arc Reactor {5}
+Artifact
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+This artifact enters tapped.
+{T}: Add {C}{C}{C}.
+
+Archangel of Thune {3}{W}{W}
+Creature — Angel 3/4
+Flying
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+Whenever you gain life, put a +1/+1 counter on each creature you control.
+
+Ares, God of War {1}{B}{R}
+Legendary Creature — God Warrior Villain 4/3
+Ares attacks each combat if able.
+Whenever an attacking creature you control dies, return that card to its owner's hand.
+
+Armor Wars {2}{U}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — You may draw a card for each artifact you control. If you do, each opponent draws a card.
+II — Artifact spells you cast this turn cost {1} less to cast.
+III — This Saga deals X damage to target opponent, where X is the greatest mana value among artifacts you control.
+
+Arnim Zola, Bio-Fanatic {2}{B}
+Legendary Artifact Creature — Scientist Villain 2/3
+{3}, {T}: Create a tapped 2/1 black Villain creature token with menace. Activate only if there are two or more creature cards in your graveyard. (It can't be blocked except by two or more creatures.)
+
+Asgardian Citadel
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {R} or {W}.
+
+Atlantean Cavalry {2}{U}
+Creature — Merfolk Soldier 3/2
+Vigilance
+Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+
+Atlantis Attacks {5}{U}{U}
+Sorcery
+Teamwork 4 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 4 or more.)
+Choose one. If this spell was cast using teamwork, choose both instead.
+• Target player creates a 6/5 blue Leviathan creature token with hexproof.
+• Return one or two target nonland permanents to their owners' hands.
+
+Attuma, Atlantean Warlord {2}{U}{U}
+Legendary Creature — Merfolk Warrior Villain 3/4
+Other Merfolk you control get +1/+1.
+Whenever one or more Merfolk you control attack a player, draw a card.
+
+Aurelia, the Warleader {2}{R}{R}{W}{W}
+Legendary Creature — Angel 3/4
+Flying, vigilance, haste
+Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.
+
+Avengers Assemble! {4}{W}
+Enchantment
+Flash
+Heroes you control get +2/+2.
+At the beginning of each end step, if you attacked with a Hero this turn or a Hero entered the battlefield under your control this turn, draw a card.
+
+Avengers Disassembled {1}{R}{R}
+Sorcery
+Choose one or both —
+• Avengers Disassembled deals 3 damage to each creature.
+• Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Avengers Hangar
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {W} or {U}.
+
+Avengers Tower
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source.
+{4}, {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+
+Avengers: Under Siege {2}{B}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create two 2/1 black Villain creature tokens with menace.
+II — This Saga deals 2 damage to each non-Villain creature and each opponent.
+III — Create a Treasure token for each Villain you control.
+
+Baron Strucker, HYDRA Overlord {2}{B}
+Legendary Creature — Human Villain 2/2
+Villain spells you cast cost {1} less to cast.
+Whenever another Villain you control enters, you may have it connive. Do this only once each turn. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Baxter Building
+Land
+{T}: Add {C}.
+{4}, {T}: Add four mana in any combination of colors.
+{4}, {T}: Draw a card. Activate only if you control a creature with toughness 4 or greater.
+
+Beast, Erudite Aerialist {3}{G/U}
+Legendary Creature — Mutant Scientist Hero 3/3
+As long as you've put one or more +1/+1 counters on Beast this turn, he has flying.
+Whenever Beast deals combat damage to a player, draw a card.
+
+Bedlam {2}{R}{R}
+Enchantment
+Creatures can't block.
+
+Birnin Zana Plaza
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {G} or {W}.
+
+Black Panther, Vanguard {2}{G}{W}
+Legendary Creature — Human Warrior Hero 4/4
+Whenever another nontoken Hero you control enters, choose one —
+• Create a 1/1 white Soldier creature token.
+• Creatures you control get +1/+1 until end of turn.
+
+Black Panther, Wakandan King {G}{W}
+Legendary Creature — Human Noble Hero 2/2
+First strike
+Survey the Realm — Whenever Black Panther or another creature you control enters, put a +1/+1 counter on target land you control.
+Mine Vibranium — {3}: Move all +1/+1 counters from target land you control onto target creature. If one or more +1/+1 counters are moved this way, you gain that much life and draw a card.
+
+Black Widow, Double Agent {1}{W}{B}
+Legendary Creature — Human Hero Villain 3/2
+Deathtouch
+Whenever a creature you control attacks alone, it gains first strike and menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Bold Biochemist {1}{U}
+Creature — Human Scientist 1/3
+Power-up — {5}{U}: Put a +1/+1 counter on this creature and draw two cards. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Borough Backup {4}{W}
+Sorcery
+Create two 3/2 white Hero creature tokens with vigilance.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Brave Brawler {1}{W}
+Creature — Human Warrior Hero 2/1
+Lifelink
+Power-up — {4}{W}: Put two +1/+1 counters on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Bruce Banner {U}
+Legendary Creature — Human Scientist Hero 1/1
+{X}{X}, {T}: Draw X cards. Activate only as a sorcery.
+{2}{R}{R}{G}{G}: Transform Bruce Banner. Activate only as a sorcery.
+//
+The Incredible Hulk {2}{R}{R}{G}{G}
+Legendary Creature — Gamma Berserker Hero 8/8
+Reach, trample
+Enrage — Whenever The Incredible Hulk is dealt damage, put a +1/+1 counter on him. If he's attacking, untap him and there is an additional combat phase after this phase.
+
+Bullseye, Death Dealer {2}{B/R}
+Legendary Creature — Human Assassin Villain 2/3
+When Bullseye enters, you may sacrifice an artifact or discard a nonland card. When you do, Bullseye deals 2 damage to any target.
+{3}, {T}, Sacrifice an artifact or discard a nonland card: Bullseye deals 2 damage to any target.
+
+Call Damage Control {1}{G}
+Sorcery
+Choose up to two. Return those cards from your graveyard to your hand.
+• Target artifact card.
+• Target creature card.
+• Target enchantment card.
+• Target land card.
+
+Captain America's Shield {2}
+Legendary Artifact — Equipment
+Indestructible
+Equipped creature gets +0/+8 and has vigilance.
+Whenever equipped creature attacks, tap target creature defending player controls.
+Equip {2}
+
+Captain America, Living Legend {1}{W}{U}
+Legendary Creature — Human Soldier Hero 3/4
+Vigilance
+Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it.
+
+Captain America, Super-Soldier {1}{W}{W}
+Legendary Creature — Human Soldier Hero 3/2
+First strike
+Captain America enters with a shield counter on him. (If he would be dealt damage or destroyed, remove a shield counter from him instead.)
+As long as Captain America has a shield counter on him, you and other Heroes you control have hexproof.
+
+Captain America, Wings of Freedom {2}{W}
+Legendary Creature — Human Soldier Hero 3/1
+Flying, first strike, ward {1}
+Whenever Captain America attacks, each other Hero you control gets +X/+X until end of turn, where X is Captain America's toughness.
+
+Captain Mar-Vell, Space-Born {4}{W}
+Legendary Creature — Kree Soldier Hero 4/4
+Flying, vigilance
+Cosmic Awareness — As long as an opponent has cast a spell this turn, you may cast spells as though they had flash.
+
+Captain Marvel, Earth's Protector {3}{W}{W}
+Legendary Creature — Human Kree Hero 5/4
+Flash
+Flying, lifelink
+Power-up — {5}{W}{W}: Put a +1/+1 counter and an indestructible counter on Captain Marvel. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Castle Doom
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast an artifact spell.
+{3}, {T}, Sacrifice an artifact: Create a 3/3 colorless Robot Villain artifact creature token named Doombot. Activate only as a sorcery.
+
+Chaos Warp {2}{R}
+Instant
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+Claim the Kingdom {1}{G}
+Enchantment — Plan
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control and a plan counter on this enchantment.
+When the fourth plan counter is put on this enchantment, sacrifice it. When you do, put an indestructible counter on target creature you control.
+
+Colleen Wing, Street Samurai {1}{W}
+Legendary Creature — Human Samurai Hero 2/2
+Whenever you cast a spell that targets a creature you control, put a +1/+1 counter on Colleen Wing. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Crimson Operative {3}{R}
+Artifact Creature — Human Villain 3/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
+
+Crossbones, Malicious Mercenary {3}{B}
+Legendary Creature — Human Mercenary Villain 3/3
+Deathtouch
+Whenever another Villain you control enters, put a +1/+1 counter on Crossbones. He deals 2 damage to each opponent. This ability triggers only once each turn.
+
+Crowd of True Believers {W}
+Creature — Human Citizen 1/2
+{T}: Target creature you control that's attacking alone gets +1/+0 until end of turn. You gain 1 life.
+
+Cruel Alliance {2}{B}
+Sorcery
+Teamwork 2 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.)
+Exile target creature with mana value 3 or less. If this spell was cast using teamwork, instead exile target creature and you gain 3 life.
+
+Cyberdrive Awakener {5}{U}
+Artifact Creature — Construct 4/4
+Flying
+Other artifact creatures you control have flying.
+When this creature enters, each noncreature artifact you control becomes a 4/4 artifact creature until end of turn.
+
+Daredevil, Man Without Fear {2}{R}{W}
+Legendary Creature — Human Hero 3/4
+Vigilance, haste
+Radar Sense — You may look at the top card of your library any time.
+Whenever you attack, you may exile the top card of your library. If that card is a Hero card, Daredevil gets +2/+1 until end of turn. You may play that card this turn.
+
+Dark Deed {1}{B}
+Instant
+Target creature gets -4/-4 until end of turn.
+
+Dark Fortress
+Land
+{T}: Add {C}.
+{T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.
+
+Death to Our Enemies {2}{R}
+Enchantment — Plan
+Whenever you cast a noncreature spell, create a tapped Treasure token and put a plan counter on this enchantment.
+When the fourth plan counter is put on this enchantment, sacrifice it. When you do, it deals 7 damage divided as you choose among one or two targets.
+
+Decoy Ploy {1}{B}
+Instant
+Choose one or both —
+• Return target Villain card from your graveyard to your hand.
+• Return target Hero card from your graveyard to your hand.
+
+Defense of the Heart {3}{G}
+Enchantment
+At the beginning of your upkeep, if an opponent controls three or more creatures, sacrifice this enchantment, search your library for up to two creature cards, put those cards onto the battlefield, then shuffle.
+
+Dependable Quinjet {3}
+Artifact — Vehicle 3/3
+Flying
+{T}: Add one mana of any color.
+Crew 4 (Tap any number of creatures you control with total power 4 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Depower {2}{U}
+Instant
+This spell costs {2} less to cast if it targets an attacking creature.
+Target creature gets -4/-0 until end of turn.
+Draw a card.
+
+Doc Samson, Super Psychiatrist {4}{G}
+Legendary Creature — Gamma Doctor Hero 3/6
+If you would put one or more counters on a permanent you control, put that many plus one of each of those kinds of counters on that permanent instead.
+{T}: Add X mana of any one color, where X is Doc Samson's power.
+
+Doctor Doom {4}{B}{B}
+Legendary Creature — Human Scientist Villain 3/3
+When Doctor Doom enters, create two 3/3 colorless Robot Villain artifact creature tokens named Doombot.
+As long as you control an artifact creature or a Plan, Doctor Doom has indestructible.
+At the beginning of your end step, you draw a card and lose 1 life.
+
+Don't Move {3}{W}{W}
+Sorcery
+Destroy all tapped creatures. Until your next turn, whenever a creature becomes tapped, destroy it.
+
+Earth's Mightiest Heroes {4}{G}{G}
+Sorcery
+Teamwork 5 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 5 or more.)
+Reveal the top eight cards of your library. You may put a creature card from among them onto the battlefield. If this spell was cast using teamwork, put any number of creature cards from among them onto the battlefield instead. Put the rest into your graveyard.
+
+Echo, Perceptive Prodigy {2}{U}
+Legendary Creature — Human Hero 1/4
+Vigilance
+{1}, {T}: Copy target activated or triggered ability you control from a creature source. You may choose new targets for the copy. (Mana abilities can't be targeted.)
+
+Elektra, Daughter of the Hand {2}{B}{B}
+Legendary Creature — Human Ninja Villain 3/3
+Sneak {1}{B}{B} (You may cast this spell for {1}{B}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. She enters tapped and attacking.)
+When Elektra enters, destroy target creature an opponent controls with power 3 or less.
+
+Epic Fight {2}{G}
+Sorcery
+Choose one or both —
+• Double target creature's power and toughness until end of turn.
+• Target creature you control fights target creature an opponent controls.
+
+Evil's Thrall {2}{R}
+Sorcery
+Gain control of target creature until end of turn. If you control a Villain with greater mana value than that creature, gain control of that creature until the end of your next turn instead. Untap that creature. It gains haste until end of turn.
+
+Extinction Event {3}{B}
+Sorcery
+Choose odd or even. Exile each creature with mana value of the chosen quality. (Zero is even.)
+
+Falcon's Wing Harness {1}{U}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +1/+1 and has flying and ward {1}. (Whenever equipped creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+Equip {2}{U} ({2}{U}: Attach to target creature you control. Equip only as a sorcery.)
+
+Falcon, Winged Wonder {4}{U}
+Legendary Creature — Human Hero 3/4
+Flying
+Avian Telepathy — When Falcon enters, create Redwing, a legendary 1/1 blue Bird Scout creature token with flying and "Whenever Redwing attacks, surveil 1." (Look at the top card of your library. You may put it into your graveyard.)
+
+Fiery Emancipation {3}{R}{R}{R}
+Enchantment
+If a source you control would deal damage to a permanent or player, it deals triple that damage to that permanent or player instead.
+
+Fight to the Death {R}{W}
+Instant
+Destroy all blocking creatures and all blocked creatures.
+
+Fin Fang Foom {2}{R}{R}
+Legendary Creature — Alien Dragon Villain 3/5
+Flying
+Whenever you cast an instant or sorcery spell that targets an artifact or land, copy that spell. You may choose new targets for the copy. Put two +1/+1 counters on Fin Fang Foom.
+
+Final Act {4}{B}{B}
+Sorcery
+Choose one or more —
+• Destroy all creatures.
+• Destroy all planeswalkers.
+• Destroy all battles.
+• Exile all graveyards.
+• Each opponent loses all counters.
+
+Final Showdown {W}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — All creatures lose all abilities until end of turn.
++ {1} — Choose a creature you control. It gains indestructible until end of turn.
++ {3}{W}{W} — Destroy all creatures.
+
+Fisk Tower
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {W} or {B}.
+
+Frozen in Ice {2}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature loses all abilities and can't become untapped.
+
+Fury of the Horde {5}{R}{R}
+Sorcery
+You may exile two red cards from your hand rather than pay this spell's mana cost.
+Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.
+
+Futurist Forge {1}{U}
+Artifact
+When this artifact enters, draw a card.
+{3}{U}, Sacrifice this artifact: Draw two cards.
+
+Gathering Place
+Land
+{T}: Add {C}.
+{T}: Add {G} or {W}. Activate only if this land entered this turn or if you control a basic land.
+
+Ghost, Spectral Saboteur {2}{U/B}
+Legendary Creature — Human Rogue Villain 2/2
+Flash
+Intangibility — Ghost can't be blocked.
+
+Giant-Sized Flying Ant {3}{U}
+Creature — Insect 3/2
+Flash
+Flying
+When this creature enters, choose one —
+• Tap target nonland permanent.
+• Untap target nonland permanent.
+
+Gleaming Bastion
+Land
+{T}: Add {C}.
+{T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.
+
+Go Nuts! {G}
+Sorcery
+Teamwork 3 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 3 or more.)
+Choose one. If this spell was cast using teamwork, choose both instead.
+• Put a +1/+1 counter on target creature.
+• Target creature you control fights target creature an opponent controls.
+
+Grim Reaper, Lethal Legionnaire {3}{B}
+Legendary Creature — Human Villain 3/4
+Whenever Grim Reaper attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+
+Guerrilla Gorilla {1}{G}
+Creature — Ape Soldier Hero 2/2
+Reach
+Sacrifice this creature: Destroy target noncreature artifact or noncreature enchantment. Activate only as a sorcery.
+
+H.E.R.B.I.E. Scout Unit {4}
+Artifact Creature — Robot Scout 2/1
+Flying
+When this creature enters, draw a card, then you may put a land card from your hand onto the battlefield tapped.
+
+HULK SMASH! {1}{R}
+Instant
+Teamwork 4 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 4 or more.)
+Choose one. If this spell was cast using teamwork, choose both instead.
+• Destroy target noncreature artifact.
+• Target creature you control deals damage equal to its power to target creature an opponent controls.
+
+HYDRA Assault Robot {1}{R}
+Artifact Creature — Robot Villain 1/3
+Whenever another Villain and/or artifact you control enters, this creature deals 1 damage to target opponent.
+
+HYDRA Infiltration {3}{B}
+Enchantment
+When this enchantment enters, target opponent discards two cards.
+Whenever a creature you control attacks alone, target opponent loses 1 life and you gain 1 life.
+
+HYDRA Troopers {2}{B}
+Creature — Human Soldier Villain 3/2
+When this creature enters, create a tapped 2/1 black Villain creature token with menace if there are two or more creature cards in your graveyard. Otherwise, mill two cards. (Put the top two cards of your library into your graveyard.)
+
+Harbinger of the Seas {1}{U}{U}
+Creature — Merfolk Wizard 2/2
+Nonbasic lands are Islands.
+
+Hawkeye's Bow {R}
+Artifact — Equipment
+Equipped creature gets +1/+0 and has reach.
+Whenever equipped creature becomes tapped, it deals 1 damage to each opponent.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hawkeye, Young Avenger {3}{R}
+Legendary Creature — Human Archer Hero 2/4
+Reach
+If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is Hawkeye's power.
+
+Helicarrier Strike {W}
+Instant
+Teamwork 2 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.)
+Helicarrier Strike deals 2 damage to target attacking or blocking creature. If this spell was cast using teamwork, it deals 4 damage to that creature instead.
+
+Hell's Kitchen
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {B} or {R}.
+
+Hellcat, Undying Vigilante {G}{G}
+Legendary Creature — Human Hero 2/2
+Haste
+When Hellcat dies, return her to the battlefield under her owner's control with a +1/+1 counter on her. She loses all abilities and gains haste.
+
+Hercules, Prince of Power {2}{G}
+Legendary Creature — Demigod Warrior Hero 3/3
+Power-up — {4}{G}: Put a +1/+1 counter on Hercules. He gains vigilance, indestructible, and haste until end of turn. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Hero in Training {2}{W}
+Creature — Human Hero 2/2
+When this creature enters, draw a card. If you control another Hero, you gain 2 life.
+
+Heroic Intervention {1}{G}
+Instant
+Permanents you control gain hexproof and indestructible until end of turn.
+
+Hex Magic {2}{R}
+Sorcery — Arcane
+Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.
+
+Hidden Lair
+Land
+{T}: Add {C}.
+{T}: Add {U} or {B}. Activate only if this land entered this turn or if you control a basic land.
+
+Hire a Crew {2}{R}
+Instant
+Create a 2/1 black Villain creature token with menace, then creatures you control get +1/+0 until end of turn. (A creature with menace can't be blocked except by two or more creatures.)
+
+Horn of Greed {3}
+Artifact
+Whenever a player plays a land, that player draws a card.
+
+Hour of Defeat {3}{B}
+Instant
+Destroy target creature. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Hulk, Gamma Goliath {3}{R}{G}
+Legendary Creature — Gamma Berserker Hero 6/5
+Reach, trample
+Power-up abilities of other creatures you control cost {3} less to activate.
+Power-up — {6}{R}{G}: Put five +1/+1 counters on Hulk. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Hulkling, Burgeoning Bruiser {2}{G}
+Legendary Creature — Kree Skrull Hero 2/3
+Vigilance
+Whenever another creature you control enters, if it has greater power or toughness than Hulkling, put a +1/+1 counter on Hulkling.
+
+Human Torch, Johnny Storm {2}{R}
+Legendary Creature — Human Hero 2/2
+Flying
+Whenever you draw a card, if you control another Hero, Human Torch deals 1 damage to target opponent.
+Power-up — {6}{R}: Put three +1/+1 counters on Human Torch. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Hydraulic Helper {1}{U}
+Artifact Creature — Robot 2/3
+Defender
+{T}: Add {U}. This mana can't be spent to cast a nonartifact spell.
+
+I Am Iron Man {2}{U}
+Instant
+Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/4 and gains flying.
+Draw a card.
+
+Invisible Woman, Sue Storm {4}{W}
+Legendary Creature — Human Hero 2/5
+Lifelink
+Whenever you put one or more +1/+1 counters on one or more other Heroes you control, you may create a 0/4 colorless Wall creature token with defender.
+
+Iron Fist, Living Weapon {2}{R}
+Legendary Creature — Human Warrior Hero 2/3
+Whenever you cast a spell that targets a creature you control, Iron Fist gains "{T}: Iron Fist deals damage equal to his power to any other target" until end of turn.
+
+Iron Lad, Diverging Destiny {2}{U}
+Legendary Artifact Creature — Human Hero 2/2
+Flying, vigilance
+You may look at the top card of your library any time.
+{T}: Reveal the top card of your library. If it's an artifact card, draw a card.
+
+Ironheart, Clever Champion {4}{U}
+Legendary Artifact Creature — Human Hero 3/4
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Flying
+Noncreature spells you cast have improvise.
+
+Jessica Jones, Private Eye {2}{R}
+Legendary Creature — Human Detective Hero 2/3
+{T}, Put a stun counter on Jessica Jones: Exile the top X cards of your library, where X is Jessica Jones's power. You may play those cards this turn. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Justice, Vance Astrovik {2}{U}
+Legendary Creature — Mutant Hero 2/2
+Flying
+When Justice enters, return up to one target nonland, nontoken permanent to its owner's hand.
+Whenever another nonland permanent you control is returned to its owner's hand, put a +1/+1 counter on Justice.
+
+K'un-Lun Warrior {1}{R}
+Creature — Human Warrior Hero 2/2
+When this creature enters, you may sacrifice an artifact or discard a card. If you do, draw a card.
+
+Ka-Zar of the Savage Land {4}{G}
+Legendary Creature — Human Barbarian Hero 3/2
+You may look at the top card of your library any time.
+You may play lands from the top of your library.
+When Ka-Zar enters, create Zabu, a legendary 2/2 green Cat creature token with "Landfall — Whenever a land you control enters, put a +1/+1 counter on Zabu."
+
+Kang the Conqueror {2}{U}{U}
+Legendary Creature — Human Villain 4/5
+Flying
+Power-up — {5}{U}{U}{U}: Put a +1/+1 counter on Kang. Take an extra turn after this one. During that turn, power-up abilities can't be activated. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Kang, Temporal Tyrant {2}{U}{B}
+Legendary Creature — Human Villain 3/4
+Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+Whenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.
+
+Kid Loki {U}
+Legendary Creature — God Hero Villain 1/1
+Each creature you control that you've put one or more +1/+1 counters on this turn has hexproof.
+Whenever you draw your second card each turn, put a +1/+1 counter on Kid Loki.
+
+Killmonger, Scourge of Wakanda {2}{B}{G}
+Legendary Creature — Human Mercenary Villain 3/3
+When Killmonger enters, you may sacrifice another creature. When you do, destroy target nonland permanent an opponent controls.
+As long as there are two or more creature cards in your graveyard, Killmonger gets +2/+1.
+
+King T'Challa {1}{W}{U}
+Legendary Creature — Human Noble Hero 3/2
+Flash
+Whenever a player draws their second card each turn, you draw a card.
+{4}{W}{U}: Transform King T'Challa. Activate only as a sorcery.
+//
+Black Panther, Hope Enduring {4}{W}{U}
+Legendary Creature — Human Warrior Hero 3/3
+Flash
+Double strike
+Prevent all damage that would be dealt to Black Panther.
+Whenever Black Panther deals combat damage to a player, draw a card.
+
+Kingpin's Enforcers {2}{B}
+Creature — Human Villain 2/3
+Lifelink
+{2}{B}, Sacrifice an artifact or creature: Draw a card.
+
+Klaw, Sonic Subjugator {2}{B}
+Legendary Creature — Human Rogue Villain 2/2
+Sonic Attack — When Klaw enters, target player reveals a number of cards from their hand equal to one plus the number of creature cards in your graveyard. You choose one of them. That player discards that card.
+
+Knight of Wundagore {1}{G}
+Creature — Cat Knight Villain 2/1
+Trample
+Whenever you put a +1/+1 counter on another creature, put a +1/+1 counter on this creature. This ability triggers only once each turn.
+
+Kree Commandos {2}{W}
+Creature — Kree Soldier Villain 2/1
+Flying, vigilance
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Kree Sentinel {4}{R}
+Artifact Creature — Kree Robot Villain 5/5
+Reach
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Leader, Super-Genius {2}{U}{U}
+Legendary Creature — Gamma Scientist Villain 1/3
+If a creature you control would connive, instead you draw a card, then that creature connives.
+At the beginning of combat on your turn, target creature you control connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Light of Promise {2}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever you gain life, put that many +1/+1 counters on this creature."
+
+Loki Laufeyson {1}{R}
+Legendary Creature — God Sorcerer Villain 2/1
+{1}, {T}: When you next cast an instant or sorcery spell with mana value less than or equal to Loki's power this turn, copy that spell. You may choose new targets for the copy.
+Power-up — {4}{R}: Put two +1/+1 counters on Loki. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Loki, God of Mischief {1}{U}
+Legendary Creature — God Sorcerer Villain 2/1
+Whenever a player or permanent becomes the target of an ability you control, draw a card. This ability triggers only once each turn.
+
+Lord of Atlantis {U}{U}
+Creature — Merfolk 2/2
+Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)
+
+Los Diablos Missile Base
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {R} or {G}.
+
+Luke Cage, Power Man {3}{W}
+Legendary Creature — Human Hero 2/5
+Unbreakable Skin — Whenever Luke Cage attacks alone, he gets +2/+0 and gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy him.)
+
+M.O.D.O.K. {3}{B}{B}
+Legendary Artifact Creature — Villain 2/2
+Flying, lifelink
+Mental Organism — Pay 3 life: M.O.D.O.K. connives. Activate only during your turn. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+Designed Only for Killing — Creatures your opponents control get -1/-1.
+
+Madame Hydra {2}{B}{R}
+Legendary Creature — Human Villain 2/3
+Whenever you cast a Villain spell, create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)
+
+Madame Masque {4}{B}
+Legendary Creature — Human Villain 3/2
+When Madame Masque enters, she connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+Whenever you draw your second card each turn, create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)
+
+Mechanized Production {2}{U}{U}
+Enchantment — Aura
+Enchant artifact you control
+At the beginning of your upkeep, create a token that's a copy of enchanted artifact. Then if you control eight or more artifacts with the same name as one another, you win the game.
+
+Mister Fantastic, Reed Richards {3}{U}
+Legendary Creature — Human Scientist Hero 2/4
+Reach
+Whenever one or more tokens you control enter, you may draw a card.
+
+Mister Hyde, Monster Within {2}{G}
+Legendary Creature — Human Villain 2/2
+At the beginning of your upkeep, choose one —
+• Put a +1/+1 counter on Mister Hyde.
+• Remove a counter from a creature you control. If you do, draw a card.
+
+Misty Knight, Hero for Hire {1}{R}
+Legendary Creature — Human Detective Hero 3/1
+{2}, {T}, Discard a card: Draw a card for each card you've discarded this turn.
+
+Mjölnir, Hammer of Thor {3}{R}
+Legendary Artifact — Equipment
+When Mjölnir enters, it deals 4 damage to up to one target creature.
+Double all damage equipped creature would deal.
+Equip worthy {1} (A creature is worthy if it's a legendary non-Villain that's red and/or white.)
+{2}{R}, Discard this card: It deals 2 damage to each creature.
+
+Mockingbird, Ace Agent {3}{W}
+Legendary Creature — Human Spy Hero 2/2
+Double strike
+Whenever you cast a spell that targets a creature you control, put a +1/+1 counter on Mockingbird.
+
+Monica Rambeau {2}{W}
+Legendary Creature — Human Hero 3/3
+Flying, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{2}{R}{W}{W}: Transform Monica Rambeau. Activate only as a sorcery.
+//
+Photon, Living Light {2}{R}{W}{W}
+Legendary Creature — Elemental Hero 4/4
+Flying, hexproof, prowess
+Whenever you cast a noncreature spell, put a +1/+1 counter on each other creature you control.
+
+Monstrous Rage {R}
+Instant
+Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it. (If you control another Role on it, put that one into the graveyard. Enchanted creature gets +1/+1 and has trample.)
+
+Moon Girl and Devil Dinosaur {1}{G}{U}
+Legendary Creature — Human Dinosaur Hero 2/2
+Whenever you draw your second card each turn, until end of turn, Moon Girl and Devil Dinosaur's base power and toughness become 6/6 and they gain trample.
+Whenever an artifact you control enters, draw a card. This ability triggers only once each turn.
+
+Moonstone, Harsh Mistress {3}{B}
+Legendary Creature — Human Doctor Villain 2/4
+Flying
+Whenever you discard a card, you may exile that card from your graveyard. If you do, until the end of your next turn, you may play that card.
+
+Multiversal Incursion {5}{U}{U}
+Sorcery
+For each nontoken creature you control, create a token that's a copy of that creature, except it isn't legendary.
+
+Murdock's Crusade {1}{W}
+Sorcery
+Teamwork 4 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 4 or more.)
+Choose one. If this spell was cast using teamwork, choose both instead.
+• Street Justice — Exile target creature with toughness 4 or greater.
+• Legal Justice — Exile target enchantment with mana value 4 or greater.
+
+Narset's Reversal {U}{U}
+Instant
+Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.
+
+Nick Fury, Agent of S.H.I.E.L.D. {W}
+Legendary Creature — Human Spy Hero 2/1
+Power-up — {W}{U}{B}{R}{G}: Put two +1/+1 counters on Nick Fury, then look at the top seven cards of your library. You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. If it's a double-faced card, you may transform it. Put the rest on the bottom of your library in a random order. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Ninja of the Hand {2}{B}
+Creature — Human Ninja Villain 2/2
+Deathtouch
+Power-up — {4}{B}: Each opponent discards a card. Put a +1/+1 counter on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+No Mercy {2}{B}{B}
+Enchantment
+Whenever a creature deals damage to you, destroy it.
+
+Okoye, Dora Milaje Leader {3}{W}
+Legendary Creature — Human Warrior Hero 3/2
+When Okoye enters, create two 1/1 white Soldier creature tokens.
+Attacking creature tokens you control have first strike.
+
+Origin of the Avengers {1}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Scry 2.
+II — You may put a Hero creature card with mana value 3 or less from your hand onto the battlefield. If you don't, draw a card.
+III — Put a +1/+1 counter on each creature you control.
+
+Panther Pounce {W}
+Instant
+Target player investigates. Target creature gets +1/+0 and gains flying until end of turn. Untap it. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Patriot, Shield Wielder {1}{W}
+Legendary Creature — Human Hero 2/2
+{2}, {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+Pet Avengers {3}{G}
+Creature — Dragon Cat Dog Bird Frog Hero 4/4
+Reach
+Power-up — {6}{G}: Put a +1/+1 counter on this creature and create a 3/2 white Hero creature token with vigilance. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Photon Blast Barrage {X}{R}{R}
+Sorcery
+When you cast this spell, copy it X times. You may choose new targets for the copies.
+Photon Blast Barrage deals 1 damage to target creature.
+
+Political Triumph {W}
+Enchantment — Plan
+Whenever a creature you control enters, scry 1 and put a plan counter on this enchantment.
+When the fourth plan counter is put on this enchantment, sacrifice it, draw a card, and put a +1/+1 counter on each creature you control.
+
+Powerful Broker {2}{G}
+Creature — Human Villain 3/3
+{T}: For each kind of counter on target permanent or player, give that permanent or player another counter of that kind. Activate only as a sorcery.
+
+Primal Vigor {4}{G}
+Enchantment
+If one or more tokens would be created, twice that many of those tokens are created instead.
+If one or more +1/+1 counters would be put on a creature, twice that many +1/+1 counters are put on that creature instead.
+
+Privileged Position {2}{G/W}{G/W}{G/W}
+Enchantment
+({G/W} can be paid with either {G} or {W}.)
+Other permanents you control have hexproof. (They can't be the targets of spells or abilities your opponents control.)
+
+Project Deathlok Soldier {B}
+Artifact Creature — Zombie Soldier 1/2
+{2}{B}: Return this card from your graveyard to your hand.
+
+Punishing Punch {2}{G}
+Instant
+This spell costs {2} less to cast if there are two or more creature cards in your graveyard.
+Target creature you control deals damage equal to twice its power to target creature an opponent controls.
+
+Pym Particles {U}
+Sorcery
+Target creature gains vigilance until end of turn and can't be blocked this turn.
+Draw a card.
+
+Pym Technologies
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {G} or {U}.
+
+Quake, Agent of S.H.I.E.L.D. {2}{W}
+Legendary Creature — Inhuman Spy Hero 3/3
+Seismic Takedown — Whenever you cast a noncreature spell, tap target creature or land.
+
+Quicksilver, Brash Blur {R}
+Legendary Creature — Mutant Hero 1/1
+If Quicksilver, Brash Blur is in your opening hand, you may begin the game with him on the battlefield.
+Haste
+Power-up — {4}{R}: Put a +1/+1 counter and a double strike counter on Quicksilver. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Raft Security Officer {1}{W}
+Creature — Human Soldier 1/3
+{2}, {T}: Tap target creature. This ability costs {1} less to activate if it targets a creature with power 3 or less.
+
+Rapid Rescue {G}
+Instant
+Mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life. (To mill two cards, put the top two cards of your library into your graveyard.)
+
+Reconnaissance Mission {2}{U}{U}
+Enchantment
+Whenever a creature you control deals combat damage to a player, you may draw a card.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Red Guardian, Super-Soldier {2}{W}
+Legendary Creature — Human Soldier Villain 2/2
+Flash
+When Red Guardian enters, destroy target creature an opponent controls that dealt damage this turn.
+
+Red Hulk {4}{R}{R}
+Legendary Creature — Gamma Berserker Villain 6/7
+Reach, trample
+Enrage — Whenever Red Hulk is dealt damage, put a +1/+1 counter on him. When you do, he deals damage equal to the number of +1/+1 counters on him to any other target.
+
+Red Room Recruit {1}{B}
+Creature — Human Spy Villain 1/2
+When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Reptil, Dinomorpher {G}
+Legendary Creature — Human Hero 1/2
+Brontosaurus — {3}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 3/5 and gains reach and vigilance.
+Tyrannosaurus Rex — {6}: Until end of turn, Reptil becomes a Dinosaur Hero with base power and toughness 6/6 and gains trample.
+
+Repulsor Blast {3}{R}
+Sorcery
+Teamwork 2 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.)
+Repulsor Blast deals 5 damage to target creature. If this spell was cast using teamwork, it also deals 2 damage to that creature's controller.
+
+Restorative Technique {2}{G}
+Sorcery
+Target player gains 2 life, then searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles. Put a +1/+1 counter on up to one target creature.
+
+Return to the Ranks {X}{W}{W}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Return X target creature cards with mana value 2 or less from your graveyard to the battlefield.
+
+Rewrite History {2}{U}
+Enchantment — Plan
+Whenever one or more creatures you control become tapped, draw a card, then discard a card and put a plan counter on this enchantment.
+When the fourth plan counter is put on this enchantment, sacrifice it. When you do, return up to two target instant and/or sorcery cards from your graveyard to your hand.
+
+Rick Jones, Destined Sidekick {G}
+Legendary Creature — Human Advisor 0/3
+{3}, {T}: Mill four cards. You may put a Hero or enchantment card from among those cards into your hand. (To mill four cards, put the top four cards of your library into your graveyard.)
+
+Righteous Fury {4}{W}{W}
+Sorcery
+Destroy all tapped creatures. You gain 2 life for each creature destroyed this way.
+
+Roaming Throne {4}
+Artifact Creature — Golem 4/4
+Ward {2}
+As this creature enters, choose a creature type.
+This creature is the chosen type in addition to its other types.
+If a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.
+
+Robot Domination {3}{B}
+Enchantment — Plan
+Whenever one or more creature cards are put into your graveyard from anywhere, you draw a card, lose 1 life, and put a plan counter on this enchantment.
+When the third plan counter is put on this enchantment, sacrifice it and create three 2/2 colorless Robot Villain artifact creature tokens.
+
+Ronin, Shadow Stalker {2}{B}
+Legendary Creature — Human Rogue Hero 3/3
+Pay 2 life: Add two mana of any one color. Spend this mana only to cast Equipment spells or activate equip abilities. Activate only once each turn.
+{T}, Sacrifice an Equipment attached to Ronin: Target creature gets -4/-4 until end of turn. Activate only as a sorcery.
+
+Roxxon Brutes {4}{B}
+Creature — Human Berserker Villain 4/4
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever you draw your second card each turn, put a +1/+1 counter on target creature.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+S.H.I.E.L.D. Deployment Drone {2}{U}
+Artifact Creature — Robot 2/2
+Flying
+When this creature enters, create a 1/1 white Soldier creature token.
+
+S.H.I.E.L.D. Flying Car {2}{U}
+Artifact — Vehicle 3/3
+Flash
+Flying
+When this Vehicle enters, exile up to one target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+Crew 1
+
+S.H.I.E.L.D. Helicarrier {4}
+Artifact — Vehicle 4/5
+Flying
+When this Vehicle enters, create two 1/1 white Soldier creature tokens.
+Crew 6 (Tap any number of creatures you control with total power 6 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+S.H.I.E.L.D. Spy Kit {W}
+Artifact — Equipment
+Equipped creature gets +1/+1.
+Whenever equipped creature attacks alone, untap it and scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Savage Land Dinosaur {4}{G}{G}
+Creature — Dinosaur 7/6
+Trample
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Scientist Supreme of A.I.M. {U}{B}
+Legendary Creature — Human Scientist Villain 2/2
+Pay 2 life: Copy target activated or triggered ability you control from an artifact source. You may choose new targets for the copy. Activate only during your turn and only once each turn. (Mana abilities can't be targeted.)
+
+Seize the Day {3}{R}
+Sorcery
+Untap target creature. After this main phase, there is an additional combat phase followed by an additional main phase.
+Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Serpent Specialist {G}
+Creature — Human Snake Villain 1/1
+Deathtouch
+Power-up — {3}{G}: Put two +1/+1 counters on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Shang-Chi, Master of Kung Fu {1}{G}
+Legendary Creature — Human Warrior Hero 2/2
+You may activate abilities of creatures you control as though those creatures had haste.
+{T}: Add two mana of any one color. Spend this mana only to activate abilities of creature sources.
+
+She-Hulk, Jade Defender {3}{G}
+Legendary Creature — Gamma Hero 4/4
+Reach, trample
+Power-up — {4}{G}{G}: Destroy up to one target artifact or enchantment. Put a +1/+1 counter on She-Hulk. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Shuri, Wakandan Inventor {1}{U}
+Legendary Creature — Human Artificer Hero 2/1
+Artifact spells you cast cost {1} less to cast.
+{1}, {T}: Target artifact you control becomes a copy of a second target artifact you control until end of turn, except it isn't legendary. Activate only as a sorcery.
+
+Speed, Young Avenger {1}{R}
+Legendary Creature — Mutant Hero 2/2
+Haste
+Whenever you cast a noncreature spell, you may pay {1}. When you do, target creature with haste can't be blocked this turn except by creatures with haste.
+
+Speedball, New Warrior {2}{U/R}
+Legendary Creature — Human Hero 2/2
+Whenever a player casts a spell that targets Speedball, he gets +2/+2 until end of turn. You may choose new targets for that spell.
+
+Spider-Man, To the Rescue {2}{G/W}
+Legendary Creature — Spider Human Hero 3/2
+Flash
+Reach, vigilance
+No One Dies! — When Spider-Man enters, you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Spider-Woman, Secret Agent {3}{W/U}
+Legendary Creature — Spider Human Spy Hero 1/4
+Flash
+When Spider-Woman enters, tap target creature an opponent controls. That creature can't become untapped for as long as you control Spider-Woman.
+
+Stark Industries
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {U} or {R}.
+
+Stark Industries Executive {R}
+Creature — Human Advisor 1/2
+{2}, {T}: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Stature, Size Shifter {U}
+Legendary Creature — Human Hero 1/1
+Stature can't be blocked if her power is 1 or less.
+Power-up — {X}{U}{U}: Put X +1/+1 counters on Stature. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Steelshaper's Gift {W}
+Sorcery
+Search your library for an Equipment card, reveal that card, put it into your hand, then shuffle.
+
+Steely Resolve {1}{G}
+Enchantment
+As this enchantment enters, choose a creature type.
+Creatures of the chosen type have shroud. (They can't be the targets of spells or abilities.)
+
+Stolen Stark Tech {1}{B}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+Equipped creature gets +1/+0.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Storm, Force of Nature {1}{G}{U}{R}
+Legendary Creature — Mutant Hero 3/4
+Flying, vigilance
+Ceaseless Tempest — Whenever Storm deals combat damage to a player, the next instant or sorcery spell you cast this turn has storm. (When you cast it, copy it for each spell cast before it this turn. You may choose new targets for the copies.)
+
+Storm, Windrider {1}{G}{W}{W}
+Legendary Creature — Mutant Hero 4/4
+Flying
+Creatures with flying can't attack you or block creatures you control.
+Whenever you cast a spell that targets one or more creatures, those creatures gain flying until end of turn.
+
+Subterranean Cavern
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {B} or {G}.
+
+Sundering Growth {G/W}{G/W}
+Instant
+Destroy target artifact or enchantment, then populate. (Create a token that's a copy of a creature token you control.)
+
+Super Intelligence {U}
+Enchantment — Aura
+Enchant creature
+At the beginning of the upkeep of enchanted creature's controller, that player draws a card.
+
+Super Speed {R}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, enchanted creature gains first strike until end of turn.
+Enchanted creature gets +1/+0 and has haste.
+
+Super Strength {4}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +4/+4 and has trample and ward {1}. (Whenever enchanted creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+
+Super Suit {1}{U}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. Untap that creature.
+Equipped creature gets +1/+2.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Super Villain Lockup {1}{W}
+Enchantment
+Flash
+When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
+
+Super-Skrull {1}{B}{B}{B}
+Legendary Creature — Skrull Shapeshifter Villain 4/5
+Flying
+{2}{W}: Create a 0/4 colorless Wall creature token with defender.
+{3}{G}: Super-Skrull gets +4/+4 until end of turn.
+{4}{R}: Super-Skrull deals 4 damage to target creature.
+{5}{U}: Target player draws four cards.
+
+Surveillance Room
+Land
+When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Sword of Fire and Ice {3}
+Artifact — Equipment
+Equipped creature gets +2/+2 and has protection from red and from blue.
+Whenever equipped creature deals combat damage to a player, this Equipment deals 2 damage to any target and you draw a card.
+Equip {2}
+
+Swordsman, Sharp Scoundrel {1}{B}
+Legendary Creature — Human Hero Villain 2/2
+Whenever another Villain you control enters, attach up to one target Equipment you control to target creature you control.
+Whenever an equipped creature you control attacks, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Take Up the Shield {1}{W}
+Instant
+Put a +1/+1 counter on target creature. It gains lifelink and indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Team Tactics {1}{R}
+Instant
+Teamwork 1 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 1 or more.)
+Target creature gains double strike until end of turn. If this spell was cast using teamwork, that creature also gains trample until end of turn.
+
+Thanos, the Mad Titan {R}{W}{B}
+Legendary Creature — Eternal Villain 4/4
+Deathtouch, lifelink
+Power-up — {C}{W}{U}{B}{R}{G}: Put two +1/+1 counters on Thanos. Choose odd or even. Destroy each other creature with mana value of the chosen quality. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn. Zero is even.)
+
+The Astonishing Ant-Man {G}{U}
+Legendary Creature — Human Scientist Hero 1/1
+Whenever you draw a card, put a +1/+1 counter on The Astonishing Ant-Man.
+{2}{G}, {T}, Remove any number of +1/+1 counters from The Astonishing Ant-Man: Create that many 1/1 green Insect creature tokens.
+
+The Coming of Galactus {2}{B}{B}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I — Destroy up to one target nonland permanent.
+II, III — Each opponent loses 2 life.
+IV — Create Galactus, a legendary 16/16 black Elder Alien creature token with flying, trample, and "Whenever Galactus attacks, destroy target land."
+
+The Kingpin of Crime {1}{W}{B}
+Legendary Creature — Human Villain 1/5
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+Whenever you attack, you may pay 2 life. If you do, until end of turn, creatures you control with toughness greater than their power assign combat damage equal to their toughness rather than their power.
+
+The Masters of Evil {5}{B}
+Legendary Creature — Human Villain 5/6
+Other Villains you control get +2/+1.
+{1}{B}, Discard this card: Search your library for a Plan card, reveal it, put it into your hand, then shuffle.
+
+The Mighty Thor, Jane Foster {1}{W}{U}
+Legendary Creature — Human God Hero 3/3
+Flying
+Whenever The Mighty Thor attacks, exile up to one target nontoken artifact or creature, then return that card to the battlefield tapped under its owner's control.
+Whenever an Equipment you control enters, draw a card.
+
+The Mind Stone {1}{W}
+Legendary Artifact — Infinity Stone
+Indestructible
+{T}: Add {W}.
+{5}{W}, {T}: Harness The Mind Stone. (Once harnessed, its ∞ ability is active.)
+∞ — At the beginning of your end step, exile up to one other target nonland permanent you control, then return that card to the battlefield under its owner's control.
+
+The Scarlet Witch {2}{R}
+Legendary Creature — Mutant Warlock Hero 2/3
+Instant and sorcery spells you cast with mana value 4 or greater cost {X} less to cast, where X is The Scarlet Witch's power.
+
+The Sentry, Golden Guardian {3}{W}
+Legendary Creature — Human Hero 5/5
+Flying, vigilance, indestructible
+When The Sentry enters, target opponent creates The Void, a legendary 5/5 black Horror Villain creature token with flying, indestructible, and "The Void attacks each combat if able."
+
+The Serpent Society {1}{B}{G}
+Legendary Creature — Human Snake Villain 3/4
+Deathtouch
+Ward—Get five poison counters. (A player with ten or more poison counters loses the game.)
+Whenever another creature you control with deathtouch dies, each opponent sacrifices a nontoken creature of their choice.
+
+The Super Hero Civil War {3}{R}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Gain control of up to two target creatures with total mana value 6 or less for as long as this Saga remains on the battlefield.
+II — Creatures you control get +1/+1 and gain vigilance until end of turn.
+III — Target creature you control fights up to one other target creature.
+
+The Ten Rings {8}
+Legendary Artifact
+Your maximum hand size is ten.
+At the beginning of your end step, if you have fewer than ten cards in hand, draw cards equal to the difference.
+
+The Thing, Ben Grimm {5}{G}
+Legendary Creature — Human Hero 7/7
+Trample
+Whenever one or more Heroes you control deal damage to a player, put two +1/+1 counters on The Thing.
+
+The Unbeatable Squirrel Girl {1}{G}{G}{G}
+Legendary Creature — Squirrel Human Hero 4/4
+Do You Like Squirrels? — Whenever The Unbeatable Squirrel Girl enters or attacks, create a 1/1 green Squirrel creature token.
+I LOVE Squirrels! — {1}{G}{G}{G}: Create X 1/1 green Squirrel creature tokens, where X is the number of Squirrels you control.
+
+The Vision {4}
+Legendary Artifact Creature — Robot Hero 2/5
+Flying, vigilance
+Whenever you cast a noncreature spell, choose one that hasn't been chosen this turn —
+• Solar Beam — The Vision gains double strike until end of turn.
+• Density Control — The Vision gains indestructible until end of turn.
+• Technopathy — Draw a card.
+
+Thor Odinson {3}{R}{W}
+Legendary Creature — God Warrior Hero 4/4
+Flying, vigilance, prowess, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn twice.)
+
+Thor, God of Thunder {3}{R}{R}
+Legendary Creature — God Warrior Hero 5/5
+Flying
+When Thor enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.
+Whenever you cast a noncreature spell, Thor deals damage equal to that spell's mana value to any target.
+
+Three Steps Ahead {U}
+Instant
+Spree (Choose one or more additional costs.)
++ {1}{U} — Counter target spell.
++ {3} — Create a token that's a copy of target artifact or creature you control.
++ {2} — Draw two cards, then discard a card.
+
+Thunderbolts Conspiracy {3}{B}
+Enchantment
+Flash
+Whenever a Villain you control dies, return it to the battlefield under its owner's control with a finality counter on it. That creature is a Hero in addition to its other types. (If a creature with a finality counter on it would die, exile it instead.)
+
+Tigra, Feline Fury {1}{G}
+Legendary Creature — Cat Human Hero 2/1
+Flash
+Trample
+Whenever you gain life, put a +1/+1 counter on Tigra.
+
+Titania, Rugged Rumbler {2}{B/G}
+Legendary Creature — Human Villain 5/5
+As an additional cost to cast this spell, discard a card or pay {2}.
+Ward—Discard a card or pay {2}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player discards a card or pays {2}.)
+
+Tony Stark {1}{U}
+Legendary Creature — Human Artificer Hero 1/3
+{1}, {T}: Look at the top four cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+{4}{U}{R}: Transform Tony Stark. Activate only as a sorcery.
+//
+The Invincible Iron Man {4}{U}{R}
+Legendary Artifact Creature — Human Hero 5/5
+Flying, haste
+At the beginning of combat on your turn, you may put an artifact card from your hand onto the battlefield. If it's an Equipment, attach it to The Invincible Iron Man.
+
+Too Evil to Stay Dead {2}{B}
+Sorcery
+Teamwork 4 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 4 or more.)
+Choose target creature card in your graveyard with mana value 4 or less. If this spell was cast using teamwork, instead choose target creature card in your graveyard. Return the chosen card to the battlefield.
+
+Training Compound
+Land
+{T}: Add {C}.
+{T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.
+
+Training Regimen {3}{G}
+Enchantment
+Creatures you control with +1/+1 counters on them have trample.
+At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.
+
+Trickster's Stratagem {3}{U}
+Sorcery
+The owner of target creature an opponent controls puts it into their library second from the top or on the bottom. Then up to one target creature you control connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Truck Toss {2}{R}{R}
+Instant
+This spell costs {2} less to cast if you control a Vehicle.
+Truck Toss deals 4 damage to any target.
+
+U.S.Agent, John Walker {3}{W/B}
+Legendary Creature — Human Soldier Hero 3/2
+When U.S.Agent enters, create a colorless Equipment artifact token named Sturdy Shield with "Equipped creature gets +1/+2" and equip {2}. Attach it to U.S.Agent.
+
+Ultron Drone {3}
+Artifact Creature — Robot Villain 2/3
+Power-up — {6}: Put two +1/+1 counters on this creature and create a 2/2 colorless Robot Villain artifact creature token. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Undercover Skrull {1}{G}
+Creature — Skrull Shapeshifter Villain 1/1
+As long as there are two or more creature cards in your graveyard, this creature gets +2/+2 and is all creature types.
+{T}: Add one mana of any color.
+
+Unliving Legionnaire {3}{B}
+Creature — Vampire Villain 3/2
+Flying
+Power-up — {5}{B}{B}: Return up to one target creature card from your graveyard to your hand. Put two +1/+1 counters on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Unnatural Growth {1}{G}{G}{G}{G}
+Enchantment
+At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
+
+Vibranium Energy Daggers {1}
+Artifact — Equipment
+Indestructible (Effects that say "destroy" don't destroy this Equipment.)
+Equipped creature gets +2/+2.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Villainous Hideout
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.
+{3}, {T}: Target Villain you control connives. Activate only as a sorcery. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Vision of Love {1}{R}
+Instant
+You may sacrifice an artifact or discard a card. If you do, draw two cards.
+
+Visions of Villainy {2}{B}
+Instant
+This spell costs {1} less to cast if you control a Villain.
+You draw two cards and lose 2 life.
+
+Viv Vision, Teen Synthezoid {3}
+Legendary Artifact Creature — Robot Hero 2/2
+Flying
+Cybernetic Senses — Whenever Viv Vision attacks, draw a card if her power is 4 or greater.
+Power-up — {7}: Put two +1/+1 counters on Viv Vision. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Volcanic Villain {2}{R}
+Creature — Elemental Villain 3/2
+Haste
+Power-up — {5}{R}: Put two +1/+1 counters on this creature. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)
+
+Wakandan Drone Flock {3}{W}
+Artifact Creature — Robot 3/3
+Flying
+When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Wakandan Royal Guard {4}{G}
+Creature — Human Soldier Hero 4/4
+Vigilance
+When this creature enters, put a +1/+1 counter on target creature. If that creature is another Hero, put two +1/+1 counters on it instead.
+
+War Machine, Legacy of Iron {2}{R/W}
+Legendary Artifact Creature — Human Hero 1/3
+Flying
+At the beginning of combat on your turn, another target creature you control gets +X/+0 until end of turn, where X is War Machine's power.
+
+We Say Thee Nay! {1}{U}
+Instant — Arcane
+Teamwork 2 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 2 or more.)
+Counter target spell unless its controller pays {2}. Counter that spell unless its controller pays {4} instead if this spell was cast using teamwork.
+
+Web Up {2}{W}
+Enchantment
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+
+Whiplash, Vengeful Engineer {B}
+Legendary Creature — Human Artificer Villain 2/2
+Whiplash enters tapped.
+Whenever Whiplash attacks, if he's equipped, each opponent loses X life and you gain X life, where X is the number of Equipment attached to him.
+
+White Tiger, Ava Ayala {1}{G}
+Legendary Creature — Human Hero 2/2
+Power-up — {5}{G}: Put a +1/+1 counter on White Tiger and create The Tiger God, a legendary 4/4 green Cat God creature token with "The Tiger God can't be blocked by more than one creature." (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+White Widow, Free Agent {3}{W}
+Legendary Creature — Human Hero Villain 2/3
+When White Widow enters, choose one —
+• Put a +1/+1 counter on each of up to two target creatures.
+• Return target artifact or enchantment card from your graveyard to your hand.
+
+Wiccan, Rising Magician {4}{U}
+Legendary Creature — Mutant Warlock Hero 4/4
+Flying
+Whenever you cast a noncreature spell, exile another target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Widow's Bite {1}{B}
+Instant
+Teamwork 3 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 3 or more.)
+Choose one. If this spell was cast using teamwork, choose both instead.
+• Target creature gains deathtouch until end of turn.
+• Target creature gets -2/-2 until end of turn.
+
+Winter Soldier, Icy Assassin {W}{B}
+Legendary Creature — Human Assassin Villain 2/2
+Vigilance, menace
+Winter Soldier gets +2/+0 for each Equipment attached to him.
+{3}{W}{B}: Return this card from your graveyard to the battlefield with a finality counter on him. Then you may attach an Equipment you control to him. (If a creature with a finality counter on it would die, exile it instead.)
+
+Wolverine, Best There Is {1}{R}{G}
+Legendary Creature — Mutant Berserker Hero 2/2
+Unrivaled Lethality — Double all damage Wolverine would deal.
+At the beginning of each end step, if Wolverine dealt damage to another creature this turn, put a +1/+1 counter on him.
+{1}{G}: Regenerate Wolverine. (The next time he would be destroyed this turn, instead tap him, remove him from combat, and heal all damage on him.)
+
+Wolverine, Fierce Fighter {2}{R}{G}
+Legendary Creature — Mutant Berserker Hero 3/5
+Haste
+When Wolverine enters, he fights up to one other target creature.
+If damage would be dealt to Wolverine, instead that damage is dealt, but all other damage already dealt to him is healed.
+
+Wonder Man, Hollywood Hero {3}{R}{R}
+Legendary Creature — Human Performer Hero 4/4
+Flying
+Each power-up ability of permanents you control can be activated an additional time.
+Power-up — {5}{R}{R}: Put two +1/+1 counters on Wonder Man. (Activate each power-up ability only . . . once? Reduce the cost by his mana cost if he entered this turn.)
+
+Yellowjacket, Heartless Marauder {1}{B}
+Legendary Creature — Human Rogue Villain 1/2
+Flying
+Whenever another Villain you control enters, Yellowjacket gets +1/+0 and gains lifelink until end of turn.

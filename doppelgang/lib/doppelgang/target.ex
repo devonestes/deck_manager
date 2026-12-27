@@ -77,6 +77,8 @@ defmodule Doppelgang.Target do
     * `:attacking_or_blocking`, `:attacking`, `:blocking`; `:attacked_this_turn`: was declared
       as an attacker this turn
     * `:entered_this_turn`: a permanent that entered the battlefield this turn;
+      `:nonattacking`, `:attacking_alone` (506.5);
+      `:dealt_damage_as_source_this_turn`: one that dealt damage this turn;
       `:dealt_damage_this_turn`: one that was dealt damage this turn
     * `:tapped`, `:untapped`
     * `{:or, filters}`: any of the filters ("creature or Vehicle")
@@ -356,7 +358,12 @@ defmodule Doppelgang.Target do
 
   # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
   # from.
-  defp spell_holds?(spell, :kicked, _caster, _game), do: spell.kicked
+  # (A cost of another name that has the effect of a kicker doesn't make it one.)
+  defp spell_holds?(spell, :x_in_cost, _caster, _game), do: :X in spell.card.mana_cost
+
+  defp spell_holds?(spell, :kicked, _caster, _game),
+    do: spell.kicked and spell.card.additional_kicks != :teamwork
+
   # (A copy of a card is cast from nowhere.)
   defp spell_holds?(spell, :from_hand, _caster, _game),
     do: not spell.copy and spell.cast_from in [nil, :hand]
@@ -537,6 +544,11 @@ defmodule Doppelgang.Target do
         n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
         {:max_mana_value, n}
 
+      # Converge: the colours of mana spent to cast the source.
+      {:max_mana_value, :source_colours_spent} ->
+        o = Enum.find(game.stack, &(&1.id == source)) || State.permanent(game, source)
+        {:max_mana_value, if(o, do: State.colours_spent(o), else: 5)}
+
       {:max_mana_value, :source_power} ->
         case {source && State.permanent(game, source), game.last_known} do
           {%{} = o, _} -> {:max_mana_value, Characteristics.power(game, o)}
@@ -656,6 +668,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {:total_mana_value, _n}), do: true
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  def card_holds?(card, :x_in_cost), do: :X in card.mana_cost
   def card_holds?(card, :even_mana_value), do: rem(Card.mana_value(card), 2) == 0
   def card_holds?(card, :odd_mana_value), do: rem(Card.mana_value(card), 2) == 1
   def card_holds?(card, :activated_ability), do: Card.activated_ability?(card)
@@ -891,6 +904,7 @@ defmodule Doppelgang.Target do
   defp divided(_requirement), do: nil
 
   # What each of the targets damage is divided among has to be.
+  defp among({:divided, {:most, _k, r}, _amount}), do: r
   defp among({:divided, r}), do: r
   defp among({:divided, r, _amount}), do: r
   defp among(requirement), do: requirement
@@ -1095,6 +1109,47 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers
 
+  defp holds?(game, o, :nonattacking, _caster, _source), do: o.id not in game.attackers
+
+  # 509.1h: a creature blocking, or one that's blocked.
+  defp holds?(game, o, :blocking_or_blocked, _caster, _source),
+    do: Enum.any?(game.blocks, fn {blocker, attacker} -> o.id in [blocker, attacker] end)
+
+  defp holds?(_game, o, :attached_to_source, _caster, source),
+    do: source != nil and o.attached_to == source
+
+  # Counters of that kind the player put on it this turn (122.6a).
+  defp holds?(game, o, {:counters_put_this_turn, kind}, caster, _source) do
+    id = o.id
+
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(&match?({:counters, ^id, ^kind, n, ^caster} when n > 0, &1))
+  end
+
+  # "With mana value of the chosen quality" (0 is even).
+  defp holds?(game, o, {:mana_value_parity, parity}, _caster, _source),
+    do: rem(mana_value(game, o), 2) == if(parity == :odd, do: 1, else: 0)
+
+  defp holds?(game, o, {:min_power_or_toughness, n}, _caster, _source),
+    do:
+      Characteristics.creature?(game, o) and
+        (Characteristics.power(game, o) >= n or Characteristics.toughness(game, o) >= n)
+
+  # The greatest mana value among its controller's permanents of those types.
+  defp holds?(game, o, {:greatest_mana_value, types}, _caster, _source) do
+    value = mana_value(game, o)
+
+    not Enum.any?(
+      game.battlefield,
+      &(&1.controller == o.controller and mana_value(game, &1) > value and
+          Enum.any?(Characteristics.types(game, &1), fn t -> t in types end))
+    )
+  end
+
+  # 506.5: attacking alone, the only creature attacking.
+  defp holds?(game, o, :attacking_alone, _caster, _source), do: game.attackers == [o.id]
+
   # 301.5: equipped, with an Equipment attached to it.
   defp holds?(game, o, :equipped, _caster, _source), do: Characteristics.equipped?(game, o)
 
@@ -1105,6 +1160,16 @@ defmodule Doppelgang.Target do
     |> Doppelgang.State.this_turn()
     |> Enum.any?(fn
       {:attack, _p, attackers} -> Enum.any?(attackers, &(elem(&1, 0) == o.id))
+      _ -> false
+    end)
+  end
+
+  # 120.1: it was the source of damage dealt this turn.
+  defp holds?(game, o, :dealt_damage_as_source_this_turn, _caster, _source) do
+    game
+    |> Doppelgang.State.this_turn()
+    |> Enum.any?(fn
+      {kind, id, _target, n} when kind in [:damage, :combat_damage] -> id == o.id and n > 0
       _ -> false
     end)
   end

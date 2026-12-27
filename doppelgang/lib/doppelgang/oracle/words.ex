@@ -113,7 +113,7 @@ defmodule Doppelgang.Oracle.Words do
   # counter's kind is only a name (122.1) unless a rule says what it does. Those with rules
   # (122.1b-h: keyword counters, shield, stun, finality; player counters; defense, time)
   # are read only once the engine has them: these it hasn't.
-  @unsupported_counters ~w(shield time poison rad energy experience ticket
+  @unsupported_counters ~w(time poison rad energy experience ticket
                            flying first_strike double_strike deathtouch decayed exalted haste
                            hexproof indestructible lifelink menace reach shadow trample
                            vigilance)a

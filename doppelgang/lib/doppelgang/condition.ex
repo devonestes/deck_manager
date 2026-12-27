@@ -17,7 +17,8 @@ defmodule Doppelgang.Condition do
       requirement are on the battlefield, whoever controls them
     * `{:control, requirement}`: they control a permanent that meets the
       requirement (`Doppelgang.Target`); `{:control_at_least, n, requirement}`:
-      n or more; `{:opponent_controls, requirement}`: an opponent controls one;
+      n or more; `{:opponent_controls, requirement}`: an opponent controls one,
+      `{:opponent_controls, n, requirement}` n or more;
       `{:own_and_control, requirements}`: they own and control a different permanent
       for each requirement, `:self` being the object itself (`owned_and_controlled/4`)
     * `{:graveyard_at_least, n, types}`: n or more cards in their graveyard,
@@ -77,7 +78,7 @@ defmodule Doppelgang.Condition do
     * `{:opponent_lost_life_at_least, n}`: an opponent lost n or more life this turn
     * `{:source_is, state}`: the source is `:tapped`, `:untapped`, `:saddled`, `:modified`
       (700.9), `:attacking`, a `:creature`, a `:token`, `:on_battlefield`, or `:attacked` (it attacked this
-      turn), or has a counter of a kind (`{:counter, kind}`)
+      turn), has a counter of a kind (`{:counter, kind}`), or fits filters (`{:fits, filters}`)
     * `{:as_cast, condition}`: the condition held once the spell (the object) had been cast
     * `{:exiled_card_types_at_least, n}`: n or more card types among the cards exiled with the
       object
@@ -340,6 +341,67 @@ defmodule Doppelgang.Condition do
             Target.matches?(game, &1, requirement, player, source(object)))
       )
 
+  def holds?(game, {:opponent_controls, n, requirement}, player, object),
+    do:
+      Enum.count(
+        game.battlefield,
+        &(&1.controller != player and
+            Target.matches?(game, &1, requirement, player, source(object)))
+      ) >= n
+
+  def holds?(game, {:opponent_controls_more, requirement}, player, object) do
+    fits =
+      Enum.filter(
+        game.battlefield,
+        &Target.matches?(game, &1, requirement, player, source(object))
+      )
+
+    mine = Enum.count(fits, &(&1.controller == player))
+    length(fits) - mine > mine
+  end
+
+  def holds?(game, :opponent_has_more_cards, player, _object),
+    do:
+      Enum.any?(
+        game.order,
+        &(&1 != player and cards(game.players[&1].hand) > cards(game.players[player].hand))
+      )
+
+  def holds?(game, {:life_gained_at_least, n}, player, _object),
+    do: Doppelgang.State.life_gained(game, player) >= n
+
+  # 406: any card, from anywhere.
+  def holds?(game, :card_exiled_this_turn, _player, _object),
+    do:
+      Enum.any?(this_turn(game), fn
+        {:to_exile, _, _, _} -> true
+        {:leaves, _, _, _, :exile} -> true
+        {:exiled_card, _, _} -> true
+        _ -> false
+      end)
+
+  def holds?(game, {:total_toughness_at_least, n}, player, _object) do
+    total =
+      for o <- game.battlefield,
+          o.controller == player,
+          Characteristics.creature?(game, o),
+          reduce: 0,
+          do: (sum -> sum + Characteristics.toughness(game, o))
+
+    total >= n
+  end
+
+  # Permanents they control that have the same name as one another, n or more.
+  def holds?(game, {:control_same_name, n, requirement}, player, object) do
+    names =
+      for o <- game.battlefield,
+          o.controller == player,
+          Target.matches?(game, o, requirement, player, source(object)),
+          do: Characteristics.name(game, o)
+
+    names |> Enum.frequencies() |> Enum.any?(fn {_, k} -> k >= n end)
+  end
+
   # Layer 4 only (`Characteristics.type_creature?/2`): this conditions an Aura's static
   # ability, which is itself among the effects `Characteristics.creature?/2` applies.
   def holds?(game, :creature, _player, object), do: Characteristics.type_creature?(game, object)
@@ -465,16 +527,8 @@ defmodule Doppelgang.Condition do
   end
 
   # "There are five colors among permanents you control" (105.2).
-  def holds?(game, {:colours_among_at_least, n}, player, _object) do
-    colours =
-      for o <- game.battlefield,
-          o.controller == player,
-          c <- Characteristics.colours(game, o),
-          uniq: true,
-          do: c
-
-    length(colours) >= n
-  end
+  def holds?(game, {:colours_among_at_least, n}, player, _object),
+    do: Characteristics.colours_among(game, player) >= n
 
   # The attackers of that player and their planeswalkers (506.4a: still attacking).
   def holds?(game, {:attacking_you_at_least, n}, player, _object) do
@@ -581,6 +635,9 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:source_subtype, s}, _player, %Doppelgang.Object{} = o),
     do: s in Characteristics.subtypes(game, o)
+
+  def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{} = o),
+    do: Target.matches?(game, o, {:permanent, filters}, player, o.id)
 
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped

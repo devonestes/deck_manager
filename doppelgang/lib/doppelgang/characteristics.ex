@@ -166,6 +166,17 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
+  defp cda_amount(game, o, {:count, {:creature, [{:supertype, super}, {:controller, :you}]}}),
+    do:
+      count_kind(
+        game,
+        :creature,
+        &(&1.controller == o.controller and super in &1.card.supertypes)
+      )
+
+  defp cda_amount(game, o, {:count, {:permanent, [{:subtype, subtype}, {:controller, :you}]}}),
+    do: count_kind(game, {:subtype, subtype}, &(&1.controller == o.controller))
+
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
   defp cda_amount(game, o, {:devotion, colour}), do: devotion(game, o.controller, colour)
@@ -562,11 +573,37 @@ defmodule Doppelgang.Characteristics do
     end)
   end
 
-  # 105.2: how many colours there are among the permanents of `p`.
-  defp colours_among(game, p),
-    do:
-      for(o <- game.battlefield, o.controller == p, c <- colours(game, o), uniq: true, do: c)
-      |> length()
+  @doc """
+  105.2: how many colours there are among the permanents of `p`. A static ability may count them
+  for the power it gives (layer 7c), so only what sets colours (layer 5) is asked here: asking
+  for every effect would ask for that one again, for ever.
+  """
+  def colours_among(game, p) do
+    game = only_colours(game)
+
+    for(o <- game.battlefield, o.controller == p, c <- colours(game, o), uniq: true, do: c)
+    |> length()
+  end
+
+  # The game with no effects and static abilities but those that set or add colours.
+  defp only_colours(game) do
+    sources =
+      for a <- static_sources(game),
+          static = if(a.card.static && sets_colours?(a.card.static), do: a.card.static),
+          statics = Enum.filter(a.card.statics, &sets_colours?/1),
+          static != nil or statics != [],
+          do: %{a | card: %{a.card | static: static, statics: statics}}
+
+    game
+    |> Map.put(:effects, Enum.filter(game.effects, &sets_colours?/1))
+    |> Map.put(:statics, sources)
+  end
+
+  # (`:everything`: what paints everything in the colour chosen, `paints/1`.)
+  defp sets_colours?(%{affects: :everything}), do: true
+
+  defp sets_colours?(static),
+    do: is_map_key(static, :colours) or is_map_key(static, :add_colours)
 
   @doc "Its colours (105.2), as effects in layer 5 set them."
   def colours(game, %Object{card: card} = o) do
@@ -747,6 +784,7 @@ defmodule Doppelgang.Characteristics do
     :must_be_blocked,
     :attacks_each_combat,
     :doesnt_untap,
+    :cant_untap,
     :no_combat_damage,
     :no_combat_damage_to,
     :exile_if_dies,
@@ -1142,6 +1180,9 @@ defmodule Doppelgang.Characteristics do
   end
 
   # Whether a condition names permanents by a requirement (`{:control, {:permanent, filters}}`).
+  # (Or of the permanent itself: "~ can't be blocked as long as its power is 1 or less".)
+  defp asks_permanents?({:source_is, {:fits, _}}), do: true
+
   defp asks_permanents?({kind, filters})
        when kind in [:permanent, :creature] and is_list(filters),
        do: true
@@ -1169,12 +1210,20 @@ defmodule Doppelgang.Characteristics do
     static
     |> per_counter(a)
     |> per_card(game, a)
+    |> chosen_colours(a)
     |> per_attached(game, o)
     |> per_namesake(game, a, o)
     |> base_amount(game, a)
     |> keywords_of(game, a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
+
+  # 105.3: "enchanted land is the chosen color", the one chosen as it entered.
+  defp chosen_colours(%{colours: :chosen} = static, %{colour: nil}),
+    do: Map.delete(static, :colours)
+
+  defp chosen_colours(%{colours: :chosen} = static, %{colour: c}), do: %{static | colours: [c]}
+  defp chosen_colours(static, _a), do: static
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
   # entered, or became attached.
@@ -1562,10 +1611,10 @@ defmodule Doppelgang.Characteristics do
   end
 
   # What a card may say that's asked about in `saying/2`.
-  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred cast_from_top choose_colour choose_type
+  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top choose_colour choose_type
               controls_host entering_silent max_hand_size others_enter_choosing
               others_enter_untapped silent_combat spells_are untapping
-              dying_exiled
+              dying_exiled power_up_again
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
               hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra

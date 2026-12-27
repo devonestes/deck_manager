@@ -313,6 +313,7 @@ defmodule Doppelgang.Combat do
     # 702.147a: a creature with decayed can't block.
     # "Can't block creatures with power 2 or greater."
     :cant_block not in blocking and not barred?(game, blocker) and
+      not block_barred?(game, blocker, attacker) and
       :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
       :shadow in attacking == :shadow in blocking and
@@ -332,6 +333,14 @@ defmodule Doppelgang.Combat do
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
       Enum.all?(blocking, &blocks?(&1, attacking))
+  end
+
+  # "Creatures with flying can't block creatures you control."
+  defp block_barred?(game, blocker, attacker) do
+    Enum.any?(Characteristics.saying(game, :blockers_barred), fn o ->
+      o.controller == attacker.controller and
+        Enum.any?(o.card.blockers_barred, &Target.matches?(game, blocker, &1, o.controller, o.id))
+    end)
   end
 
   # An effect of this turn's by which creatures of a kind can't block (611.2c).

@@ -1,0 +1,957 @@
+booster|play
+variant|216|common=6,foil=1,mysticalArchive=1,nonFoilLand=1,rareMythic=1,uncommon=3,wildcard=1
+variant|54|common=6,foil=1,foilLand=1,mysticalArchive=1,rareMythic=1,uncommon=3,wildcard=1
+variant|4|common=5,foil=1,mysticalArchive=1,nonFoilLand=1,rareMythic=1,specialGuest=1,uncommon=3,wildcard=1
+variant|1|common=5,foil=1,foilLand=1,mysticalArchive=1,rareMythic=1,specialGuest=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|Adventurous Eater|1
+card|Ajani's Response|1
+card|Ancestral Anger|1
+card|Ascendant Dustspeaker|1
+card|Banishing Betrayal|1
+card|Biblioplex Tomekeeper|1
+card|Bogwater Lumaret|1
+card|Burrog Banemaker|1
+card|Burrog Barrage|1
+card|Chase Inspiration|1
+card|Cheerful Osteomancer|1
+card|Cost of Brilliance|1
+card|Deluge Virtuoso|1
+card|Dig Site Inventory|1
+card|Eager Glyphmage|1
+card|Efflorescence|1
+card|Elemental Mascot|1
+card|Elite Interceptor|1
+card|Embrace the Paradox|1
+card|Essence Scatter|1
+card|Expressive Firedancer|1
+card|Follow the Lumarets|1
+card|Fractal Mascot|1
+card|Glorious Decay|1
+card|Goblin Glasswright|1
+card|Grapple with Death|1
+card|Heated Argument|1
+card|Honorbound Page|1
+card|Hungry Graffalon|1
+card|Hydro-Channeler|1
+card|Imperious Inkmage|1
+card|Inkling Mascot|1
+card|Interjection|1
+card|Landscape Painter|1
+card|Last Gasp|1
+card|Mage Tower Referee|1
+card|Masterful Flourish|1
+card|Melancholic Poet|1
+card|Mindful Biomancer|1
+card|Muse's Encouragement|1
+card|Noxious Newt|1
+card|Oracle's Restoration|1
+card|Owlin Historian|1
+card|Page, Loose Leaf|1
+card|Pest Mascot|1
+card|Potioner's Trove|1
+card|Procrastinate|1
+card|Pterafractyl|1
+card|Pull from the Grave|1
+card|Pursue the Past|1
+card|Quick Study|1
+card|Rancorous Archaic|1
+card|Rapier Wit|1
+card|Rearing Embermare|1
+card|Rehearsed Debater|1
+card|Render Speechless|1
+card|Rubble Rouser|1
+card|Run Behind|1
+card|Seize the Spoils|1
+card|Send in the Pest|1
+card|Shattered Acolyte|1
+card|Shopkeeper's Bane|1
+card|Sneering Shadewriter|1
+card|Spellbook Seeker|1
+card|Spirit Mascot|1
+card|Stadium Tidalmage|1
+card|Stone Docent|1
+card|Strife Scholar|1
+card|Studious First-Year|1
+card|Tackle Artist|1
+card|Tenured Concocter|1
+card|Terramorphic Expanse|1
+card|Textbook Tabulator|1
+card|Tome Blast|1
+card|Ulna Alley Shopkeep|1
+card|Unsubtle Mockery|1
+card|Visionary's Dance|1
+card|Wander Off|1
+card|Wild Hypothesis|1
+card|Wilt in the Heat|1
+card|Zealous Lorecaster|1
+sheet|foil|foil|false
+card|Aberrant Manawurm|5551700
+card|Abigale, Poet Laureate|5551700
+card|Abrade|1848672
+card|Abstract Paintmage|5551700
+card|Ad Nauseam|102704
+card|Additive Evolution|5551700
+card|Adventurous Eater|11103400
+card|Ajani's Response|11103400
+card|Akroma's Will|102704
+card|Ambitious Augmenter|2077922
+card|Ancestral Anger|11103400
+card|Angel's Grace|205408
+card|Antiquities on the Loose|2077922
+card|Applied Geometry|2077922
+card|Arcane Omens|5551700
+card|Archaic's Agony|5551700
+card|Ark of Hunger|2077922
+card|Armageddon|102704
+card|Arnyn, Deathbloom Botanist|5551700
+card|Artistic Process|5551700
+card|Ascendant Dustspeaker|11103400
+card|Awaken the Woods|102704
+card|Aziza, Mage Tower Captain|2077922
+card|Banishing Betrayal|11103400
+card|Berserk|102704
+card|Berta, Wise Extrapolator|2077922
+card|Biblioplex Tomekeeper|11103400
+card|Big Score|205408
+card|Bitter Triumph|1848672
+card|Blazing Firesinger|5551700
+card|Blech, Loafing Pest|2077922
+card|Bogwater Lumaret|11103400
+card|Borrowed Knowledge|5551700
+card|Brain Freeze|205408
+card|Bring to Light|205408
+card|Brotherhood's End|205408
+card|Brush Off|5551700
+card|Bulk Up|1848672
+card|Burrog Banemaker|11103400
+card|Burrog Barrage|11103400
+card|Burst Lightning|1848672
+card|Campus Composer|5551700
+card|Cauldron of Essence|2077922
+card|Charging Strifeknight|5551700
+card|Chase Inspiration|11103400
+card|Cheerful Osteomancer|11103400
+card|Chelonian Tackle|5551700
+card|Choreographed Sparks|2077922
+card|Colorstorm Stallion|2077922
+card|Colossus of the Blood Age|5551700
+card|Comforting Counsel|2077922
+card|Conciliator's Duelist|2077922
+card|Cost of Brilliance|11103400
+card|Crackle with Power|102704
+card|Crop Rotation|205408
+card|Cuboid Colony|5551700
+card|Culling Ritual|205408
+card|Culling the Weak|205408
+card|Cyclonic Rift|102704
+card|Daydream|5551700
+card|Daze|205408
+card|Deathcap Glade|2077922
+card|Decorum Dissertation|1038961
+card|Deduce|1848672
+card|Deflecting Palm|205408
+card|Deluge Virtuoso|11103400
+card|Diary of Dreams|5551700
+card|Dig Site Inventory|11103400
+card|Dina's Guidance|2077922
+card|Disdainful Stroke|1848672
+card|Dismember|205408
+card|Dissection Practice|5551700
+card|Divergent Equation|5551700
+card|Dreamroot Cascade|2077922
+card|Duel Tactics|5551700
+card|Duty Beyond Death|1848672
+card|Eager Glyphmage|11103400
+card|Echocasting Symposium|1038961
+card|Efflorescence|11103400
+card|Elemental Mascot|11103400
+card|Elite Interceptor|11103400
+card|Embrace the Paradox|11103400
+card|Emeritus of Abundance|1038961
+card|Emeritus of Conflict|1038961
+card|Emeritus of Ideation|1038961
+card|Emeritus of Truce|1038961
+card|Emeritus of Woe|1038961
+card|Emil, Vastlands Roamer|5551700
+card|Empty the Warrens|205408
+card|Encouraging Aviator|5551700
+card|End of the Hunt|5551700
+card|Ennis, Debate Moderator|5551700
+card|Environmental Scientist|5551700
+card|Erode|2077922
+card|Essence Scatter|11103400
+card|Essenceknit Scholar|5551700
+card|Eternal Student|5551700
+card|Exhibition Tidecaller|2077922
+card|Expressive Firedancer|11103400
+card|Expressive Iteration|205408
+card|Feed the Swarm|1848672
+card|Fix What's Broken|2077922
+card|Flashback|2077922
+card|Flow State|5551700
+card|Flusterstorm|102704
+card|Follow the Lumarets|11103400
+card|Foolish Fate|5551700
+card|Force of Will|102704
+card|Forum Necroscribe|5551700
+card|Fractal Anomaly|5551700
+card|Fractal Mascot|11103400
+card|Fractal Tender|5551700
+card|Fractalize|5551700
+card|Fracture|205408
+card|Garrison Excavator|5551700
+card|Geometer's Arthropod|2077922
+card|Germination Practicum|1038961
+card|Giant Growth|1848672
+card|Glimpse of Nature|205408
+card|Glorious Decay|11103400
+card|Goblin Glasswright|11103400
+card|Graduation Day|5551700
+card|Grapple with Death|11103400
+card|Grave Researcher|2077922
+card|Great Hall of the Biblioplex|2077922
+card|Group Project|5551700
+card|Growth Curve|5551700
+card|Hardened Academic|2077922
+card|Harmonized Trio|2077922
+card|Harsh Annotation|5551700
+card|Heated Argument|11103400
+card|Helping Hand|1848672
+card|Homesickness|5551700
+card|Honorbound Page|11103400
+card|Hop to It|1848672
+card|Hungry Graffalon|11103400
+card|Hydro-Channeler|11103400
+card|Imperious Inkmage|11103400
+card|Impractical Joke|5551700
+card|Improvisation Capstone|1038961
+card|Infirmary Healer|5551700
+card|Informed Inkwright|2077922
+card|Inkling Mascot|11103400
+card|Inkshape Demonstrator|5551700
+card|Interjection|11103400
+card|Jadzi, Steward of Fate|2077922
+card|Jeska's Will|102704
+card|Joined Researchers|2077922
+card|Killian's Confidence|5551700
+card|Kirol, History Buff|5551700
+card|Knockout Maneuver|1848672
+card|Landscape Painter|11103400
+card|Last Gasp|11103400
+card|Lecturing Scornmage|5551700
+card|Leech Collector|5551700
+card|Living End|102704
+card|Living History|5551700
+card|Lluwen, Exchange Student|5551700
+card|Locust Spray|1848672
+card|Lorehold Charm|5551700
+card|Lorehold, the Historian|1038961
+card|Lumaret's Favor|5551700
+card|Maelstrom Artisan|2077922
+card|Mage Tower Referee|11103400
+card|Magmablood Archaic|2077922
+card|Mana Sculpt|2077922
+card|Masterful Flourish|11103400
+card|Mathemagics|1038961
+card|Matterbending Mage|5551700
+card|Melancholic Poet|11103400
+card|Mica, Reader of Ruins|5551700
+card|Mind Roots|5551700
+card|Mind into Matter|2077922
+card|Mindful Biomancer|11103400
+card|Molten Note|5551700
+card|Molten-Core Maestro|2077922
+card|Moment of Reckoning|2077922
+card|Monstrous Rage|1848672
+card|Moseo, Vein's New Dean|2077922
+card|Muse Seeker|5551700
+card|Muse's Encouragement|11103400
+card|Nita, Forum Conciliator|2077922
+card|Noxious Newt|11103400
+card|Old-Growth Educator|5551700
+card|Oracle's Restoration|11103400
+card|Orysa, Tide Choreographer|5551700
+card|Owlin Historian|11103400
+card|Page, Loose Leaf|11103400
+card|Paradox Surveyor|5551700
+card|Pensive Professor|2077922
+card|Pest Mascot|11103400
+card|Pestbrood Sloth|5551700
+card|Petrified Hamlet|2077922
+card|Pick Your Poison|1848672
+card|Pigment Wrangler|5551700
+card|Planar Engineering|2077922
+card|Poisoner's Apprentice|5551700
+card|Pongify|205408
+card|Postmortem Professor|2077922
+card|Potioner's Trove|11103400
+card|Pox Plague|2077922
+card|Practiced Offense|2077922
+card|Practiced Scrollsmith|5551700
+card|Preordain|205408
+card|Primary Research|5551700
+card|Prismari Charm|5551700
+card|Prismari, the Inspiration|1038961
+card|Prismatic Ending|205408
+card|Procrastinate|11103400
+card|Proctor's Gaze|5551700
+card|Professor Dellian Fel|1038961
+card|Pterafractyl|11103400
+card|Pull from the Grave|11103400
+card|Pursue the Past|11103400
+card|Pyretic Ritual|205408
+card|Quandrix Charm|5551700
+card|Quandrix, the Proof|1038961
+card|Quick Study|11103400
+card|Quill-Blade Laureate|5551700
+card|Rabid Attack|5551700
+card|Ral Zarek, Guest Lecturer|1038961
+card|Rancorous Archaic|11103400
+card|Rapier Wit|11103400
+card|Rapturous Moment|5551700
+card|Rearing Embermare|11103400
+card|Rehearsed Debater|11103400
+card|Render Speechless|11103400
+card|Repel Calamity|1848672
+card|Reprieve|205408
+card|Requisition Raid|1848672
+card|Resonating Lute|2077922
+card|Restoration Seminar|1038961
+card|Return the Favor|1848672
+card|Return to the Ranks|205408
+card|Root Manipulation|5551700
+card|Royal Treatment|1848672
+card|Rubble Rouser|11103400
+card|Run Behind|11103400
+card|Sanar, Unfinished Genius|5551700
+card|Scathing Shadelock|5551700
+card|Scheming Silvertongue|2077922
+card|Scolding Administrator|5551700
+card|Seize the Spoils|11103400
+card|Send in the Pest|11103400
+card|Shamanic Revelation|205408
+card|Shared Roots|1848672
+card|Shattered Acolyte|11103400
+card|Shattered Sanctum|2077922
+card|Sheoldred's Edict|205408
+card|Shopkeeper's Bane|11103400
+card|Silverquill Charm|5551700
+card|Silverquill, the Disputant|1038961
+card|Skycoach Conductor|2077922
+card|Skycoach Waypoint|5551700
+card|Sleight of Hand|1848672
+card|Slumbering Trudge|2077922
+card|Smallpox|205408
+card|Snarl Song|5551700
+card|Sneering Shadewriter|11103400
+card|Snooping Page|5551700
+card|Soaring Stoneglider|5551700
+card|Social Snub|5551700
+card|Spectacular Skywhale|5551700
+card|Spell Pierce|1848672
+card|Spellbook Seeker|11103400
+card|Spirit Mascot|11103400
+card|Spiritcall Enthusiast|5551700
+card|Splatter Technique|2077922
+card|Stadium Tidalmage|11103400
+card|Stand Up for Yourself|5551700
+card|Stargaze|1848672
+card|Startled Relic Sloth|5551700
+card|Steal the Show|2077922
+card|Stirring Honormancer|5551700
+card|Stirring Hopesinger|2077922
+card|Stock Up|1848672
+card|Stone Docent|11103400
+card|Stormcarved Coast|2077922
+card|Stress Dream|5551700
+card|Strife Scholar|11103400
+card|Strixhaven Skycoach|5551700
+card|Studious First-Year|11103400
+card|Subterranean Tremors|102704
+card|Summoned Dromedary|5551700
+card|Sundering Archaic|5551700
+card|Sundown Pass|2077922
+card|Suspend Aggression|2077922
+card|Tablet of Discovery|5551700
+card|Tackle Artist|11103400
+card|Tam, Observant Sequencer|5551700
+card|Teacher's Pest|5551700
+card|Tenured Concocter|11103400
+card|Terramorphic Expanse|11103400
+card|Tester of the Tangential|5551700
+card|Textbook Tabulator|11103400
+card|The Dawning Archaic|1038961
+card|Thornfist Striker|5551700
+card|Thunderdrum Soloist|5551700
+card|Together as One|2077922
+card|Tome Blast|11103400
+card|Topiary Lecturer|5551700
+card|Tragedy Feaster|2077922
+card|Transcendent Archaic|5551700
+card|Traumatic Critique|2077922
+card|Triumph of the Hordes|102704
+card|Ulna Alley Shopkeep|11103400
+card|Unsubtle Mockery|11103400
+card|Vampiric Tutor|102704
+card|Vastlands Scavenger|2077922
+card|Veil of Summer|205408
+card|Vibrant Outburst|5551700
+card|Vicious Rivalry|2077922
+card|Visionary's Dance|11103400
+card|Wander Off|11103400
+card|Wild Hypothesis|11103400
+card|Wildgrowth Archaic|2077922
+card|Wilt in the Heat|11103400
+card|Winds of Abandon|102704
+card|Wisdom of Ages|2077922
+card|Witherbloom Charm|5551700
+card|Witherbloom, the Balancer|1038961
+card|Withering Curse|1038961
+card|Zaffai and the Tempests|2077922
+card|Zealous Lorecaster|11103400
+card|Zimone's Experiment|5551700
+card|Zombify|1848672
+sheet|foilLand|foil|false
+card|Fields of Strife|3
+card|Forest|3
+card|Forum of Amity|3
+card|Island|3
+card|Mountain|3
+card|Paradox Gardens|3
+card|Plains|3
+card|Spectacle Summit|3
+card|Swamp|3
+card|Titan's Grave|3
+sheet|mysticalArchive|plain|false
+card|Abrade|18
+card|Ad Nauseam|1
+card|Akroma's Will|1
+card|Angel's Grace|2
+card|Armageddon|1
+card|Awaken the Woods|1
+card|Berserk|1
+card|Big Score|2
+card|Bitter Triumph|18
+card|Brain Freeze|2
+card|Bring to Light|2
+card|Brotherhood's End|2
+card|Bulk Up|18
+card|Burst Lightning|18
+card|Crackle with Power|1
+card|Crop Rotation|2
+card|Culling Ritual|2
+card|Culling the Weak|2
+card|Cyclonic Rift|1
+card|Daze|2
+card|Deduce|18
+card|Deflecting Palm|2
+card|Disdainful Stroke|18
+card|Dismember|2
+card|Duty Beyond Death|18
+card|Empty the Warrens|2
+card|Expressive Iteration|2
+card|Feed the Swarm|18
+card|Flusterstorm|1
+card|Force of Will|1
+card|Fracture|2
+card|Giant Growth|18
+card|Glimpse of Nature|2
+card|Helping Hand|18
+card|Hop to It|18
+card|Jeska's Will|1
+card|Knockout Maneuver|18
+card|Living End|1
+card|Locust Spray|18
+card|Monstrous Rage|18
+card|Pick Your Poison|18
+card|Pongify|2
+card|Preordain|2
+card|Prismatic Ending|2
+card|Pyretic Ritual|2
+card|Repel Calamity|18
+card|Reprieve|2
+card|Requisition Raid|18
+card|Return the Favor|18
+card|Return to the Ranks|2
+card|Royal Treatment|18
+card|Shamanic Revelation|2
+card|Shared Roots|18
+card|Sheoldred's Edict|2
+card|Sleight of Hand|18
+card|Smallpox|2
+card|Spell Pierce|18
+card|Stargaze|18
+card|Stock Up|18
+card|Subterranean Tremors|1
+card|Triumph of the Hordes|1
+card|Vampiric Tutor|1
+card|Veil of Summer|2
+card|Winds of Abandon|1
+card|Zombify|18
+sheet|nonFoilLand|plain|false
+card|Fields of Strife|3
+card|Forest|3
+card|Forum of Amity|3
+card|Island|3
+card|Mountain|3
+card|Paradox Gardens|3
+card|Plains|3
+card|Spectacle Summit|3
+card|Swamp|3
+card|Titan's Grave|3
+sheet|rareMythic|plain|false
+card|Ambitious Augmenter|14
+card|Antiquities on the Loose|14
+card|Applied Geometry|14
+card|Ark of Hunger|14
+card|Aziza, Mage Tower Captain|14
+card|Berta, Wise Extrapolator|14
+card|Blech, Loafing Pest|14
+card|Cauldron of Essence|14
+card|Choreographed Sparks|14
+card|Colorstorm Stallion|14
+card|Comforting Counsel|14
+card|Conciliator's Duelist|14
+card|Deathcap Glade|14
+card|Decorum Dissertation|7
+card|Dina's Guidance|14
+card|Dreamroot Cascade|14
+card|Echocasting Symposium|7
+card|Emeritus of Abundance|7
+card|Emeritus of Conflict|7
+card|Emeritus of Ideation|7
+card|Emeritus of Truce|7
+card|Emeritus of Woe|7
+card|Erode|14
+card|Exhibition Tidecaller|14
+card|Fix What's Broken|14
+card|Flashback|14
+card|Geometer's Arthropod|14
+card|Germination Practicum|7
+card|Grave Researcher|14
+card|Great Hall of the Biblioplex|14
+card|Hardened Academic|14
+card|Harmonized Trio|14
+card|Improvisation Capstone|7
+card|Informed Inkwright|14
+card|Jadzi, Steward of Fate|14
+card|Joined Researchers|14
+card|Lorehold, the Historian|7
+card|Maelstrom Artisan|14
+card|Magmablood Archaic|14
+card|Mana Sculpt|14
+card|Mathemagics|7
+card|Mind into Matter|14
+card|Molten-Core Maestro|14
+card|Moment of Reckoning|14
+card|Moseo, Vein's New Dean|14
+card|Nita, Forum Conciliator|14
+card|Pensive Professor|14
+card|Petrified Hamlet|14
+card|Planar Engineering|14
+card|Postmortem Professor|14
+card|Pox Plague|14
+card|Practiced Offense|14
+card|Prismari, the Inspiration|7
+card|Professor Dellian Fel|7
+card|Quandrix, the Proof|7
+card|Ral Zarek, Guest Lecturer|7
+card|Resonating Lute|14
+card|Restoration Seminar|7
+card|Scheming Silvertongue|14
+card|Shattered Sanctum|14
+card|Silverquill, the Disputant|7
+card|Skycoach Conductor|14
+card|Slumbering Trudge|14
+card|Splatter Technique|14
+card|Steal the Show|14
+card|Stirring Hopesinger|14
+card|Stormcarved Coast|14
+card|Sundown Pass|14
+card|Suspend Aggression|14
+card|The Dawning Archaic|7
+card|Together as One|14
+card|Tragedy Feaster|14
+card|Traumatic Critique|14
+card|Vastlands Scavenger|14
+card|Vicious Rivalry|14
+card|Wildgrowth Archaic|14
+card|Wisdom of Ages|14
+card|Witherbloom, the Balancer|7
+card|Withering Curse|7
+card|Zaffai and the Tempests|14
+sheet|specialGuest|plain|false
+card|Adrix and Nev, Twincasters|1
+card|Archaeomancer|1
+card|Archmage Emeritus|1
+card|Codie, Vociferous Codex|1
+card|Dualcaster Mage|1
+card|Grim Haruspex|1
+card|Library of Leng|1
+card|Magus of the Library|1
+card|Murmuring Mystic|1
+card|Sylvan Library|1
+sheet|uncommon|plain|false
+card|Aberrant Manawurm|1
+card|Abigale, Poet Laureate|1
+card|Abstract Paintmage|1
+card|Additive Evolution|1
+card|Arcane Omens|1
+card|Archaic's Agony|1
+card|Arnyn, Deathbloom Botanist|1
+card|Artistic Process|1
+card|Blazing Firesinger|1
+card|Borrowed Knowledge|1
+card|Brush Off|1
+card|Campus Composer|1
+card|Charging Strifeknight|1
+card|Chelonian Tackle|1
+card|Colossus of the Blood Age|1
+card|Cuboid Colony|1
+card|Daydream|1
+card|Diary of Dreams|1
+card|Dissection Practice|1
+card|Divergent Equation|1
+card|Duel Tactics|1
+card|Emil, Vastlands Roamer|1
+card|Encouraging Aviator|1
+card|End of the Hunt|1
+card|Ennis, Debate Moderator|1
+card|Environmental Scientist|1
+card|Essenceknit Scholar|1
+card|Eternal Student|1
+card|Flow State|1
+card|Foolish Fate|1
+card|Forum Necroscribe|1
+card|Fractal Anomaly|1
+card|Fractal Tender|1
+card|Fractalize|1
+card|Garrison Excavator|1
+card|Graduation Day|1
+card|Group Project|1
+card|Growth Curve|1
+card|Harsh Annotation|1
+card|Homesickness|1
+card|Impractical Joke|1
+card|Infirmary Healer|1
+card|Inkshape Demonstrator|1
+card|Killian's Confidence|1
+card|Kirol, History Buff|1
+card|Lecturing Scornmage|1
+card|Leech Collector|1
+card|Living History|1
+card|Lluwen, Exchange Student|1
+card|Lorehold Charm|1
+card|Lumaret's Favor|1
+card|Matterbending Mage|1
+card|Mica, Reader of Ruins|1
+card|Mind Roots|1
+card|Molten Note|1
+card|Muse Seeker|1
+card|Old-Growth Educator|1
+card|Orysa, Tide Choreographer|1
+card|Paradox Surveyor|1
+card|Pestbrood Sloth|1
+card|Pigment Wrangler|1
+card|Poisoner's Apprentice|1
+card|Practiced Scrollsmith|1
+card|Primary Research|1
+card|Prismari Charm|1
+card|Proctor's Gaze|1
+card|Quandrix Charm|1
+card|Quill-Blade Laureate|1
+card|Rabid Attack|1
+card|Rapturous Moment|1
+card|Root Manipulation|1
+card|Sanar, Unfinished Genius|1
+card|Scathing Shadelock|1
+card|Scolding Administrator|1
+card|Silverquill Charm|1
+card|Skycoach Waypoint|1
+card|Snarl Song|1
+card|Snooping Page|1
+card|Soaring Stoneglider|1
+card|Social Snub|1
+card|Spectacular Skywhale|1
+card|Spiritcall Enthusiast|1
+card|Stand Up for Yourself|1
+card|Startled Relic Sloth|1
+card|Stirring Honormancer|1
+card|Stress Dream|1
+card|Strixhaven Skycoach|1
+card|Summoned Dromedary|1
+card|Sundering Archaic|1
+card|Tablet of Discovery|1
+card|Tam, Observant Sequencer|1
+card|Teacher's Pest|1
+card|Tester of the Tangential|1
+card|Thornfist Striker|1
+card|Thunderdrum Soloist|1
+card|Topiary Lecturer|1
+card|Transcendent Archaic|1
+card|Vibrant Outburst|1
+card|Witherbloom Charm|1
+card|Zimone's Experiment|1
+sheet|wildcard|plain|false
+card|Aberrant Manawurm|221697
+card|Abigale, Poet Laureate|221697
+card|Abstract Paintmage|221697
+card|Additive Evolution|221697
+card|Adventurous Eater|273700
+card|Ajani's Response|273700
+card|Ambitious Augmenter|187110
+card|Ancestral Anger|273700
+card|Antiquities on the Loose|187110
+card|Applied Geometry|187110
+card|Arcane Omens|221697
+card|Archaic's Agony|221697
+card|Ark of Hunger|187110
+card|Arnyn, Deathbloom Botanist|221697
+card|Artistic Process|221697
+card|Ascendant Dustspeaker|273700
+card|Aziza, Mage Tower Captain|187110
+card|Banishing Betrayal|273700
+card|Berta, Wise Extrapolator|187110
+card|Biblioplex Tomekeeper|273700
+card|Blazing Firesinger|221697
+card|Blech, Loafing Pest|187110
+card|Bogwater Lumaret|273700
+card|Borrowed Knowledge|221697
+card|Brush Off|221697
+card|Burrog Banemaker|273700
+card|Burrog Barrage|273700
+card|Campus Composer|221697
+card|Cauldron of Essence|187110
+card|Charging Strifeknight|221697
+card|Chase Inspiration|273700
+card|Cheerful Osteomancer|273700
+card|Chelonian Tackle|221697
+card|Choreographed Sparks|187110
+card|Colorstorm Stallion|187110
+card|Colossus of the Blood Age|221697
+card|Comforting Counsel|187110
+card|Conciliator's Duelist|187110
+card|Cost of Brilliance|273700
+card|Cuboid Colony|221697
+card|Daydream|221697
+card|Deathcap Glade|187110
+card|Decorum Dissertation|56700
+card|Deluge Virtuoso|273700
+card|Diary of Dreams|221697
+card|Dig Site Inventory|273700
+card|Dina's Guidance|187110
+card|Dissection Practice|221697
+card|Divergent Equation|221697
+card|Dreamroot Cascade|187110
+card|Duel Tactics|221697
+card|Eager Glyphmage|273700
+card|Echocasting Symposium|56700
+card|Efflorescence|273700
+card|Elemental Mascot|273700
+card|Elite Interceptor|273700
+card|Embrace the Paradox|273700
+card|Emeritus of Abundance|56700
+card|Emeritus of Conflict|56700
+card|Emeritus of Ideation|56700
+card|Emeritus of Truce|56700
+card|Emeritus of Woe|56700
+card|Emil, Vastlands Roamer|221697
+card|Encouraging Aviator|221697
+card|End of the Hunt|221697
+card|Ennis, Debate Moderator|221697
+card|Environmental Scientist|221697
+card|Erode|187110
+card|Essence Scatter|273700
+card|Essenceknit Scholar|221697
+card|Eternal Student|221697
+card|Exhibition Tidecaller|187110
+card|Expressive Firedancer|273700
+card|Fix What's Broken|187110
+card|Flashback|187110
+card|Flow State|221697
+card|Follow the Lumarets|273700
+card|Foolish Fate|221697
+card|Forum Necroscribe|221697
+card|Fractal Anomaly|221697
+card|Fractal Mascot|273700
+card|Fractal Tender|221697
+card|Fractalize|221697
+card|Garrison Excavator|221697
+card|Geometer's Arthropod|187110
+card|Germination Practicum|56700
+card|Glorious Decay|273700
+card|Goblin Glasswright|273700
+card|Graduation Day|221697
+card|Grapple with Death|273700
+card|Grave Researcher|187110
+card|Great Hall of the Biblioplex|187110
+card|Group Project|221697
+card|Growth Curve|221697
+card|Hardened Academic|187110
+card|Harmonized Trio|187110
+card|Harsh Annotation|221697
+card|Heated Argument|273700
+card|Homesickness|221697
+card|Honorbound Page|273700
+card|Hungry Graffalon|273700
+card|Hydro-Channeler|273700
+card|Imperious Inkmage|273700
+card|Impractical Joke|221697
+card|Improvisation Capstone|56700
+card|Infirmary Healer|221697
+card|Informed Inkwright|187110
+card|Inkling Mascot|273700
+card|Inkshape Demonstrator|221697
+card|Interjection|273700
+card|Jadzi, Steward of Fate|187110
+card|Joined Researchers|187110
+card|Killian's Confidence|221697
+card|Kirol, History Buff|221697
+card|Landscape Painter|273700
+card|Last Gasp|273700
+card|Lecturing Scornmage|221697
+card|Leech Collector|221697
+card|Living History|221697
+card|Lluwen, Exchange Student|221697
+card|Lorehold Charm|221697
+card|Lorehold, the Historian|56700
+card|Lumaret's Favor|221697
+card|Maelstrom Artisan|187110
+card|Mage Tower Referee|273700
+card|Magmablood Archaic|187110
+card|Mana Sculpt|187110
+card|Masterful Flourish|273700
+card|Mathemagics|56700
+card|Matterbending Mage|221697
+card|Melancholic Poet|273700
+card|Mica, Reader of Ruins|221697
+card|Mind Roots|221697
+card|Mind into Matter|187110
+card|Mindful Biomancer|273700
+card|Molten Note|221697
+card|Molten-Core Maestro|187110
+card|Moment of Reckoning|187110
+card|Moseo, Vein's New Dean|187110
+card|Muse Seeker|221697
+card|Muse's Encouragement|273700
+card|Nita, Forum Conciliator|187110
+card|Noxious Newt|273700
+card|Old-Growth Educator|221697
+card|Oracle's Restoration|273700
+card|Orysa, Tide Choreographer|221697
+card|Owlin Historian|273700
+card|Page, Loose Leaf|273700
+card|Paradox Surveyor|221697
+card|Pensive Professor|187110
+card|Pest Mascot|273700
+card|Pestbrood Sloth|221697
+card|Petrified Hamlet|187110
+card|Pigment Wrangler|221697
+card|Planar Engineering|187110
+card|Poisoner's Apprentice|221697
+card|Postmortem Professor|187110
+card|Potioner's Trove|273700
+card|Pox Plague|187110
+card|Practiced Offense|187110
+card|Practiced Scrollsmith|221697
+card|Primary Research|221697
+card|Prismari Charm|221697
+card|Prismari, the Inspiration|56700
+card|Procrastinate|273700
+card|Proctor's Gaze|221697
+card|Professor Dellian Fel|56700
+card|Pterafractyl|273700
+card|Pull from the Grave|273700
+card|Pursue the Past|273700
+card|Quandrix Charm|221697
+card|Quandrix, the Proof|56700
+card|Quick Study|273700
+card|Quill-Blade Laureate|221697
+card|Rabid Attack|221697
+card|Ral Zarek, Guest Lecturer|56700
+card|Rancorous Archaic|273700
+card|Rapier Wit|273700
+card|Rapturous Moment|221697
+card|Rearing Embermare|273700
+card|Rehearsed Debater|273700
+card|Render Speechless|273700
+card|Resonating Lute|187110
+card|Restoration Seminar|56700
+card|Root Manipulation|221697
+card|Rubble Rouser|273700
+card|Run Behind|273700
+card|Sanar, Unfinished Genius|221697
+card|Scathing Shadelock|221697
+card|Scheming Silvertongue|187110
+card|Scolding Administrator|221697
+card|Seize the Spoils|273700
+card|Send in the Pest|273700
+card|Shattered Acolyte|273700
+card|Shattered Sanctum|187110
+card|Shopkeeper's Bane|273700
+card|Silverquill Charm|221697
+card|Silverquill, the Disputant|56700
+card|Skycoach Conductor|187110
+card|Skycoach Waypoint|221697
+card|Slumbering Trudge|187110
+card|Snarl Song|221697
+card|Sneering Shadewriter|273700
+card|Snooping Page|221697
+card|Soaring Stoneglider|221697
+card|Social Snub|221697
+card|Spectacular Skywhale|221697
+card|Spellbook Seeker|273700
+card|Spirit Mascot|273700
+card|Spiritcall Enthusiast|221697
+card|Splatter Technique|187110
+card|Stadium Tidalmage|273700
+card|Stand Up for Yourself|221697
+card|Startled Relic Sloth|221697
+card|Steal the Show|187110
+card|Stirring Honormancer|221697
+card|Stirring Hopesinger|187110
+card|Stone Docent|273700
+card|Stormcarved Coast|187110
+card|Stress Dream|221697
+card|Strife Scholar|273700
+card|Strixhaven Skycoach|221697
+card|Studious First-Year|273700
+card|Summoned Dromedary|221697
+card|Sundering Archaic|221697
+card|Sundown Pass|187110
+card|Suspend Aggression|187110
+card|Tablet of Discovery|221697
+card|Tackle Artist|273700
+card|Tam, Observant Sequencer|221697
+card|Teacher's Pest|221697
+card|Tenured Concocter|273700
+card|Terramorphic Expanse|273700
+card|Tester of the Tangential|221697
+card|Textbook Tabulator|273700
+card|The Dawning Archaic|56700
+card|Thornfist Striker|221697
+card|Thunderdrum Soloist|221697
+card|Together as One|187110
+card|Tome Blast|273700
+card|Topiary Lecturer|221697
+card|Tragedy Feaster|187110
+card|Transcendent Archaic|221697
+card|Traumatic Critique|187110
+card|Ulna Alley Shopkeep|273700
+card|Unsubtle Mockery|273700
+card|Vastlands Scavenger|187110
+card|Vibrant Outburst|221697
+card|Vicious Rivalry|187110
+card|Visionary's Dance|273700
+card|Wander Off|273700
+card|Wild Hypothesis|273700
+card|Wildgrowth Archaic|187110
+card|Wilt in the Heat|273700
+card|Wisdom of Ages|187110
+card|Witherbloom Charm|221697
+card|Witherbloom, the Balancer|56700
+card|Withering Curse|56700
+card|Zaffai and the Tempests|187110
+card|Zealous Lorecaster|273700
+card|Zimone's Experiment|221697

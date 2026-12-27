@@ -31,12 +31,13 @@ defmodule Doppelgang.Terms do
     # Playing cards from somewhere other than the hand. Exiling the top of a library (`exile_top`) is
     # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
     # exiled, and mills if none does (`Doppelgang.Traits`).
-    plays_elsewhere: ~w(may_play_exiled play_exiled cast_among cascade discover cast_card ripple
+    plays_elsewhere:
+      ~w(may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
          graveyard_casting free_casts foretell plot suspend rebound hand_cards_have
-         graveyard_retrace graveyard_scavenge graveyard_beam cast_from_exile)a,
+         graveyard_retrace graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
       ~w(copy_spell become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
@@ -60,12 +61,12 @@ defmodule Doppelgang.Terms do
          land_type creature_type add_colours set_base_power reconfigure bestow elsewhere is_elsewhere)a,
     # Your other spells and abilities cost less, or nothing.
     cheapens:
-      ~w(next_spell_costs_less ability_cost_reductions free_casts any_colour_for first_equip_free
+      ~w(next_spell_costs_less spells_cost_less ability_cost_reductions free_casts any_colour_for first_equip_free
          no_mana_cost equipped_for_less)a,
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
-      ~w(spells_cost_more opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
+      ~w(spells_cost_more blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
@@ -90,8 +91,8 @@ defmodule Doppelgang.Terms do
     changes_life:
       ~w(set_life gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
     # Counters are taken off permanents.
-    spends_counters:
-      ~w(remove_any_counters remove_counter_each remove_counters remove_all_counters)a,
+    spends_counters: ~w(remove_any_counters remove_counter_each remove_counters remove_one_counter
+         remove_all_counters lose_player_counters)a,
     # A spell or ability gets other targets.
     redirects: ~w(change_target change_target_to_source choose_new_targets)a,
     # A rule of the game is changed for a player: no hand size, no life gained, no loss at 0 loyalty.
@@ -126,13 +127,13 @@ defmodule Doppelgang.Terms do
     # Equipment and Auras are attached or moved without paying.
     attaches_free:
       ~w(attach_between attach_entered attach_one attach_subject attach_target attach_to
-         attach_to_army attach_tokens attach_token_to_source return_source_attached)a,
+         attach_to_army attach_tokens attach_token_to_source return_source_attached attach_entered_to_source)a,
     # --- Meanings older inputs have.
     makes_tokens:
       ~w(create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(put_counters double_counters bolster adapt proliferate put_source_counters move_counters
+      ~w(put_counters double_counters bolster adapt proliferate put_source_counters move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
@@ -141,7 +142,7 @@ defmodule Doppelgang.Terms do
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes: ~w(sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
-    taps: ~w(detain skip_untap deals_no_damage)a,
+    taps: ~w(detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps: ~w(search_land add_mana add_mana_of untap_lands reveal_top_land keep_mana mana_extra)a,
     steals: ~w(gain_control take_control exchange_control gain_control_while controls_host)a,
@@ -155,7 +156,7 @@ defmodule Doppelgang.Terms do
          may_cast_from_graveyard may_play_from_graveyard graveyard_adventure grant_harmonize
          return_then_discard lands_from_graveyard graveyard_casting collect_evidence evidence
          vote_return graveyard_retrace graveyard_scavenge trade
-         return_discarded)a,
+         return_discarded take_discarded)a,
     # The card itself is used from its owner's graveyard.
     from_graveyard: ~w(unearth from_graveyard_with from_graveyard_costs dredge mayhem
          beam_up bottom_from_graveyard return_source_attached)a,
@@ -184,19 +185,22 @@ defmodule Doppelgang.Terms do
          one_of_targets only_once repeat repeat_may times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
          card_exiled_with_source countered_source dealt_by pair vote_for mana_costs several
-         name_unlike)a,
+         name_unlike as_player harness)a,
     # Attaching and unattaching: the Equipment or Aura and what it gives are read where they are.
     attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
       ~w(put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
-         put_source_from_hand exiling_face_down)a,
+         put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
+         owner_puts_top_permanent)a,
     # Bookkeeping of single cards: who sacrifices what an Aura brought back, who controls what they own
     # again, what a spell notes as it is cast, a battle's defense number, the wrapper of "as long as",
     # and events that only start triggers.
     rare:
       ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state)a,
+    # (A power-up ability that works again, damage that heals what was there, every creature type.)
+    single_rules: ~w(power_up_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
       ~w(assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
@@ -205,7 +209,8 @@ defmodule Doppelgang.Terms do
     static_counting: ~w(base_amount)a,
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
-    conditions: ~w(attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+    conditions:
+      ~w(attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
@@ -215,7 +220,8 @@ defmodule Doppelgang.Terms do
          most_life no_creatures on_battlefield_at_least opponent_life_at_most opponent_lost_life
          opponent_lost_life_at_least own_and_control player_dealt_combat_damage source_colour
          source_has source_is spent_more_than subject_cast subject_not_cast_from_hand
-         total_power_at_least warped_this_turn was_creature with_attached x_at_least your_turn)a,
+         total_power_at_least card_exiled_this_turn life_gained_at_least opponent_controls
+         opponent_has_more_cards fits with_attached warped_this_turn was_creature x_at_least your_turn)a,
     # A kind of counter or permanent that a condition or a replacement is about.
     kinds: ~w(charge spacecraft)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.

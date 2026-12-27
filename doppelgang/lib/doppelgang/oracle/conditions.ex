@@ -110,6 +110,27 @@ defmodule Doppelgang.Oracle.Conditions do
             :greatest_power},
            {"it has the greatest power or is tied for greatest power among creatures on the battlefield",
             :subject_greatest_power},
+           # 702.100a: of the creature that triggered the ability.
+           {"it has greater power or toughness than ~", :evolve},
+           {"one or more +1/+1 counters are moved this way", {:x_at_least, 1}},
+           # (Itself, cast this turn too, and another.)
+           {"you've cast another instant or sorcery spell this turn",
+            {:happened,
+             [{:cast, {:spell, [{:types, [:instant, :sorcery]}, {:controller, :you}]}, %{}}], 2}},
+           {"there is an instant card and a sorcery card in your graveyard",
+            {:all_of,
+             [{:graveyard_at_least, 1, [:instant]}, {:graveyard_at_least, 1, [:sorcery]}]}},
+           {"an opponent controls more creatures than you",
+            {:opponent_controls_more, {:creature, []}}},
+           {"an opponent has more cards in hand than you", :opponent_has_more_cards},
+           {"you gained 2 or more life this turn", {:life_gained_at_least, 2}},
+           {"you have seven or more cards in your hand", {:hand_between, 7, :infinity}},
+           {"you draw one or more cards this way", {:happened_this_way, [{:draw, :you, %{}}], 1}},
+           {"one or more cards were put into exile this turn", :card_exiled_this_turn},
+           {"creatures you control have total toughness 10 or greater",
+            {:total_toughness_at_least, 10}},
+           {"~ dealt damage to another creature this turn",
+            {:happened, [{:deals_damage, :self, %{to: :creature}}], 1}},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
            {"it was a creature", :was_creature},
@@ -159,6 +180,9 @@ defmodule Doppelgang.Oracle.Conditions do
     with {:ok, first, rest} <- clause(tokens) do
       case rest do
         [{:word, "or"} | more] ->
+          # "~ entered this turn or if you control a basic land".
+          more = if match?([{:word, "if"} | _], more), do: tl(more), else: more
+
           case parse(more) do
             {:ok, {:any_of, others}, rest} -> {:ok, {:any_of, [first | others]}, rest}
             {:ok, other, rest} -> {:ok, {:any_of, [first, other]}, rest}
@@ -194,6 +218,7 @@ defmodule Doppelgang.Oracle.Conditions do
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || this_turn(tokens) || last_turn(tokens) || this_way(tokens) || is_state(tokens) ||
+      same_name(tokens) ||
       clause_of(tokens)
   end
 
@@ -218,6 +243,7 @@ defmodule Doppelgang.Oracle.Conditions do
         [{:word, "a"}, {:type, :creature} | rest] -> {:creature, rest}
         [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
         [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
+        [{:word, "equipped"} | rest] -> {{:fits, [:equipped]}, rest}
         _ -> {nil, tokens}
       end
 
@@ -225,13 +251,38 @@ defmodule Doppelgang.Oracle.Conditions do
     if state, do: {:ok, if(negated?, do: {:not, term}, else: term), rest}
   end
 
+  # "You control eight or more artifacts with the same name as one another".
+  defp same_name([
+         {:word, "you"},
+         {:word, "control"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"} | rest
+       ]) do
+    same =
+      [{:word, "with"}, {:word, "the"}, {:word, "same"}, {:word, "name"}, {:word, "as"}] ++
+        Lexer.lex("one another")
+
+    with {:ok, object, more} <- Object.parse(rest),
+         true <- is_integer(n) and List.starts_with?(more, same),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:control_same_name, n, requirement}, Enum.drop(more, length(same))}
+    else
+      _ -> nil
+    end
+  end
+
+  defp same_name(_tokens), do: nil
+
   # "A creature died this turn", "you've cast two or more spells this turn", "you haven't
   # attacked this turn", "a nonland permanent left the battlefield this turn": events
   # (`Doppelgang.Oracle.Trigger`) that happened this turn, `{:happened, events, n}` (one of
   # them, n times or more).
   defp this_turn(tokens) do
     with i when i != nil <- this_turn_at(tokens, 0),
-         {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)) do
+         {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)),
+         # ("You attacked with three or more creatures": counted at once, `clause_of/1`.)
+         false <- n > 1 and match?([{:attacks, _, _}], events) do
       term = {:happened, events, n}
       {:ok, if(negated, do: {:not, term}, else: term), Enum.drop(tokens, i + 2)}
     else
@@ -357,19 +408,6 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, "turn"} | rest
        ]),
        do: {:ok, {:happened, [{:returned_to_hand, {:permanent, [{:owner, :you}]}, %{}}], 1}, rest}
-
-  # "~'s power is 4 or greater".
-  defp clause_of([
-         :self,
-         {:word, "'s"},
-         {:word, "power"},
-         {:word, "is"},
-         {:number, n},
-         {:word, "or"},
-         {:word, "greater"} | rest
-       ])
-       when is_integer(n),
-       do: {:ok, {:amount_at_least, {:amount, :source_power}, n}, rest}
 
   # "Your life total is 0 or less".
   defp clause_of([
@@ -572,6 +610,36 @@ defmodule Doppelgang.Oracle.Conditions do
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
     do: {:ok, {:not, {:source_has, k}}, rest}
+
+  # "~'s power is 4 or greater".
+  defp clause_of([
+         :self,
+         {:word, "'s"},
+         {:word, "power"},
+         {:word, "is"},
+         {:number, n},
+         {:word, "or"},
+         {:word, more} | rest
+       ])
+       when is_integer(n) and more in ["greater", "less"] do
+    filter = if more == "greater", do: {:min_power, n}, else: {:max_power, n}
+    {:ok, {:source_is, {:fits, [filter]}}, rest}
+  end
+
+  # "An opponent controls three or more creatures".
+  defp clause_of([
+         {:word, "an"},
+         {:noun, :opponent},
+         {:word, "controls"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"} | rest
+       ])
+       when is_integer(n) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:opponent_controls, n, requirement}, rest}
+  end
 
   # "It doesn't have an indestructible counter on it" ("it" being the source, `is_state/1`).
   defp clause_of([{:word, "it"}, {:word, "doesn't"}, {:word, "have"}, {:word, a} | rest])

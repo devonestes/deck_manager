@@ -66,6 +66,9 @@ defmodule Doppelgang.Turn do
         blocks: [],
         first_strikers: [],
         extra_combats: 0,
+        extra_main_combats: 0,
+        main_after: nil,
+        resuming: nil,
         last_known: %{}
     }
     |> State.event({:turn, turn, player})
@@ -89,10 +92,21 @@ defmodule Doppelgang.Turn do
     s = Mana.empty_pools(s)
     s = if s.step == :end_of_combat, do: end_combat(s), else: s
 
-    case next_step(s) do
+    # What the last additional main phase came before is what follows it.
+    next = if s.step in [:main1, :main2] and s.resuming, do: s.resuming, else: next_step(s)
+
+    case next do
       # 514.3a: players had priority in the cleanup step, so another one follows.
       _ when s.step == :cleanup ->
         enter(s, :cleanup)
+
+      # 500.8: an additional combat phase after this main phase, and a main phase after that.
+      next when s.step in [:main1, :main2] and s.extra_main_combats > 0 ->
+        n = s.extra_main_combats - 1
+        enter(%{s | extra_main_combats: n, main_after: next, resuming: nil}, :beginning_of_combat)
+
+      _ when s.step == :end_of_combat and s.extra_combats == 0 and s.main_after != nil ->
+        enter(%{s | main_after: nil, resuming: s.main_after}, :main2)
 
       # 500.8: an additional combat phase directly after this one.
       _ when s.step == :end_of_combat and s.extra_combats > 0 ->
@@ -106,10 +120,10 @@ defmodule Doppelgang.Turn do
         next_turn(s)
 
       :end ->
-        s |> end_copies(:end_step) |> enter(:end)
+        %{s | resuming: nil} |> end_copies(:end_step) |> enter(:end)
 
       step ->
-        enter(s, step)
+        enter(%{s | resuming: nil}, step)
     end
   end
 
@@ -182,7 +196,9 @@ defmodule Doppelgang.Turn do
     battlefield =
       for object <- s.battlefield do
         if untaps?(s, object) and
-             not (object.tapped and Characteristics.has?(s, object, :doesnt_untap)),
+             not (object.tapped and
+                    (Characteristics.has?(s, object, :doesnt_untap) or
+                       Characteristics.has?(s, object, :cant_untap))),
            do: untap(object),
            else: object
       end
@@ -907,6 +923,8 @@ defmodule Doppelgang.Turn do
   defp loss(%{poison: n}) when n >= 10, do: :poison
   defp loss(_player), do: :effect
 
+  # "Until the end of your next turn."
+  defp lasting?(s, %{until: {:end_of_turn, turn}}), do: s.turn < turn
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
   defp lasting?(_s, %{until: {:leaves, _}}), do: true

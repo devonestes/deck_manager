@@ -1,5 +1,5 @@
 # Lorwyn Eclipsed (ECL): the cards other files don't have already.
-# Left out: Blossombind; Celestial Reunion; Collective Inferno; Dawnhand Dissident; Eirdu, Carrier of Dawn; Maralen, Fae Ascendant; Mirrormind Crown; Mornsong Aria; Pyrrhic Strike; Raiding Schemes; Safewright Cavalry; Sanar, Innovative First-Year; Spry and Mighty; Stalactite Dagger; Taster of Wares; Thousand-Year Elixir.
+# Left out: Celestial Reunion; Dawnhand Dissident; Maralen, Fae Ascendant; Mirrormind Crown; Raiding Schemes; Sanar, Innovative First-Year; Spry and Mighty; Taster of Wares.
 
 Abigale, Eloquent First-Year {W/B}{W/B}
 Legendary Creature — Bird Bard 1/1
@@ -101,6 +101,12 @@ Bloodline Bidding {6}{B}{B}
 Sorcery
 Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 Choose a creature type. Return all creature cards of the chosen type from your graveyard to the battlefield.
+
+Blossombind {1}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature can't become untapped and can't have counters put on it.
 
 Boggart Cursecrafter {B}{R}
 Creature — Goblin Warlock 2/3
@@ -239,6 +245,12 @@ Kindred Enchantment — Kithkin
 When this enchantment enters, create two 1/1 green and white Kithkin creature tokens.
 {4}{W}: Create a 1/1 green and white Kithkin creature token.
 
+Collective Inferno {3}{R}{R}
+Enchantment
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+As this enchantment enters, choose a creature type.
+Double all damage that sources you control of the chosen type would deal.
+
 Creakwood Safewright {1}{B}
 Creature — Elf Warrior 5/5
 This creature enters with three -1/-1 counters on it.
@@ -346,6 +358,19 @@ Land
 As this land enters, choose Elemental, Elf, Faerie, Giant, Goblin, Kithkin, Merfolk, or Treefolk.
 {T}: Add {C}.
 {T}: Add one mana of any color. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type.
+
+Eirdu, Carrier of Dawn {3}{W}{W}
+Legendary Creature — Elemental God 5/5
+Flying, lifelink
+Creature spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting a creature spell pays for {1} or one mana of that creature's color.)
+At the beginning of your first main phase, you may pay {B}. If you do, transform Eirdu.
+//
+Isilu, Carrier of Twilight
+Legendary Creature — Elemental God 5/5
+Color indicator: {B}
+Flying, lifelink
+Each other nontoken creature you control has persist. (When it dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+At the beginning of your first main phase, you may pay {W}. If you do, transform Isilu.
 
 Elder Auntie {2}{R}
 Creature — Goblin Warlock 2/2
@@ -769,6 +794,11 @@ Exile any number of target creatures. At the beginning of the next end step, ret
 Until your next turn, prevent all damage that would be dealt to you.
 Exile Morningtide's Light.
 
+Mornsong Aria {1}{B}{B}
+Legendary Enchantment
+Players can't draw cards or gain life.
+At the beginning of each player's draw step, that player loses 3 life, searches their library for a card, puts it into their hand, then shuffles.
+
 Mudbutton Cursetosser {B}
 Creature — Goblin Warlock 2/1
 As an additional cost to cast this spell, behold a Goblin or pay {2}. (To behold a Goblin, choose a Goblin you control or reveal a Goblin card from your hand.)
@@ -871,6 +901,13 @@ Reach, vigilance
 Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
 When this creature enters, you gain X life, where X is the greatest power among Giants you control.
 
+Pyrrhic Strike {2}{W}
+Instant
+As an additional cost to cast this spell, you may blight 2. (You may put two -1/-1 counters on a creature you control.)
+Choose one. If this spell's additional cost was paid, choose both instead.
+• Destroy target artifact or enchantment.
+• Destroy target creature with mana value 3 or greater.
+
 Reaping Willow {1}{W/B}{W/B}{W/B}
 Creature — Treefolk Cleric 3/6
 Lifelink
@@ -934,6 +971,11 @@ Creature — Shapeshifter 3/3
 Changeling (This card is every creature type.)
 Flying
 When this creature enters, exile up to two target cards from graveyards. You gain 3 life.
+
+Safewright Cavalry {3}{G}
+Creature — Elf Warrior 4/4
+This creature can't be blocked by more than one creature.
+{5}: Target Elf you control gets +2/+2 until end of turn.
 
 Sapling Nursery {6}{G}{G}
 Enchantment
@@ -1045,6 +1087,12 @@ Creature — Elemental */4
 Double strike
 Vivid — Squawkroaster's power is equal to the number of colors among permanents you control.
 
+Stalactite Dagger {2}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 colorless Shapeshifter creature token with changeling. (It's every creature type.)
+Equipped creature gets +1/+1 and is all creature types.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
 Sting-Slinger {2}{R}
 Creature — Goblin Warrior 3/3
 {1}{R}, {T}, Blight 1: This creature deals 2 damage to each opponent. (To blight 1, put a -1/-1 counter on a creature you control.)
@@ -1137,6 +1185,11 @@ Whenever a creature you control attacks alone, it gets +X/+X until end of turn, 
 Thoughtweft Lieutenant {G}{W}
 Creature — Kithkin Soldier 2/2
 Whenever this creature or another Kithkin you control enters, target creature you control gets +1/+1 and gains trample until end of turn.
+
+Thousand-Year Elixir {3}
+Artifact
+You may activate abilities of creatures you control as though those creatures had haste.
+{1}, {T}: Untap target creature.
 
 Timid Shieldbearer {1}{W}
 Creature — Kithkin Soldier 2/2

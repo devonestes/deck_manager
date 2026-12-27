@@ -53,6 +53,9 @@ defmodule Doppelgang.SetTmtTest do
     end
   end
 
+  defp tokens(s, p, subtype),
+    do: for(o <- s.battlefield, o.token, o.controller == p, subtype in o.card.subtypes, do: o)
+
   defp attacks(s), do: pass_until(s, at(1, :declare_attackers))
 
   test "a Mutagen token puts a +1/+1 counter on a creature, as a sorcery" do
@@ -68,7 +71,9 @@ defmodule Doppelgang.SetTmtTest do
   end
 
   test "modular moves its counters to an artifact creature as it dies" do
-    {s, me, _, [ravager, wall]} = ready(["Arcbound Ravager", "Purple Dragon Punks"])
+    {s, me, _, [wall]} = ready(["Purple Dragon Punks"])
+    s = play(s, me, "Arcbound Ravager")
+    [%{id: ravager}] = mine(s, me, "Arcbound Ravager")
     assert size(s, ravager) == {1, 1}
     {art, s} = put(s, me, "Technodrome")
     s = activate(s, ravager, 0) |> choosing([{:sacrifice, art}])
@@ -80,7 +85,9 @@ defmodule Doppelgang.SetTmtTest do
   end
 
   test "graft moves a counter onto a creature that enters" do
-    {s, me, _, [graft]} = ready(["Cytoplast Manipulator"])
+    {s, me, _, []} = ready([], 5)
+    s = play(s, me, "Cytoplast Manipulator")
+    [%{id: graft}] = mine(s, me, "Cytoplast Manipulator")
     assert size(s, graft) == {2, 2}
     s = play(s, me, "Ordinary Bear")
     [bear] = mine(s, me, "Ordinary Bear")
@@ -120,9 +127,9 @@ defmodule Doppelgang.SetTmtTest do
     assert {:cast, bolt} in options(s)
     s = act!(s, :pass) |> pass_until(at(1, :main2))
     s = activate(s, flail, 0) |> choosing([at_permanent(bear)])
-    assert size(s, bear) == {3, 3}
+    assert size(s, bear) == {5, 6}
     {_, s} = put(s, me, "Purple Dragon Punks")
-    assert size(s, bear) == {4, 4}
+    assert size(s, bear) == {6, 7}
     s = act!(s, :pass)
     refute {:cast, bolt} in options(s)
   end
@@ -141,7 +148,7 @@ defmodule Doppelgang.SetTmtTest do
     {s, me, them, [leo]} = ready(["Dark Leo & Shredder"])
     {_, s} = put_all(s, me, List.duplicate("Prehistoric Pet", 3))
     s = s |> attacks() |> hit(leo)
-    assert [_] = mine(s, me, "Ninja")
+    assert [_] = tokens(s, me, :ninja)
     assert life(s, them) == div(19, 2)
   end
 
@@ -240,12 +247,12 @@ defmodule Doppelgang.SetTmtTest do
     {s, me, _, [_]} = ready(["Madame Null, Power Broker"])
     s = play(s, me, "Ordinary Bear")
     [bear] = mine(s, me, "Ordinary Bear")
-    assert life(s, me) == 18 and size(s, bear.id) == {4, 4}
+    assert life(s, me) == 16 and size(s, bear.id) == {8, 9}
   end
 
   test "Manhole Missile puts a card away for another" do
     {s, me, them, []} = ready()
-    {bear, s} = put(s, them, "Ordinary Bear")
+    {bear, s} = put(s, them, "Little Bear")
     {_, s} = give(s, me, "Little Bear")
     n = length(hand(s, me))
     s = play(s, me, "Manhole Missile", [at_permanent(bear)])
@@ -317,7 +324,7 @@ defmodule Doppelgang.SetTmtTest do
     {_, s} = on_top(s, me, "Forest")
     s = s |> attacks() |> hit(raph)
     assert [%{tapped: true}] = mine(s, me, "Ordinary Bear")
-    assert life(s, them) == 20 - 7 - 2
+    assert life(s, them) == 20 - 7 - 4
   end
 
   test "Raphael, Most Attitude plays a card he exiled" do
@@ -339,7 +346,8 @@ defmodule Doppelgang.SetTmtTest do
 
   test "Retro-Mutation leaves a 0/1 Turtle that can't attack" do
     {s, me, them, []} = ready()
-    {bear, s} = put(s, them, "Arcbound Ravager")
+    {bear, s} = put(s, them, "Ordinary Bear")
+    s = State.add_counters(s, bear, :p1p1, 1, them)
     s = play(s, me, "Retro-Mutation", [at_permanent(bear)])
     o = State.permanent(s, bear)
     assert size(s, bear) == {1, 2}
@@ -365,7 +373,7 @@ defmodule Doppelgang.SetTmtTest do
     [bear] = mine(s, me, "Ordinary Bear")
     assert bear.tapped
     # First strike: the Bear is there for the second damage step.
-    assert life(s, them) == 20 - 4 - 2
+    assert life(s, them) == 20 - 4 - 4
   end
 
   test "Shredder's Technique costs life for an enchantment, not for a creature" do
@@ -380,12 +388,10 @@ defmodule Doppelgang.SetTmtTest do
 
   test "Splinter doubles the abilities of Ninjas" do
     {s, me, _, [_]} = ready(["Splinter, Radical Rat"], 6)
-    s = play(s, me, "Koya, Death from Above", [])
-    assert [_] = mine(s, me, "Koya, Death from Above")
     {_, s} = put(s, me, "Dark Leo & Shredder")
     [leo] = mine(s, me, "Dark Leo & Shredder")
     s = s |> attacks() |> hit(leo.id)
-    assert length(mine(s, me, "Ninja")) == 2
+    assert length(tokens(s, me, :ninja)) == 2
   end
 
   test "Sword of Sinew and Steel may take only the one" do
@@ -431,7 +437,7 @@ defmodule Doppelgang.SetTmtTest do
     s = s |> attacks() |> hit(elves, [at_permanent(bear)])
     [bear] = mine(s, me, "Ordinary Bear")
     assert bear.tapped
-    assert life(s, them) == 20 - 3 - 2
+    assert life(s, them) == 20 - 3 - 4
   end
 
   test "The Ooze: a Mutagen for each counter on what left" do
@@ -439,6 +445,23 @@ defmodule Doppelgang.SetTmtTest do
     s = State.add_counters(s, bear, :p1p1, 3, me)
     s = State.destroy(s, State.permanent(s, bear)) |> act!(:pass) |> finish()
     assert length(mine(s, me, "Mutagen")) == 3
+  end
+
+  test "life equal to a target's mana value or power is the target's, not the source's" do
+    parse = fn text ->
+      {:ok, card, _} = Doppelgang.Oracle.parse(text)
+      card
+    end
+
+    spell =
+      parse.("Test {1}\nInstant\nDestroy target creature. You gain life equal to its mana value.")
+
+    assert {:gain_life, {:amount, {:mana_value, 0}}, :you} in spell.spell.effects
+
+    spell =
+      parse.("Test {1}\nInstant\nDestroy target creature. You gain life equal to its power.")
+
+    assert {:gain_life, {:amount, {:power, 0}}, :you} in spell.spell.effects
   end
 
   test "Trouble in Pairs: no extra turn, and a card for two attackers and for a second spell" do

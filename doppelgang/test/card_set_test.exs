@@ -232,6 +232,71 @@ defmodule Doppelgang.CardSetTest do
     assert Environment.ready(:fin) == {360, 363}
   end
 
+  test "Marvel Super Heroes and Secrets of Strixhaven, without the cards left out" do
+    assert missing(:msh) ==
+             [
+               "Baron Helmut Zemo",
+               "Captain America, First Avenger",
+               "Concerted Effort",
+               "Construct a Cosmic Cube",
+               "Cosmic Cube",
+               "Doom Reigns Supreme",
+               "Hawkeye, Master Marksman",
+               "Heroic Feast",
+               "Iron Man, Titan of Innovation",
+               "Ms. Marvel, Kamala Khan",
+               "Namor the Sub-Mariner",
+               "Ravenous Tyrannosaurus",
+               "Secret Invasion",
+               "Super-Adaptoid",
+               "Super-Soldier Serum",
+               "Taskmaster, Mercenary Mimic",
+               "Teferi's Protection",
+               "The Ruinous Wrecking Crew",
+               "Ultron, Artificial Malevolence",
+               "Vision Quest",
+               "World War Hulk",
+               "Worlds Within Worlds"
+             ]
+
+    assert missing(:sos) ==
+             [
+               "Angel's Grace",
+               "Bring to Light",
+               "Choreographed Sparks",
+               "Codie, Vociferous Codex",
+               "Crackle with Power",
+               "Culling Ritual",
+               "Deflecting Palm",
+               "Dina's Guidance",
+               "Improvisation Capstone",
+               "Jeska's Will",
+               "Library of Leng",
+               "Living End",
+               "Lorehold, the Historian",
+               "Moseo, Vein's New Dean",
+               "Petrified Hamlet",
+               "Pox Plague",
+               "Ral Zarek, Guest Lecturer",
+               "Return the Favor",
+               "Silverquill, the Disputant",
+               "Slumbering Trudge",
+               "Smallpox",
+               "Stargaze",
+               "Suspend Aggression",
+               "Sylvan Library",
+               "Veil of Summer",
+               "Zaffai and the Tempests"
+             ]
+
+    for id <- [:msh, :sos] do
+      set = Environment.set(id)
+      assert set.booster == "play"
+      {pack, _} = CardSet.pack(set, :rand.seed_s(:exsss, 5))
+      assert length(pack) == 14
+    end
+  end
+
   # Five cards of one colour each, a second red one, a gold one and an artifact.
   @balanced """
   booster|draft
@@ -319,7 +384,9 @@ defmodule Doppelgang.CardSetTest do
                :fin,
                :fra,
                :hob,
+               :msh,
                :neo,
+               :sos,
                :tmt,
                :trk
              ]

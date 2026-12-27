@@ -1194,6 +1194,11 @@ defmodule Doppelgang.Agents.Rules do
           Enum.min_by(options, fewest)
         end
 
+      # Creatures tapped for a stronger spell: they're not lost.
+      %{card: %{additional_either: [[{:teamwork, _}], []], spell: %{}} = card} ->
+        burn? = Card.role(card) == :burn and damage(card, true) > damage(card)
+        if burn? and plain_burn_enough?(view, card), do: List.last(options), else: first
+
       # "You may sacrifice an artifact": with something it would give up, or for damage that
       # kills what the plain spell wouldn't.
       %{card: %{additional_either: [costs, []], spell: %{}} = card} ->

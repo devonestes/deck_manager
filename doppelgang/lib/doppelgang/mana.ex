@@ -616,7 +616,7 @@ defmodule Doppelgang.Mana do
         payable_costs?(s, p, object, ability.cost, pool),
         not used_up?(s, object, ability),
         Condition.holds?(s, Map.get(ability, :condition), p, object),
-        {object.id, Map.get(ability, :exhaust)} not in s.exhausted,
+        not exhausted?(s, object, ability),
         spendable?(s, object, ability),
         do: {object.id, i, ability}
   end
@@ -675,7 +675,7 @@ defmodule Doppelgang.Mana do
     do: State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n)
 
   defp cost_payable?(s, p, object, cost, _pool)
-       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a],
+       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
        do: Casting.cost_candidates(s, p, cost, object.id) != []
 
   defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
@@ -696,7 +696,7 @@ defmodule Doppelgang.Mana do
     {s, []} =
       Enum.reduce(ability.cost, {s, chosen}, fn
         cost, {s, [pick | rest]}
-        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a] ->
+        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a] ->
           {pay_choice(s, p, cost, pick), rest}
 
         cost, {s, chosen} ->
@@ -796,6 +796,28 @@ defmodule Doppelgang.Mana do
       else: 1
   end
 
+  @doc """
+  702.177a: whether an ability that can be activated only once has been, or as many times more
+  as its controller's permanents say (of a power-up ability). An effect may stop power-up
+  abilities for a turn.
+  """
+  def exhausted?(s, o, %{exhaust: line} = ability) do
+    used = Enum.count(s.exhausted, &(&1 == {o.id, line}))
+
+    if Map.get(ability, :power_up, false),
+      do:
+        Enum.any?(s.effects, &(Map.get(&1, :no_power_up) == s.turn)) or
+          (used > 0 and
+             used >
+               Enum.count(
+                 Characteristics.saying(s, :power_up_again),
+                 &(&1.controller == o.controller)
+               )),
+      else: used > 0
+  end
+
+  def exhausted?(_s, _o, _ability), do: false
+
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}
   def exhaust(s, _id, _ability), do: s
@@ -837,7 +859,19 @@ defmodule Doppelgang.Mana do
   defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
   defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
 
+  # A card exiled from the graveyard as a cost.
+  defp pay_choice(s, p, {:exile_a, _}, id) do
+    {_, s} = State.move(s, p, :graveyard, id, :exile)
+    s
+  end
+
   defp also(s, p, id, ability) do
+    s =
+      case Map.get(ability, :reflexive) do
+        nil -> s
+        trigger -> State.event(s, {:reflexive, p, id, State.permanent(s, id).card.name, trigger})
+      end
+
     s =
       case Map.get(ability, :damage_self) do
         nil -> s

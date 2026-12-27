@@ -34,6 +34,8 @@ defmodule Doppelgang.State do
   `day_night` is `:day` or `:night` once it has become either (731, `Doppelgang.DayNight`).
   `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
   ability with more to do after it (`Doppelgang.Resolution.resume/1`).
+  `extra_main_combats` is how many combat phases, each with a main phase after it, follow this
+  main phase (`main_after` and `resuming`: the step that comes after such a main phase);
   `extra_combats` is how many additional combat phases follow this one
   (500.8: "after this phase, there is an additional combat phase");
   `extra_turns` lists the players who will take an extra turn, the next one first (500.7);
@@ -136,6 +138,9 @@ defmodule Doppelgang.State do
             activated: [],
             exhausted: [],
             extra_combats: 0,
+            extra_main_combats: 0,
+            main_after: nil,
+            resuming: nil,
             resume: nil,
             spending_on: nil,
             hiding: nil,
@@ -413,6 +418,10 @@ defmodule Doppelgang.State do
           Characteristics.saying(s, :player_has),
           &({:everyone, flag} in &1.card.player_has or p == has_by(s, &1, flag))
         )
+
+  @doc "How many of `p`'s permanents say that they have this (`player_has?/3`)."
+  def count_player_has(s, p, flag),
+    do: Enum.count(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),
@@ -1645,14 +1654,18 @@ defmodule Doppelgang.State do
   replacement effects on counters (`Doppelgang.Events`): "that many plus one" or twice
   that many. `cost: true` for counters put as a cost (an effect's replacements don't apply).
   """
-  def counters_put(s, o, kind, n, cost \\ false, by \\ nil),
-    do:
-      Doppelgang.Events.replace(s, :put_counters, o.controller, n,
-        object: o,
-        kind: kind,
-        cost: cost,
-        by: by || o.controller
-      )
+  def counters_put(s, o, kind, n, cost \\ false, by \\ nil) do
+    # "Can't have counters put on it" (101.2).
+    if Characteristics.has?(s, o, :no_counters),
+      do: 0,
+      else:
+        Doppelgang.Events.replace(s, :put_counters, o.controller, n,
+          object: o,
+          kind: kind,
+          cost: cost,
+          by: by || o.controller
+        )
+  end
 
   @doc """
   122.6: player `by` puts `n` `kind` counters on permanent `id` (after replacement effects),
@@ -1848,6 +1861,10 @@ defmodule Doppelgang.State do
     cond do
       Characteristics.has?(s, object, :indestructible) ->
         s
+
+      # 122.1c: a shield counter is removed instead.
+      Map.get(object.counters, :shield, 0) > 0 ->
+        Doppelgang.Activation.remove_counters(s, object.id, :shield, 1)
 
       # 614.1a: what an Aura on it says happens instead ("sacrifice ~ and that land gains
       # indestructible until end of turn").

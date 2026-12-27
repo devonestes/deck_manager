@@ -214,6 +214,15 @@ defmodule Doppelgang.Oracle.Quantity do
     do: {:ok, {:devotion, c}, rest}
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
+
+  # "1 plus the number of cards named ~ in your graveyard".
+  def parse([{:number, n}, {:word, "plus"} | rest]) when is_integer(n) do
+    with {:ok, q, rest} <- parse(rest), do: {:ok, {:plus, n, q}, rest}
+  end
+
+  def parse([:self, {:word, "'s"}, {:word, "toughness"} | rest]),
+    do: {:ok, :source_toughness, rest}
+
   def parse([{:word, "its"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
 
   def parse([{:word, "its"}, {:word, "mana"}, {:word, "value"} | rest]),
@@ -765,15 +774,6 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :modes_chosen, rest}
 
-  # "Creature destroyed this way": by the spell or ability itself.
-  def count([
-        {:type, :creature},
-        {:word, "destroyed"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]),
-      do: {:ok, {:this_way, [{:dies, :creature, %{}}]}, rest}
-
   # "For each graveyard with seven or more cards in it."
   def count([
         {:word, "graveyard"},
@@ -804,6 +804,36 @@ defmodule Doppelgang.Oracle.Quantity do
          {:ok, {:creature, _} = requirement} <- Object.requirement(object),
          do: {:ok, {:creature_types_among, requirement}, rest},
          else: (_ -> :error)
+  end
+
+  # "Cards named ~ in your graveyard".
+  def count([
+        {:plural, {:noun, :card}},
+        {:word, "named"},
+        :self,
+        {:word, "in"},
+        {:word, "your"},
+        {:word, "graveyard"} | rest
+      ]),
+      do: {:ok, :namesakes_in_graveyard, rest}
+
+  # 702.40a: "other spell cast before it this turn", by anyone.
+  def count([
+        {:word, "other"},
+        {:noun, :spell},
+        {:word, "cast"},
+        {:word, "before"},
+        {:word, "it"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:spells_cast_before, :any}, rest}
+
+  # "For each creature destroyed this way", "the number of creatures destroyed this way".
+  def count([creature, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest])
+      when creature in [{:type, :creature}, {:plural, {:type, :creature}}] do
+    {:ok, events} = Trigger.read("a creature dies")
+    {:ok, {:this_way, events}, rest}
   end
 
   # "The number of creatures exiled this way": by the spell or ability itself.
@@ -1073,8 +1103,10 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
-  # "Aura and Equipment attached to it": what's attached to the permanent the ability is about.
-  defp counted(object, [{:word, "attached"}, {:word, "to"}, {:word, "it"} | rest]) do
+  # "Aura and Equipment attached to it": what's attached to the permanent the ability is about;
+  # "attached to ~", to its source.
+  defp counted(object, [{:word, "attached"}, {:word, "to"}, it | rest])
+       when it in [{:word, "it"}, :self] do
     case Object.requirement(object) do
       {:ok, {:permanent, [subtypes: _]} = requirement} ->
         {:ok, {:attached_to_subject, requirement}, rest}

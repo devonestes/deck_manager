@@ -105,7 +105,7 @@ defmodule Doppelgang.Activation do
       in_step?(s, Map.get(ability, :step)) and
       not Mana.used_up?(s, o, ability) and
       not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
-      {o.id, Map.get(ability, :exhaust)} not in s.exhausted and
+      not Mana.exhausted?(s, o, ability) and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
       Enum.all?(cost, fn part ->
@@ -250,6 +250,8 @@ defmodule Doppelgang.Activation do
   least one mana.
   """
   def reduced(s, p, o, ability) do
+    ability = powered_up(s, o, ability)
+
     if Enum.any?(ability.cost, &match?({:mana, _}, &1)) do
       case {cost_changers(s), ability} do
         {[], ability} when not is_map_key(ability, :cost_reductions) -> ability
@@ -259,6 +261,31 @@ defmodule Doppelgang.Activation do
       ability
     end
   end
+
+  # Power-up: its cost is less by the permanent's mana cost if it entered this turn (118.7: a
+  # coloured symbol takes off one like it, or else generic mana).
+  defp powered_up(s, %{entered: turn} = o, %{power_up: true} = ability) when turn == s.turn do
+    cost =
+      Enum.map(ability.cost, fn
+        {:mana, mana} ->
+          {generic, symbols} = Enum.split_with(o.card.mana_cost, &is_integer/1)
+
+          {mana, left} =
+            Enum.reduce(symbols, {mana, 0}, fn symbol, {mana, left} ->
+              if symbol in mana, do: {List.delete(mana, symbol), left}, else: {mana, left + 1}
+            end)
+
+          mana = Casting.less(mana, Enum.sum(generic) + left)
+          {:mana, if(mana == [], do: [0], else: mana)}
+
+        part ->
+          part
+      end)
+
+    %{ability | cost: cost}
+  end
+
+  defp powered_up(_s, _o, ability), do: ability
 
   # The permanents that change what abilities cost.
   defp cost_changers(s) do
@@ -291,7 +318,14 @@ defmodule Doppelgang.Activation do
   defp any_mana(_symbol), do: 1
 
   defp less(s, p, o, ability, changers) do
-    own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
+    own =
+      for {n, amount} <- Map.get(ability, :cost_reductions, []) do
+        # "For each page counter on ~".
+        case amount do
+          {:source_counters, kind} -> {n * counters(o, kind), {:if, nil}}
+          amount -> {n, amount}
+        end
+      end
 
     others =
       for q <- changers,
@@ -301,7 +335,10 @@ defmodule Doppelgang.Activation do
           not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
             (of == :own_equip and q.id == o.id and Map.get(ability, :equip, false)) or
-            (is_tuple(of) and on_battlefield?(s, o) and
+            (match?({:power_up, _}, of) and Map.get(ability, :power_up, false) and
+               on_battlefield?(s, o) and
+               Doppelgang.Target.matches?(s, o, elem(of, 1), p, q.id)) or
+            (is_tuple(of) and elem(of, 0) != :power_up and on_battlefield?(s, o) and
                Doppelgang.Target.matches?(s, o, of, p, q.id)),
           do: reduction
 
@@ -429,7 +466,8 @@ defmodule Doppelgang.Activation do
   def sick?(game, o),
     do:
       o.summoning_sick and Characteristics.creature?(game, o) and
-        not Characteristics.has?(game, o, :haste)
+        not Characteristics.has?(game, o, :haste) and
+        not Doppelgang.State.player_has?(game, o.controller, :abilities_haste)
 
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do

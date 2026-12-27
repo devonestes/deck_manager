@@ -1,5 +1,5 @@
 # Teenage Mutant Ninja Turtles (TMT): the cards other files don't have already.
-# Left out: All Will Be One; Fugitive Droid; Michelangelo, Mutant BFF; Ninja Teen; Plague of Vermin; Rocksteady, Crash Courser; Technodrome; Tokka & Rahzar, Terrible Twos; Turtles Forever; Waves of Aggression.
+# Left out: All Will Be One; Ninja Teen; Plague of Vermin; Turtles Forever.
 
 Action News Crew {1}{W}
 Creature — Human Citizen 2/2
@@ -238,6 +238,11 @@ Deathtouch
 {T}: Add one mana of any color.
 {2}: This creature gains reach until end of turn.
 
+Fugitive Droid {U}
+Artifact Creature — Robot Scientist 1/1
+This creature can't be blocked if an artifact entered the battlefield under your control this turn.
+{U}, Sacrifice this creature: Counter target spell that targets an artifact or creature you control.
+
 General Traag, Heart of Stone {3}{R}{R}
 Legendary Artifact Creature — Elemental Soldier 4/3
 Trample
@@ -447,6 +452,11 @@ Michelangelo, Improviser {3}{G}
 Legendary Creature — Mutant Ninja Turtle 4/4
 Sneak {2}{G}{G} (You may cast this spell for {2}{G}{G} if you also return an unblocked attacker you control to hand during the declare blockers step. He enters tapped and attacking.)
 Whenever Michelangelo deals combat damage to a player, you may put a creature card and/or a land card from your hand onto the battlefield.
+
+Michelangelo, Mutant BFF {2}{G}{G}
+Legendary Creature — Mutant Ninja Turtle 4/4
+Each creature you control with a counter on it can't be blocked by more than one creature.
+Whenever Michelangelo enters or attacks, create a Mutagen token. (It's an artifact with "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.")
 
 Michelangelo, Weirdness to 11 {1}{G}
 Legendary Creature — Mutant Ninja Turtle 1/1
@@ -682,6 +692,12 @@ Rock Soldiers {3}{R}
 Artifact Creature — Elemental Soldier 4/3
 When this creature enters, destroy up to one target noncreature artifact.
 
+Rocksteady, Crash Courser {4}{G}{G}
+Legendary Creature — Rhino Mutant 7/7
+Rocksteady can't be blocked by more than one creature.
+Boars you control can't be blocked by more than one creature.
+Forestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)
+
 Sally Pride, Lioness Leader {3}{W}{W}
 Legendary Creature — Cat Mutant Rebel 2/4
 When Sally Pride enters, create X 2/2 red Mutant creature tokens, where X is the number of nontoken creatures you control.
@@ -803,6 +819,12 @@ Tainted Treats {1}{B}{G}
 Instant
 Destroy target artifact or creature. If its mana value was 4 or less, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 
+Technodrome {2}
+Artifact Creature — Construct 3/3
+Reach, trample
+This creature can't attack or block unless its power is 6 or greater.
+{T}, Sacrifice another artifact: Draw a card. Put a +1/+1 counter on this creature.
+
 Teleportation Circle {3}{W}
 Enchantment
 At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.
@@ -839,6 +861,12 @@ The Ooze {2}
 Legendary Artifact
 Whenever a creature you control with a +1/+1 counter on it leaves the battlefield, create a Mutagen token for each +1/+1 counter on it. (A Mutagen token is an artifact with "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.")
 {T}: Exile target card from a graveyard. Create a Mutagen token.
+
+Tokka & Rahzar, Terrible Twos {B/R}{B/R}
+Legendary Creature — Turtle Wolf Mutant 3/2
+This spell can't be countered.
+Menace
+Whenever a player casts a spell, if the amount of mana spent to cast it was less than its mana value, Tokka & Rahzar deal 3 damage to that player.
 
 Transdimensional Bovine {2}{G}
 Creature — Ox Avatar 0/4
@@ -901,6 +929,11 @@ Venus, Torn Between Worlds {4}{G}
 Legendary Creature — Mutant Frog Turtle 5/5
 Whenever Venus is dealt damage, put that many +1/+1 counters on her. (She must survive the damage to get the counters.)
 Whenever a creature you control with a counter on it deals combat damage to a player, you may pay {U}. If you do, draw a card.
+
+Waves of Aggression {3}{R/W}{R/W}
+Sorcery
+Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.
+Retrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)
 
 Weather Maker {3}
 Artifact
