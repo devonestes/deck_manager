@@ -184,6 +184,20 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([{:word, "that"}, {:word, "excess"}, {:word, "damage"} | rest]),
     do: {:ok, :excess_damage, rest}
 
+  # 709.5: "the number of unlocked doors among Rooms you control".
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:word, "unlocked"},
+        {:word, "doors"},
+        {:word, "among"},
+        {:plural, {:subtype, :room}},
+        {:word, "you"},
+        {:word, "control"} | rest
+      ]),
+      do: {:ok, :unlocked_doors, rest}
+
   # 205.3j: "the number of planeswalker types among planeswalkers you control".
   def parse([
         {:word, "the"},
@@ -1006,6 +1020,40 @@ defmodule Doppelgang.Oracle.Quantity do
       ])
       when counter in ["counter", "counters"],
       do: {:ok, :experience, rest}
+
+  # "Creature that died under your control this turn", "creatures that were exiled under your
+  # opponents' control this turn".
+  def count([type, {:word, "that"} | rest])
+      when type in [{:type, :creature}, {:plural, {:type, :creature}}] do
+    died = [{:word, "died"}, {:word, "under"}, {:word, "your"}, {:word, "control"}]
+    exiled = Lexer.lex("were exiled under your opponents' control")
+
+    {event, rest} =
+      cond do
+        List.starts_with?(rest, died) ->
+          {{:dies, {:creature, [{:controller, :you}]}, %{}}, Enum.drop(rest, 4)}
+
+        List.starts_with?(rest, exiled) ->
+          {{:exiled, {:creature, [{:controller, :opponent}]}, %{}},
+           Enum.drop(rest, length(exiled))}
+
+        true ->
+          {nil, rest}
+      end
+
+    case {event, rest} do
+      {event, [{:word, "this"}, {:word, "turn"} | rest]} when event != nil ->
+        {:ok, {:happened_count, [event]}, rest}
+
+      _ ->
+        if List.starts_with?(rest, [{:word, "died"}, {:word, "this"}, {:word, "turn"}]) do
+          {:ok, events, false, 1} = Trigger.happened("a creature died")
+          {:ok, {:happened_count, events}, Enum.drop(rest, 3)}
+        else
+          :error
+        end
+    end
+  end
 
   # "The number of creatures that died this turn": how many times the event happened.
   def count([

@@ -473,6 +473,11 @@ defmodule Doppelgang.Activation do
 
   # 119.4: a player can pay life only if their life total is at least the payment.
   defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
+  # 701.57: that the cost paid with it is foraging.
+  defp payable?(_s, _p, _o, {:forages}, _except), do: true
+  # 122.1f. (X may be 0.)
+  defp payable?(_s, _p, _o, {:energy, :x}, _except), do: true
+  defp payable?(s, p, _o, {:energy, n}, _except), do: State.player(s, p).energy >= n
 
   # 107.3: "X can't be 0": the cost with X at its least.
   defp least_x({:mana, symbols}, %{x_min: n}), do: {:mana, Casting.with_x(symbols, n)}
@@ -629,6 +634,10 @@ defmodule Doppelgang.Activation do
     p = ability.controller
     Doppelgang.Events.apply(s, {:pay_life, p, n})
   end
+
+  defp pay(s, {:forages}, _source, ability), do: State.event(s, {:forages, ability.controller})
+  defp pay(s, {:energy, :x}, source, ability), do: pay(s, {:energy, ability.x}, source, ability)
+  defp pay(s, {:energy, n}, _source, ability), do: State.pay_energy(s, ability.controller, n)
 
   defp pay(s, {:life_x}, _source, %{x: 0}), do: s
   defp pay(s, {:life_x}, source, %{x: n} = ability), do: pay(s, {:life, n}, source, ability)

@@ -40,7 +40,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns: ~w(extra_turns additional_combat additional_combats extra_end_step)a,
@@ -49,11 +49,12 @@ defmodule Doppelgang.Terms do
     # Creatures made to attack or to block.
     forces_combat: ~w(must_attack attacks_each_combat provoke must_be_blocked flagbearer)a,
     # It goes through stages: chapters (714), class levels (716), level up, doors (709.5), speed, stations.
-    staged: ~w(chapter set_class_level class_level_between becomes_level unlocks_door station
+    staged:
+      ~w(turn_door chapter set_class_level class_level_between becomes_level unlocks_door station
          start_your_engines max_speed counters_between tempt ascend)a,
     # It turns into its other face, or face up.
     transforms:
-      ~w(transform exile_return_transformed enter_transformed return_transformed daybound meld
+      ~w(turn_face_up transform exile_return_transformed enter_transformed return_transformed daybound meld
          turned_face_up morph back_castable)a,
     # It changes what a permanent is: a land or an artifact becomes a creature, a creature another one.
     changes_type:
@@ -66,14 +67,14 @@ defmodule Doppelgang.Terms do
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
-      ~w(spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
+      ~w(opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
          cant_turn_face_up nobody_casts)a,
     # What the card costs you for having it.
     drawback:
-      ~w(defender decayed cant_attack cant_block doesnt_untap cant_crew blocks_only no_mana_to_cast
+      ~w(cant_block_alone defender decayed cant_attack cant_block doesnt_untap cant_crew blocks_only no_mana_to_cast
          exiled_if_it_leaves exile_if_dies echo enters_unless flash_then_sacrificed cast_only
          remove_counter_or_sacrifice exert may_exert cant_block_these keeps_damage
          cant_attack_alone cant_be_beamed)a,
@@ -120,7 +121,7 @@ defmodule Doppelgang.Terms do
     defends: ~w(assigns_toughness attacks_despite_defender extra_block)a,
     # Its bonus is counted from what else there is.
     scales:
-      ~w(per_creature_type per_greatest_value per_happened per_attached per_every per_namesake per_player)a,
+      ~w(per_named_alike per_creature_type per_greatest_value per_happened per_attached per_every per_namesake per_player)a,
     # Chance decides: a coin, a die, a card at random.
     random:
       ~w(at_random discard_at_random flip_coin roll discard_random exile_random put_random)a,
@@ -161,14 +162,15 @@ defmodule Doppelgang.Terms do
     # Cards come back from a graveyard.
     digs: ~w(enchant_put return_as_aura return_to_battlefield_attached graveyard_take
          may_cast_from_graveyard may_play_from_graveyard graveyard_adventure grant_harmonize
-         return_then_discard lands_from_graveyard graveyard_casting collect_evidence evidence
+         return_then_discard lands_from_graveyard graveyard_casting collect_evidence evidence forage forages foraged
          vote_return graveyard_retrace graveyard_scavenge trade
          return_discarded take_discarded)a,
     # The card itself is used from its owner's graveyard.
     from_graveyard: ~w(unearth harmonize from_graveyard_with from_graveyard_costs dredge mayhem
          beam_up bottom_from_graveyard return_source_attached)a,
     # Another, cheaper way to cast or to put it onto the battlefield.
-    cheaper: ~w(ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
+    cheaper:
+      ~w(cast_for ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
          begins_on_battlefield compleated)a,
     trick: ~w(pump grant regenerate double set_base_power match_power_toughness)a,
     evasive:
@@ -187,7 +189,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -218,7 +220,7 @@ defmodule Doppelgang.Terms do
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
@@ -231,7 +233,7 @@ defmodule Doppelgang.Terms do
          total_power_at_least card_exiled_this_turn life_gained_at_least opponent_controls
          opponent_has_more_cards fits with_attached warped_this_turn was_creature x_at_least your_turn)a,
     # A kind of counter or permanent that a condition or a replacement is about.
-    kinds: ~w(charge spacecraft)a,
+    kinds: ~w(charge spacecraft glimmer rat otter frog bird)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.
     costs: ~w(choose_a sacrifice_many exile_x W U B R G C put_counter remove_counter_a)a
   }

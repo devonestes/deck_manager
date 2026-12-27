@@ -308,8 +308,11 @@ defmodule Doppelgang.Triggers do
   # "This ability triggers only once each turn": each such ability of each permanent (told
   # from another that reads the same by its `:place` on the card), remembered with the
   # abilities activated this turn.
+  # "This ability triggers only once": ever, until the permanent becomes a new object (`exhausted`).
   defp once_each_turn(triggered, s) do
     Enum.flat_map_reduce(triggered, s, fn a, s ->
+      ever = Map.get(a.trigger, :only_once, false) and {a.source, {:triggered, a.trigger.place}}
+
       # One ability, whichever of its events it triggered on ("an Equipment spell or a spell
       # that targets a creature you control").
       key = {:triggered, a.source, Map.delete(a.trigger, :when)}
@@ -321,6 +324,8 @@ defmodule Doppelgang.Triggers do
           else: Map.get(a.trigger, :times_each_turn)
 
       cond do
+        ever && ever in s.exhausted -> {[], s}
+        ever -> {[a], %{s | exhausted: [ever | s.exhausted]}}
         limit == nil -> {[a], s}
         Enum.count(s.activated, &(&1 == key)) >= limit -> {[], s}
         true -> {[a], %{s | activated: [key | s.activated]}}
@@ -462,8 +467,14 @@ defmodule Doppelgang.Triggers do
       for p <- s.order,
           %{return_at: at} = o when is_tuple(at) and elem(at, 0) == :end <-
             State.player(s, p).exile do
-        # (`{:end, player, :tapped}`: it comes back tapped.)
-        back = Tuple.insert_at({:return_from_exile, o.id}, 2, tuple_size(at) == 3)
+        # (`{:end, player, :tapped}`: it comes back tapped; `{:end, player, %{counters: _}}`: with those.)
+        how =
+          case at do
+            {:end, _, %{} = how} -> how
+            at -> tuple_size(at) == 3
+          end
+
+        back = {:return_from_exile, o.id, how}
         trigger = %{when: :delayed, targets: [], effects: [back]}
         ability(elem(at, 1), o.id, o.card, trigger)
       end
@@ -556,12 +567,17 @@ defmodule Doppelgang.Triggers do
   defp triggered(_s, _event), do: []
 
   # 702.21a: printed, or granted ("has ward {2}").
+  # (`:exposed`: "Ward abilities of those creatures don't trigger.")
   defp ward_cost(s, o) do
-    (not Characteristics.abilities_lost?(s, o) && o.card.ward) ||
-      Enum.find_value(Characteristics.keywords(s, o), fn
-        {:ward, cost} -> cost
-        _ -> nil
-      end)
+    keywords = Characteristics.keywords(s, o)
+
+    if :exposed not in keywords do
+      (not Characteristics.abilities_lost?(s, o) && o.card.ward) ||
+        Enum.find_value(keywords, fn
+          {:ward, cost} -> cost
+          _ -> nil
+        end)
+    end
   end
 
   ## Events happening to objects and players: `{event, subject, opts}`
@@ -822,9 +838,11 @@ defmodule Doppelgang.Triggers do
   defp fires?(s, {event, subject, opts}, occurrence, l) do
     event in occurrence.events and subject?(s, subject, event, occurrence, l) and
       opts?(s, opts, occurrence.info, l) and
+      (not Map.get(opts, :undying, false) or :dies not in occurrence.events) and
       (Map.get(opts, :under) != :you or
          match?(%{controller: c} when c == l.controller, occurrence.object)) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
+      (not Map.get(opts, :by_enchanted, false) or l.attached_to == {:player, occurrence.player}) and
       not excepted?(s, opts, occurrence) and
       at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
   end
@@ -958,6 +976,7 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :after, -1) < s.turn and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
+      (not Map.get(opts, :face_down, false) or Map.get(info, :face_down, false)) and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       (not Map.get(opts, :copied, false) or Map.get(info, :stacked, false)) and
       (Map.get(opts, :of_type) == nil or opts.of_type in Map.get(info, :source_types, [])) and
@@ -1085,6 +1104,11 @@ defmodule Doppelgang.Triggers do
   defp targets?(s, info, {:any_of, _} = wanted, l),
     do: Map.get(info, :complete, false) and Enum.any?(info.targets, &targeted?(s, &1, wanted, l))
 
+  defp targets?(s, info, {:only, wanted}, l),
+    do:
+      Map.get(info, :complete, false) and match?([_], info.targets) and
+        targeted?(s, hd(info.targets), wanted, l)
+
   defp targeted?(s, {:permanent, id}, requirement, l) do
     o = State.permanent(s, id)
     o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
@@ -1142,6 +1166,7 @@ defmodule Doppelgang.Triggers do
         [
           occurrence(events, o, %{
             untapped: not o.tapped,
+            face_down: Card.face_down_name?(name),
             entered_from: {o.moved_from, o.owner},
             cast_from: o.moved_from
           })
@@ -1153,7 +1178,8 @@ defmodule Doppelgang.Triggers do
       nil ->
         card = Card.get_any(name)
         self = listener(%{id: id, controller: p, card: card}, card.triggers, true)
-        [%{occurrence([:enters], nil, %{}) | id: id, extra: [self]}]
+        info = %{face_down: Card.face_down_name?(name)}
+        [%{occurrence([:enters], nil, info) | id: id, extra: [self]}]
     end
   end
 
@@ -1694,14 +1720,31 @@ defmodule Doppelgang.Triggers do
     do: [%{occurrence([:beginning], nil, %{step: step, player: s.active}) | player: s.active}]
 
   # 708.8: turned face up, it has its own abilities.
-  defp occurrences(s, {:turn_face_up, _p, _name, id}) do
-    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:turned_face_up], o, %{})
+  defp occurrences(s, {:turn_face_up, p, _name, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: %{occurrence([:turned_face_up, :turns_face_up], o, %{}) | player: p}
   end
 
+  # 701.62: the card put into the graveyard is what's said of "a card put there this way".
+  defp occurrences(_s, {:manifests_dread, p, id}),
+    do: [%{occurrence([:manifests_dread], nil, %{}) | player: p, id: id}]
+
+  # 700.14: each mana spent, `nth` of theirs this turn (`nth/3`).
+  defp occurrences(_s, {kind, p, _}) when kind in [:pay, :pay_for_mana],
+    do: [%{occurrence([:expend], nil, %{}) | player: p}]
+
+  # 701.57, 702.174.
+  defp occurrences(_s, {kind, p}) when kind in [:forages, :gives_gift],
+    do: [%{occurrence([kind], nil, %{}) | player: p}]
+
   # 709.5: a door of a Room unlocked.
-  defp occurrences(s, {:unlock_door, _p, id, door}) do
-    for %{} = o <- [permanent_or_known(s, id)],
-        do: occurrence([:unlocks_door], o, %{door: door})
+  # (`fully_unlocks`: the other one was unlocked already.)
+  defp occurrences(s, {:unlock_door, p, id, door}) do
+    for %{} = o <- [permanent_or_known(s, id)] do
+      full? = match?([^door, _ | _], o.card.doors)
+      events = if full?, do: [:unlocks_door, :fully_unlocks], else: [:unlocks_door]
+      %{occurrence(events, o, %{door: door}) | player: p}
+    end
   end
 
   # 701.17a: a card milled.
@@ -1793,6 +1836,10 @@ defmodule Doppelgang.Triggers do
 
   # "The first time that creature has become tapped this turn".
   defp counted({:becomes_tapped, _} = event), do: &(&1 == event)
+
+  defp counted({kind, p, _}) when kind in [:pay, :pay_for_mana],
+    do: &(match?({:pay, ^p, _}, &1) or match?({:pay_for_mana, ^p, _}, &1))
+
   defp counted({:draw, p}), do: &(&1 == {:draw, p})
   defp counted({:gain_life, p, _}), do: &match?({:gain_life, ^p, _}, &1)
 
@@ -2069,6 +2116,28 @@ defmodule Doppelgang.Triggers do
     object != nil and object.cast
   end
 
+  def condition_holds?(s, %{condition: {:first_cast_of, kinds}, subject: id} = ability) do
+    casts = casts_this_turn(s, ability.controller, id)
+    source = State.permanent(s, ability.source)
+    # (A spell named by a kind "other than ~": not the one its source was.)
+    own = source && source.card.name
+
+    case Enum.find(casts, &(&1.id == id)) do
+      nil ->
+        false
+
+      cast ->
+        Enum.any?(kinds, fn filters ->
+          is? = fn spell ->
+            Target.spell?(spell, List.delete(filters, :another), ability.controller) and
+              not (:another in filters and spell.card.name == own)
+          end
+
+          is?.(cast) and Enum.count(casts, is?) == 1
+        end)
+    end
+  end
+
   # The mana spent on the spell that triggered the ability (601.2h).
   def condition_holds?(s, %{condition: {kind, _} = condition} = ability)
       when kind in [:mana_spent_at_least, :creature_mana_spent],
@@ -2131,7 +2200,11 @@ defmodule Doppelgang.Triggers do
   # another creature dies"), and about the same object if they look at it.
   defp interchangeable(t) do
     trigger = Map.delete(t.trigger, :when)
-    about = [:subject, :subject_card, :evolve, :lesser_than_subject, :shares_type_with_subject]
+
+    about =
+      [:subject, :subject_card, :evolve, :lesser_than_subject, :shares_type_with_subject] ++
+        [:not_subject]
+
     subject = if mentions?(trigger, about), do: Map.get(t, :subject)
     {t.card.name, trigger, subject, Map.get(t, :amount)}
   end
@@ -2211,6 +2284,38 @@ defmodule Doppelgang.Triggers do
       r ->
         [Target.with_x(r, x)]
     end)
+    |> about_subject(s, t)
+  end
+
+  # "With lesser mana value", "other than that creature": than, or than being, the object the ability
+  # triggered for.
+  defp about_subject(targets, s, t) do
+    if mentions?(targets, [:lesser_than_subject, :not_subject]) do
+      id = Map.get(t, :subject)
+      o = State.permanent(s, id) || get_in(s.last_known, [id, :object])
+      value = if o, do: Target.mana_value(s, o), else: 0
+
+      than = fn
+        _, :lesser_than_subject ->
+          {:max_mana_value, value - 1}
+
+        _, :not_subject ->
+          {:not_ids, [id]}
+
+        than, l when is_list(l) ->
+          Enum.map(l, &than.(than, &1))
+
+        than, r when is_tuple(r) ->
+          r |> Tuple.to_list() |> Enum.map(&than.(than, &1)) |> List.to_tuple()
+
+        _, r ->
+          r
+      end
+
+      than.(than, targets)
+    else
+      targets
+    end
   end
 
   # 700.2d: how few and how many modes are chosen, as the ability is put on the stack.

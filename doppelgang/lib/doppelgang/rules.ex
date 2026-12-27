@@ -110,7 +110,7 @@ defmodule Doppelgang.Rules do
           o <- s.battlefield,
           o.id != id and o.id not in seen,
           not entered_together?(o, State.permanent(s, id)),
-          Target.matches?(s, o, requirement, p, nil),
+          Target.matches?(s, o, requirement, p, id),
           do: {:copy, o.id}
         ) ++
           for(

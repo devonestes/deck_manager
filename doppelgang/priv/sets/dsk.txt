@@ -1,0 +1,836 @@
+booster|play
+variant|252|common=7,foil=1,land=1,rareMythicWithShowcase=1,uncommon=3,wildcard=1
+variant|4|common=6,foil=1,land=1,rareMythicWithShowcase=1,specialGuest=1,uncommon=3,wildcard=1
+variant|63|common=7,foil=1,foilLand=1,rareMythicWithShowcase=1,uncommon=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythicWithShowcase=1,specialGuest=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|Acrobatic Cheerleader|4
+card|Anthropede|4
+card|Appendage Amalgam|4
+card|Balemurk Leech|4
+card|Bashful Beastie|4
+card|Bear Trap|4
+card|Bedhead Beastie|4
+card|Boilerbilges Ripper|4
+card|Cackling Slasher|4
+card|Cautious Survivor|4
+card|Clammy Prowler|4
+card|Clockwork Percussionist|4
+card|Cracked Skull|4
+card|Creeping Peeper|4
+card|Cryptid Inspector|4
+card|Cult Healer|4
+card|Daggermaw Megalodon|4
+card|Derelict Attic|4
+card|Don't Make a Sound|4
+card|Emerge from the Cocoon|4
+card|Enter the Enigma|4
+card|Erratic Apparition|4
+card|Fanatic of the Harrowing|4
+card|Fear of Immobility|4
+card|Fear of Lost Teeth|4
+card|Fear of Surveillance|4
+card|Fear of the Dark|4
+card|Final Vengeance|4
+card|Flesh Burrower|4
+card|Found Footage|4
+card|Frantic Strength|4
+card|Friendly Ghost|4
+card|Friendly Teddy|4
+card|Give In to Violence|4
+card|Glassworks|4
+card|Glimmerburst|4
+card|Glimmerlight|4
+card|Grab the Prize|4
+card|Grand Entryway|4
+card|Grasping Longneck|4
+card|Hand That Feeds|4
+card|Hardened Escort|4
+card|Horrid Vigor|4
+card|Impossible Inferno|4
+card|Innocuous Rat|4
+card|Jump Scare|4
+card|Living Phone|4
+card|Malevolent Chandelier|4
+card|Manifest Dread|4
+card|Meat Locker|4
+card|Moldering Gym|4
+card|Monstrous Emergence|4
+card|Most Valuable Slayer|4
+card|Murder|4
+card|Piranha Fly|4
+card|Possessed Goat|4
+card|Ragged Playmate|4
+card|Rampaging Soulrager|4
+card|Resurrected Cultist|4
+card|Ripchain Razorkin|4
+card|Say Its Name|4
+card|Scorching Dragonfire|4
+card|Seized from Slumber|4
+card|Shepherding Spirits|4
+card|Slavering Branchsnapper|4
+card|Spectral Snatcher|4
+card|Spineseeker Centipede|4
+card|Stalked Researcher|4
+card|Terramorphic Expanse|4
+card|Ticket Booth|4
+card|Trapped in the Screen|4
+card|Tunnel Surveyor|4
+card|Turn Inside Out|4
+card|Twist Reality|4
+card|Unable to Scream|4
+card|Underwater Tunnel|4
+card|Unsettling Twins|4
+card|Vanish from Sight|4
+card|Vicious Clown|4
+card|Wary Watchdog|4
+card|Winter's Intervention|4
+sheet|foil|foil|false
+card|Abhorrent Oculus|16200
+card|Acrobatic Cheerleader|162400
+card|Altanak, the Thrice-Called|72576
+card|Anthropede|162400
+card|Appendage Amalgam|162400
+card|Arabella, Abandoned Doll|72576
+card|Attack-in-the-Box|72576
+card|Balemurk Leech|162400
+card|Balustrade Wurm|32400
+card|Baseball Bat|72576
+card|Bashful Beastie|162400
+card|Bear Trap|162400
+card|Beastie Beatdown|72576
+card|Bedhead Beastie|162400
+card|Betrayer's Bargain|72576
+card|Blazemire Verge|32400
+card|Boilerbilges Ripper|162400
+card|Bottomless Pool|72576
+card|Break Down the Door|72576
+card|Broodspinner|72576
+card|Cackling Slasher|162400
+card|Cathartic Parting|72576
+card|Cautious Survivor|162400
+card|Central Elevator|32400
+card|Chainsaw|32400
+card|Charred Foyer|16200
+card|Clammy Prowler|162400
+card|Clockwork Percussionist|162400
+card|Come Back Wrong|32400
+card|Commune with Evil|72576
+card|Conductive Machete|72576
+card|Coordinated Clobbering|72576
+card|Cracked Skull|162400
+card|Creeping Peeper|162400
+card|Cryptid Inspector|162400
+card|Cult Healer|162400
+card|Cursed Recording|32400
+card|Cursed Windbreaker|72576
+card|Cynical Loner|72576
+card|Daggermaw Megalodon|162400
+card|Dashing Bloodsucker|72576
+card|Dazzling Theater|32400
+card|Defiant Survivor|72576
+card|Defiled Crypt|72576
+card|Demonic Counsel|32400
+card|Derelict Attic|162400
+card|Dissection Tools|32400
+card|Disturbing Mirth|72576
+card|Diversion Specialist|72576
+card|Dollmaker's Shop|16200
+card|Don't Make a Sound|162400
+card|Doomsday Excruciator|32400
+card|Drag to the Roots|72576
+card|Duskmourn's Domination|72576
+card|Emerge from the Cocoon|162400
+card|Enduring Courage|32400
+card|Enduring Curiosity|32400
+card|Enduring Innocence|32400
+card|Enduring Tenacity|32400
+card|Enduring Vitality|32400
+card|Enter the Enigma|162400
+card|Entity Tracker|32400
+card|Erratic Apparition|162400
+card|Ethereal Armor|72576
+card|Exorcise|72576
+card|Fanatic of the Harrowing|162400
+card|Fear of Abduction|72576
+card|Fear of Being Hunted|72576
+card|Fear of Burning Alive|72576
+card|Fear of Exposure|72576
+card|Fear of Failed Tests|72576
+card|Fear of Falling|72576
+card|Fear of Immobility|162400
+card|Fear of Impostors|72576
+card|Fear of Infinity|72576
+card|Fear of Isolation|72576
+card|Fear of Lost Teeth|162400
+card|Fear of Missing Out|32400
+card|Fear of Surveillance|162400
+card|Fear of the Dark|162400
+card|Final Vengeance|162400
+card|Flesh Burrower|162400
+card|Floodfarm Verge|32400
+card|Floodpits Drowner|72576
+card|Found Footage|162400
+card|Frantic Strength|162400
+card|Friendly Ghost|162400
+card|Friendly Teddy|162400
+card|Funeral Room|16200
+card|Get Out|72576
+card|Ghost Vacuum|32400
+card|Ghostly Dancers|32400
+card|Ghostly Keybearer|72576
+card|Give In to Violence|162400
+card|Glassworks|162400
+card|Glimmer Seeker|72576
+card|Glimmerburst|162400
+card|Glimmerlight|162400
+card|Gloomlake Verge|32400
+card|Grab the Prize|162400
+card|Grand Entryway|162400
+card|Grasping Longneck|162400
+card|Greenhouse|72576
+card|Gremlin Tamer|72576
+card|Grievous Wound|32400
+card|Growing Dread|72576
+card|Hand That Feeds|162400
+card|Hardened Escort|162400
+card|Haunted Screen|72576
+card|Hauntwoods Shrieker|16200
+card|Hedge Shredder|32400
+card|Horrid Vigor|162400
+card|House Cartographer|72576
+card|Hushwood Verge|32400
+card|Impossible Inferno|162400
+card|Infernal Phantom|72576
+card|Innocuous Rat|162400
+card|Inquisitive Glimmer|72576
+card|Insidious Fungus|72576
+card|Intruding Soulrager|72576
+card|Irreverent Gremlin|72576
+card|Jump Scare|162400
+card|Kaito, Bane of Nightmares|16200
+card|Keys to the House|72576
+card|Killer's Mask|72576
+card|Kona, Rescue Beastie|32400
+card|Let's Play a Game|72576
+card|Leyline of Hope|32400
+card|Leyline of Mutation|32400
+card|Leyline of Resonance|32400
+card|Leyline of Transformation|32400
+card|Leyline of the Void|32400
+card|Lionheart Glimmer|72576
+card|Live or Die|72576
+card|Living Phone|162400
+card|Malevolent Chandelier|162400
+card|Manifest Dread|162400
+card|Marina Vendrell|32400
+card|Marina Vendrell's Grimoire|32400
+card|Marvin, Murderous Mimic|32400
+card|Meat Locker|162400
+card|Meathook Massacre II|16200
+card|Miasma Demon|72576
+card|Midnight Mayhem|72576
+card|Mirror Room|16200
+card|Moldering Gym|162400
+card|Monstrous Emergence|162400
+card|Most Valuable Slayer|162400
+card|Murder|162400
+card|Nashi, Searcher in the Dark|32400
+card|Niko, Light of Hope|16200
+card|Norin, Swift Survivalist|72576
+card|Nowhere to Run|72576
+card|Oblivious Bookworm|72576
+card|Omnivorous Flytrap|32400
+card|Optimistic Scavenger|72576
+card|Orphans of the Wheat|72576
+card|Osseous Sticktwister|72576
+card|Overgrown Zealot|72576
+card|Overlord of the Balemurk|16200
+card|Overlord of the Boilerbilges|16200
+card|Overlord of the Floodpits|16200
+card|Overlord of the Hauntwoods|16200
+card|Overlord of the Mistmoors|16200
+card|Painter's Studio|72576
+card|Paranormal Analyst|72576
+card|Patched Plaything|72576
+card|Patchwork Beastie|72576
+card|Peer Past the Veil|32400
+card|Piggy Bank|72576
+card|Piranha Fly|162400
+card|Popular Egotist|72576
+card|Possessed Goat|162400
+card|Pyroclasm|72576
+card|Ragged Playmate|162400
+card|Rampaging Soulrager|162400
+card|Razorkin Hordecaller|72576
+card|Razorkin Needlehead|32400
+card|Reluctant Role Model|32400
+card|Restricted Office|32400
+card|Resurrected Cultist|162400
+card|Rip, Spawn Hunter|32400
+card|Ripchain Razorkin|162400
+card|Rite of the Moth|72576
+card|Roaring Furnace|32400
+card|Rootwise Survivor|72576
+card|Savior of the Small|72576
+card|Saw|72576
+card|Sawblade Skinripper|72576
+card|Say Its Name|162400
+card|Scorching Dragonfire|162400
+card|Scrabbling Skullcrab|72576
+card|Screaming Nemesis|16200
+card|Seized from Slumber|162400
+card|Shardmage's Rescue|72576
+card|Sheltered by Ghosts|72576
+card|Shepherding Spirits|162400
+card|Shrewd Storyteller|72576
+card|Shroudstomper|72576
+card|Silent Hallcreeper|32400
+card|Skullsnap Nuisance|72576
+card|Slavering Branchsnapper|162400
+card|Smoky Lounge|72576
+card|Spectral Snatcher|162400
+card|Spineseeker Centipede|162400
+card|Split Up|32400
+card|Splitskin Doll|72576
+card|Sporogenic Infection|72576
+card|Stalked Researcher|162400
+card|Stay Hidden, Stay Silent|72576
+card|Surgical Suite|72576
+card|Terramorphic Expanse|162400
+card|The Jolly Balloon Man|32400
+card|The Mindskinner|32400
+card|The Rollercrusher Ride|16200
+card|The Swarmweaver|32400
+card|The Tale of Tamiyo|32400
+card|The Wandering Rescuer|16200
+card|Thornspire Verge|32400
+card|Threats Around Every Corner|72576
+card|Ticket Booth|162400
+card|Toby, Beastie Befriender|32400
+card|Trapped in the Screen|162400
+card|Trial of Agony|72576
+card|Tunnel Surveyor|162400
+card|Turn Inside Out|162400
+card|Twist Reality|162400
+card|Twitching Doll|32400
+card|Tyvar, the Pummeler|16200
+card|Unable to Scream|162400
+card|Undead Sprinter|32400
+card|Under the Skin|72576
+card|Underwater Tunnel|162400
+card|Unholy Annex|32400
+card|Unidentified Hovership|32400
+card|Unnerving Grasp|72576
+card|Unsettling Twins|162400
+card|Unstoppable Slasher|32400
+card|Untimely Malfunction|72576
+card|Unwanted Remake|72576
+card|Unwilling Vessel|72576
+card|Valgavoth's Faithful|72576
+card|Valgavoth's Lair|32400
+card|Valgavoth's Onslaught|32400
+card|Valgavoth, Terror Eater|16200
+card|Vanish from Sight|162400
+card|Vengeful Possession|72576
+card|Veteran Survivor|72576
+card|Vicious Clown|162400
+card|Victor, Valgavoth's Seneschal|32400
+card|Vile Mutilator|72576
+card|Violent Urge|72576
+card|Walk-In Closet|16200
+card|Waltz of Rage|32400
+card|Wary Watchdog|162400
+card|Wickerfolk Thresher|72576
+card|Wildfire Wickerfolk|72576
+card|Winter's Intervention|162400
+card|Winter, Misanthropic Guide|32400
+card|Withering Torment|72576
+card|Zimone, All-Questioning|32400
+sheet|foilLand|foil|false
+card|Abandoned Campground|3
+card|Bleeding Woods|3
+card|Etched Cornfield|3
+card|Forest|6
+card|Island|6
+card|Lakeside Shack|3
+card|Mountain|6
+card|Murky Sewer|3
+card|Neglected Manor|3
+card|Peculiar Lighthouse|3
+card|Plains|6
+card|Raucous Carnival|3
+card|Razortrap Gorge|3
+card|Strangled Cemetery|3
+card|Swamp|6
+sheet|land|plain|false
+card|Abandoned Campground|3
+card|Bleeding Woods|3
+card|Etched Cornfield|3
+card|Forest|6
+card|Island|6
+card|Lakeside Shack|3
+card|Mountain|6
+card|Murky Sewer|3
+card|Neglected Manor|3
+card|Peculiar Lighthouse|3
+card|Plains|6
+card|Raucous Carnival|3
+card|Razortrap Gorge|3
+card|Strangled Cemetery|3
+card|Swamp|6
+sheet|rareMythicWithShowcase|plain|false
+card|Abhorrent Oculus|8
+card|Balustrade Wurm|16
+card|Blazemire Verge|16
+card|Central Elevator|16
+card|Chainsaw|16
+card|Charred Foyer|8
+card|Come Back Wrong|16
+card|Cursed Recording|16
+card|Dazzling Theater|16
+card|Demonic Counsel|16
+card|Dissection Tools|16
+card|Dollmaker's Shop|8
+card|Doomsday Excruciator|16
+card|Enduring Courage|16
+card|Enduring Curiosity|16
+card|Enduring Innocence|16
+card|Enduring Tenacity|16
+card|Enduring Vitality|16
+card|Entity Tracker|16
+card|Fear of Missing Out|16
+card|Floodfarm Verge|16
+card|Funeral Room|8
+card|Ghost Vacuum|16
+card|Ghostly Dancers|16
+card|Gloomlake Verge|16
+card|Grievous Wound|16
+card|Hauntwoods Shrieker|8
+card|Hedge Shredder|16
+card|Hushwood Verge|16
+card|Kaito, Bane of Nightmares|8
+card|Kona, Rescue Beastie|16
+card|Leyline of Hope|16
+card|Leyline of Mutation|16
+card|Leyline of Resonance|16
+card|Leyline of Transformation|16
+card|Leyline of the Void|16
+card|Marina Vendrell|16
+card|Marina Vendrell's Grimoire|16
+card|Marvin, Murderous Mimic|16
+card|Meathook Massacre II|8
+card|Mirror Room|8
+card|Nashi, Searcher in the Dark|16
+card|Niko, Light of Hope|8
+card|Omnivorous Flytrap|16
+card|Overlord of the Balemurk|8
+card|Overlord of the Boilerbilges|8
+card|Overlord of the Floodpits|8
+card|Overlord of the Hauntwoods|8
+card|Overlord of the Mistmoors|8
+card|Peer Past the Veil|16
+card|Razorkin Needlehead|16
+card|Reluctant Role Model|16
+card|Restricted Office|16
+card|Rip, Spawn Hunter|16
+card|Roaring Furnace|16
+card|Screaming Nemesis|8
+card|Silent Hallcreeper|16
+card|Split Up|16
+card|The Jolly Balloon Man|16
+card|The Mindskinner|16
+card|The Rollercrusher Ride|8
+card|The Swarmweaver|16
+card|The Tale of Tamiyo|16
+card|The Wandering Rescuer|8
+card|Thornspire Verge|16
+card|Toby, Beastie Befriender|16
+card|Twitching Doll|16
+card|Tyvar, the Pummeler|8
+card|Undead Sprinter|16
+card|Unholy Annex|16
+card|Unidentified Hovership|16
+card|Unstoppable Slasher|16
+card|Valgavoth's Lair|16
+card|Valgavoth's Onslaught|16
+card|Valgavoth, Terror Eater|8
+card|Victor, Valgavoth's Seneschal|16
+card|Walk-In Closet|8
+card|Waltz of Rage|16
+card|Winter, Misanthropic Guide|16
+card|Zimone, All-Questioning|16
+sheet|specialGuest|plain|false
+card|Collected Company|1
+card|Damnation|1
+card|Expropriate|1
+card|Hallowed Haunting|1
+card|Maddening Hex|1
+card|Noxious Revival|1
+card|Phantasmal Image|1
+card|Sacrifice|1
+card|Soul Warden|1
+card|Unholy Heat|1
+sheet|uncommon|plain|false
+card|Altanak, the Thrice-Called|4
+card|Arabella, Abandoned Doll|4
+card|Attack-in-the-Box|4
+card|Baseball Bat|4
+card|Beastie Beatdown|4
+card|Betrayer's Bargain|4
+card|Bottomless Pool|4
+card|Break Down the Door|4
+card|Broodspinner|4
+card|Cathartic Parting|4
+card|Commune with Evil|4
+card|Conductive Machete|4
+card|Coordinated Clobbering|4
+card|Cursed Windbreaker|4
+card|Cynical Loner|4
+card|Dashing Bloodsucker|4
+card|Defiant Survivor|4
+card|Defiled Crypt|4
+card|Disturbing Mirth|4
+card|Diversion Specialist|4
+card|Drag to the Roots|4
+card|Duskmourn's Domination|4
+card|Ethereal Armor|4
+card|Exorcise|4
+card|Fear of Abduction|4
+card|Fear of Being Hunted|4
+card|Fear of Burning Alive|4
+card|Fear of Exposure|4
+card|Fear of Failed Tests|4
+card|Fear of Falling|4
+card|Fear of Impostors|4
+card|Fear of Infinity|4
+card|Fear of Isolation|4
+card|Floodpits Drowner|4
+card|Get Out|4
+card|Ghostly Keybearer|4
+card|Glimmer Seeker|4
+card|Greenhouse|4
+card|Gremlin Tamer|4
+card|Growing Dread|4
+card|Haunted Screen|4
+card|House Cartographer|4
+card|Infernal Phantom|4
+card|Inquisitive Glimmer|4
+card|Insidious Fungus|4
+card|Intruding Soulrager|4
+card|Irreverent Gremlin|4
+card|Keys to the House|4
+card|Killer's Mask|4
+card|Let's Play a Game|4
+card|Lionheart Glimmer|4
+card|Live or Die|4
+card|Miasma Demon|4
+card|Midnight Mayhem|4
+card|Norin, Swift Survivalist|4
+card|Nowhere to Run|4
+card|Oblivious Bookworm|4
+card|Optimistic Scavenger|4
+card|Orphans of the Wheat|4
+card|Osseous Sticktwister|4
+card|Overgrown Zealot|4
+card|Painter's Studio|4
+card|Paranormal Analyst|4
+card|Patched Plaything|4
+card|Patchwork Beastie|4
+card|Piggy Bank|4
+card|Popular Egotist|4
+card|Pyroclasm|4
+card|Razorkin Hordecaller|4
+card|Rite of the Moth|4
+card|Rootwise Survivor|4
+card|Savior of the Small|4
+card|Saw|4
+card|Sawblade Skinripper|4
+card|Scrabbling Skullcrab|4
+card|Shardmage's Rescue|4
+card|Sheltered by Ghosts|4
+card|Shrewd Storyteller|4
+card|Shroudstomper|4
+card|Skullsnap Nuisance|4
+card|Smoky Lounge|4
+card|Splitskin Doll|4
+card|Sporogenic Infection|4
+card|Stay Hidden, Stay Silent|4
+card|Surgical Suite|4
+card|Threats Around Every Corner|4
+card|Trial of Agony|4
+card|Under the Skin|4
+card|Unnerving Grasp|4
+card|Untimely Malfunction|4
+card|Unwanted Remake|4
+card|Unwilling Vessel|4
+card|Valgavoth's Faithful|4
+card|Vengeful Possession|4
+card|Veteran Survivor|4
+card|Vile Mutilator|4
+card|Violent Urge|4
+card|Wickerfolk Thresher|4
+card|Wildfire Wickerfolk|4
+card|Withering Torment|4
+sheet|wildcard|plain|false
+card|Abhorrent Oculus|489240
+card|Acrobatic Cheerleader|1013600
+card|Altanak, the Thrice-Called|3043656
+card|Anthropede|1013600
+card|Appendage Amalgam|1013600
+card|Arabella, Abandoned Doll|3043656
+card|Attack-in-the-Box|3043656
+card|Balemurk Leech|1013600
+card|Balustrade Wurm|978480
+card|Baseball Bat|3043656
+card|Bashful Beastie|1013600
+card|Bear Trap|1013600
+card|Beastie Beatdown|3043656
+card|Bedhead Beastie|1013600
+card|Betrayer's Bargain|3043656
+card|Blazemire Verge|978480
+card|Boilerbilges Ripper|1013600
+card|Bottomless Pool|3043656
+card|Break Down the Door|3043656
+card|Broodspinner|3043656
+card|Cackling Slasher|1013600
+card|Cathartic Parting|3043656
+card|Cautious Survivor|1013600
+card|Central Elevator|978480
+card|Chainsaw|978480
+card|Charred Foyer|489240
+card|Clammy Prowler|1013600
+card|Clockwork Percussionist|1013600
+card|Come Back Wrong|978480
+card|Commune with Evil|3043656
+card|Conductive Machete|3043656
+card|Coordinated Clobbering|3043656
+card|Cracked Skull|1013600
+card|Creeping Peeper|1013600
+card|Cryptid Inspector|1013600
+card|Cult Healer|1013600
+card|Cursed Recording|978480
+card|Cursed Windbreaker|3043656
+card|Cynical Loner|3043656
+card|Daggermaw Megalodon|1013600
+card|Dashing Bloodsucker|3043656
+card|Dazzling Theater|978480
+card|Defiant Survivor|3043656
+card|Defiled Crypt|3043656
+card|Demonic Counsel|978480
+card|Derelict Attic|1013600
+card|Dissection Tools|978480
+card|Disturbing Mirth|3043656
+card|Diversion Specialist|3043656
+card|Dollmaker's Shop|489240
+card|Don't Make a Sound|1013600
+card|Doomsday Excruciator|978480
+card|Drag to the Roots|3043656
+card|Duskmourn's Domination|3043656
+card|Emerge from the Cocoon|1013600
+card|Enduring Courage|978480
+card|Enduring Curiosity|978480
+card|Enduring Innocence|978480
+card|Enduring Tenacity|978480
+card|Enduring Vitality|978480
+card|Enter the Enigma|1013600
+card|Entity Tracker|978480
+card|Erratic Apparition|1013600
+card|Ethereal Armor|3043656
+card|Exorcise|3043656
+card|Fanatic of the Harrowing|1013600
+card|Fear of Abduction|3043656
+card|Fear of Being Hunted|3043656
+card|Fear of Burning Alive|3043656
+card|Fear of Exposure|3043656
+card|Fear of Failed Tests|3043656
+card|Fear of Falling|3043656
+card|Fear of Immobility|1013600
+card|Fear of Impostors|3043656
+card|Fear of Infinity|3043656
+card|Fear of Isolation|3043656
+card|Fear of Lost Teeth|1013600
+card|Fear of Missing Out|978480
+card|Fear of Surveillance|1013600
+card|Fear of the Dark|1013600
+card|Final Vengeance|1013600
+card|Flesh Burrower|1013600
+card|Floodfarm Verge|978480
+card|Floodpits Drowner|3043656
+card|Found Footage|1013600
+card|Frantic Strength|1013600
+card|Friendly Ghost|1013600
+card|Friendly Teddy|1013600
+card|Funeral Room|489240
+card|Get Out|3043656
+card|Ghost Vacuum|978480
+card|Ghostly Dancers|978480
+card|Ghostly Keybearer|3043656
+card|Give In to Violence|1013600
+card|Glassworks|1013600
+card|Glimmer Seeker|3043656
+card|Glimmerburst|1013600
+card|Glimmerlight|1013600
+card|Gloomlake Verge|978480
+card|Grab the Prize|1013600
+card|Grand Entryway|1013600
+card|Grasping Longneck|1013600
+card|Greenhouse|3043656
+card|Gremlin Tamer|3043656
+card|Grievous Wound|978480
+card|Growing Dread|3043656
+card|Hand That Feeds|1013600
+card|Hardened Escort|1013600
+card|Haunted Screen|3043656
+card|Hauntwoods Shrieker|489240
+card|Hedge Shredder|978480
+card|Horrid Vigor|1013600
+card|House Cartographer|3043656
+card|Hushwood Verge|978480
+card|Impossible Inferno|1013600
+card|Infernal Phantom|3043656
+card|Innocuous Rat|1013600
+card|Inquisitive Glimmer|3043656
+card|Insidious Fungus|3043656
+card|Intruding Soulrager|3043656
+card|Irreverent Gremlin|3043656
+card|Jump Scare|1013600
+card|Kaito, Bane of Nightmares|489240
+card|Keys to the House|3043656
+card|Killer's Mask|3043656
+card|Kona, Rescue Beastie|978480
+card|Let's Play a Game|3043656
+card|Leyline of Hope|978480
+card|Leyline of Mutation|978480
+card|Leyline of Resonance|978480
+card|Leyline of Transformation|978480
+card|Leyline of the Void|978480
+card|Lionheart Glimmer|3043656
+card|Live or Die|3043656
+card|Living Phone|1013600
+card|Malevolent Chandelier|1013600
+card|Manifest Dread|1013600
+card|Marina Vendrell|978480
+card|Marina Vendrell's Grimoire|978480
+card|Marvin, Murderous Mimic|978480
+card|Meat Locker|1013600
+card|Meathook Massacre II|489240
+card|Miasma Demon|3043656
+card|Midnight Mayhem|3043656
+card|Mirror Room|489240
+card|Moldering Gym|1013600
+card|Monstrous Emergence|1013600
+card|Most Valuable Slayer|1013600
+card|Murder|1013600
+card|Nashi, Searcher in the Dark|978480
+card|Niko, Light of Hope|489240
+card|Norin, Swift Survivalist|3043656
+card|Nowhere to Run|3043656
+card|Oblivious Bookworm|3043656
+card|Omnivorous Flytrap|978480
+card|Optimistic Scavenger|3043656
+card|Orphans of the Wheat|3043656
+card|Osseous Sticktwister|3043656
+card|Overgrown Zealot|3043656
+card|Overlord of the Balemurk|489240
+card|Overlord of the Boilerbilges|489240
+card|Overlord of the Floodpits|489240
+card|Overlord of the Hauntwoods|489240
+card|Overlord of the Mistmoors|489240
+card|Painter's Studio|3043656
+card|Paranormal Analyst|3043656
+card|Patched Plaything|3043656
+card|Patchwork Beastie|3043656
+card|Peer Past the Veil|978480
+card|Piggy Bank|3043656
+card|Piranha Fly|1013600
+card|Popular Egotist|3043656
+card|Possessed Goat|1013600
+card|Pyroclasm|3043656
+card|Ragged Playmate|1013600
+card|Rampaging Soulrager|1013600
+card|Razorkin Hordecaller|3043656
+card|Razorkin Needlehead|978480
+card|Reluctant Role Model|978480
+card|Restricted Office|978480
+card|Resurrected Cultist|1013600
+card|Rip, Spawn Hunter|978480
+card|Ripchain Razorkin|1013600
+card|Rite of the Moth|3043656
+card|Roaring Furnace|978480
+card|Rootwise Survivor|3043656
+card|Savior of the Small|3043656
+card|Saw|3043656
+card|Sawblade Skinripper|3043656
+card|Say Its Name|1013600
+card|Scorching Dragonfire|1013600
+card|Scrabbling Skullcrab|3043656
+card|Screaming Nemesis|489240
+card|Seized from Slumber|1013600
+card|Shardmage's Rescue|3043656
+card|Sheltered by Ghosts|3043656
+card|Shepherding Spirits|1013600
+card|Shrewd Storyteller|3043656
+card|Shroudstomper|3043656
+card|Silent Hallcreeper|978480
+card|Skullsnap Nuisance|3043656
+card|Slavering Branchsnapper|1013600
+card|Smoky Lounge|3043656
+card|Spectral Snatcher|1013600
+card|Spineseeker Centipede|1013600
+card|Split Up|978480
+card|Splitskin Doll|3043656
+card|Sporogenic Infection|3043656
+card|Stalked Researcher|1013600
+card|Stay Hidden, Stay Silent|3043656
+card|Surgical Suite|3043656
+card|Terramorphic Expanse|1013600
+card|The Jolly Balloon Man|978480
+card|The Mindskinner|978480
+card|The Rollercrusher Ride|489240
+card|The Swarmweaver|978480
+card|The Tale of Tamiyo|978480
+card|The Wandering Rescuer|489240
+card|Thornspire Verge|978480
+card|Threats Around Every Corner|3043656
+card|Ticket Booth|1013600
+card|Toby, Beastie Befriender|978480
+card|Trapped in the Screen|1013600
+card|Trial of Agony|3043656
+card|Tunnel Surveyor|1013600
+card|Turn Inside Out|1013600
+card|Twist Reality|1013600
+card|Twitching Doll|978480
+card|Tyvar, the Pummeler|489240
+card|Unable to Scream|1013600
+card|Undead Sprinter|978480
+card|Under the Skin|3043656
+card|Underwater Tunnel|1013600
+card|Unholy Annex|978480
+card|Unidentified Hovership|978480
+card|Unnerving Grasp|3043656
+card|Unsettling Twins|1013600
+card|Unstoppable Slasher|978480
+card|Untimely Malfunction|3043656
+card|Unwanted Remake|3043656
+card|Unwilling Vessel|3043656
+card|Valgavoth's Faithful|3043656
+card|Valgavoth's Lair|978480
+card|Valgavoth's Onslaught|978480
+card|Valgavoth, Terror Eater|489240
+card|Vanish from Sight|1013600
+card|Vengeful Possession|3043656
+card|Veteran Survivor|3043656
+card|Vicious Clown|1013600
+card|Victor, Valgavoth's Seneschal|978480
+card|Vile Mutilator|3043656
+card|Violent Urge|3043656
+card|Walk-In Closet|489240
+card|Waltz of Rage|978480
+card|Wary Watchdog|1013600
+card|Wickerfolk Thresher|3043656
+card|Wildfire Wickerfolk|3043656
+card|Winter's Intervention|1013600
+card|Winter, Misanthropic Guide|978480
+card|Withering Torment|3043656
+card|Zimone, All-Questioning|978480

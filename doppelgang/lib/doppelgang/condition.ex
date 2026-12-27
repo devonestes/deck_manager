@@ -143,6 +143,27 @@ defmodule Doppelgang.Condition do
     length(Enum.uniq(types)) >= n
   end
 
+  def holds?(game, {:control_prime, requirement}, player, object) do
+    n =
+      Enum.count(
+        game.battlefield,
+        &(&1.controller == player and
+            Target.matches?(game, &1, requirement, player, source(object)))
+      )
+
+    n > 1 and Enum.all?(2..n//1, &(&1 == n or rem(n, &1) != 0))
+  end
+
+  def holds?(game, {:exiled_with_at_least, n}, _player, object),
+    do: length(Target.exiled_with(game, source(object))) >= n
+
+  # 709.5: of the unlocked doors of a player's Rooms, or the different names among them (each door
+  # has the name of its half).
+  def holds?(game, {:unlocked_doors_at_least, n, which}, player, _object) do
+    doors = unlocked_doors(game, player)
+    length(if which == :names, do: Enum.uniq(doors), else: doors) >= n
+  end
+
   def holds?(game, {:total_power_at_least, n}, player, _object) do
     game.battlefield
     |> Enum.filter(&(&1.controller == player and Characteristics.creature?(game, &1)))
@@ -444,6 +465,16 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
+  # 702.174: the gift was promised as it was cast.
+  def holds?(_game, :gifted, _player, object), do: object != nil and object.gifted
+
+  def holds?(game, :opponent_has_more_life, player, _object) do
+    life = game.players[player].life
+    Enum.any?(game.players, fn {p, o} -> p != player and o.life > life end)
+  end
+
+  def holds?(game, {:opponent_hand_at_most, n}, player, _object),
+    do: Enum.any?(game.players, fn {p, o} -> p != player and cards(o.hand) <= n end)
 
   def holds?(_game, {:paid, :additional}, _player, object),
     # (`:returned_value` is what was returned for it, no cost of its own.)
@@ -864,6 +895,15 @@ defmodule Doppelgang.Condition do
   end
 
   # A player's view (`Doppelgang.View`) has only how many cards there are in a zone it can't see.
+  @doc "709.5: the unlocked doors of the Rooms `player` controls, by name."
+  def unlocked_doors(game, player),
+    do:
+      for(
+        %{controller: ^player, card: %{doors: [_ | _] = doors}} <- game.battlefield,
+        door <- doors,
+        do: door
+      )
+
   defp cards(n) when is_integer(n), do: n
   defp cards(zone), do: length(zone)
 

@@ -29,6 +29,14 @@ defmodule Doppelgang.Environment do
       title: "Aetherdrift",
       file: Path.expand("../../priv/sets/dft.txt", __DIR__)
     },
+    blb: %{
+      title: "Bloomburrow",
+      file: Path.expand("../../priv/sets/blb.txt", __DIR__)
+    },
+    dsk: %{
+      title: "Duskmourn: House of Horror",
+      file: Path.expand("../../priv/sets/dsk.txt", __DIR__)
+    },
     eoe: %{
       title: "Edge of Eternities",
       file: Path.expand("../../priv/sets/eoe.txt", __DIR__)

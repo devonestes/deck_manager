@@ -188,7 +188,12 @@ defmodule Doppelgang.Oracle.Optional do
          {:ok, {:mana, mana}} <- cost(Lexer.lex(mana)) do
       {:ok, {:pay_and, mana, also}}
     else
-      _ -> {:ok, {:effect, text}}
+      _ ->
+        # "Pay {W}{B} and 2 life".
+        with [_, mana, n] <- Regex.run(~r/^pay ((?:\{[^}]+\})+) and (\d+) life$/, text),
+             {:ok, {:mana, mana}} <- cost(Lexer.lex(mana)),
+             do: {:ok, {:pay_mana_and_life, mana, String.to_integer(n)}},
+             else: (_ -> {:ok, {:effect, text}})
     end
   end
 

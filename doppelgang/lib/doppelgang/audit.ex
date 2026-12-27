@@ -389,7 +389,9 @@ defmodule Doppelgang.Audit do
 
     faces =
       for {_, o} <- objects(s),
-          o.card.face_down and o.controller != p,
+          # (708.5; and one who may look at them.)
+          o.card.face_down and o.controller != p and
+            not State.player_has?(s, p, :sees_face_down),
           into: MapSet.new(),
           do: o.id
 

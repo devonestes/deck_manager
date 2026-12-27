@@ -131,6 +131,12 @@ defmodule Doppelgang.Mana do
   defp spending?(%{spending_on: spell}, p, {:spell, filters}),
     do: spell.ability == nil and Target.spell?(spell, filters, p)
 
+  # 709.5e, 708.8: a special action (`special/3`).
+  defp spending?(%{spending_on: object}, _p, {:action, action}),
+    do: match?(%{action: ^action}, object.ability)
+
+  defp spending?(%{spending_on: %{ability: %{action: _}}}, _p, _restriction), do: false
+
   # 702.6a: an equip ability.
   defp spending?(%{spending_on: object}, _p, {:ability_of, [:equip]}),
     do: object.ability != nil and Map.get(object.ability, :equip, false)
@@ -162,6 +168,13 @@ defmodule Doppelgang.Mana do
 
     %{s | spending_on: if(cares?, do: object)}
   end
+
+  @doc """
+  The state as the special action `action` (116.2) with permanent `o` is paid for: `:unlock_door` or
+  `:face_up`.
+  """
+  def special(s, o, action),
+    do: spending(s, %Doppelgang.Object{o | ability: %{action: action, source: o.id}})
 
   @doc "What spending this mana (`key`) on `spell` gives the spell, a keyword, or nil."
   def rider_gives({:rider, _, %{then: {filters, keyword}}}, %{ability: nil} = spell),
@@ -682,6 +695,8 @@ defmodule Doppelgang.Mana do
   defp with_rider(add, nil), do: add
   defp with_rider(add, rider), do: Map.new(add, fn {key, n} -> {{:rider, key, rider}, n} end)
 
+  defp chosen_type(action, _object) when is_atom(action), do: action
+
   # "Of the chosen type": what the source chose as it entered (`Object.chosen_type`).
   defp chosen_type(filters, object) do
     Enum.map(filters, fn
@@ -700,6 +715,8 @@ defmodule Doppelgang.Mana do
 
   defp cost_payable?(_s, _p, object, {:remove_counters, kind, n}, _pool),
     do: Map.get(object.counters, kind, 0) >= n
+
+  defp cost_payable?(s, p, _object, {:energy, n}, _pool), do: State.player(s, p).energy >= n
 
   # 119.4: a player can pay life only if their life total is at least the payment. Planning
   # (no pool) doesn't count on paying the last of it.
@@ -915,12 +932,20 @@ defmodule Doppelgang.Mana do
   defp pay_cost(s, _p, id, :exile_self),
     do: s |> State.leave_battlefield(State.permanent(s, id), :exile) |> elem(1)
 
+  defp pay_cost(s, p, _id, {:forages}), do: State.event(s, {:forages, p})
+  defp pay_cost(s, p, _id, {:energy, n}), do: State.pay_energy(s, p, n)
   defp pay_cost(s, p, _id, {:life, n}), do: Doppelgang.Events.apply(s, {:pay_life, p, n})
 
   # 106.6: a mana ability's own cost isn't a spell's.
   defp pay_cost(s, p, _id, {:mana, cost}) do
-    mana = spend_on_ability(s, p, State.player(s, p).mana, cost, being_paid(s))
-    State.update_player(s, p, &%{&1 | mana: mana})
+    pool = State.player(s, p).mana
+    mana = spend_on_ability(s, p, pool, cost, being_paid(s))
+    s = State.update_player(s, p, &%{&1 | mana: mana})
+
+    # (700.14: mana spent on a mana ability counts towards what's expended too.)
+    for {colour, n} <- pool, _ <- 1..(n - Map.get(mana, colour, 0))//1, reduce: s do
+      s -> State.event(s, {:pay_for_mana, p, colour})
+    end
   end
 
   # 701.43a: exerted, it won't untap during its controller's next untap step.

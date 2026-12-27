@@ -102,9 +102,17 @@ defmodule Doppelgang.SetImport do
   end
 
   # A double-faced card is known by its front face, as in `priv/cards.txt`, and so is one with an
-  # Adventure (715.2), a spell to prepare or the same card on both sides.
+  # Adventure (715.2), a spell to prepare or the same card on both sides, and a split card (709: a Room)
+  # by its first half.
   defp card_name(%{"layout" => layout} = card)
-       when layout in ["transform", "modal_dfc", "adventure", "prepare", "reversible_card"],
+       when layout in [
+              "transform",
+              "modal_dfc",
+              "adventure",
+              "prepare",
+              "reversible_card",
+              "split"
+            ],
        do: card["name"] |> String.split(" // ") |> hd()
 
   defp card_name(card), do: card["name"]

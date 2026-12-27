@@ -290,6 +290,9 @@ defmodule Doppelgang.Characteristics do
 
   defp base(effects, printed) do
     Enum.reduce(effects, printed, fn
+      # ("Base toughness 1": the other as it was.)
+      %{base: {nil, t}}, {p, _} -> {p, t}
+      %{base: {p, nil}}, {_, t} -> {p, t}
       %{base: base}, _ -> base
       _, acc -> acc
     end)
@@ -969,6 +972,12 @@ defmodule Doppelgang.Characteristics do
     Map.put(static, :base, {life, life})
   end
 
+  # "... each equal to the number of creatures you control".
+  defp base_amount(%{base_amount: {:count, requirement}} = static, game, a) do
+    n = count_kind(game, elem(requirement, 0), &(&1.controller == a.controller))
+    Map.put(static, :base, {n, n})
+  end
+
   defp base_amount(static, _game, _a), do: static
 
   # "Gets +1/+1 for each +1/+1 counter on this Aura".
@@ -1111,6 +1120,20 @@ defmodule Doppelgang.Characteristics do
         type,
         &(&1.controller == a.controller and (whose == :all or &1.id != a.id) and
             filter?(game, filter, &1))
+      )
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each other creature on the battlefield named ~" (201.2, by what they're printed as or copy).
+  defp per_card(%{per_named_alike: true} = static, game, a) do
+    name = printed_name(a)
+
+    n =
+      count_kind(
+        game,
+        :creature,
+        &(&1.id != a.id and not &1.card.face_down and printed_name(&1) == name)
       )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
@@ -1743,8 +1766,8 @@ defmodule Doppelgang.Characteristics do
   end
 
   # What a card may say that's asked about in `saying/2`.
-  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top choose_colour choose_type
-              controls_host entering_silent max_hand_size others_enter_choosing
+  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top cast_for choose_colour choose_type
+              controls_host entering_silent max_hand_size opponents_hand_size others_enter_choosing
               others_enter_untapped silent_combat cast_limit exhaust_again spells_are untapping
               dying_exiled power_up_again damage_to_counters
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
@@ -1761,7 +1784,15 @@ defmodule Doppelgang.Characteristics do
   as a permanent of its controller's says ("creature spells you control can't be countered").
   """
   def spell_has?(game, %Object{} = spell, keyword) do
+    # (114.4: an emblem's.)
     keyword in spell.card.keywords or
+      Enum.any?(game.players[spell.controller].has, fn
+        {:spells_are, {filters, ^keyword}} ->
+          Doppelgang.Target.spell?(spell, filters, spell.controller, game)
+
+        _ ->
+          false
+      end) or
       Enum.any?(saying(game, :spells_are), fn o ->
         o.controller == spell.controller and
           Enum.any?(o.card.spells_are, fn {filters, k} ->

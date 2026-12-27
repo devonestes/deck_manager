@@ -88,6 +88,20 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it's not your turn", {:not, :your_turn}},
            {"~ is the first spell you've cast this game", :first_spell_this_game},
            {"you didn't cast it from your hand", :subject_not_cast_from_hand},
+           # Of the permanent the spell became, or the spell as it resolves.
+           {"you cast it from your hand", {:source_is, {:cast_from, :hand}}},
+           # What an effect is about (`Doppelgang.Oracle` says which target that is).
+           {"the gift was promised", :gifted},
+           {"the gift wasn't promised", {:not, :gifted}},
+           {"you gained and lost life this turn",
+            {:all_of,
+             [
+               {:happened, [{:gain_life, :you, %{}}], 1},
+               {:happened, [{:lose_life, :you, %{}}], 1}
+             ]}},
+           {"an opponent has more life than you", :opponent_has_more_life},
+           {"you control that creature", {:it, :now, {:controller, :you}}},
+           {"an opponent controls that creature", {:it, :now, {:controller, :opponent}}},
            {"a spell was warped this turn", :warped_this_turn},
            {"you descended this turn", :descended_this_turn},
            {"it's the first end step of the turn", :first_end_step},
@@ -205,6 +219,25 @@ defmodule Doppelgang.Oracle.Conditions do
     end
   end
 
+  # (See `clause_of/1`: "there are two or more unlocked doors among Rooms you control".)
+  @unlocked [
+    {Lexer.lex("unlocked doors among Rooms you control"), :all},
+    {Lexer.lex("different names among unlocked doors of Rooms you control"), :names}
+  ]
+
+  defp first_kinds(tokens, acc) do
+    with {:ok, object, rest} <- Object.parse([{:word, "a"} | tokens]),
+         {:ok, {:spell, filters}} <- Object.requirement(%{object | other: false}) do
+      acc = [if(object.other, do: filters ++ [:another], else: filters) | acc]
+
+      case rest do
+        [:comma, {:word, "or"}, {:word, "the"}, {:word, "first"} | more] -> first_kinds(more, acc)
+        [:comma, {:word, "the"}, {:word, "first"} | more] -> first_kinds(more, acc)
+        _ -> {:ok, Enum.reverse(acc), rest}
+      end
+    end
+  end
+
   # "Three or more Lesson cards in your graveyard".
   defp in_graveyard(n, tokens) do
     with {what, [{:word, "in"}, {:word, "your"}, {:word, "graveyard"} = there | rest]} <-
@@ -263,8 +296,45 @@ defmodule Doppelgang.Oracle.Conditions do
 
   ## Clauses
 
+  # 709.5: "there are two or more unlocked doors among Rooms you control", "... eight or more
+  # different names among unlocked doors of Rooms you control"; 607.2a: "... three or more cards
+  # exiled with ~".
+  defp doors_or_exiled([
+         {:word, "there"},
+         {:word, "are"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"} | rest
+       ])
+       when is_integer(n) do
+    exiled = [{:plural, {:noun, :card}}, {:word, "exiled"}, {:word, "with"}, :self]
+
+    case Enum.find(@unlocked, fn {words, _} -> List.starts_with?(rest, words) end) do
+      {words, which} ->
+        {:ok, {:unlocked_doors_at_least, n, which}, Enum.drop(rest, length(words))}
+
+      nil ->
+        if List.starts_with?(rest, exiled),
+          do: {:ok, {:exiled_with_at_least, n}, Enum.drop(rest, 4)}
+    end
+  end
+
+  defp doors_or_exiled(_tokens), do: nil
+
+  # "It's the first instant spell, the first sorcery spell, or the first Otter spell other than ~
+  # you've cast this turn": of the spell that triggered the ability.
+  defp first_of([{:word, "it's"}, {:word, "the"}, {:word, "first"} | rest]) do
+    with {:ok, kinds,
+          [{:word, "you've"}, {:word, "cast"}, {:word, "this"}, {:word, "turn"} | rest]} <-
+           first_kinds(rest, []),
+         do: {:ok, {:first_cast_of, kinds}, rest},
+         else: (_ -> nil)
+  end
+
+  defp first_of(_tokens), do: nil
+
   defp shared_attribute([{:word, "color"} | rest]), do: {:ok, :colour, rest}
-  defp shared_attribute([{:word, "card"}, {:word, "type"} | rest]), do: {:ok, :card_type, rest}
+  defp shared_attribute([{:noun, :card}, {:word, "type"} | rest]), do: {:ok, :card_type, rest}
   defp shared_attribute(_), do: :error
 
   defp graveyard_filters({:card_in_your_graveyard, filters}), do: typed(filters)
@@ -304,7 +374,7 @@ defmodule Doppelgang.Oracle.Conditions do
       if List.starts_with?(tokens, prefix),
         do: {:ok, term, Enum.drop(tokens, length(prefix))}
     end) || this_turn(tokens) || last_turn(tokens) || this_way(tokens) || is_state(tokens) ||
-      same_name(tokens) ||
+      same_name(tokens) || doors_or_exiled(tokens) || first_of(tokens) ||
       clause_of(tokens)
   end
 
@@ -423,6 +493,109 @@ defmodule Doppelgang.Oracle.Conditions do
          {:ok,
           {:control, {:creature, [:another, {:controller, :you}, {:with_attached, subtype}]}},
           rest}
+
+  # "You control a prime number of lands."
+  defp clause_of([
+         {:word, "you"},
+         {:word, "control"},
+         {:word, "a"},
+         {:word, "prime"},
+         {:word, "number"},
+         {:word, "of"} | rest
+       ]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:control_prime, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Creatures you control have total power 10 or greater".
+  defp clause_of([
+         {:plural, {:type, :creature}},
+         {:word, "you"},
+         {:word, "control"},
+         {:word, "have"},
+         {:word, "total"},
+         {:word, "power"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:total_power_at_least, n}, rest}
+
+  # Of the player whose turn it is, or with two players the opponent: "that player has one or fewer
+  # cards in hand", "an opponent has ...".
+  defp clause_of([
+         {:word, a},
+         {:noun, who},
+         {:word, "has"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "fewer"},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "hand"} | rest
+       ])
+       when {a, who} in [{"that", :player}, {"an", :opponent}] and is_integer(n),
+       do: {:ok, {:opponent_hand_at_most, n}, rest}
+
+  # "That creature's power is 2 or less": of what the effect is about.
+  defp clause_of([
+         {:word, "that"},
+         {:word, "creature's"},
+         {:word, "power"},
+         {:word, "is"},
+         {:number, n},
+         {:word, "or"},
+         {:word, way} | rest
+       ])
+       when is_integer(n) and way in ["less", "greater"],
+       do: {:ok, {:it, :now, {if(way == "less", do: :max_power, else: :min_power), n}}, rest}
+
+  # "A player has 13 or less life": any player.
+  defp clause_of([
+         {:word, "a"},
+         {:noun, :player},
+         {:word, "has"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "less"},
+         {:word, "life"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:any_of, [{:life_at_most, n}, {:opponent_life_at_most, n}]}, rest}
+
+  # 103.4: "you have at least 7 life more than your starting life total".
+  defp clause_of([
+         {:word, "you"},
+         {:word, "have"},
+         {:word, "at"},
+         {:word, "least"},
+         {:number, n},
+         {:word, "life"},
+         {:word, "more"},
+         {:word, "than"},
+         {:word, "your"},
+         {:word, "starting"},
+         {:word, "life"},
+         {:word, "total"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:life_above_starting, n}, rest}
+
+  # "Defending player controls no Glimmer creatures": with two players, the opponent.
+  defp clause_of([
+         {:word, "defending"},
+         {:noun, :player},
+         {:word, "controls"},
+         {:word, "no"} | rest
+       ]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:not, {:opponent_controls, requirement}}, rest},
+         else: (_ -> :error)
+  end
 
   # 607.2a, 205.2a.
   defp clause_of([

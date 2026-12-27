@@ -171,7 +171,14 @@ defmodule Doppelgang.Combat do
     }
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
-    free = for o <- State.creatures(s, p), not o.tapped, blocks_left?(s, o, blocks), do: o
+    # 509.1b: one that can't block alone is declared after another.
+    free =
+      for o <- State.creatures(s, p),
+          not o.tapped,
+          blocks_left?(s, o, blocks),
+          blocks != [] or not has?(s, o, :cant_block_alone),
+          do: o
+
     attackers = Enum.map(attacking(s), &State.permanent(s, &1))
 
     options =
