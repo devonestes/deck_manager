@@ -39,8 +39,9 @@ defmodule Doppelgang.SeenFit do
   @keep 0.7
   # What a game a card was seen in before adds to the pull towards what is believed of it.
   @firm 1.0
-  # The pulls of what a sort of card is worth, and of how far the beliefs hold (towards: whole).
-  @sort_pull 30.0
+  # The pulls of what a sort of card is worth, and of how far the beliefs hold (towards: whole). A sort few cards are is seen
+  # in a hundred games or two a turn, in a handful of decks: it moves by a part of what they say, turn by turn.
+  @sort_pull 1000.0
   @belief_pull 10.0
   # What a correction from before games were counted is taken to rest on.
   @legacy 20.0
@@ -331,7 +332,10 @@ defmodule Doppelgang.SeenFit do
         List.duplicate(1.0, map_size(layout.level)) ++
         [1.0e-3, 1.0e-3] ++
         List.duplicate(if(fitted, do: @belief_pull, else: off), 2) ++
-        List.duplicate(if(fitted, do: @sort_pull, else: off), length(layout.spread)) ++
+        List.duplicate(
+          if(fitted, do: @sort_pull, else: off),
+          length(layout.spread)
+        ) ++
         for(
           n <- by_place.(layout.pooled),
           do: pull.(pooled, Map.get(layout.known_anywhere, n, 0.0))
