@@ -721,7 +721,9 @@ defmodule Doppelgang.Mana do
   # 119.4: a player can pay life only if their life total is at least the payment. Planning
   # (no pool) doesn't count on paying the last of it.
   defp cost_payable?(s, p, _object, {:life, n}, pool),
-    do: State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n)
+    do:
+      State.can_pay_life?(s, p, n) and
+        (State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n))
 
   defp cost_payable?(s, p, object, cost, _pool)
        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
@@ -1251,7 +1253,7 @@ defmodule Doppelgang.Mana do
     paid = State.update_player(s, p, &%{&1 | life: &1.life - 2})
 
     for {:phyrexian, _} = symbol <- Enum.uniq(cost),
-        State.player(s, p).life >= 2,
+        State.can_pay_life?(s, p, 2),
         affordable?(paid, p, reduce.(List.delete(cost, symbol))),
         do: symbol
   end

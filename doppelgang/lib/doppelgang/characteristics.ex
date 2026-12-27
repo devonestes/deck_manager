@@ -87,7 +87,7 @@ defmodule Doppelgang.Characteristics do
   7b), before counters and modifying effects.
   """
   def base_power_toughness(game, %Object{card: card} = o),
-    do: base(effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
+    do: base(game, o, effects_on(game, o), cda(game, o, {card.power || 0, card.toughness || 0}))
 
   @doc """
   The printed power and toughness of an object in any zone, a "*" as its
@@ -103,7 +103,8 @@ defmodule Doppelgang.Characteristics do
   """
   def power_toughness(game, %Object{card: card} = o) do
     effects = effects_on(game, o)
-    {power, toughness} = base(effects, cda(game, o, {card.power || 0, card.toughness || 0}))
+    printed = cda(game, o, {card.power || 0, card.toughness || 0})
+    {power, toughness} = base(game, o, effects, printed)
     counters = Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m1m1, 0)
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
@@ -220,11 +221,19 @@ defmodule Doppelgang.Characteristics do
       count_kind(
         game,
         :creature,
-        &(&1.controller == o.controller and super in &1.card.supertypes)
+        &(&1.controller == o.controller and super in supertypes(game, &1))
       )
 
   defp cda_amount(game, o, {:count, {:permanent, [{:subtype, subtype}, {:controller, :you}]}}),
     do: count_kind(game, {:subtype, subtype}, &(&1.controller == o.controller))
+
+  # (A player's view has only the size of an opponent's hand.)
+  defp cda_amount(game, o, {:hand_cards, :any}) do
+    case game.players[o.controller].hand do
+      n when is_integer(n) -> n
+      cards -> length(cards)
+    end
+  end
 
   # 700.5: devotion, each coloured symbol (hybrid ones too) in the mana costs of permanents
   # its controller controls.
@@ -288,8 +297,10 @@ defmodule Doppelgang.Characteristics do
   defp symbol_of?(symbol, colour),
     do: symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol))
 
-  defp base(effects, printed) do
+  defp base(game, o, effects, printed) do
     Enum.reduce(effects, printed, fn
+      # "~'s base power is equal to the number of cards in your hand", as it is at any time.
+      %{base_power: amount}, {_, t} -> {cda_amount(game, o, amount), t}
       # ("Base toughness 1": the other as it was.)
       %{base: {nil, t}}, {p, _} -> {p, t}
       %{base: {p, nil}}, {_, t} -> {p, t}
@@ -544,9 +555,18 @@ defmodule Doppelgang.Characteristics do
   Ring's first ability, "Your Ring-bearer is legendary").
   """
   def supertypes(game, %Object{card: card} = o) do
-    if ring_bearer?(game, o) and :legendary not in card.supertypes,
-      do: [:legendary | card.supertypes],
-      else: card.supertypes
+    # (What gives supertypes alone is asked: what says something of legendary creatures would ask
+    # this again.)
+    given =
+      for e <- effects_on(only(game, &is_map_key(&1, :add_supertypes)), o),
+          s <- Map.get(e, :add_supertypes, []),
+          do: s
+
+    ring = if ring_bearer?(game, o), do: [:legendary], else: []
+
+    if given == [] and ring == [],
+      do: card.supertypes,
+      else: Enum.uniq(card.supertypes ++ given ++ ring)
   end
 
   @doc """

@@ -14,7 +14,11 @@ defmodule Doppelgang.Agents.Waiting do
   def init(player, opts), do: Rules.init(player, opts)
 
   @impl true
-  def choose(%{active: me, player: me, stack: []} = view, %{kind: :priority} = decision, state) do
+  def choose(
+        %{active: me, player: me, stack: []} = view,
+        %{kind: :priority, by: nil} = decision,
+        state
+      ) do
     if :pass in decision.options,
       do: {:pass, state},
       else: Rules.choose(view, decision, state)

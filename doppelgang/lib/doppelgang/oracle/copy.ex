@@ -119,6 +119,22 @@ defmodule Doppelgang.Oracle.Copy do
         colours = if d.colours == [], do: [], else: [colours: d.colours]
         {:ok, [{:pt, p, t}, {:subtypes, d.subtypes}] ++ colours, rest}
 
+      # "It's a legendary Human Mercenary Villain creature": that and nothing else (205.1a).
+      {:ok,
+       %Description{
+         keep: nil,
+         base: nil,
+         types: [_ | _] = types,
+         colours: colours,
+         keywords: [],
+         quotes: [],
+         crew: nil,
+         name: nil
+       } = d, rest}
+      when colours in [nil, []] ->
+        supertypes = if d.supertypes == [], do: [], else: [{:add_supertypes, d.supertypes}]
+        {:ok, [{:only, types, d.subtypes} | supertypes], rest}
+
       {:ok, %Description{}, _} ->
         :error
 

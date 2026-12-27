@@ -152,7 +152,9 @@ defmodule Doppelgang.State do
             loop_offer: nil,
             minimum_deck: 40,
             worths: %{},
-            environment: nil
+            environment: nil,
+            # 723.1: who controls a player, `%{player => {by, :turn | :combat}}`.
+            controlled: %{}
 
   @type t :: %__MODULE__{}
 
@@ -525,6 +527,10 @@ defmodule Doppelgang.State do
         nil
     end
   end
+
+  @doc "119.4, 119.8: whether `p` can pay `n` life: they have it, and their life total can change."
+  def can_pay_life?(_s, _p, n) when n <= 0, do: true
+  def can_pay_life?(s, p, n), do: player(s, p).life >= n and not player_has?(s, p, :life_locked)
 
   @doc "The players `p` may attack: the other players in the game."
   def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
@@ -1606,7 +1612,27 @@ defmodule Doppelgang.State do
           s
       end
 
-    {moved, end_while_on_battlefield(s, object.id)}
+    {moved, s |> end_while_on_battlefield(object.id) |> end_copies({:leaves, object.id})}
+  end
+
+  @doc "707.2: copy effects that last until now end; each copy is what it was before again."
+  def end_copies(s, until) do
+    if Enum.any?(s.battlefield, &(&1.copy_until == until)) do
+      put_battlefield(
+        s,
+        Enum.map(s.battlefield, fn
+          # What it was before: its own card, or what a copy effect with no end made it.
+          %{copy_until: ^until} = o ->
+            card = o.copied_over || Copy.original(o.card)
+            %{o | card: card, copy_until: nil, copied_over: nil}
+
+          o ->
+            o
+        end)
+      )
+    else
+      s
+    end
   end
 
   # Whether something says the creature is exiled instead of dying (`Card.dying_exiled`): true,

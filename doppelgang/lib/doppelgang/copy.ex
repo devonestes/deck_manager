@@ -110,6 +110,9 @@ defmodule Doppelgang.Copy do
       {:subtypes, subtypes}, card ->
         %{card | subtypes: Doppelgang.Oracle.Words.replace_subtypes(card.subtypes, subtypes)}
 
+      {:only, types, subtypes}, card ->
+        %{card | types: types, subtypes: subtypes}
+
       {:add_types, types}, card ->
         %{card | types: Enum.uniq(card.types ++ types)}
 

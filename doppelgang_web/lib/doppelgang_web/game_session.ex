@@ -153,6 +153,12 @@ defmodule DoppelgangWeb.GameSession do
         next = %{g | state: state, bot: bot, bot_log: log(g, d, action)}
         pause(next, pace and (shown?(g.state, d, action) or resolved?(g.state, state)), n, pace)
 
+      # 723.1: the bot controls the player's turn, and chooses for them.
+      %Decision{player: @me, by: @bot} = d ->
+        action = Doppelgang.Agents.Controlling.choose(Doppelgang.view(g.state, @me), d)
+        {:ok, state} = Doppelgang.act(g.state, action)
+        advance(%{g | state: state}, n + 1, pace)
+
       %Decision{} = d ->
         case auto(g, d) do
           nil ->

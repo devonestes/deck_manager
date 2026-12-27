@@ -28,20 +28,40 @@ defmodule Doppelgang.Rules do
   @max_mulligans 7
   @loop_limit 2000
 
+  @doc """
+  The decision the game waits for. 723.1: one of a player who is controlled is made by the player
+  who controls them (`Decision.by`), who sees what that player sees.
+  """
   @spec decision(State.t()) :: Decision.t() | nil
-  def decision(%State{result: result}) when result != nil, do: nil
+  def decision(%State{} = s) do
+    case {asked(s), s.controlled} do
+      {nil, _} ->
+        nil
 
-  def decision(%State{loop_offer: %{player: p}}),
+      {decision, controlled} when controlled == %{} ->
+        decision
+
+      {%{player: p} = decision, %{} = controlled} when is_map_key(controlled, p) ->
+        %{decision | by: controlled |> Map.fetch!(p) |> elem(0)}
+
+      {decision, _} ->
+        decision
+    end
+  end
+
+  defp asked(%State{result: result}) when result != nil, do: nil
+
+  defp asked(%State{loop_offer: %{player: p}}),
     do: %Decision{
       player: p,
       kind: :loop,
       options: for(n <- Doppelgang.Loop.iterations(), do: {:loop, n})
     }
 
-  def decision(%State{pending: {:play_or_draw, p}}),
+  defp asked(%State{pending: {:play_or_draw, p}}),
     do: %Decision{player: p, kind: :play_or_draw, options: [:play, :draw]}
 
-  def decision(%State{pending: {:companion, [p | _]}} = s),
+  defp asked(%State{pending: {:companion, [p | _]}} = s),
     do: %Decision{
       player: p,
       kind: :companion,
@@ -49,56 +69,56 @@ defmodule Doppelgang.Rules do
       context: %{cards: companions(s, p)}
     }
 
-  def decision(%State{pending: {:mulligan, [p | _], _}} = s) do
+  defp asked(%State{pending: {:mulligan, [p | _], _}} = s) do
     options =
       if State.player(s, p).mulligans < @max_mulligans, do: [:keep, :mulligan], else: [:keep]
 
     %Decision{player: p, kind: :mulligan, options: options}
   end
 
-  def decision(%State{pending: {:opening_hand, [p | _]}} = s),
+  defp asked(%State{pending: {:opening_hand, [p | _]}} = s),
     do: %Decision{
       player: p,
       kind: :opening_hand,
       options: [:decline | for(id <- beginners(s, p), do: {:begin, id})]
     }
 
-  def decision(%State{pending: {:bottom, p, _left, _continuation}} = s),
+  defp asked(%State{pending: {:bottom, p, _left, _continuation}} = s),
     do: %Decision{
       player: p,
       kind: :bottom,
       options: for(o <- State.hand(s, p), do: {:bottom, o.id})
     }
 
-  def decision(%State{pending: {:discard, p}} = s),
+  defp asked(%State{pending: {:discard, p}} = s),
     do: %Decision{
       player: p,
       kind: :discard,
       options: for(o <- State.hand(s, p), do: {:discard, o.id})
     }
 
-  def decision(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:announcing, _, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:foretelling, _, _, _, _}} = s), do: Casting.decision(s)
-  def decision(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
-  def decision(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
-  def decision(%State{pending: {:trigger_divide, _, _, _, _, _}} = s), do: Triggers.decision(s)
-  def decision(%State{pending: {:trigger_modes, _, _, _, _}} = s), do: Triggers.decision(s)
-  def decision(%State{pending: {:order_triggers, _, _, _}} = s), do: Triggers.decision(s)
+  defp asked(%State{pending: {:casting, _, _, _, _}} = s), do: Casting.decision(s)
+  defp asked(%State{pending: {:announcing, _, _, _, _}} = s), do: Casting.decision(s)
+  defp asked(%State{pending: {:foretelling, _, _, _, _}} = s), do: Casting.decision(s)
+  defp asked(%State{pending: {:resolving, _, _, _}} = s), do: Resolution.decision(s)
+  defp asked(%State{pending: {:trigger_targets, _, _, _, _}} = s), do: Triggers.decision(s)
+  defp asked(%State{pending: {:trigger_divide, _, _, _, _, _}} = s), do: Triggers.decision(s)
+  defp asked(%State{pending: {:trigger_modes, _, _, _, _}} = s), do: Triggers.decision(s)
+  defp asked(%State{pending: {:order_triggers, _, _, _}} = s), do: Triggers.decision(s)
 
-  def decision(%State{pending: {kind, _, _}} = s)
-      when kind in [:declare_attackers, :declare_blockers],
-      do: Combat.decision(s)
+  defp asked(%State{pending: {kind, _, _}} = s)
+       when kind in [:declare_attackers, :declare_blockers],
+       do: Combat.decision(s)
 
-  def decision(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
-  def decision(%State{pending: {:exert_attackers, _, _, _, _}} = s), do: Combat.decision(s)
+  defp asked(%State{pending: {:assign_combat_damage, _, _, _}} = s), do: Combat.decision(s)
+  defp asked(%State{pending: {:exert_attackers, _, _, _, _}} = s), do: Combat.decision(s)
 
   # 702.52a: the active player's draw in the draw step, which a card with dredge may
   # replace.
-  def decision(%State{pending: {:dredge, p, ids, _left}}), do: dredge_decision(p, ids)
+  defp asked(%State{pending: {:dredge, p, ids, _left}}), do: dredge_decision(p, ids)
 
   # 707.9: what it enters as a copy of, any creature (but itself) or nothing.
-  def decision(%State{pending: {:enter_as_copy, p, id, _}} = s) do
+  defp asked(%State{pending: {:enter_as_copy, p, id, _}} = s) do
     %{of: requirement} = choice = State.permanent(s, id).copy_choice
     seen = Map.get(choice, :seen, [])
 
@@ -124,7 +144,7 @@ defmodule Doppelgang.Rules do
   end
 
   # 303.4f: anything it could enchant (nothing is targeted), or if there's nothing any more, none.
-  def decision(%State{pending: {:choose_host, p, id, _}} = s) do
+  defp asked(%State{pending: {:choose_host, p, id, _}} = s) do
     hosts = for host <- State.enchantable(s, State.permanent(s, id).card, p), do: {:host, host}
     aura = State.permanent(s, id)
 
@@ -141,7 +161,7 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
-  def decision(%State{pending: {:choose_colour, p, id, _}}),
+  defp asked(%State{pending: {:choose_colour, p, id, _}}),
     do: %Decision{
       player: p,
       kind: :colour,
@@ -150,7 +170,7 @@ defmodule Doppelgang.Rules do
     }
 
   # 614.12: a basic land type.
-  def decision(%State{pending: {:choose_type, p, id, :basic_land, _}}),
+  defp asked(%State{pending: {:choose_type, p, id, :basic_land, _}}),
     do: %Decision{
       player: p,
       kind: :land_type,
@@ -160,7 +180,7 @@ defmodule Doppelgang.Rules do
 
   # 614.12: any creature type (205.3m) that a creature card in the game has.
   # "Choose Elemental, Elf, ..., or Treefolk".
-  def decision(%State{pending: {:choose_type, p, id, {:one_of, types}, _}}) do
+  defp asked(%State{pending: {:choose_type, p, id, {:one_of, types}, _}}) do
     %Decision{
       player: p,
       kind: :creature_type,
@@ -169,7 +189,7 @@ defmodule Doppelgang.Rules do
     }
   end
 
-  def decision(%State{pending: {:choose_type, p, id, _}} = s),
+  defp asked(%State{pending: {:choose_type, p, id, _}} = s),
     do: %Decision{
       player: p,
       kind: :creature_type,
@@ -179,7 +199,7 @@ defmodule Doppelgang.Rules do
 
   # 502.3: whether it stays tapped (first, if it's what an effect of its own lasts for), or which
   # one of several untaps.
-  def decision(%State{pending: {:untap_step, p, {:stay, id}, _}} = s) do
+  defp asked(%State{pending: {:untap_step, p, {:stay, id}, _}} = s) do
     lasting? = Enum.any?(s.effects, &(Map.get(&1, :until) == {:while_tapped, id}))
     options = [{:untap, [id]}, {:stay_tapped, id}]
 
@@ -190,17 +210,17 @@ defmodule Doppelgang.Rules do
     }
   end
 
-  def decision(%State{pending: {:untap_step, p, {:one, ids}, _}}),
+  defp asked(%State{pending: {:untap_step, p, {:one, ids}, _}}),
     do: %Decision{player: p, kind: :untap_step, options: for(id <- ids, do: {:untap, [id]})}
 
   # What's chosen for a permanent as it enters (614.12): a card type, another permanent, or what
   # it enters with.
-  def decision(%State{pending: {:as_enters, what, p, id, _}} = s) do
+  defp asked(%State{pending: {:as_enters, what, p, id, _}} = s) do
     {kind, options} = as_enters(s, what, p, State.permanent(s, id))
     %Decision{player: p, kind: kind, options: options, context: %{permanent: id}}
   end
 
-  def decision(%State{pending: {:legend_rule, p, ids, _}}),
+  defp asked(%State{pending: {:legend_rule, p, ids, _}}),
     do: %Decision{
       player: p,
       kind: :legend_rule,
@@ -208,7 +228,7 @@ defmodule Doppelgang.Rules do
       context: %{permanents: ids}
     }
 
-  def decision(%State{pending: {:pay_life_or_tap, p, id, _}} = s),
+  defp asked(%State{pending: {:pay_life_or_tap, p, id, _}} = s),
     do: %Decision{
       player: p,
       kind: :pay_life_or_tap,
@@ -225,7 +245,7 @@ defmodule Doppelgang.Rules do
     }
 
   # 702.94a.
-  def decision(%State{pending: {:reveal_miracle, p, id, _}}),
+  defp asked(%State{pending: {:reveal_miracle, p, id, _}}),
     do: %Decision{
       player: p,
       kind: :reveal_miracle,
@@ -234,7 +254,7 @@ defmodule Doppelgang.Rules do
     }
 
   # "You may discard a land card instead": which, or not at all.
-  def decision(%State{pending: {:enters_for, p, id, _}} = s) do
+  defp asked(%State{pending: {:enters_for, p, id, _}} = s) do
     ids = Casting.cost_candidates(s, p, State.permanent(s, id).enters_for, nil)
 
     %Decision{
@@ -247,7 +267,7 @@ defmodule Doppelgang.Rules do
 
   # 702.61a: while a spell with split second is on the stack, players can't cast spells or
   # activate abilities that aren't mana abilities.
-  def decision(%State{priority: p} = s) when p != nil do
+  defp asked(%State{priority: p} = s) when p != nil do
     options =
       if split_second?(s) or silent_combat?(s),
         do: [:pass | mana_abilities(s, p)] ++ Casting.foretell_options(s, p),

@@ -43,7 +43,8 @@ defmodule Doppelgang.Terms do
       ~w(card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
-    extra_turns: ~w(extra_turns additional_combat additional_combats extra_end_step)a,
+    extra_turns:
+      ~w(control_player extra_turns additional_combat additional_combats extra_end_step)a,
     # Poison counters (704.5c).
     poisons: ~w(get_poison toxic infect)a,
     # Creatures made to attack or to block.
@@ -58,11 +59,11 @@ defmodule Doppelgang.Terms do
          turned_face_up morph back_castable)a,
     # It changes what a permanent is: a land or an artifact becomes a creature, a creature another one.
     changes_type:
-      ~w(become earthbend add_types set_types add_subtypes set_subtypes add_supertypes remove_types
+      ~w(become_if become earthbend add_types set_types add_subtypes set_subtypes add_supertypes remove_types
          land_type creature_type add_colours set_base_power reconfigure bestow elsewhere is_elsewhere)a,
     # Your other spells and abilities cost less, or nothing.
     cheapens:
-      ~w(next_spell_has next_spell_costs_less spells_cost_less ability_cost_reductions free_casts any_colour_for first_equip_free
+      ~w(next_spell_free next_spell_has next_spell_costs_less spells_cost_less ability_cost_reductions free_casts any_colour_for first_equip_free
          no_mana_cost equipped_for_less)a,
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
@@ -138,7 +139,7 @@ defmodule Doppelgang.Terms do
       ~w(create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
+      ~w(counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
@@ -172,7 +173,7 @@ defmodule Doppelgang.Terms do
     cheaper:
       ~w(cast_for ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
          begins_on_battlefield compleated)a,
-    trick: ~w(pump grant regenerate double set_base_power match_power_toughness)a,
+    trick: ~w(share_keywords pump grant regenerate double set_base_power match_power_toughness)a,
     evasive:
       ~w(flying not_blocked_by_weaker menace unblockable shadow fear intimidate skulk only_blocked_by min_blockers
          cant_be_blocked_by cant_be_blocked_by_power landwalk horsemanship)a
@@ -189,7 +190,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -235,7 +236,8 @@ defmodule Doppelgang.Terms do
     # A kind of counter or permanent that a condition or a replacement is about.
     kinds: ~w(charge spacecraft glimmer rat otter frog bird)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.
-    costs: ~w(choose_a sacrifice_many exile_x W U B R G C put_counter remove_counter_a)a
+    costs:
+      ~w(exile_symbols choose_a sacrifice_many exile_x W U B R G C put_counter remove_counter_a)a
   }
 
   @by_term (for {meaning, terms} <- @means, term <- terms, reduce: %{} do

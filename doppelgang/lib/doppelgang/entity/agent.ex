@@ -49,6 +49,10 @@ defmodule Doppelgang.Entity.Agent do
   index:, rules:}` where `position` is the public encoding with the belief's inputs and the
   rules' hint, without the hidden rows.
   """
+  # 723.1: for a player it controls.
+  def decide(view, %{by: by} = decision, state) when by != nil,
+    do: {Doppelgang.Agents.Controlling.choose(view, decision), state, nil}
+
   def decide(view, decision, state) do
     state = %{state | mem: Memory.update(state.mem, view)}
 

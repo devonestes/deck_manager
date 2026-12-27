@@ -392,7 +392,11 @@ defmodule Doppelgang.Casting do
   # it's for such a spell is `permits?/4`'s to say).
   defp based(s, p) do
     player = State.player(s, p)
-    granted? = Enum.any?(Characteristics.saying(s, :cast_for), &(&1.controller == p))
+
+    granted? =
+      Enum.any?(Characteristics.saying(s, :cast_for), &(&1.controller == p)) or
+        Enum.any?(s.effects, &match?(%{next_spell_free: _, player: ^p}, &1))
+
     others = fn cards -> Enum.filter(cards, &(granted? or other_way?(&1.card))) end
 
     hand =
@@ -467,7 +471,10 @@ defmodule Doppelgang.Casting do
 
   # 118.9: the costs permanents of `p`'s let them cast `object` for (`Card.cast_for`), a way each:
   # `{:cast_for, permanent_id, cost, flash?}`.
-  defp granted_ways(s, p, %{card: card} = object) do
+  defp granted_ways(s, p, object),
+    do: permanents_ways(s, p, object) ++ next_free_ways(s, p, object)
+
+  defp permanents_ways(s, p, %{card: card} = object) do
     for o <- Characteristics.saying(s, :cast_for),
         o.controller == p,
         %{cost: cost, of: filters} = said <- o.card.cast_for,
@@ -476,6 +483,15 @@ defmodule Doppelgang.Casting do
         not said.once or :cast_for not in used(s, o),
         Target.spell?(%{object | controller: p}, filters, p),
         do: {:cast_for, o.id, cost, said.flash}
+  end
+
+  # "The next red or green creature spell you cast this turn can be cast without paying its mana
+  # cost": `{:cast_for, {:effect, timestamp}, [], false}`, an alternative cost of nothing (118.9).
+  defp next_free_ways(s, p, object) do
+    for %{next_spell_free: filters, player: ^p, timestamp: t} <- s.effects,
+        not Card.land?(object.card),
+        Target.spell?(%{object | controller: p}, filters, p),
+        do: {:cast_for, {:effect, t}, [], false}
   end
 
   # Whether a card is cast for its mana cost by this basis: an alternative cost takes its place,
@@ -1425,6 +1441,7 @@ defmodule Doppelgang.Casting do
   """
   def divided_targets(requirements) do
     Enum.map(requirements, fn
+      {:divided, _, :unattached_value} = divided -> divided
       {:divided, {:most, k, r}, amount} -> {:any_number, r, min(k, amount)}
       {:divided, r, amount} -> {:any_number, r, amount}
       r -> r
@@ -2086,6 +2103,19 @@ defmodule Doppelgang.Casting do
       player: p,
       kind: :exile_cost,
       options: options ++ if(length(types) >= n, do: [:done], else: []),
+      context: %{spell: id, cost: choice}
+    }
+  end
+
+  # The same of mana symbols among their costs.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :symbols, _} = choice | _], _}} = s) do
+    {:cost, _, {_, wanted}} = choice
+    options = for o <- choosable(s, p, choice, source_of(s, id), nil), do: {:exile, o}
+
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: if(wanted <= 0, do: [:done | options], else: options),
       context: %{spell: id, cost: choice}
     }
   end
@@ -2929,6 +2959,8 @@ defmodule Doppelgang.Casting do
   defp choice({:evidence, n}), do: {:cost, :evidence, n}
   # The card types there must be, and those of the cards exiled so far.
   defp choice({:exile_card_types, n}), do: {:cost, :card_types, {n, []}}
+  # How many mana symbols of a colour are still wanted among the costs of the cards exiled.
+  defp choice({:exile_symbols, colour, n}), do: {:cost, :symbols, {colour, n}}
   defp choice({:return_a, r}), do: {:cost, :return, r}
   defp choice({:choose_a, r}), do: {:cost, :choose, r}
   defp choice({:remove_counters, :any, n}), do: {:cost, :remove_counters, n}
@@ -2973,7 +3005,7 @@ defmodule Doppelgang.Casting do
     energy = Enum.sum(for {:energy, n} <- costs, is_integer(n), do: n)
 
     # (119.4b: a player whose life total is below 0 pays 0 life all the same.)
-    (life == 0 or State.player(s, p).life >= life) and State.player(s, p).energy >= energy and
+    State.can_pay_life?(s, p, life) and State.player(s, p).energy >= energy and
       hand_pays?(s, p, choices, source, self) and
       choices
       |> Enum.frequencies()
@@ -3036,6 +3068,14 @@ defmodule Doppelgang.Casting do
 
   defp enough?(s, p, {:cost, :card_types, {types, []}}, _n, _source, self, _mana),
     do: s |> State.player(p) |> graveyard_without(self) |> Card.types_among() >= types
+
+  defp enough?(s, p, {:cost, :symbols, {colour, wanted}} = choice, _n, source, self, _mana) do
+    ids = choosable(s, p, choice, source, self)
+
+    Enum.sum(
+      for o <- State.player(s, p).graveyard, o.id in ids, do: Card.symbols_of(o.card, colour)
+    ) >= wanted
+  end
 
   defp enough?(s, p, choice, n, source, self, mana),
     do: length(choosable(s, p, choice, source, self, mana)) >= n
@@ -3216,6 +3256,26 @@ defmodule Doppelgang.Casting do
       )
 
   # "Choose a creature you control or reveal a creature card from your hand" (not itself).
+  # "Any number of black cards from your graveyard".
+  defp choosable(s, p, {:cost, :symbols, {colour, _}}, _source, self),
+    do:
+      for(
+        o <- State.player(s, p).graveyard,
+        o.id != self,
+        colour in Card.colours(o.card),
+        do: o.id
+      )
+
+  # What's attached to the ability's source.
+  defp choosable(s, _p, {:cost, :choose, {:unattach, subtype}}, source, _self),
+    do:
+      for(
+        o <- s.battlefield,
+        source != nil and o.attached_to == source,
+        subtype in Characteristics.subtypes(s, o),
+        do: o.id
+      )
+
   defp choosable(s, p, {:cost, :choose, :creature_or_creature_card}, _source, self) do
     creatures = for o <- State.creatures(s, p), do: o.id
     cards = for o <- State.hand(s, p), o.id != self, Card.creature?(o.card), do: o.id
@@ -3327,7 +3387,7 @@ defmodule Doppelgang.Casting do
     # "Once each turn": used by this.
     s =
       case way || basis do
-        {:cast_for, by, _, _} -> use_permission(s, by, :cast_for)
+        {:cast_for, by, _, _} when is_integer(by) -> use_permission(s, by, :cast_for)
         _ -> s
       end
 
@@ -3356,6 +3416,7 @@ defmodule Doppelgang.Casting do
         # Not the one that waits for another kind of spell.
         %{player: ^p, next_spell_costs_less: {_, filters}} -> next_fits?(s, id, filters)
         %{player: ^p, next_spell_costs_less: _} -> true
+        %{player: ^p, next_spell_free: filters} -> next_fits?(s, id, filters)
         %{player: ^p, next_spell_has: _} -> true
         %{player: ^p, flash_for: [{:next, filters}]} -> next_fits?(s, id, filters)
         _ -> false
@@ -3588,6 +3649,15 @@ defmodule Doppelgang.Casting do
   def announce_x(s, p, id, mana, choices),
     do: %{s | pending: {:announcing, p, id, {mana, {:choices, choices}}, [:x]}}
 
+  @doc """
+  601.2c, 601.2h: what's chosen for an ability, its targets and then what its costs ask, but for an
+  Equipment unattached for it, which comes first: what it's worth is divided among the targets.
+  """
+  def in_order(targets, choices) do
+    {first, others} = Enum.split_with(choices, &match?({:cost, :choose, {:unattach, _}}, &1))
+    first ++ targets ++ others
+  end
+
   defp announce(s, p, id, {mana, {:choices, choices}}, []) do
     %{ability: ability, x: x} = spell(s, id)
 
@@ -3604,12 +3674,14 @@ defmodule Doppelgang.Casting do
     |> continue(
       p,
       id,
-      divided_targets(targets) ++
+      in_order(
+        divided_targets(targets),
         Enum.flat_map(choices, fn
           :discard_x -> List.duplicate({:cost, :discard, :any}, x || 0)
           {:x_of, one} -> List.duplicate(one, x || 0)
           choice -> [choice_with_x(choice, x || 0)]
-        end),
+        end)
+      ),
       mana
     )
   end
@@ -3707,6 +3779,17 @@ defmodule Doppelgang.Casting do
     if offer?,
       do: %{s | pending: {:announcing, p, id, {mana, costs}, steps}},
       else: announce(s, p, id, {mana, costs}, rest)
+  end
+
+  # "5 damage divided as you choose among one, two, or three targets": more than as many as there
+  # may be targets.
+  defp divided_total(%{ability: ability, card: card}) do
+    targets = if ability, do: ability.targets, else: Card.targets(card)
+
+    Enum.find_value(targets, fn
+      {:divided, {:most, _, _}, amount} when is_integer(amount) -> amount
+      _ -> nil
+    end)
   end
 
   # 702.47a: the cards in hand with splice onto one of the spell's subtypes, each once (702.47b),
@@ -4009,6 +4092,33 @@ defmodule Doppelgang.Casting do
     continue(s, p, id, rest, cost)
   end
 
+  # 701.3d: "Unattach an Equipment from ~". It's chosen before the targets, as what it's worth may be
+  # what's divided among them (601.2d).
+  def apply(
+        %State{
+          pending: {:casting, p, id, [{:cost, :choose, {:unattach, _}} | rest], cost}
+        } = s,
+        {:choose, o}
+      ) do
+    value = Target.mana_value(s, State.permanent(s, o))
+
+    worth =
+      &if(match?({:divided, _, :unattached_value}, &1), do: put_elem(&1, 2, value), else: &1)
+
+    rest =
+      Enum.flat_map(rest, fn
+        {:divided, _, :unattached_value} = divided -> divided_targets([worth.(divided)])
+        choice -> [choice]
+      end)
+
+    s
+    |> State.set_attached(o, nil)
+    |> State.update_spell(id, fn %{ability: ability} = spell ->
+      %{spell | ability: %{ability | targets: Enum.map(ability.targets, worth)}}
+    end)
+    |> continue(p, id, rest, cost)
+  end
+
   # Counters put on the one chosen (blight, 701.68a).
   def apply(
         %State{
@@ -4159,6 +4269,28 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :symbols, {colour, n}} | rest], cost}} = s,
+        choice
+      ) do
+    case choice do
+      {:exile, o} ->
+        {card, s} = State.move(s, p, :graveyard, o, :exile)
+        left = {:cost, :symbols, {colour, n - Card.symbols_of(card.card, colour)}}
+
+        s
+        |> State.event({:exile_from_graveyard, p, card.card.name})
+        |> State.update_spell(id, fn %{ability: %{} = ability} = spell ->
+          cards = Map.get(ability, :exiled_as_cost, []) ++ [{p, card.id}]
+          %{spell | ability: Map.put(ability, :exiled_as_cost, cards)}
+        end)
+        |> continue(p, id, [left | rest], cost)
+
+      :done ->
+        continue(s, p, id, rest, cost)
+    end
+  end
+
   def apply(%State{pending: {:casting, p, id, [_ | rest], cost}} = s, :no_target) do
     s
     |> State.update_spell(id, &%{&1 | targets: &1.targets ++ [nil]})
@@ -4202,12 +4334,15 @@ defmodule Doppelgang.Casting do
 
       # With one target, it gets all the damage.
       chosen == 1 ->
-        s |> State.update_spell(id, &%{&1 | division: [n]}) |> continue(p, id, rest, cost)
+        division = [divided_total(spell(s, id)) || n]
+        s |> State.update_spell(id, &%{&1 | division: division}) |> continue(p, id, rest, cost)
 
       true ->
+        total = divided_total(spell(s, id)) || n
+
         s
         |> State.update_spell(id, &%{&1 | division: []})
-        |> continue(p, id, [{:divide, n} | rest], cost)
+        |> continue(p, id, [{:divide, total} | rest], cost)
     end
   end
 
@@ -4587,7 +4722,8 @@ defmodule Doppelgang.Casting do
   end
 
   # No card left to exile for its card types.
-  defp pay_cost(s, p, id, [{:cost, :card_types, _} | rest] = left, cost) do
+  defp pay_cost(s, p, id, [{:cost, kind, _} | rest] = left, cost)
+       when kind in [:card_types, :symbols] do
     if State.player(s, p).graveyard == [],
       do: continue(s, p, id, rest, cost),
       else: %{s | pending: {:casting, p, id, left, cost}}

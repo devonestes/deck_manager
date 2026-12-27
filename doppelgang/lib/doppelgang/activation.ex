@@ -492,6 +492,9 @@ defmodule Doppelgang.Activation do
        when kind in [:sacrifice_a, :tap_a, :discard_a, :exile_a, :return_a, :choose_a],
        do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
+  defp payable?(s, p, o, {:exile_symbols, _, _} = cost, _except),
+    do: Casting.can_pay?(s, p, [cost], o.id, o.id)
+
   defp payable?(s, p, o, {:remove_counter_a, _, _} = cost, _except),
     do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
@@ -513,7 +516,7 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, :mill, _except), do: State.player(s, p).library != []
 
   # 119.4: a player can pay life only if their life total is at least the payment.
-  defp payable?(s, p, _o, {:life, n}, _except), do: State.player(s, p).life >= n
+  defp payable?(s, p, _o, {:life, n}, _except), do: State.can_pay_life?(s, p, n)
   # 701.57: that the cost paid with it is foraging.
   defp payable?(_s, _p, _o, {:forages}, _except), do: true
   # 122.1f. (X may be 0.)
@@ -609,8 +612,10 @@ defmodule Doppelgang.Activation do
           s,
           p,
           object.id,
-          Casting.divided_targets(ability.targets) ++
-            Casting.shared(ability.effects) ++ Casting.cost_choices_of(ability.cost),
+          Casting.in_order(
+            Casting.divided_targets(ability.targets) ++ Casting.shared(ability.effects),
+            Casting.cost_choices_of(ability.cost)
+          ),
           mana
         )
   end

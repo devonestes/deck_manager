@@ -1018,6 +1018,14 @@ defmodule Doppelgang.Card do
         &(&1.kind in [:activated, :mana])
       )
 
+  @doc "107.4: how many mana symbols of `colour` its mana cost has, a hybrid one being of each of its colours."
+  def symbols_of(%__MODULE__{mana_cost: cost}, colour), do: Enum.count(cost, &of?(&1, colour))
+
+  defp of?(symbol, colour) when is_tuple(symbol),
+    do: symbol |> Tuple.to_list() |> Enum.any?(&of?(&1, colour))
+
+  defp of?(symbol, colour), do: symbol == colour
+
   @doc """
   Whether the same mana symbol is in the card's mana cost more than once, {X} and a hybrid
   symbol like any other; a split card's mana cost is both halves' (709.4b).

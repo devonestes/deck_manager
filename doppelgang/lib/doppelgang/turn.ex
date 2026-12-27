@@ -6,7 +6,7 @@ defmodule Doppelgang.Turn do
   to make or the game is over.
   """
 
-  alias Doppelgang.{Card, Characteristics, Combat, Copy, Mana, Object, State, Target, Triggers}
+  alias Doppelgang.{Card, Characteristics, Combat, Mana, Object, State, Target, Triggers}
 
   @steps [
     :untap,
@@ -45,6 +45,7 @@ defmodule Doppelgang.Turn do
       Enum.reduce(s.order, s, fn p, s -> State.update_player(s, p, &%{&1 | lands_played: 0}) end)
 
     s = end_copies(%{s | activated: []}, {:next_turn, player})
+    s = begin_control(%{s | controlled: %{}}, player, :turn)
 
     # 302.6: from now on the active player has controlled their permanents
     # continuously since their most recent turn began.
@@ -76,10 +77,32 @@ defmodule Doppelgang.Turn do
     |> enter(:untap)
   end
 
+  # 723.1: "You control target opponent during their next turn", or their next combat phase: from
+  # now on, the last to say so. They see what that player sees.
+  defp begin_control(s, p, span) do
+    {begun, effects} =
+      Enum.split_with(s.effects, &match?(%{control_next: ^span, player: ^p}, &1))
+
+    case List.last(begun) do
+      nil ->
+        s
+
+      %{by: by} ->
+        s = %{s | effects: effects, controlled: Map.put_new(s.controlled, p, {by, span})}
+        s |> State.look_at_hand(by, p) |> State.event({:controlled, p, by, span})
+    end
+  end
+
+  defp end_control(%{controlled: controlled} = s, span) do
+    if controlled == %{},
+      do: s,
+      else: %{s | controlled: Map.reject(controlled, fn {_, {_, until}} -> until == span end)}
+  end
+
   # 511.3: as the end of combat step ends, creatures are removed from combat; and provoke's
   # "block it if able" (702.39a) was for this combat only.
   defp end_combat(s) do
-    s = Combat.remove_from_combat(s)
+    s = s |> Combat.remove_from_combat() |> end_control(:combat)
     # "Attacks that player this combat if able" ends with it.
     over? = &(Map.has_key?(&1, :must_block) or Map.get(&1, :until) == :end_of_combat)
 
@@ -163,25 +186,7 @@ defmodule Doppelgang.Turn do
     enter(%{s | triggered: [], trigger_mark: s.event_count}, :cleanup)
   end
 
-  # 707.2: copy effects that last until now end; each copy is its own card again.
-  defp end_copies(s, until) do
-    if Enum.any?(s.battlefield, &(&1.copy_until == until)) do
-      State.put_battlefield(
-        s,
-        Enum.map(s.battlefield, fn
-          # What it was before: its own card, or what a copy effect with no end made it.
-          %{copy_until: ^until} = o ->
-            card = o.copied_over || Copy.original(o.card)
-            %{o | card: card, copy_until: nil, copied_over: nil}
-
-          o ->
-            o
-        end)
-      )
-    else
-      s
-    end
-  end
+  defp end_copies(s, until), do: State.end_copies(s, until)
 
   defp next_step(s) do
     @steps
@@ -262,6 +267,9 @@ defmodule Doppelgang.Turn do
     end)
     |> give_priority(s.active)
   end
+
+  defp start(s, :beginning_of_combat),
+    do: s |> begin_control(s.active, :combat) |> give_priority(s.active)
 
   defp start(s, _step), do: give_priority(s, s.active)
 
@@ -720,7 +728,7 @@ defmodule Doppelgang.Turn do
   defp legend_rule(s) do
     legends =
       for o <- s.battlefield,
-          :legendary in o.card.supertypes,
+          :legendary in Characteristics.supertypes(s, o),
           not State.player_has?(s, o.controller, :no_legend_rule),
           do: o
 

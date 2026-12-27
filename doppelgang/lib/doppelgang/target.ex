@@ -126,6 +126,9 @@ defmodule Doppelgang.Target do
   def candidates(game, {:any_number, requirement, _n}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
 
+  def candidates(game, {:divided, {:most, _n, requirement}, _amount}, caster, casting, card),
+    do: candidates(game, requirement, caster, casting, card)
+
   # "Any number of target creatures" (601.2c): each is chosen as for the requirement.
   def candidates(game, {:any_number_of, requirement}, caster, casting, card),
     do: candidates(game, requirement, caster, casting, card)
@@ -774,6 +777,8 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
   def card_holds?(card, {:subtype, subtype}), do: subtype in card.subtypes
+  # 202.1, 107.4: a mana symbol of that colour in its mana cost, a hybrid one among them.
+  def card_holds?(card, {:symbols, colour}), do: Card.symbols_of(card, colour) > 0
   def card_holds?(card, {:named, name}), do: card.name == name
 
   # 113.1: "a creature card with no abilities": no rules text, not even a keyword.

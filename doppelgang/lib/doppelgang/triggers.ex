@@ -2281,6 +2281,11 @@ defmodule Doppelgang.Triggers do
     x = (source && source.x) || 0
 
     Enum.flat_map(t.trigger.targets, fn
+      # "Up to that many target creatures": no more than there are.
+      {:x_times, r, {:amount, :event}} ->
+        n = length(Target.candidates(s, r, t.controller, {:source, t.source}))
+        List.duplicate(r, min(Map.get(t, :amount, 0), n))
+
       {:x_times, r, {:amount, amount}} ->
         List.duplicate(r, Doppelgang.Resolution.amount_for(s, t.controller, source, amount))
 

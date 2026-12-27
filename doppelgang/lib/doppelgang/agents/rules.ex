@@ -245,6 +245,10 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   @impl true
+  # 723.1: for a player it controls (`Doppelgang.Agents.Controlling`).
+  def choose(view, %Decision{by: by} = decision, config) when by != nil,
+    do: {Doppelgang.Agents.Controlling.choose(view, decision), config}
+
   def choose(view, %Decision{} = decision, config) do
     view = view |> engine(config) |> grown(config) |> shown(decision)
     {choice, config} = choose_with(view, decision, config)

@@ -151,3 +151,128 @@ Legendary Creature — Spider Human Hero 3/3
 Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you control to its owner's hand.)
 As Arachne enters, look at an opponent's hand, then choose a card type other than creature.
 Spells of the chosen type cost {1} more to cast.
+
+Petrified Hamlet
+Land
+When this land enters, choose a land card name.
+Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
+Lands with the chosen name have "{T}: Add {C}."
+{T}: Add {C}.
+
+Super-Adaptoid {2}
+Legendary Artifact Creature — Robot Villain */2
+Super-Adaptoid's power is equal to the number of legendary creatures you control.
+Whenever Super-Adaptoid enters or attacks, choose another target creature. If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying, first strike, double strike, deathtouch, indestructible, lifelink, menace, reach, trample, and vigilance.
+
+Namor the Sub-Mariner {1}{U}{U}
+Legendary Creature — Mutant Merfolk Villain */4
+Flying
+Namor's power is equal to the number of Merfolk you control.
+Whenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens.
+
+Heroic Feast {2}{G}
+Enchantment
+When this enchantment enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Whenever you gain life, choose up to that many target creatures you control. Put a +1/+1 counter on each of them.
+
+Hawkeye, Master Marksman {1}{R}
+Legendary Creature — Human Archer Hero 2/2
+Reach, first strike
+Trick Arrows — Whenever Hawkeye becomes tapped, you may pay {1} up to three times. When you do, choose up to that many —
+• Net — Target creature can't block this turn.
+• Explosive — Hawkeye deals 2 damage to target player.
+• Boomerang — Discard a card, then draw a card.
+
+Ultron, Artificial Malevolence {3}
+Legendary Artifact Creature — Robot Villain 2/4
+Whenever another nontoken artifact you control enters, you may pay {2}. If you do, create a token that's a copy of it. If the token isn't a creature, it becomes a 2/2 Robot Villain creature in addition to its other types.
+
+Iron Man, Titan of Innovation {3}{U}{R}
+Legendary Artifact Creature — Human Hero 4/4
+Flying, haste
+Genius Industrialist — Whenever Iron Man attacks, create a Treasure token, then you may sacrifice a noncreature artifact. If you do, search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value, put it onto the battlefield tapped, then shuffle.
+
+Vision Quest {X}{U}{R}
+Sorcery
+Search your library and/or graveyard for an artifact creature card with mana value X or less and put it onto the battlefield with X additional +1/+1 counters on it. If X is 4 or greater, it gains haste until end of turn. If you search your library this way, shuffle.
+
+World War Hulk {3}{G}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — The next red or green creature spell you cast this turn can be cast without paying its mana cost.
+II — Put three +1/+1 counters on target creature you control.
+III — Choose target creature you control. Until end of turn, double its power and toughness and it gains trample.
+
+Worlds Within Worlds {5}{G}{U}
+Sorcery
+Exile all creatures. Each player may put any number of creature cards from their hand onto the battlefield. Then put all cards exiled this way into their owners' hands. Exile Worlds Within Worlds.
+
+Captain America, First Avenger {R}{W}{U}
+Legendary Creature — Human Soldier Hero 4/4
+Throw ... — {3}, Unattach an Equipment from Captain America: He deals damage equal to that Equipment's mana value divided as you choose among one, two, or three targets.
+... Catch — At the beginning of combat on your turn, attach up to one target Equipment you control to Captain America.
+
+Concerted Effort {2}{W}{W}
+Enchantment
+At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance.
+
+The Ruinous Wrecking Crew {X}{B}{R}
+Legendary Creature — Human Villain 2/2
+The Ruinous Wrecking Crew enters with X +1/+1 counters on it.
+When The Ruinous Wrecking Crew enters, choose up to X —
+• Discard a card, then draw a card.
+• Target opponent loses 2 life.
+• Destroy target token.
+• Each player sacrifices a creature of their choice.
+
+Ms. Marvel, Kamala Khan {2}{U}
+Legendary Creature — Mutant Inhuman Hero 1/4
+Reach, vigilance
+You have no maximum hand size.
+Embiggen Fist — Whenever you cast a spell that targets a creature you control, draw a card. Until end of turn, Ms. Marvel gains "Ms. Marvel's base power is equal to the number of cards in your hand."
+
+Construct a Cosmic Cube {2}{B}
+Enchantment — Plan
+Whenever you draw your second card each turn, create a 2/1 black Villain creature token with menace and put a plan counter on this enchantment.
+When the seventh plan counter is put on this enchantment, sacrifice it. When you do, you control target opponent during their next turn. (You see all cards that player could see and make all decisions for them.)
+
+Doom Reigns Supreme {1}{B}
+Enchantment — Plan
+Whenever a Villain you control enters, each opponent loses 1 life and you gain 1 life. Put a plan counter on this enchantment.
+When the fifth plan counter is put on this enchantment, sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying their mana costs.
+
+Taskmaster, Mercenary Mimic {2}{U}{B}
+Legendary Creature — Human Mercenary Villain 3/5
+Photographic Reflexes — At the beginning of your first main phase, until your next turn, Taskmaster becomes a copy of up to one target creature on the battlefield or creature card in a graveyard, except his name is Taskmaster, Mercenary Mimic and he's a legendary Human Mercenary Villain creature.
+
+Secret Invasion {1}{U}{U}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, exile up to one target creature other than enchanted creature until this Aura leaves the battlefield. Enchanted creature becomes a copy of that creature until this Aura leaves the battlefield.
+Enchanted creature has ward {2}.
+
+Super-Soldier Serum {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2, has first strike and vigilance, and is a legendary Soldier in addition to its other types.
+Whenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.
+
+Ravenous Tyrannosaurus {4}{R}{G}
+Creature — Dinosaur 6/6
+Devour 3 (As this creature enters, you may sacrifice any number of creatures. It enters with three times that many +1/+1 counters on it.)
+Whenever this creature attacks, it deals damage equal to its power to up to one other target creature. Excess damage is dealt to that creature's controller instead.
+
+Teferi's Protection {2}{W}
+Instant
+Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)
+Exile Teferi's Protection.
+
+Baron Helmut Zemo {B}{B}{B}
+Legendary Creature — Human Noble Villain 3/3
+Whenever you cast a black spell from your hand, Baron Helmut Zemo connives.
+Boast — Exile any number of black cards from your graveyard with fifteen or more black mana symbols among their mana costs: Copy those exiled cards. You may cast up to three of the copies without paying their mana costs. (Activate only if this creature attacked this turn and only once each turn.)
+
+Cosmic Cube {5}
+Artifact
+Ward {2}
+Whenever you attack, look at the top six cards of your library. You may cast a spell from among them with mana value less than or equal to the greatest power among attacking creatures you control without paying its mana cost. Put the rest on the bottom of your library in a random order.

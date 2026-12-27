@@ -3,6 +3,8 @@ defmodule Doppelgang.Decision do
   A choice the game is waiting on: who makes it, what kind it is, and every
   legal option. Exactly one option must be passed back to `Doppelgang.act/2`.
 
+  `by` is the player who makes it for `player`, whom they control (723.1), nil for one's own.
+
   `context` says what the choice is for, where that isn't in the player's
   view: while casting, `%{spell: spell_id, requirement: requirement}` for
   `:target` and `%{spell: spell_id, cost: cost_left}` for `:pay`.
@@ -199,7 +201,7 @@ defmodule Doppelgang.Decision do
       `%{permanents: ids}`
   """
 
-  defstruct [:player, :kind, options: [], context: %{}]
+  defstruct [:player, :kind, :by, options: [], context: %{}]
 
   @type action :: atom | tuple
   @type t :: %__MODULE__{player: non_neg_integer, kind: atom, options: [action], context: map}

@@ -86,6 +86,10 @@ defmodule Doppelgang.Agents.Exchange do
   end
 
   @impl true
+  # 723.1: for a player it controls (`Doppelgang.Agents.Controlling`).
+  def choose(view, %Decision{by: by} = decision, agent) when by != nil,
+    do: {Doppelgang.Agents.Controlling.choose(view, decision), agent}
+
   def choose(view, %Decision{} = decision, agent) do
     {rules_choice, rules} = Rules.choose(view, decision, agent.rules)
     agent = %{agent | rules: rules}

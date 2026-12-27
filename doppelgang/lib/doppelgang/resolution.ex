@@ -583,8 +583,10 @@ defmodule Doppelgang.Resolution do
     }
   end
 
-  def decision(%State{pending: {:resolving, _id, {:pay_times, p, cost, _, _}, _}} = s) do
+  def decision(%State{pending: {:resolving, _id, {:pay_times, p, cost, _, limit}, _}} = s) do
     most = max(Enum.find_index(1..100, &(not Mana.affordable?(s, p, times(cost, &1)))) || 100, 1)
+
+    most = if match?({:most, _}, limit), do: min(most, elem(limit, 1)), else: most
 
     %Decision{
       player: p,
@@ -798,6 +800,16 @@ defmodule Doppelgang.Resolution do
     names = Enum.sort(names)
     %Decision{player: p, kind: :choose_kind, options: for(n <- names, do: {:choose, n})}
   end
+
+  # "Choose a land card name", for what the card says of it from now on.
+  def decision(
+        %State{pending: {:resolving, _id, {:choose_kind, p, {:card_names, :land}, _}, _}} = s
+      ),
+      do: %Decision{
+        player: p,
+        kind: :choose_kind,
+        options: for(n <- card_names(s, p, :land), do: {:choose, n})
+      }
 
   def decision(
         %State{pending: {:resolving, _id, {:choose_kind, p, {:card_names, :nonland}, _}, _}} = s
@@ -2332,6 +2344,14 @@ defmodule Doppelgang.Resolution do
       ),
       do: %{s | pending: {:resolving, id, {:pay_times, p, cost, then, otherwise}, rest}}
 
+  # "Up to three times".
+  def apply(
+        %State{pending: {:resolving, id, {:may, p, [{:pay_mana_times, cost, n}], then, _}, rest}} =
+          s,
+        :yes
+      ),
+      do: %{s | pending: {:resolving, id, {:pay_times, p, cost, then, {:most, n}}, rest}}
+
   def apply(
         %State{pending: {:resolving, id, {:pay_times, p, cost, then, _}, rest}} = s,
         {:times, k}
@@ -3306,8 +3326,9 @@ defmodule Doppelgang.Resolution do
     do: Mana.affordable?(s, p, Mana.reduce_generic(cost, length(waterbenders(s, p))))
 
   defp possible?(s, _spell, p, {:pay_mana_times, cost}), do: Mana.affordable?(s, p, cost)
+  defp possible?(s, _spell, p, {:pay_mana_times, cost, _n}), do: Mana.affordable?(s, p, cost)
   defp possible?(s, _spell, p, {:pay_energy, n}), do: State.player(s, p).energy >= n
-  defp possible?(s, _spell, p, {:pay_life, n}), do: State.player(s, p).life >= n
+  defp possible?(s, _spell, p, {:pay_life, n}), do: State.can_pay_life?(s, p, n)
   defp possible?(_s, _spell, _p, {:take_poison, _n}), do: true
   defp possible?(s, spell, p, {:sacrifice_one, r}), do: sacrificeable_one(s, spell, p, r) != []
   defp possible?(s, _spell, p, {:discard_one, kind}), do: discardable(s, p, kind) != []
@@ -3683,6 +3704,9 @@ defmodule Doppelgang.Resolution do
 
   # Under its owner's control, or the controller's of the effect (`control: :you`); `gains`, what it
   # is from then on.
+  defp return_with(s, owner, id, _spell, %{to: :hand}),
+    do: s |> State.move(owner, :exile, id, :hand) |> elem(1)
+
   defp return_with(s, owner, id, spell, how) do
     controller = if how[:control] == :you, do: spell.controller, else: owner
     {o, s} = returned_to_battlefield(s, controller, id, entering(spell, how))
@@ -3929,6 +3953,12 @@ defmodule Doppelgang.Resolution do
       _ -> {:not_ids, []}
     end
   end
+
+  # "Onto the battlefield with X additional +1/+1 counters on it".
+  defp amounts(s, spell, {:battlefield, %{counters: %{} = counters} = how}),
+    do:
+      {:battlefield,
+       %{how | counters: Map.new(counters, fn {kind, n} -> {kind, amounts(s, spell, n)} end)}}
 
   # "Creatures tapped this way".
   defp amounts(s, spell, {:ids, :tapped}),
@@ -4905,6 +4935,18 @@ defmodule Doppelgang.Resolution do
       Enum.count(State.player(s, spell.controller).graveyard, &(&1.card.name == spell.card.name))
 
   # X of the spell that triggered the ability.
+  # What was paid for X of the ability's source, as it entered or as it was.
+  defp amount(s, spell, :source_x) do
+    o = known(s, spell.ability.source)
+    (o && o.x) || 0
+  end
+
+  defp amount(s, spell, {:symbols_of_subject, colour}) do
+    id = spell.ability.subject
+    o = Enum.find(s.stack, &(&1.id == id)) || known(s, id)
+    if o, do: Card.symbols_of(o.card, colour), else: 0
+  end
+
   defp amount(s, spell, :subject_x) do
     id = spell.ability && Map.get(spell.ability, :subject)
 
@@ -5277,11 +5319,11 @@ defmodule Doppelgang.Resolution do
           )
 
     case {biter, bitten} do
-      {{a, power}, {:permanent, id}} when excess == :trample_excess ->
+      {{a, power}, {:permanent, id}} when excess in [:trample_excess, :excess] ->
         b = State.permanent(s, id)
 
         {to_creature, to_player} =
-          if Characteristics.has?(s, a, :trample) do
+          if excess == :excess or Characteristics.has?(s, a, :trample) do
             lethal = Combat.lethal_damage(s, a, b)
             {min(power, lethal), max(power - lethal, 0)}
           else
@@ -5848,6 +5890,12 @@ defmodule Doppelgang.Resolution do
   defp target_index({:picks, _steps}), do: :you
   defp target_index({:get_poison, _n, who}), do: who
   defp target_index({:exile_top_until, _kind, who}), do: who
+  defp target_index({:control_player, who, _span}), do: who
+  defp target_index({:share_keywords, _kinds}), do: nil
+  defp target_index({:counters_of_keywords, _kinds, i}), do: i
+  defp target_index({:become_if, _requirement, _changes, i}), do: i
+  defp target_index({:source_chooses, _name}), do: nil
+  defp target_index({:next_spell_free, _filters}), do: nil
   defp target_index({:cease_all, _ids}), do: nil
   defp target_index({:card_copies, _which, _times, _n, _pay}), do: nil
   defp target_index({:exiled_gains, _abilities}), do: nil
@@ -6727,6 +6775,67 @@ defmodule Doppelgang.Resolution do
         %{player | exile: Enum.reject(player.exile, &(&1.id == id))}
       end)
 
+  # 723.1: from when their next turn, or combat phase, begins until it ends (`State.controlled`).
+  defp apply_effect(s, {:control_player, _, span}, spell, {:player, q}),
+    do:
+      State.add_effect(s, nil, %{
+        control_next: span,
+        player: q,
+        by: spell.controller,
+        until: :triggered
+      })
+
+  # "Creatures you control gain flying until end of turn if a creature you control has flying. The
+  # same is true for ..., landwalk, protection, ...": each of those there are now.
+  defp apply_effect(s, {:share_keywords, kinds}, spell, nil) do
+    mine = State.creatures(s, spell.controller)
+
+    shared =
+      for o <- mine,
+          keyword <- Characteristics.keywords(s, o),
+          if(is_tuple(keyword), do: elem(keyword, 0), else: keyword) in kinds,
+          uniq: true,
+          do: keyword
+
+    if shared == [],
+      do: s,
+      else: Enum.reduce(mine, s, &State.add_effect(&2, &1.id, %{keywords: shared}))
+  end
+
+  # "If that creature has haste and ~ doesn't, put a haste counter on ~. Do the same for ...".
+  defp apply_effect(s, {:counters_of_keywords, kinds, _}, spell, {:permanent, id}) do
+    source = spell.ability.source
+
+    Enum.reduce(kinds, s, fn kind, s ->
+      with %{} = own <- State.permanent(s, source),
+           true <- Characteristics.has?(s, State.permanent(s, id), kind),
+           false <- Characteristics.has?(s, own, kind) do
+        add_counters(s, source, kind, 1)
+      else
+        _ -> s
+      end
+    end)
+  end
+
+  # "If the token isn't a creature, it becomes ...".
+  defp apply_effect(s, {:become_if, requirement, changes, i}, spell, {:permanent, id}) do
+    if Target.matches?(s, State.permanent(s, id), requirement, spell.controller),
+      do: apply_effect(s, {:become, changes, i}, spell, {:permanent, id}),
+      else: s
+  end
+
+  # What its source chose, as an effect has it choose (`Object.chosen_type`).
+  defp apply_effect(s, {:source_chooses, name}, spell, nil),
+    do:
+      State.update_permanent(s, spell.ability.source, fn o ->
+        %{o | chosen_type: {:named, name}}
+      end)
+
+  # 118.9: "The next red or green creature spell you cast this turn can be cast without paying its
+  # mana cost." (`Doppelgang.Casting`, as a permanent's `cast_for`).
+  defp apply_effect(s, {:next_spell_free, filters}, spell, nil),
+    do: State.add_effect(s, nil, %{next_spell_free: filters, player: spell.controller})
+
   # 704.5e: a copy of a card that isn't on the stack or the battlefield ceases to exist.
   defp apply_effect(s, {:cease_all, ids}, spell, nil) do
     State.update_player(s, spell.controller, fn player ->
@@ -6777,8 +6886,13 @@ defmodule Doppelgang.Resolution do
           legal?.(k),
           do: id
 
-    with {:permanent, host} <- Enum.at(spell.targets, i),
-         true <- legal?.(i) do
+    host =
+      case i do
+        :subject -> with %{id: id} <- State.permanent(s, spell.ability.subject), do: id
+        i -> with {:permanent, id} <- Enum.at(spell.targets, i), true <- legal?.(i), do: id
+      end
+
+    if is_integer(host) do
       attached =
         for id <- equipment,
             o = State.permanent(s, id),
@@ -6793,7 +6907,7 @@ defmodule Doppelgang.Resolution do
 
       if attached == [], do: s, else: {:then, then, s}
     else
-      _ -> s
+      s
     end
   end
 
@@ -7543,6 +7657,13 @@ defmodule Doppelgang.Resolution do
         effects: with_x(trigger.effects, x)
     }
 
+    # "Choose up to that many": known now.
+    trigger =
+      case trigger do
+        %{choose: {least, {:amount, :x}}} -> %{trigger | choose: {least, x}}
+        _ -> trigger
+      end
+
     State.event(s, {:reflexive, spell.controller, source, spell.card.name, trigger})
   end
 
@@ -7588,12 +7709,20 @@ defmodule Doppelgang.Resolution do
   # 707.2, 611.2: it becomes a copy of an object (as it last existed, if it's gone), for as
   # long as the effect lasts (`Object.copy_until`).
   defp apply_effect(s, {:become_copy, what, except, until, _}, spell, {:permanent, id}) do
-    case copied(s, spell, what) do
+    # 611.2b: for as long as a source that's gone already remains: not at all.
+    gone? = until == :source_leaves and State.permanent(s, spell.ability.source) == nil
+
+    case if(gone?, do: nil, else: copied(s, spell, what)) do
       nil ->
         s
 
       card ->
-        until = if until == :your_next_turn, do: {:next_turn, spell.controller}, else: until
+        until =
+          case until do
+            :your_next_turn -> {:next_turn, spell.controller}
+            :source_leaves -> {:leaves, spell.ability.source}
+            until -> until
+          end
 
         State.update_permanent(s, id, fn o ->
           except = Copy.exceptions(except, o, resolving_ability(s, o, spell))
@@ -8326,6 +8455,12 @@ defmodule Doppelgang.Resolution do
 
   defp apply_effect(s, {:choose_kind, {:card_names, :any} = kinds, then}, _spell, {:player, p}) do
     if Enum.all?(nameable(s, p), &(:basic in &1.card.supertypes)),
+      do: s,
+      else: {:choice, {:choose_kind, p, kinds, then}}
+  end
+
+  defp apply_effect(s, {:choose_kind, {:card_names, :land} = kinds, then}, _spell, {:player, p}) do
+    if card_names(s, p, :land) == [],
       do: s,
       else: {:choice, {:choose_kind, p, kinds, then}}
   end
@@ -10947,6 +11082,10 @@ defmodule Doppelgang.Resolution do
         :source_card ->
           [spell.ability.source]
 
+        # "Copy those exiled cards", exiled for the ability.
+        :exiled_as_cost ->
+          for {_owner, id} <- Map.get(spell.ability, :exiled_as_cost, []), do: id
+
         :this_way ->
           for {_owner, id} <- Enum.reverse(exiled_since(s, spell)), do: id
       end
@@ -10962,6 +11101,10 @@ defmodule Doppelgang.Resolution do
         method <- cast_methods(s, p, card, pay),
         do: cast_choice(card.id, method)
   end
+
+  # "From among them": of the cards looked at.
+  defp castable_among(s, spell, p, :looked_at, pay),
+    do: castable_among(s, spell, p, {:revealed, for(o <- them(s, p), do: o.id)}, pay)
 
   # Copies of cards, those not cast yet.
   defp castable_among(s, _spell, p, {:ids, ids}, pay) do
