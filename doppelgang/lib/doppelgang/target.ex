@@ -892,7 +892,7 @@ defmodule Doppelgang.Target do
     keywords = Characteristics.keywords(game, object)
 
     :shroud not in keywords and
-      (object.controller == by or :hexproof not in keywords) and
+      (object.controller == by or :hexproof not in keywords or :exposed in keywords) and
       not Enum.any?(keywords, &match?({:untargetable_by_opponents_of, p} when p != by, &1))
   end
 
@@ -1102,6 +1102,14 @@ defmodule Doppelgang.Target do
        when kind in [:mana_value, :max_mana_value, :min_mana_value],
        do: true
 
+  # 601.2h: the mana spent to cast the source.
+  defp holds?(game, o, {:max_mana_value, {:mana_spent, :self}}, _caster, source) do
+    case permanent_of(game, source) do
+      %{spent: spent} -> mana_value(game, o) <= Enum.sum(Map.values(spent))
+      _ -> false
+    end
+  end
+
   defp holds?(game, o, {:max_mana_value, n}, _caster, _source),
     do: mana_value(game, o) <= n
 
@@ -1146,6 +1154,14 @@ defmodule Doppelgang.Target do
 
   # 700.9: modified, with a counter on it, equipped, or enchanted by an Aura its controller
   # controls.
+  # 709.5: a Room with a door still locked.
+  defp holds?(_game, o, :locked_door, _caster, _source), do: Card.locked_doors(o.card) != []
+  defp holds?(_game, o, :face_down, _caster, _source), do: o.card.face_down
+
+  # "Other than enchanted creature": not what the source is attached to.
+  defp holds?(game, o, :not_host, _caster, source),
+    do: match?(%{attached_to: host} when host != o.id, permanent_of(game, source))
+
   defp holds?(game, o, :modified, _caster, _source), do: Characteristics.modified?(game, o)
 
   defp holds?(game, o, :attacking, _caster, _source), do: o.id in game.attackers

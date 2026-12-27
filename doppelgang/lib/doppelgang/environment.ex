@@ -21,6 +21,10 @@ defmodule Doppelgang.Environment do
       title: "Secrets of Strixhaven",
       file: Path.expand("../../priv/sets/sos.txt", __DIR__)
     },
+    mh3: %{
+      title: "Modern Horizons 3",
+      file: Path.expand("../../priv/sets/mh3.txt", __DIR__)
+    },
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
@@ -28,6 +32,14 @@ defmodule Doppelgang.Environment do
     dft: %{
       title: "Aetherdrift",
       file: Path.expand("../../priv/sets/dft.txt", __DIR__)
+    },
+    blb: %{
+      title: "Bloomburrow",
+      file: Path.expand("../../priv/sets/blb.txt", __DIR__)
+    },
+    dsk: %{
+      title: "Duskmourn: House of Horror",
+      file: Path.expand("../../priv/sets/dsk.txt", __DIR__)
     },
     eoe: %{
       title: "Edge of Eternities",

@@ -84,16 +84,17 @@ defmodule Doppelgang.Oracle.Copy do
   # legendary 4/4 Human Villain creature", "an artifact".
   defp one([{:word, w} | rest] = tokens) when w in @its do
     with :error <- subtypes(tokens),
-         {:ok, %{keep: :types, keywords: [], quotes: [], crew: nil} = d, rest} <-
-           Description.parse(rest) do
+         {:ok, %{keep: keep, keywords: [], quotes: [], crew: nil} = d, rest}
+         when keep in [:types, :colours_and_types] <- Description.parse(rest) do
       exceptions =
         [
           pt: d.base,
           add_supertypes: d.supertypes,
           add_types: d.types,
-          add_subtypes: d.subtypes,
-          colours: d.colours
+          add_subtypes: d.subtypes
         ]
+        # ("In addition to its other colors": added to them.)
+        |> Kernel.++([{if(keep == :types, do: :colours, else: :add_colours), d.colours}])
         |> Enum.reject(fn {_, said} -> said in [nil, []] end)
         |> Enum.map(fn
           {:pt, {p, t}} -> {:pt, p, t}

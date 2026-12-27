@@ -71,6 +71,8 @@ defmodule Doppelgang.Oracle.Object do
             ~w(tapped untapped attacking blocking modified equipped)a,
             &{Atom.to_string(&1), &1}
           )
+          # 708.2.
+          |> Map.put("face-down", :face_down)
 
   # 105.2: "colorless", "multicolored", "monocolored"; 700.6: "historic" (artifacts,
   # legendaries and Sagas); 702.33d: "kicked".
@@ -336,7 +338,10 @@ defmodule Doppelgang.Oracle.Object do
            match?({_, max} when is_integer(max) and max > 1, object.count)) or
         :from_among in object.qualifiers
 
-  defp said_here?({:max_mana_value, {:amount, _}}, _object), do: false
+  # (Or that of a card chosen in a graveyard as the effect resolves.)
+  defp said_here?({:max_mana_value, {:amount, _}}, object),
+    do: object.determiner == :a and :from_your_graveyard in object.qualifiers
+
   defp said_here?({:name_unlike, _}, _object), do: false
   defp said_here?({:shares_card_type, :it}, _object), do: false
   defp said_here?(_qualifier, _object), do: true
@@ -604,6 +609,20 @@ defmodule Doppelgang.Oracle.Object do
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
     do: {:attacking_or_blocking, rest}
 
+  # "Attacking or tapped", "attacking, blocking, or tapped": one of those.
+  defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "tapped"} | rest]),
+    do: {{:any_of, [[:attacking], [:tapped]]}, rest}
+
+  defp adjective([
+         {:word, "attacking"},
+         :comma,
+         {:word, "blocking"},
+         :comma,
+         {:word, "or"},
+         {:word, "tapped"} | rest
+       ]),
+       do: {{:any_of, [[:attacking], [:blocking], [:tapped]]}, rest}
+
   defp adjective([{:colour, _} | _] = tokens) do
     {colours, rest} = colours(tokens, [])
     {{:colours, colours}, rest}
@@ -650,6 +669,8 @@ defmodule Doppelgang.Oracle.Object do
           {:ok, after_separator} ->
             case nouns(after_separator, determiner) do
               {[], _, _} -> {[group], plural, rest}
+              # "Whenever you cast a noncreature spell, Birds and Frogs you control ...": the next object.
+              {_, true, _} when determiner == :a and not plural -> {[group], plural, rest}
               {groups, more_plural, rest} -> {[group | groups], plural or more_plural, rest}
             end
 
@@ -758,6 +779,17 @@ defmodule Doppelgang.Oracle.Object do
       nil -> {Enum.reverse(acc), other, tokens}
     end
   end
+
+  # "That's a token or a Rabbit": either.
+  defp qualifier([
+         {:word, "that's"},
+         {:word, "a"},
+         {:noun, :token},
+         {:word, "or"},
+         {:word, "a"},
+         {:subtype, subtype} | rest
+       ]),
+       do: {{:any_of, [[:token], [{:subtype, subtype}]]}, rest}
 
   # 105.2: "creature or planeswalker that's blue or red".
   defp qualifier([
@@ -1070,10 +1102,11 @@ defmodule Doppelgang.Oracle.Object do
          {:word, "with"},
          {:mana, :x},
          {:word, "in"},
-         {:word, "its"},
+         {:word, its},
          {:word, "mana"},
-         {:word, "cost"} | rest
-       ]),
+         {:word, cost} | rest
+       ])
+       when {its, cost} in [{"its", "cost"}, {"their", "costs"}],
        do: {:x_in_cost, rest}
 
   # "With power or toughness 4 or greater".
@@ -1243,6 +1276,57 @@ defmodule Doppelgang.Oracle.Object do
        when parity in ["even", "odd"],
        do: {if(parity == "even", do: :even_mana_value, else: :odd_mana_value), rest}
 
+  # "With mana value 4, 5, or 6".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, a},
+         :comma,
+         {:number, b},
+         :comma,
+         {:word, "or"},
+         {:number, c} | rest
+       ])
+       when is_integer(a) and is_integer(b) and is_integer(c),
+       do: {{:any_of, for(n <- [a, b, c], do: [{:mana_value, n}])}, rest}
+
+  # "With mana value less than or equal to your devotion to black", "... to the number of creatures
+  # sacrificed this way" (as many as were chosen).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | [{:word, w}, second | _] = amount
+       ])
+       when w == "your" or (w == "the" and second == {:word, "number"}) do
+    sacrificed = [
+      {:word, "the"},
+      {:word, "number"},
+      {:word, "of"},
+      {:plural, {:type, :creature}},
+      {:word, "sacrificed"},
+      {:word, "this"},
+      {:word, "way"}
+    ]
+
+    if List.starts_with?(amount, sacrificed) do
+      {{:max_mana_value, {:amount, :x}}, Enum.drop(amount, length(sacrificed))}
+    else
+      case Doppelgang.Oracle.Quantity.parse(amount) do
+        {:ok, {kind, _} = q, rest} when kind == :devotion ->
+          {{:max_mana_value, {:amount, q}}, rest}
+
+        _ ->
+          nil
+      end
+    end
+  end
+
   # "With mana value 3 or less", "4 or greater", "2".
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])
        when is_integer(n) do
@@ -1366,6 +1450,30 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:shares_card_type, :it}, rest}
 
+  # Than the object that triggered the ability.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "lesser"},
+         {:word, "mana"},
+         {:word, "value"} | rest
+       ]),
+       do: {:lesser_than_subject, rest}
+
+  # "Other than that creature": the one that triggered the ability.
+  defp qualifier([{:word, "other"}, {:word, "than"}, {:word, "that"}, {:type, :creature} | rest]),
+    do: {:not_subject, rest}
+
+  # "That entered the battlefield this turn".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "entered"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:entered_this_turn, rest}
+
   # "An Aura card with mana value less than or equal to that Aura": the object that triggered the
   # ability.
   defp qualifier([
@@ -1399,7 +1507,7 @@ defmodule Doppelgang.Oracle.Object do
        ]) do
     with {:ok, q, rest} <-
            Doppelgang.Oracle.Quantity.parse([{:word, "the"}, {:word, "amount"} | amount]),
-         do: {{:max_mana_value, {:amount, q}}, rest},
+         do: {{:max_mana_value, if(q == {:mana_spent, :self}, do: q, else: {:amount, q})}, rest},
          else: (_ -> nil)
   end
 
@@ -1588,6 +1696,36 @@ defmodule Doppelgang.Oracle.Object do
        ]),
        do: {{:counter, :any}, rest}
 
+  # "Other than enchanted creature [or ~]": what the source is attached to.
+  defp qualifier([
+         {:word, "other"},
+         {:word, "than"},
+         {:word, attached},
+         {:type, :creature} | rest
+       ])
+       when attached in ["enchanted", "equipped"] do
+    case rest do
+      [{:word, "or"}, :self | rest] -> {{:all, [:not_host, :another]}, rest}
+      rest -> {:not_host, rest}
+    end
+  end
+
+  # 201.2: "that doesn't have the same name as a Room you control".
+  defp qualifier([
+         {:word, "that"},
+         {:word, "doesn't"},
+         {:word, "have"},
+         {:word, "the"},
+         {:word, "same"},
+         {:word, "name"},
+         {:word, "as"} | rest
+       ]) do
+    with {:ok, %__MODULE__{determiner: :a} = object, rest} <- parse(rest),
+         {:ok, requirement} <- requirement(object),
+         do: {{:name_unlike, requirement}, rest},
+         else: (_ -> nil)
+  end
+
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
   # "A card other than a basic land card".
@@ -1724,6 +1862,9 @@ defmodule Doppelgang.Oracle.Object do
 
   # "Target instant or sorcery spell", "target creature spell or planeswalker spell"
   # (... "with a single target", 115.10.)
+  defp other_kind([[{:subtype, subtype}, {:noun, :spell}]], [{:targets, _} = targets]),
+    do: {:ok, {:spell, [{:subtypes, [subtype]}, targets]}}
+
   defp other_kind(nouns, filters) do
     {init, [last]} = Enum.split(nouns, -1)
 

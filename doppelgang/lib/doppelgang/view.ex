@@ -29,9 +29,10 @@ defmodule Doppelgang.View do
   # 708.5: only its controller may look at a face-down permanent, one with an ability on the
   # stack or waiting to go there too.
   defp seen(s, p) do
-    if Enum.any?(Characteristics.speakers(s), & &1.card.face_down),
-      do: masked(s.battlefield, p),
-      else: s.battlefield
+    if Enum.any?(Characteristics.speakers(s), & &1.card.face_down) and
+         not State.player_has?(s, p, :sees_face_down),
+       do: masked(s.battlefield, p),
+       else: s.battlefield
   end
 
   defp masked(objects, p) do

@@ -973,6 +973,8 @@ defmodule Doppelgang.Turn do
   defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
   defp lasting?(_s, %{until: {:leaves, _}}), do: true
+
+  defp lasting?(s, %{until: {:while_counter, _}, object: id}), do: State.permanent(s, id) != nil
   # Until a card is cast from exile (`State.move/7`).
   defp lasting?(s, %{until: {:cast_from_exile, _}, object: id}), do: State.permanent(s, id) != nil
   # 114.4: an emblem's abilities, for the rest of the game.

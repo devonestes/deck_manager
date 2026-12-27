@@ -84,6 +84,9 @@ defmodule Doppelgang.Copy do
       {:colours, colours}, card ->
         %{card | colours: colours}
 
+      {:add_colours, colours}, card ->
+        %{card | colours: Enum.uniq(Card.colours(card) ++ colours)}
+
       # 202.1b: its mana value is 0, and its colours are what the effect says.
       {:no_mana_cost}, card ->
         %{card | mana_cost: []}

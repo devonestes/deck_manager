@@ -305,6 +305,16 @@ defmodule Doppelgang.State do
     if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
   end
 
+  # "For as long as it has a flood counter on it."
+  defp end_effects(%{effects: [_ | _]} = s, {:remove_counters, id, kind, _}) do
+    left = with %{counters: counters} <- permanent(s, id), do: Map.get(counters, kind, 0)
+    over? = &match?(%{object: ^id, until: {:while_counter, ^kind}}, &1)
+
+    if left == 0 and Enum.any?(s.effects, over?),
+      do: %{s | effects: Enum.reject(s.effects, over?)},
+      else: s
+  end
+
   defp end_effects(s, _event), do: s
 
   @unseen "a face-down card"
@@ -462,9 +472,10 @@ defmodule Doppelgang.State do
         o.controller
 
       {:host, flag} in o.card.player_has ->
-        case permanent(s, o.attached_to) do
-          nil -> nil
-          host -> host.controller
+        # (An Aura on a player: that player.)
+        case o.attached_to do
+          {:player, p} -> p
+          id -> with %{controller: p} <- permanent(s, id), do: p
         end
 
       true ->
@@ -792,7 +803,7 @@ defmodule Doppelgang.State do
         cast_from: if(resolves?, do: object.cast_from),
         buyback: false,
         bargained: resolves? and object.bargained,
-        gifted: false,
+        gifted: resolves? and object.gifted,
         replicated: 0,
         flashback: false,
         modes: nil,
@@ -1126,11 +1137,38 @@ defmodule Doppelgang.State do
     List.wrap(object.card.enters_choosing) ++ others
   end
 
+  @doc "122.1f: `p` pays n energy counters."
+  def pay_energy(s, _p, 0), do: s
+
+  def pay_energy(s, p, n),
+    do: s |> update_player(p, &%{&1 | energy: &1.energy - n}) |> event({:energy, p, -n})
+
+  @doc "708.8: `p` turns the face-down permanent `id` face up: it has its card's characteristics again."
+  def turn_face_up(s, p, id) do
+    card = permanent(s, id).card.original
+    s |> update_permanent(id, &%{&1 | card: card}) |> event({:turn_face_up, p, card.name, id})
+  end
+
   @doc "402.2: `p`'s maximum hand size: seven, or what the latest permanent of theirs says."
   def max_hand_size(s, p) do
-    case for(o <- Characteristics.saying(s, :max_hand_size), o.controller == p, do: o) do
-      [] -> 7
-      saying -> Enum.max_by(saying, & &1.id).card.max_hand_size
+    own = for o <- Characteristics.saying(s, :max_hand_size), o.controller == p, do: o
+    theirs = for o <- Characteristics.saying(s, :opponents_hand_size), o.controller != p, do: o
+
+    case own ++ theirs do
+      [] ->
+        7
+
+      saying ->
+        o = Enum.max_by(saying, & &1.id)
+
+        # "Each opponent's maximum hand size is equal to seven minus [an amount]", its controller's.
+        case o.card do
+          %{opponents_hand_size: {n, amount}} when o.controller != p ->
+            max(n - Doppelgang.Resolution.amount_for(s, o.controller, o, amount), 0)
+
+          card ->
+            card.max_hand_size
+        end
     end
   end
 
@@ -1360,13 +1398,26 @@ defmodule Doppelgang.State do
 
     case for(
            o <- player(s, p).graveyard,
-           o.card.dredge != nil,
-           o.card.dredge <= library,
+           n = dredge_of(s, p, o),
+           n != nil,
+           n <= library,
            do: o.id
          ) do
       [] -> []
       ids -> if Draws.allowed?(s, p), do: ids, else: []
     end
+  end
+
+  # A card's own number, or that it's given in its owner's graveyard ("Land cards in your graveyard
+  # have dredge 2").
+  defp dredge_of(s, p, o) do
+    given =
+      for %{controller: ^p, card: %{graveyard_dredge: {types, n}}} <-
+            Characteristics.saying(s, :graveyard_dredge),
+          Enum.any?(types, &(&1 in o.card.types)),
+          do: n
+
+    Enum.min(List.wrap(o.card.dredge) ++ given, fn -> nil end)
   end
 
   @doc """
@@ -1388,7 +1439,7 @@ defmodule Doppelgang.State do
     card = Enum.find(player(s, p).graveyard, &(&1.id == id))
 
     s =
-      Enum.reduce(Enum.take(player(s, p).library, card.card.dredge), s, fn top, s ->
+      Enum.reduce(Enum.take(player(s, p).library, dredge_of(s, p, card)), s, fn top, s ->
         {moved, s} = move(s, p, :library, top.id, :graveyard)
 
         s
@@ -1781,6 +1832,19 @@ defmodule Doppelgang.State do
   # "For each land that entered the battlefield under your control this turn".
   defp entering_amount({:amount, {:happened_count, events}}, _object, s, p),
     do: Doppelgang.Triggers.happened(s, events, p, nil)
+
+  # "For each opponent who lost life this turn": with two players, one if they did.
+  defp entering_amount({:amount, {:if, condition, n}}, object, s, p),
+    do: if(Doppelgang.Condition.holds?(s, condition, p, object), do: n, else: 0)
+
+  defp entering_amount({:amount, {:plus, n, more}}, object, s, p),
+    do: n + entering_amount({:amount, more}, object, s, p)
+
+  defp entering_amount({:amount, :greatest_exiled_mana_value}, _object, s, _p) do
+    for {_, player} <- s.players, o <- player.exile, reduce: 0 do
+      most -> max(most, Doppelgang.Card.mana_value(o.card))
+    end
+  end
 
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 

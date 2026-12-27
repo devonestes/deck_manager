@@ -607,6 +607,12 @@ defmodule Doppelgang.Card do
     from_graveyard_if: nil,
     # 402.2: "Your maximum hand size is five."
     max_hand_size: nil,
+    # "Each opponent's maximum hand size is equal to seven minus [an amount]": `{7, amount}`.
+    opponents_hand_size: nil,
+    # 118.9: costs its controller may cast spells for rather than their mana costs: `%{cost: [part],
+    # of: spell filters, from: zone | nil, once: only once each turn, flash: as though it had flash}`
+    # each (`Doppelgang.Casting`, the way `{:cast_for, permanent, cost, flash}`).
+    cast_for: [],
     # 613.1b: "You control enchanted creature" (`Doppelgang.State.host_control/1`).
     controls_host: false,
     # 502.3: "Untap all green and/or blue creatures you control during each other player's untap
@@ -677,6 +683,7 @@ defmodule Doppelgang.Card do
     while: %{},
     top_revealed: false,
     graveyard_retrace: nil,
+    graveyard_dredge: nil,
     # "Each nonland card in your graveyard has escape. The escape cost is equal to the card's
     # mana cost plus exile three other cards from your graveyard": `%{of: requirement, extra:
     # costs}`.
@@ -1061,6 +1068,21 @@ defmodule Doppelgang.Card do
   """
   def mode_choices(%__MODULE__{spell: %{modes: modes, choose: :spree}}) do
     for chosen <- subsets(Enum.to_list(0..(length(modes) - 1))), chosen != [], do: chosen
+  end
+
+  # "Choose up to five {P} worth of modes. You may choose the same mode more than once.": as many of
+  # each kind of mode (the first so many of its copies) as come to no more than that.
+  def mode_choices(%__MODULE__{spell: %{modes: modes, choose: {:worth, most}}}) do
+    modes
+    |> Enum.with_index()
+    |> Enum.chunk_by(fn {mode, _} -> mode.kind end)
+    |> Enum.reduce([{[], 0}], fn [{%{worth: worth}, _} | _] = copies, chosen ->
+      for {indices, spent} <- chosen,
+          n <- 0..div(most - spent, worth)//1,
+          do: {indices ++ for({_, i} <- Enum.take(copies, n), do: i), spent + n * worth}
+    end)
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.reject(&(&1 == []))
   end
 
   # 702.183a: tiered, one of them.
@@ -1486,6 +1508,9 @@ defmodule Doppelgang.Card do
   """
   def face_down(%__MODULE__{} = card),
     do: %{token("Face-down creature") | original: card, face_down: true}
+
+  @doc "Whether a permanent logged by this name is a face-down one."
+  def face_down_name?(name), do: name == "Face-down creature"
 
   @doc "406.3: what a player sees of a card exiled face down that they may not look at."
   def unknown, do: %__MODULE__{name: "Face-down card", face_down: true}
