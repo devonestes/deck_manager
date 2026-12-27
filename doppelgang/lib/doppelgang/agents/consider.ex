@@ -275,8 +275,7 @@ defmodule Doppelgang.Agents.Consider do
         if config.replay_blocks,
           do: {replayer(view, config), config.replay_margin},
           else:
-            {valuer(view, config, &rest_of_combat/3, config.consider_worlds),
-             config.attack_margin}
+            {valuer(view, config, block_rest(config), block_worlds(config)), config.attack_margin}
 
       pick(
         blocks,
@@ -289,6 +288,18 @@ defmodule Doppelgang.Agents.Consider do
       _ -> nil
     end
   end
+
+  # How far blocks are played out (`block_horizon:`): on through the blocker's own next turn's combat
+  # (`:next_combat`, the default), as attacks are judged through the opponent's, or only to the end of the combat
+  # (`:combat`): what a creature kept out of a fight then does counts, and what dies in it is missing there. And on
+  # how many guesses of the hidden cards (`block_worlds:`, default 3): a trick is in one hand and not in another.
+  defp block_rest(config) do
+    if Map.get(config, :block_horizon, :next_combat) == :next_combat,
+      do: &through_their_combat(&1, &2, &3),
+      else: &rest_of_combat/3
+  end
+
+  defp block_worlds(config), do: Map.get(config, :block_worlds) || config.consider_worlds
 
   @doc """
   `[{actions, value}]`: the chance of winning after each list of actions (the choices that
@@ -624,19 +635,15 @@ defmodule Doppelgang.Agents.Consider do
     # (The guesses after those already used, when more are asked for: `refined/5`.)
     skip = Map.get(config, :skip_worlds, 0)
 
-    {guesses, _} =
-      Enum.map_reduce(1..(skip + worlds), rng, fn _, rng ->
-        Determinize.sample(view, decks, rng)
-      end)
-
-    guesses = Enum.drop(guesses, skip)
+    # (No guesses if the decklists can't account for what has been seen: then nothing can be judged.)
+    guesses = view |> guess(decks, rng, skip + worlds) |> Enum.drop(skip)
 
     fn actions ->
       {actions, rest} = planned(actions, rest, view)
 
       scores =
-        for s <- guesses do
-          case act_all(s, actions) do
+        for s <- if(guesses == [], do: [nil], else: guesses) do
+          case s && act_all(s, actions) do
             {:ok, s} ->
               case imagined(fn ->
                      chance(config, model, rest.(s, view, decks), me, unseen(s, me))
@@ -645,7 +652,7 @@ defmodule Doppelgang.Agents.Consider do
                 v -> v
               end
 
-            :error ->
+            _ ->
               nil
           end
         end
