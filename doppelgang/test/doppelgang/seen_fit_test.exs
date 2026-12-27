@@ -121,6 +121,39 @@ defmodule Doppelgang.SeenFitTest do
     for name <- unseen, do: assert(gain.(name) > 0.03)
   end
 
+  test "a few lost games drag down neither a card of a sort few cards are nor its sort", c do
+    {spells, _} = DeckSearch.cards(:fdn, [:W, :U])
+    [seen | unseen] = for(x <- spells, :planeswalker in x.types, do: x.name) |> Enum.sort()
+    offsets = Map.merge(c.model.offsets, Map.new([seen | unseen], &{&1, 0.0}))
+    model = %{c.model | offsets: offsets}
+
+    # In a dozen games the first player has the walker in the strong card's place, sees it and loses.
+    lost =
+      c.train
+      |> Enum.filter(&Map.has_key?(&1.shown[0].seen, c.strong))
+      |> Enum.take(12)
+      |> Enum.map(fn g ->
+        swap = fn n -> if n == c.strong, do: seen, else: n end
+
+        shown =
+          Map.update!(g.shown, 0, &%{seen: Map.new(&1.seen, fn {n, k} -> {swap.(n), k} end)})
+
+        %{g | won: 1, shown: shown, decks: List.update_at(g.decks, 0, &Enum.map(&1, swap))}
+      end)
+
+    fit = fn train ->
+      {:ok, now, _} = SeenFit.fit(%{"a" => model, "b" => model}, train, c.held)
+      now["a"]
+    end
+
+    {with_them, without} = {fit.(c.train ++ lost), fit.(c.train)}
+
+    for name <- [seen | unseen] do
+      worth = &CardModel.value(&1, Card.get(name))
+      assert worth.(with_them) > worth.(without) - 0.04
+    end
+  end
+
   test "beliefs that promised too much are worth less, and the ratings keep their spread", c do
     # Games decided by half of what the cards were believed to be worth, and beliefs far apart.
     strong = Map.new(c.model.offsets, fn {n, _} -> {n, rem(:erlang.phash2(n), 9) / 10 - 0.4} end)
