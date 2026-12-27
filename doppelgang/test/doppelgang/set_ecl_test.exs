@@ -206,6 +206,100 @@ defmodule Doppelgang.SetEclTest do
     end
   end
 
+  describe "faults of random games" do
+    test "a creature that has to convoke isn't the one beheld and exiled" do
+      {s, me, _, [_, a]} = ready(["Eirdu, Carrier of Dawn", "Prideful Feastling"], 0)
+      s = lands(s, me, "Swamp", 2)
+      {_, s} = put(s, me, "Ordinary Bear")
+      {id, s} = give(s, me, "Champion of the Weird")
+      # {3}{B}: two lands, Eirdu, and one of the two others; the Feastling is the one Goblin.
+      assert {:cast, id} in options(s)
+      s = act!(s, {:cast, id})
+      assert options(s) == [{:choose, a}]
+      s = choosing(s)
+      assert [_] = mine(s, me, "Champion of the Weird")
+      {s, me, _, [_, _]} = ready(["Eirdu, Carrier of Dawn", "Prideful Feastling"], 0)
+      s = lands(s, me, "Swamp", 2)
+      {id, s} = give(s, me, "Champion of the Weird")
+      refute {:cast, id} in options(s)
+    end
+
+    test "Kinbinding doesn't count for ever while an effect is about" do
+      {s, me, _, [tam, _, bear]} =
+        ready(["Tam, Mindful First-Year", "Kinbinding", "Ordinary Bear"])
+
+      s = activate(s, tam, 0) |> choosing([at_permanent(bear)])
+      assert length(Characteristics.colours(s, State.permanent(s, bear))) == 5
+      s = play(s, me, "Prideful Feastling")
+      assert size(s, bear) == {5, 6}
+    end
+
+    test "Grub's copy attacks the player where there's a planeswalker too" do
+      {s, me, them, [grub, bear]} = ready(["Grub, Storied Matriarch", "Ordinary Bear"])
+      {_, s} = put(s, them, "Oko, Lorwyn Liege", counters: %{loyalty: 9})
+      s = next_turn(s, me) |> pass_until(at(3, :declare_attackers))
+      s = act!(s, Enum.find(options(s), &(elem(&1, 1) == grub))) |> act!(:done)
+      s = onward(s, &(&1.step == :main2), [{:choose, bear}])
+      assert Enum.any?(mine(s, me, "Ordinary Bear"), & &1.token)
+    end
+
+    test "Lluwen puts a milled card back on top" do
+      {s, me, _, []} = ready()
+      {_, s} = on_top(s, me, "Ordinary Bear")
+      {id, s} = give(s, me, "Lluwen, Imperfect Naturalist")
+
+      s =
+        s
+        |> act!({:cast, id})
+        |> finish(fn d ->
+          # (The card milled first is the last offered.)
+          if match?({:take, [_ | _]}, hd(d.options)),
+            do: List.last(d.options),
+            else: hd(d.options)
+        end)
+
+      assert hd(State.player(s, me).library).card.name == "Ordinary Bear"
+    end
+
+    test "Bloodline Bidding returns the creatures of the type chosen" do
+      {s, me, _, []} = ready([], 6)
+      {_, s} = in_graveyard(s, me, "Ordinary Bear")
+      {_, s} = in_graveyard(s, me, "Dawnhand Eulogist")
+      s = play(s, me, "Bloodline Bidding", [{:choose, :elf}, {:creature_type, :elf}])
+      assert [_] = mine(s, me, "Dawnhand Eulogist")
+      assert mine(s, me, "Ordinary Bear") == []
+    end
+
+    test "Dawn-Blessed Pennant returns a card of its type" do
+      {s, me, _, []} = ready()
+      {bear, s} = in_graveyard(s, me, "Ordinary Bear")
+      {elf, s} = in_graveyard(s, me, "Dawnhand Eulogist")
+      s = play(s, me, "Dawn-Blessed Pennant", [{:creature_type, :elf}])
+      [pennant] = mine(s, me, "Dawn-Blessed Pennant")
+      s = act!(s, {:activate, pennant.id, 0})
+      assert {:target, {:card, elf}} in options(s)
+      refute {:target, {:card, bear}} in options(s)
+    end
+
+    test "Oko's emblem is about the type chosen" do
+      {s, me, _, [bear, elf]} = ready(["Ordinary Bear", "Dawnhand Eulogist"])
+      {oko, s} = put(s, me, "Oko, Lorwyn Liege", counters: %{loyalty: 7})
+      s = next_turn(s, me)
+      last = options(s) |> Enum.filter(&match?({:activate, ^oko, _}, &1)) |> List.last()
+      s = s |> act!(last) |> choosing([{:choose, :elf}, {:creature_type, :elf}])
+      assert size(s, elf) == {6, 6} and has?(s, elf, :hexproof)
+      assert size(s, bear) == {4, 5}
+    end
+
+    test "Encumbered Reejerey and Sunderflock are asked about in play" do
+      {s, me, _, [_, _]} = ready(["Encumbered Reejerey", "Champion of the Path"], 6)
+      s = hit(s, [])
+      assert mine(s, me, "Encumbered Reejerey") != []
+      {id, s} = give(s, me, "Sunderflock")
+      assert {:cast, id} in options(s)
+    end
+  end
+
   test "wither deals its damage to creatures as counters" do
     {s, me, them, [slinger]} = ready(["Little Bear"])
     {champion, s} = put(s, them, "Champion of the Clachan")

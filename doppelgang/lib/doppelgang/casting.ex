@@ -903,6 +903,7 @@ defmodule Doppelgang.Casting do
 
     (x? or not prohibited?(s, p, card, 0)) and
       can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+      beheld_spared?(s, p, object, costs, mana) and
       case mode_choices(s, p, card) do
         nil ->
           if x?,
@@ -1181,6 +1182,13 @@ defmodule Doppelgang.Casting do
       Enum.count(State.player(s, p).graveyard, fn o ->
         Enum.all?(filters, &Target.card_holds?(o.card, &1))
       end)
+
+  # 202.3: 0 with none.
+  def reduction(s, p, {:greatest_mana_value, requirement}) do
+    for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
+      most -> max(most, Target.mana_value(s, o))
+    end
+  end
 
   # 208.1: 0 with none.
   def reduction(s, p, {:greatest_toughness, requirement}) do
@@ -1870,8 +1878,14 @@ defmodule Doppelgang.Casting do
         do:
           Enum.filter(
             ids,
-            &payable_after?(left, p, cost, [&1 | own_cost(s, id)], ids -- [&1], again)
+            &(payable_after?(left, p, cost, [&1 | own_cost(s, id)], ids -- [&1], again) or
+                (again == 0 and kind != :tap and spared?(s, p, spell(s, id).card, cost, &1)))
           ),
+        else: ids
+
+    ids =
+      if match?({:cost, :choose, {:behold_exile, _}}, choice),
+        do: Enum.filter(ids, &spared?(s, p, spell(s, id).card, cost, &1)),
         else: ids
 
     # A card from the hand only if what's left there pays the choices after this one.
@@ -2379,6 +2393,26 @@ defmodule Doppelgang.Casting do
   end
 
   defp times(cost, n), do: List.flatten(List.duplicate(cost, n))
+
+  # "Behold a Kithkin and exile it": there's one the rest can be paid without (a permanent that's
+  # exiled makes no mana, and convokes nothing).
+  defp beheld_spared?(s, p, object, costs, mana) do
+    case for({:choose_a, {:behold_exile, _} = r} <- costs, do: {:cost, :choose, r}) do
+      [] ->
+        true
+
+      [c | _] ->
+        Enum.any?(choosable(s, p, c, nil, object.id), &spared?(s, p, object.card, mana, &1))
+    end
+  end
+
+  # Whether `cost` can be paid by `p` for `card` once the permanent `id` is gone (or any other card).
+  defp spared?(s, p, card, cost, id) do
+    case Enum.split_with(s.battlefield, &(&1.id == id)) do
+      {[], _} -> true
+      {_, others} -> affordable?(State.put_battlefield(s, others), p, card, cost, :chosen)
+    end
+  end
 
   # Whether `cost` can be paid: with mana once delve and convoke have paid what they could,
   # or, for a spell no mana can be spent to cast, by them alone (every creature convoking).

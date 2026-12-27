@@ -102,8 +102,7 @@ card|Bile-Vial Boggart|211400
 card|Bitterbloom Bearer|18225
 card|Blight Rot|211400
 card|Blighted Blackthorn|211400
-card|Blood Crypt|28350
-card|Blood Crypt // Blood Crypt|8100
+card|Blood Crypt|36450
 card|Bloodline Bidding|28350
 card|Bloom Tender|18225
 card|Blossombind|211400
@@ -205,8 +204,7 @@ card|Gristle Glutton|211400
 card|Grub's Command|36450
 card|Grub, Storied Matriarch|36450
 card|Gutsplitter Gang|84483
-card|Hallowed Fountain|28350
-card|Hallowed Fountain // Hallowed Fountain|8100
+card|Hallowed Fountain|36450
 card|Harmonized Crescendo|28350
 card|Heirloom Auntie|211400
 card|Hexing Squelcher|36450
@@ -258,8 +256,7 @@ card|Noggle Robber|84483
 card|Noggle the Mind|84483
 card|Oko, Lorwyn Liege|18225
 card|Omni-Changeling|84483
-card|Overgrown Tomb|28350
-card|Overgrown Tomb // Overgrown Tomb|8100
+card|Overgrown Tomb|36450
 card|Perfect Intimidation|84483
 card|Personify|84483
 card|Pestered Wellguard|84483
@@ -311,8 +308,7 @@ card|Springleaf Drum|84483
 card|Spry and Mighty|36450
 card|Squawkroaster|84483
 card|Stalactite Dagger|211400
-card|Steam Vents|28350
-card|Steam Vents // Steam Vents|8100
+card|Steam Vents|36450
 card|Sting-Slinger|84483
 card|Stoic Grove-Guide|211400
 card|Stratosoarer|211400
@@ -326,8 +322,7 @@ card|Sygg, Wanderwine Wisdom|36450
 card|Tam, Mindful First-Year|28350
 card|Tanufel Rimespeaker|84483
 card|Taster of Wares|36450
-card|Temple Garden|28350
-card|Temple Garden // Temple Garden|8100
+card|Temple Garden|36450
 card|Temporal Cleansing|211400
 card|Tend the Sprigs|211400
 card|Thirst for Identity|84483
@@ -379,8 +374,7 @@ card|Ashling's Command|49378
 card|Ashling, Rekindled|49378
 card|Aurora Awakener|24689
 card|Bitterbloom Bearer|24689
-card|Blood Crypt|43146
-card|Blood Crypt // Blood Crypt|6232
+card|Blood Crypt|49378
 card|Bloodline Bidding|43146
 card|Bloom Tender|24689
 card|Bre of Clan Stoutarm|43146
@@ -415,8 +409,7 @@ card|Gloom Ripper|49378
 card|Goliath Daydreamer|49378
 card|Grub's Command|49378
 card|Grub, Storied Matriarch|49378
-card|Hallowed Fountain|43146
-card|Hallowed Fountain // Hallowed Fountain|6232
+card|Hallowed Fountain|49378
 card|Harmonized Crescendo|43146
 card|Hexing Squelcher|49378
 card|High Perfect Morcant|43146
@@ -435,8 +428,7 @@ card|Morningtide's Light|24689
 card|Mornsong Aria|43146
 card|Mutable Explorer|49378
 card|Oko, Lorwyn Liege|24689
-card|Overgrown Tomb|43146
-card|Overgrown Tomb // Overgrown Tomb|6232
+card|Overgrown Tomb|49378
 card|Raiding Schemes|43146
 card|Rhys, the Evermore|43146
 card|Rimefire Torque|43146
@@ -449,15 +441,13 @@ card|Slumbering Walker|49378
 card|Soul Immolation|24689
 card|Spinerock Tyrant|24689
 card|Spry and Mighty|49378
-card|Steam Vents|43146
-card|Steam Vents // Steam Vents|6232
+card|Steam Vents|49378
 card|Sunderflock|49378
 card|Sygg's Command|49378
 card|Sygg, Wanderwine Wisdom|49378
 card|Tam, Mindful First-Year|43146
 card|Taster of Wares|49378
-card|Temple Garden|43146
-card|Temple Garden // Temple Garden|6232
+card|Temple Garden|49378
 card|Trystan's Command|49378
 card|Trystan, Callous Cultivator|49378
 card|Twilight Diviner|49378
@@ -603,8 +593,7 @@ card|Bile-Vial Boggart|100100
 card|Bitterbloom Bearer|49725
 card|Blight Rot|100100
 card|Blighted Blackthorn|100100
-card|Blood Crypt|131670
-card|Blood Crypt // Blood Crypt|17550
+card|Blood Crypt|149220
 card|Bloodline Bidding|131670
 card|Bloom Tender|49725
 card|Blossombind|100100
@@ -706,8 +695,7 @@ card|Gristle Glutton|100100
 card|Grub's Command|149220
 card|Grub, Storied Matriarch|149220
 card|Gutsplitter Gang|261261
-card|Hallowed Fountain|131670
-card|Hallowed Fountain // Hallowed Fountain|17550
+card|Hallowed Fountain|149220
 card|Harmonized Crescendo|131670
 card|Heirloom Auntie|100100
 card|Hexing Squelcher|149220
@@ -759,8 +747,7 @@ card|Noggle Robber|261261
 card|Noggle the Mind|261261
 card|Oko, Lorwyn Liege|49725
 card|Omni-Changeling|261261
-card|Overgrown Tomb|131670
-card|Overgrown Tomb // Overgrown Tomb|17550
+card|Overgrown Tomb|149220
 card|Perfect Intimidation|261261
 card|Personify|261261
 card|Pestered Wellguard|261261
@@ -812,8 +799,7 @@ card|Springleaf Drum|261261
 card|Spry and Mighty|149220
 card|Squawkroaster|261261
 card|Stalactite Dagger|100100
-card|Steam Vents|131670
-card|Steam Vents // Steam Vents|17550
+card|Steam Vents|149220
 card|Sting-Slinger|261261
 card|Stoic Grove-Guide|100100
 card|Stratosoarer|100100
@@ -827,8 +813,7 @@ card|Sygg, Wanderwine Wisdom|149220
 card|Tam, Mindful First-Year|131670
 card|Tanufel Rimespeaker|261261
 card|Taster of Wares|149220
-card|Temple Garden|131670
-card|Temple Garden // Temple Garden|17550
+card|Temple Garden|149220
 card|Temporal Cleansing|100100
 card|Tend the Sprigs|100100
 card|Thirst for Identity|261261

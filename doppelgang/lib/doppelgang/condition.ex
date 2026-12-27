@@ -519,6 +519,10 @@ defmodule Doppelgang.Condition do
   def holds?(game, :your_main_phase, player, _object),
     do: game.active == player and game.step in [:main1, :main2]
 
+  # "While it has a -1/-1 counter on it", of what an ability triggers on.
+  def holds?(_game, {:it, :now, {:counter, kind}}, _player, object),
+    do: object != nil and Map.get(object.counters, kind, 0) > 0
+
   # "There is an Elf card in your graveyard."
   def holds?(game, {:graveyard_has, n, filters}, player, _object) do
     Enum.count(game.players[player].graveyard, fn o ->

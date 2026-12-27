@@ -91,7 +91,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(toughness_over_power colourless multicoloured monocoloured historic kicked modal prepared
+  @spell_qualities ~w(toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
                       single_target permanent chosen_type x_in_cost)a
 
   @typedoc """
@@ -888,17 +888,6 @@ defmodule Doppelgang.Oracle.Object do
          {:plural, {:noun, :player}} | rest
        ]),
        do: {:different_controllers, rest}
-
-  # "With toughness greater than its power".
-  defp qualifier([
-         {:word, "with"},
-         {:word, "toughness"},
-         {:word, "greater"},
-         {:word, "than"},
-         {:word, "its"},
-         {:word, "power"} | rest
-       ]),
-       do: {:toughness_over_power, rest}
 
   # 614.12: "creatures you control of the chosen type", "of the chosen color": what the
   # source chose as it entered (`Object.chosen_type`, `Object.colour`).

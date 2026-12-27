@@ -232,7 +232,8 @@ defmodule Doppelgang.CardAuditS2GreenTest do
       {flytrap, s} = put(s, a, "Omnivorous Flytrap")
       s = s |> graveyards(a, @four) |> attacking(a, b)
       s = s |> act!({:attack, flytrap}) |> act!(:done) |> until_asked()
-      s = s |> act!(perm(flytrap)) |> act!(hd([:no_target]))
+      # (There's no other creature for the second.)
+      s = act!(s, perm(flytrap))
       assert counters(finish(s), flytrap, :p1p1) == 2
       gone = State.update_player(s, a, &%{&1 | graveyard: []}) |> finish()
       assert counters(gone, flytrap, :p1p1) == 0

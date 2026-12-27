@@ -766,6 +766,8 @@ defmodule Doppelgang.Triggers do
       case {Map.get(occurrence.info, :player), t.when} do
         # "Whenever a player loses life, that player ...".
         {nil, {_, :player, _}} -> Map.put(a, :player, occurrence.player)
+        # "Whenever a player casts a spell, ... that player".
+        {nil, {:cast, _, _}} -> Map.put(a, :player, occurrence.player)
         {nil, _} -> a
         {p, _} -> Map.put(a, :player, p)
       end

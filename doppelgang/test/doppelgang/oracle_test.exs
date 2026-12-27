@@ -353,7 +353,10 @@ defmodule Doppelgang.OracleTest do
              }
 
     assert spell.("Tap one or two target creatures.") ==
-             %{targets: [:creature, {:up_to, :creature}], effects: [{:tap, 0}, {:tap, 1}]}
+             %{
+               targets: [:creature, {:up_to, {:related, :different, 0, :creature}}],
+               effects: [{:tap, 0}, {:tap, 1}]
+             }
 
     assert spell.("Return up to one other target creature to its owner's hand.") ==
              %{targets: [{:up_to, {:creature, [:another]}}], effects: [{:return_to_hand, 0}]}

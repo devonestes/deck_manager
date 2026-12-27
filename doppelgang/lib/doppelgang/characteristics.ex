@@ -579,23 +579,23 @@ defmodule Doppelgang.Characteristics do
   for every effect would ask for that one again, for ever.
   """
   def colours_among(game, p) do
-    game = only_colours(game)
+    game = only(game, &sets_colours?/1)
 
     for(o <- game.battlefield, o.controller == p, c <- colours(game, o), uniq: true, do: c)
     |> length()
   end
 
-  # The game with no effects and static abilities but those that set or add colours.
-  defp only_colours(game) do
+  # The game with no effects and static abilities but those `does?` is true of, one layer's.
+  defp only(game, does?) do
     sources =
       for a <- static_sources(game),
-          static = if(a.card.static && sets_colours?(a.card.static), do: a.card.static),
-          statics = Enum.filter(a.card.statics, &sets_colours?/1),
+          static = [a.card.static] |> Enum.filter(&(&1 && does?.(&1))) |> List.first(),
+          statics = Enum.filter(a.card.statics, does?),
           static != nil or statics != [],
           do: %{a | card: %{a.card | static: static, statics: statics}}
 
     game
-    |> Map.put(:effects, Enum.filter(game.effects, &sets_colours?/1))
+    |> Map.put(:effects, Enum.filter(game.effects, does?))
     |> Map.put(:statics, sources)
   end
 
@@ -981,7 +981,9 @@ defmodule Doppelgang.Characteristics do
 
   # "For each creature that entered the battlefield under your control this turn".
   defp per_card(%{per_happened: events} = static, game, a) do
-    n = Doppelgang.Triggers.happened(game, events, a.controller, a.id)
+    # Whether what entered was a creature is asked of what changes types alone (layer 4): asking
+    # for every effect would ask for this one again, for ever.
+    n = Doppelgang.Triggers.happened(only(game, &changes_types?/1), events, a.controller, a.id)
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 

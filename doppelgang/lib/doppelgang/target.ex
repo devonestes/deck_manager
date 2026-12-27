@@ -539,6 +539,14 @@ defmodule Doppelgang.Target do
   # existed on the battlefield (608.2h).
   defp resolved_filters(game, filters, source, caster) do
     Enum.map(filters, fn
+      # "Of the chosen type": the one the source's controller chose as it entered.
+      :chosen_type ->
+        case source &&
+               (State.permanent(game, source) || get_in(game.last_known, [source, :object])) do
+          %{chosen_type: type} -> {:subtypes, List.wrap(type)}
+          _ -> {:subtypes, []}
+        end
+
       # "With mana value X or less, where X is the number of modified creatures you control".
       {:max_mana_value, {:count, requirement}} ->
         n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
@@ -704,7 +712,7 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:max_total_pt, n}),
     do: is_integer(card.power) and is_integer(card.toughness) and card.power + card.toughness <= n
 
-  def card_holds?(card, :toughness_over_power),
+  def card_holds?(card, :toughness_above_power),
     do:
       :creature in card.types and is_integer(card.power) and is_integer(card.toughness) and
         card.toughness > card.power

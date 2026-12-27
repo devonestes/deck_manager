@@ -479,6 +479,25 @@ defmodule Doppelgang.SetTmtTest do
     assert s.active == them
   end
 
+  test "South Wind Avatar gains the toughness of what died" do
+    {s, me, _, [_, bear]} = ready(["South Wind Avatar", "Ordinary Bear"])
+    s = State.destroy(s, State.permanent(s, bear)) |> act!(:pass) |> finish()
+    assert life(s, me) == 25
+  end
+
+  test "Tokka & Rahzar hurt whoever pays less than a spell's mana value" do
+    {s, me, them, [_]} = ready(["Tokka & Rahzar, Terrible Twos"])
+    s = play(s, me, "Ordinary Bear")
+    assert life(s, me) == 20 and life(s, them) == 20
+    {card, s} = in_graveyard(s, me, "Ordinary Bear")
+    {_, s} = State.move(s, me, :graveyard, card, :exile)
+    [%{id: card}] = State.player(s, me).exile
+    s = State.may_play(s, me, card, s.turn, :cast, :free)
+    free = Enum.find(options(s), &(is_tuple(&1) and elem(&1, 1) == card))
+    s = s |> act!(free) |> finish()
+    assert life(s, me) == 17
+  end
+
   test "Turtle Van doubles the counters of a Mutant that crewed it" do
     {s, me, _, [van, mutant]} = ready(["Turtle Van", "Crustacean Commando"])
     s = State.add_counters(s, mutant, :p1p1, 1, me)

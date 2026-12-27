@@ -1589,9 +1589,18 @@ defmodule Doppelgang.Resolution do
           for o <- chosen, action <- actions, reduce: s do
             s ->
               cond do
-                State.permanent(s, o) -> apply_effect(s, action, chooser, {:permanent, o})
-                graveyard_owner(s, o) -> apply_effect(s, action, chooser, {:card, o})
-                true -> s
+                State.permanent(s, o) ->
+                  # (A copy that enters attacking: the player, where there's a choice of what.)
+                  case apply_effect(s, action, chooser, {:permanent, o}) do
+                    {:choice, {:choose_attacked, _, _}, s} -> s
+                    s -> s
+                  end
+
+                graveyard_owner(s, o) ->
+                  apply_effect(s, action, chooser, {:card, o})
+
+                true ->
+                  s
               end
           end
 
@@ -1814,6 +1823,11 @@ defmodule Doppelgang.Resolution do
               %{source: source} -> State.link_exile(s, source, owner, object.id, false)
               _ -> s
             end
+
+          # 401.4: on top of its owner's library.
+          {:library, position} ->
+            {object, s} = State.move(s, owner, zone, card, :library, position)
+            State.event(s, {:put_on_library, owner, object.card.name})
 
           # `{:battlefield, how}`: tapped, with counters (`entering/2`).
           to ->
@@ -2300,6 +2314,9 @@ defmodule Doppelgang.Resolution do
   defp sacrificed(term, _s, _o), do: term
 
   defp chosen(:chosen, quality), do: quality
+
+  # "Creatures of the chosen type", the creature type chosen as it resolves.
+  defp chosen(:chosen_type, quality), do: {:subtypes, [quality]}
 
   defp chosen(t, quality) when is_tuple(t),
     do: t |> Tuple.to_list() |> chosen(quality) |> List.to_tuple()
@@ -3521,16 +3538,7 @@ defmodule Doppelgang.Resolution do
   defp perform(s, spell, p, [{:take_poison, n}], next),
     do: s |> State.update_player(p, &%{&1 | poison: &1.poison + n}) |> run(spell, next)
 
-  # What another player chose to do, they do (`{:by, who, {:may, :you, ...}}`).
-  defp perform(s, spell, p, actions, next) do
-    actions =
-      for action <- actions do
-        theirs? = p != spell.controller and elem(action, tuple_size(action) - 1) == :you
-        if theirs? and target_index(action) == :you, do: {:as_player, p, action}, else: action
-      end
-
-    run(s, spell, actions ++ next)
-  end
+  defp perform(s, spell, _p, action, next), do: run(s, spell, action ++ next)
 
   # Their permanents that fit, with a `kind` counter, not yet chosen.
   defp with_counter(s, spell, p, kind, requirement, chosen) do

@@ -23,7 +23,7 @@ defmodule Doppelgang.Terms do
     draws: ~w(draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
     # Looking at cards and choosing among them: the next draws get better, not more.
     selects:
-      ~w(scry surveil dig look_top look_top_may_reveal put_from_among put_rest reveal_until reveal_top_if
+      ~w(milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest reveal_until reveal_top_if
          exile_top_until top_revealed looks_at_top look_at_card search_keep put_this_way picks
          separate_piles opponent_picks if_none_taken from_top bottom_from_hand)a,
     # Cards from a library to a graveyard or to exile for good.
@@ -91,7 +91,8 @@ defmodule Doppelgang.Terms do
     changes_life:
       ~w(set_life gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
     # Counters are taken off permanents.
-    spends_counters: ~w(remove_any_counters remove_counter_each remove_counters remove_one_counter
+    spends_counters:
+      ~w(remove_counter_of_choice remove_any_counters remove_counter_each remove_counters remove_one_counter
          remove_all_counters lose_player_counters)a,
     # A spell or ability gets other targets.
     redirects: ~w(change_target change_target_to_source choose_new_targets)a,
@@ -117,7 +118,7 @@ defmodule Doppelgang.Terms do
     # It blocks more or fights with its toughness.
     defends: ~w(assigns_toughness attacks_despite_defender extra_block)a,
     # Its bonus is counted from what else there is.
-    scales: ~w(per_attached per_every per_namesake)a,
+    scales: ~w(per_happened per_attached per_every per_namesake)a,
     # Chance decides: a coin, a die, a card at random.
     random: ~w(at_random flip_coin roll discard_random exile_random put_random)a,
     # A hand is shown.
@@ -140,7 +141,8 @@ defmodule Doppelgang.Terms do
     # Off the battlefield, to its owner's hand or library.
     bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
-    removes: ~w(sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+    removes:
+      ~w(sacrifice_unlike sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
     taps: ~w(detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(search_land search_card search_zones search_keep exiled_to_hand)a,
@@ -174,13 +176,13 @@ defmodule Doppelgang.Terms do
     # `Doppelgang.DeckModel`'s keyword inputs, in the card and deck networks.
     deck_model_keywords: ~w(deathtouch first_strike haste reach vigilance)a,
     # `Card.does/1`, the roles of the card and deck networks and the removal traits.
-    card_does: ~w(choose_from_hand counter_unless_pays)a
+    card_does: ~w(counter_all choose_from_hand counter_unless_pays)a
   }
 
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -190,7 +192,7 @@ defmodule Doppelgang.Terms do
     attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
-      ~w(put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
+      ~w(championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
          put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
          owner_puts_top_permanent)a,
@@ -200,17 +202,17 @@ defmodule Doppelgang.Terms do
     rare:
       ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
-    single_rules: ~w(power_up_again heals_other_damage all_creature_types)a,
+    single_rules: ~w(no_counters power_up_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
-      ~w(assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
+      ~w(assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
          activate dilemma)a,
     # The number a static ability's count starts from; the bonus itself is read.
     static_counting: ~w(base_amount)a,
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(colours_among_at_least graveyard_has subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
@@ -225,7 +227,7 @@ defmodule Doppelgang.Terms do
     # A kind of counter or permanent that a condition or a replacement is about.
     kinds: ~w(charge spacecraft)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.
-    costs: ~w(W U B R G C put_counter remove_counter_a)a
+    costs: ~w(choose_a W U B R G C put_counter remove_counter_a)a
   }
 
   @by_term (for {meaning, terms} <- @means, term <- terms, reduce: %{} do

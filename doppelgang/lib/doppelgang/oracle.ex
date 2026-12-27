@@ -5509,7 +5509,8 @@ defmodule Doppelgang.Oracle do
 
         ctx
         |> emit({:by, :you, may})
-        |> emit({:by, :each_opponent, may})
+        # (What they choose to do is theirs to do, too.)
+        |> emit({:by, :each_opponent, put_elem(may, 2, [{:by, :each_opponent, shuffle}])})
         |> then(&sentences(rest, &1))
 
       # "Put a +1/+1 counter on target creature that crewed it this turn. Then if that creature is a
@@ -14572,7 +14573,8 @@ defmodule Doppelgang.Oracle do
         [_, who, way] = match
         {who, ctx} = player(who, ctx)
         way = if way == "up", do: :up, else: :down
-        emit(ctx, {:lose_life, {:amount, {:half, way, {:life_of, who}}}, who})
+        life = if who == :you, do: :life_total, else: {:life_of, who}
+        emit(ctx, {:lose_life, {:amount, {:half, way, life}}, who})
 
       # "The next noncreature spell you cast this turn has affinity for artifacts" (702.41a): it
       # costs {1} less for each artifact you control.
@@ -14721,9 +14723,10 @@ defmodule Doppelgang.Oracle do
       match =
           Regex.run(~r/^put ((?:an? [a-z ]+? counter, )+and an? [a-z ]+? counter) on (.+)$/, text) ->
         [_, counters, what] = match
+        {what, ctx} = object(what, ctx)
 
         for [_, kind] <- Regex.scan(~r/an? ([a-z ]+?) counter/, counters), reduce: ctx do
-          ctx -> clause("put a #{kind} counter on #{what}", ctx)
+          ctx -> emit(ctx, {:put_counters, counter_kind(kind), 1, what})
         end
 
       # "It deals damage equal to its power to each opponent", of what the ability triggered on.
@@ -18700,7 +18703,8 @@ defmodule Doppelgang.Oracle do
           chosen_amount(n, ctx)
 
         {:quantity, {:toughness, :it}} ->
-          {:amount, {:toughness, ctx.it || :source}}
+          of = if ctx.it == :subject_card, do: :subject, else: ctx.it || :source
+          {:amount, {:toughness, of}}
 
         # "Whenever a Mutant you control dies, you draw cards equal to its power": of the
         # object that triggered the ability, as it last existed (608.2h).
