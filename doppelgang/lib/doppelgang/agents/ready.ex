@@ -187,11 +187,14 @@ defmodule Doppelgang.Agents.Ready do
     end
   end
 
-  @doc "What an idle use costs in the weighing (`idle_cost:`, in chance of winning), 0.0 for anything else."
+  @doc """
+  What a play costs in the weighing for the moment it is made at, in chance of winning: an idle use `idle_cost:`, a
+  card that could be cast later what `Doppelgang.Agents.Early.cost/3` says, anything else 0.0.
+  """
   def cost(view, option, config) do
     if match?({:activate, _, _}, option) and idle?(view, option),
       do: Map.get(config, :idle_cost, 0.05),
-      else: 0.0
+      else: Doppelgang.Agents.Early.cost(view, option, config)
   end
 
   @doc "The creatures (objects) the ability's crew cost would tap, `[]` if it has none or can't be paid."

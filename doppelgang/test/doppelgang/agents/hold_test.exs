@@ -176,7 +176,7 @@ defmodule Doppelgang.Agents.HoldTest do
              view,
              options,
              {:cast, mystic},
-             config.(consider_holds: false, consider_steps: [:main1])
+             config.(consider_holds: false, consider_steps: [:main1], wait_for_window: false)
            ) == {:cast, mystic}
   end
 end

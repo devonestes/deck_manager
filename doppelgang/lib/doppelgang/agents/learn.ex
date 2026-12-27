@@ -35,7 +35,14 @@ defmodule Doppelgang.Agents.Learn do
   the plays against the rules' play, and `:hold` only passing against it.
   """
   def priority(view, options, choice, config) do
-    choice = in_window(view, options, choice, config)
+    spell? = on?(config, :priority) or on?(config, :spell)
+
+    # Outside the moments plays are weighed in, a card that can be cast at any time waits for the next of them.
+    choice =
+      if spell? and Doppelgang.Agents.Early.waits?(view, choice, config),
+        do: :pass,
+        else: in_window(view, options, choice, config)
+
     ready(view, options, choice, config)
   end
 
