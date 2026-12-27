@@ -119,6 +119,22 @@ defmodule Doppelgang.CardSet do
     sheets |> Map.values() |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq_by(& &1.name)
   end
 
+  @doc "How many of each playable card `packs` boosters hold on average: `%{name => copies}`."
+  def expected(%__MODULE__{variants: variants, sheets: sheets}, packs \\ 24) do
+    all = variants |> Enum.map(&elem(&1, 0)) |> Enum.sum()
+
+    for {weight, counts} <- variants,
+        {sheet, count} <- counts,
+        cards = Map.get(sheets, sheet, []),
+        total = cards |> Enum.map(&elem(&1, 1)) |> Enum.sum(),
+        {card, w} <- cards,
+        reduce: %{} do
+      acc ->
+        n = packs * weight / all * count * w / total
+        Map.update(acc, card.name, n, &(&1 + n))
+    end
+  end
+
   @doc "Cards in a pack (the first variant's; every variant of a set has as many)."
   def pack_size(%__MODULE__{variants: [{_, counts} | _]}),
     do: counts |> Map.values() |> Enum.sum()

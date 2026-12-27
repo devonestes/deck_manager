@@ -346,7 +346,9 @@ defmodule Doppelgang.DeckNets do
   def ratings(%{offsets: offsets} = model) do
     cards = for name <- Map.keys(offsets), Card.card?(name), do: Card.get(name)
     {lands, spells} = Enum.split_with(cards, &Card.land?/1)
-    scale = Environment.network_scale()
+
+    # (In the spread the other networks have learned to read, whatever games have said of how far beliefs hold.)
+    scale = Environment.network_scale() / CardModel.unit(model)
 
     rated =
       model |> CardModel.values(spells, scale: scale) |> Map.take(Enum.map(spells, & &1.name))
