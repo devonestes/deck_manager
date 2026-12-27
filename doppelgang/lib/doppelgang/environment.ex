@@ -25,6 +25,10 @@ defmodule Doppelgang.Environment do
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
     },
+    tla: %{
+      title: "Avatar: The Last Airbender",
+      file: Path.expand("../../priv/sets/tla.txt", __DIR__)
+    },
     tmt: %{
       title: "Teenage Mutant Ninja Turtles",
       file: Path.expand("../../priv/sets/tmt.txt", __DIR__)

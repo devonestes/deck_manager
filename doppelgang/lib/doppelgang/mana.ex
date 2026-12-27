@@ -460,6 +460,19 @@ defmodule Doppelgang.Mana do
         {:source_counters, kind} ->
           times(ability.add, Map.get(object.counters, kind, 0))
 
+        # "... the greatest power among creatures you control", "the greatest number of creatures you
+        # control that have a creature type in common".
+        {kind, requirement} when kind in [:greatest_power, :most_sharing_type] ->
+          among =
+            for o <- s.battlefield, Target.matches?(s, o, requirement, object.controller), do: o
+
+          n =
+            if kind == :greatest_power,
+              do: among |> Enum.map(&Characteristics.power(s, &1)) |> Enum.max(fn -> 0 end),
+              else: Characteristics.most_sharing_type(s, among)
+
+          times(ability.add, n)
+
         # "Add X mana ..., where X is ~'s power."
         :source_power ->
           times(ability.add, Characteristics.power(s, object))
@@ -736,21 +749,55 @@ defmodule Doppelgang.Mana do
 
   @doc """
   106.4, 500.4: mana empties from every pool as a step or phase ends, but for mana that its player
-  doesn't lose this turn (`kept_mana`, as long as it's unspent).
+  doesn't lose this turn (`kept_mana`, as long as it's unspent) or before the end of combat
+  (`combat_mana`). "If you would lose unspent mana, that mana becomes red instead" (614.1a, the
+  flag `{:lost_mana_becomes, :R}`), and "you don't lose unspent red mana as steps and phases end"
+  is that of red mana alone (`{:keeps_mana, :R}`).
   """
   def empty_pools(s) do
-    Enum.reduce(s.order, s, fn p, s ->
-      State.update_player(s, p, fn player ->
-        left =
-          for {key, n} <- player.kept_mana,
-              k = min(n, Map.get(player.mana, key, 0)),
-              k > 0,
-              into: %{},
-              do: {key, k}
+    combat? =
+      s.step in [:beginning_of_combat, :declare_attackers, :declare_blockers, :combat_damage]
 
-        %{player | mana: left, kept_mana: left, creature_mana: %{}}
-      end)
+    Enum.reduce(s.order, s, fn p, s ->
+      player = State.player(s, p)
+
+      if player.mana == %{} and player.kept_mana == %{} and player.combat_mana == %{} do
+        s
+      else
+        kept = left_of(player.kept_mana, player.mana)
+        combat = if combat?, do: left_of(player.combat_mana, less_mana(player.mana, kept))
+        mana = add(kept, combat || %{})
+        lost = less_mana(player.mana, mana)
+        mana = add(mana, not_lost(s, p, lost))
+
+        State.update_player(
+          s,
+          p,
+          &%{&1 | mana: mana, kept_mana: kept, combat_mana: combat || %{}, creature_mana: %{}}
+        )
+      end
     end)
+  end
+
+  # As much of `some` as there still is in the pool.
+  defp left_of(some, pool) do
+    for {key, n} <- some, k = min(n, Map.get(pool, key, 0)), k > 0, into: %{}, do: {key, k}
+  end
+
+  defp less_mana(pool, some) do
+    for {key, n} <- pool, k = n - Map.get(some, key, 0), k > 0, into: %{}, do: {key, k}
+  end
+
+  defp not_lost(_s, _p, lost) when lost == %{}, do: %{}
+
+  defp not_lost(s, p, lost) do
+    cond do
+      colour = Enum.find(@colours, &State.player_has?(s, p, {:lost_mana_becomes, &1})) ->
+        %{colour => lost |> Map.values() |> Enum.sum()}
+
+      true ->
+        Map.filter(lost, fn {key, _} -> State.player_has?(s, p, {:keeps_mana, base(key)}) end)
+    end
   end
 
   @doc """

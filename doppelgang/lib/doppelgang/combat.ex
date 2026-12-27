@@ -110,6 +110,17 @@ defmodule Doppelgang.Combat do
 
   # 508.1c: "Creatures named Lightning Rager can't attack you or planeswalkers you control."
   defp attack_barred?(s, attacker) do
+    # "Only land creatures can attack during that combat phase."
+    others? =
+      Enum.any?(s.effects, fn
+        %{combat_only: which} -> not Target.matches?(s, attacker, which, attacker.controller)
+        _ -> false
+      end)
+
+    others? or attack_barred_by?(s, attacker)
+  end
+
+  defp attack_barred_by?(s, attacker) do
     Enum.any?(Characteristics.saying(s, :attackers_barred), fn o ->
       o.controller != attacker.controller and
         Enum.any?(
@@ -411,10 +422,12 @@ defmodule Doppelgang.Combat do
 
   # 509.1c: "must be blocked if able": while no creature blocks it, a block of it, if any
   # creature can make one.
+  # ("All creatures able to block it do so", `:lure`: every one of them, not just one.)
   defp must_block(s, free, attackers, blocks) do
     for a <- attackers,
-        has?(s, a, :must_be_blocked),
-        not Enum.any?(blocks, &(elem(&1, 1) == a.id)),
+        has?(s, a, :lure) or
+          (has?(s, a, :must_be_blocked) and not Enum.any?(blocks, &(elem(&1, 1) == a.id))),
+        not enough_blockers?(s, a, blocks),
         menace_satisfiable?(s, a, blocks, free),
         b <- free,
         can_block?(s, b, a),

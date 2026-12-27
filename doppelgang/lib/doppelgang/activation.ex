@@ -401,7 +401,9 @@ defmodule Doppelgang.Activation do
   # 702.51a: untapped creatures can pay a convoke ability's mana (its `convoke` lists what may
   # be tapped, as `Casting.convoked/5`).
   defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: kinds}) when is_list(kinds) do
-    cost = Casting.convoked(s, p, Casting.with_x(symbols, 0), false, kinds)
+    # (Not one that's to be tapped or to leave for the cost besides.)
+    helped = if except, do: State.update_permanent(s, except, &%{&1 | tapped: true}), else: s
+    cost = Casting.convoked(helped, p, Casting.with_x(symbols, 0), false, kinds)
     Mana.affordable?(s, p, cost, except)
   end
 
@@ -506,6 +508,12 @@ defmodule Doppelgang.Activation do
     s =
       %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
       |> State.event({:activate, p, source.card.name, object.id})
+      |> then(
+        &if(:waterbend in (Map.get(ability, :convoke) || []),
+          do: State.event(&1, {:bend, :waterbend, p}),
+          else: &1
+        )
+      )
       # 700.2b: a modal ability's mode is chosen as it's activated (each is an ability here).
       |> then(
         &if(Map.get(ability, :modal), do: State.event(&1, {:modes, p, object.id, [0]}), else: &1)

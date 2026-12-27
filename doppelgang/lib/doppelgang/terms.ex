@@ -89,7 +89,7 @@ defmodule Doppelgang.Terms do
          counters_changed)a,
     # A life total goes up, down, or to a number.
     changes_life:
-      ~w(set_life gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
+      ~w(set_life exchange_life gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
     # Counters are taken off permanents.
     spends_counters:
       ~w(remove_counter_of_choice remove_any_counters remove_counter_each remove_counters remove_one_counter
@@ -99,14 +99,14 @@ defmodule Doppelgang.Terms do
     # A rule of the game is changed for a player: no hand size, no life gained, no loss at 0 loyalty.
     player_rules: ~w(player_has max_hand_size zero_loyalty_stays has_until_next_turn storied)a,
     # Spells and abilities that wait for your own main phase can be used at any time.
-    gives_flash: ~w(cast_with_flash flash_for loyalty_at_instant equip_at_instant
+    gives_flash: ~w(cast_with_flash next_flash flash_for loyalty_at_instant equip_at_instant
          flash_if)a,
     # Your spells get an ability or a rule of their own.
     spells_gain: ~w(spells_are spells_have)a,
     # Attackers, or one that attacks alone, get more.
     attack_bonus: ~w(pump_attackers exalted)a,
     # Your untapped creatures or artifacts pay or work for it.
-    tap_to_pay: ~w(saddle crew_power convoke improvise)a,
+    tap_to_pay: ~w(pay_waterbend saddle crew_power convoke improvise)a,
     # Permanents untap when they otherwise wouldn't.
     untaps: ~w(untap untapping others_enter_untapped tap_or_untap untap_lands)a,
     # A colour, a type, a kind or a permanent is chosen, and the card is about that.
@@ -118,13 +118,13 @@ defmodule Doppelgang.Terms do
     # It blocks more or fights with its toughness.
     defends: ~w(assigns_toughness attacks_despite_defender extra_block)a,
     # Its bonus is counted from what else there is.
-    scales: ~w(per_happened per_attached per_every per_namesake)a,
+    scales: ~w(per_creature_type per_happened per_attached per_every per_namesake)a,
     # Chance decides: a coin, a die, a card at random.
     random: ~w(at_random flip_coin roll discard_random exile_random put_random)a,
     # A hand is shown.
     peeks: ~w(reveal_hand)a,
     # A graveyard goes back into its library.
-    refills: ~w(graveyard_to_library zones_to_library graveyard_to_bottom)a,
+    refills: ~w(redraw_hand graveyard_to_library zones_to_library graveyard_to_bottom)a,
     # Equipment and Auras are attached or moved without paying.
     attaches_free:
       ~w(attach_between attach_entered attach_one attach_subject attach_target attach_to
@@ -134,7 +134,7 @@ defmodule Doppelgang.Terms do
       ~w(create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(put_counters double_counters bolster adapt proliferate put_source_counters move_counters move_x_counters another_counter_of_each
+      ~w(put_counters double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
@@ -142,14 +142,16 @@ defmodule Doppelgang.Terms do
     bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes:
-      ~w(sacrifice_unlike sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+      ~w(sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
-    taps: ~w(detain skip_untap cant_untap deals_no_damage)a,
+    taps: ~w(skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(search_land search_card search_zones search_keep exiled_to_hand)a,
-    ramps: ~w(search_land add_mana add_mana_of untap_lands reveal_top_land keep_mana mana_extra)a,
-    steals: ~w(gain_control take_control exchange_control gain_control_while controls_host)a,
+    ramps:
+      ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
+    steals:
+      ~w(gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
     protected:
-      ~w(hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
+      ~w(prevent_combat_damage damage_to_counters hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
          phantom spells_uncounterable next_spell_uncounterable player_protection
          shield_from_opponents prevents no_combat_damage_to takes_your_damage
          grant_while_source no_abilities_from)a,
@@ -192,7 +194,7 @@ defmodule Doppelgang.Terms do
     attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
-      ~w(championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
+      ~w(hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
          put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
          owner_puts_top_permanent)a,
@@ -200,19 +202,19 @@ defmodule Doppelgang.Terms do
     # again, what a spell notes as it is cast, a battle's defense number, the wrapper of "as long as",
     # and events that only start triggers.
     rare:
-      ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state)a,
+      ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules: ~w(no_counters power_up_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
-      ~w(assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
+      ~w(next_combat_only assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
          activate dilemma)a,
     # The number a static ability's count starts from; the bonus itself is read.
     static_counting: ~w(base_amount)a,
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(colours_among_at_least graveyard_has subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(colours_among_at_least graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least

@@ -1,0 +1,1517 @@
+# Avatar: The Last Airbender (TLA): the cards other files don't have already.
+# Left out: Azula, Cunning Usurper; Bribery; Diaochan, Artful Beauty; Elemental Teachings; Firebender Ascension; Hama, the Bloodbender; Iroh, Grand Lotus; Koh, the Face Stealer; Mirrorwing Dragon; Sakashima of a Thousand Faces; Secret of Bloodbending; Teferi's Protection; The Legend of Yangchen; The Rise of Sozin.
+
+Aang's Journey {2}
+Sorcery — Lesson
+Kicker {2} (You may pay an additional {2} as you cast this spell.)
+Search your library for a basic land card. If this spell was kicked, instead search your library for a basic land card and a Shrine card. Reveal those cards, put them into your hand, then shuffle.
+You gain 2 life.
+
+Aang, the Last Airbender {3}{W}
+Legendary Creature — Human Avatar Ally 3/2
+Flying
+When Aang enters, airbend up to one other target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Whenever you cast a Lesson spell, Aang gains lifelink until end of turn.
+
+Abandon Attachments {1}{U/R}
+Instant — Lesson
+You may discard a card. If you do, draw two cards.
+
+Accumulate Wisdom {1}{U}
+Instant — Lesson
+Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard.
+
+Agent of Treachery {5}{U}{U}
+Creature — Human Rogue 2/3
+When this creature enters, gain control of target permanent.
+At the beginning of your end step, if you control three or more permanents you don't own, draw three cards.
+
+Agna Qel'a
+Land
+This land enters tapped unless you control a basic land.
+{T}: Add {U}.
+{2}{U}, {T}: Draw a card, then discard a card.
+
+Air Nomad Legacy {W}{U}
+Enchantment
+When this enchantment enters, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Creatures you control with flying get +1/+1.
+
+Airbender Ascension {1}{W}
+Enchantment
+When this enchantment enters, airbend up to one target creature.
+Whenever a creature you control enters, put a quest counter on this enchantment.
+At the beginning of your end step, if this enchantment has four or more quest counters on it, exile up to one target creature you control, then return it to the battlefield under its owner's control.
+
+Airbender's Reversal {1}{W}
+Instant — Lesson
+Choose one —
+• Destroy target attacking creature.
+• Airbend target creature you control. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+
+Airbending Lesson {2}{W}
+Instant — Lesson
+Airbend target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Draw a card.
+
+Airship Engine Room
+Land
+This land enters tapped.
+{T}: Add {U} or {R}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Allies at Last {2}{G}
+Instant
+Affinity for Allies (This spell costs {1} less to cast for each Ally you control.)
+Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls.
+
+Appa, Loyal Sky Bison {4}{W}{W}
+Legendary Creature — Bison Ally 4/4
+Flying
+Whenever Appa enters or attacks, choose one —
+• Target creature you control gains flying until end of turn.
+• Airbend another target nonland permanent you control. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+
+Appa, Steadfast Guardian {2}{W}{W}
+Legendary Creature — Bison Ally 3/4
+Flash
+Flying
+When Appa enters, airbend any number of other target nonland permanents you control. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
+Whenever you cast a spell from exile, create a 1/1 white Ally creature token.
+
+Avatar Aang {R}{G}{W}{U}
+Legendary Creature — Human Avatar Ally 4/4
+Flying, firebending 2
+Whenever you waterbend, earthbend, firebend, or airbend, draw a card. Then if you've done all four this turn, transform Avatar Aang.
+//
+Aang, Master of Elements
+Legendary Creature — Avatar Ally 6/6
+Flying
+Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can reduce generic costs.)
+At the beginning of each upkeep, you may transform Aang, Master of Elements. If you do, you gain 4 life, draw four cards, put four +1/+1 counters on him, and he deals 4 damage to each opponent.
+
+Avatar Destiny {2}{G}{G}
+Enchantment — Aura
+Enchant creature you control
+Enchanted creature gets +1/+1 for each creature card in your graveyard and is an Avatar in addition to its other types.
+When enchanted creature dies, mill cards equal to its power. Return this card to its owner's hand and up to one creature card milled this way to the battlefield under your control.
+
+Avatar Enthusiasts {2}{W}
+Creature — Human Peasant Ally 2/2
+Whenever another Ally you control enters, put a +1/+1 counter on this creature.
+
+Avatar's Wrath {2}{W}{W}
+Sorcery
+Choose up to one target creature, then airbend all other creatures. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
+Until your next turn, your opponents can't cast spells from anywhere other than their hands.
+Exile Avatar's Wrath.
+
+Azula Always Lies {1}{B}
+Instant — Lesson
+Choose one or both —
+• Target creature gets -1/-1 until end of turn.
+• Put a +1/+1 counter on target creature.
+
+Azula, On the Hunt {3}{B}
+Legendary Creature — Human Noble 4/3
+Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+Whenever Azula attacks, you lose 1 life and create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Ba Sing Se
+Land
+This land enters tapped unless you control a basic land.
+{T}: Add {G}.
+{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Badgermole {4}{G}
+Creature — Badger Mole 4/4
+When this creature enters, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Creatures you control with +1/+1 counters on them have trample.
+
+Barrels of Blasting Jelly {1}
+Artifact
+{1}: Add one mana of any color. Activate only once each turn.
+{5}, {T}, Sacrifice this artifact: It deals 5 damage to target creature.
+
+Beastmaster Ascension {2}{G}
+Enchantment
+Whenever a creature you control attacks, you may put a quest counter on this enchantment.
+As long as this enchantment has seven or more quest counters on it, creatures you control get +5/+5.
+
+Beetle-Headed Merchants {4}{B}
+Creature — Human Citizen 5/4
+Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, draw a card and put a +1/+1 counter on this creature.
+
+Beifong's Bounty Hunters {2}{B}{G}
+Creature — Human Mercenary 4/4
+Whenever a nonland creature you control dies, earthbend X, where X is that creature's power. (Target land you control becomes a 0/0 creature with haste that's still a land. Put X +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Bender's Waterskin {3}
+Artifact
+Untap this artifact during each other player's untap step.
+{T}: Add one mana of any color.
+
+Benevolent River Spirit {U}{U}
+Creature — Spirit 4/5
+As an additional cost to cast this spell, waterbend {5}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Flying, ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+When this creature enters, scry 2.
+
+Bitter Work {1}{R}{G}
+Enchantment
+Whenever you attack a player with one or more creatures with power 4 or greater, draw a card.
+Exhaust — {4}: Earthbend 4. Activate only during your turn. (Target land you control becomes a 0/0 creature with haste that's still a land. Put four +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped. Activate each exhaust ability only once.)
+
+Black Sun's Zenith {X}{B}{B}
+Sorcery
+Put X -1/-1 counters on each creature. Shuffle Black Sun's Zenith into its owner's library.
+
+Blasphemous Act {8}{R}
+Sorcery
+This spell costs {1} less to cast for each creature on the battlefield.
+Blasphemous Act deals 13 damage to each creature.
+
+Bloodchief Ascension {B}
+Enchantment
+At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)
+Whenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.
+
+Boar-q-pine {2}{R}
+Creature — Boar Porcupine 2/2
+Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
+
+Boiling Rock Rioter {2}{B}
+Creature — Human Rogue Ally 3/3
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+Tap an untapped Ally you control: Exile target card from a graveyard.
+Whenever this creature attacks, you may cast an Ally spell from among cards you own exiled with this creature.
+
+Brought Back {W}{W}
+Instant
+Choose up to two target permanent cards in your graveyard that were put there from the battlefield this turn. Return them to the battlefield tapped.
+
+Bumi Bash {3}{R}
+Sorcery
+Choose one —
+• Bumi Bash deals damage equal to the number of lands you control to target creature.
+• Destroy target land creature or nonbasic land.
+
+Bumi, King of Three Trials {5}{G}
+Legendary Creature — Human Noble Ally 4/4
+When Bumi enters, choose up to X, where X is the number of Lesson cards in your graveyard —
+• Put three +1/+1 counters on Bumi.
+• Target player scries 3.
+• Earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land. Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Bumi, Unleashed {3}{R}{G}
+Legendary Creature — Human Noble Ally 5/4
+Trample
+When Bumi enters, earthbend 4.
+Whenever Bumi deals combat damage to a player, untap all lands you control. After this phase, there is an additional combat phase. Only land creatures can attack during that combat phase.
+
+Buzzard-Wasp Colony {3}{B}
+Creature — Bird Insect 2/2
+Flying
+When this creature enters, you may sacrifice an artifact or creature. If you do, draw a card.
+Whenever another creature you control dies, if it had counters on it, put its counters on this creature.
+
+Callous Inspector {B}
+Creature — Human Soldier 1/1
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature dies, it deals 1 damage to you. Create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Canyon Crawler {4}{B}{B}
+Creature — Spider Beast 6/6
+Deathtouch
+When this creature enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Swampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
+
+Cat-Gator {6}{B}
+Creature — Fish Crocodile 3/2
+Lifelink
+When this creature enters, it deals damage equal to the number of Swamps you control to any target.
+
+Cat-Owl {3}{W/U}
+Creature — Cat Bird 3/3
+Flying
+Whenever this creature attacks, untap target artifact or creature.
+
+Clone {3}{U}
+Creature — Shapeshifter 0/0
+You may have this creature enter as a copy of any creature on the battlefield.
+
+Clone Legion {7}{U}{U}
+Sorcery
+For each creature target player controls, create a token that's a copy of that creature.
+
+Combustion Man {3}{R}{R}
+Legendary Creature — Human Assassin 4/6
+Whenever Combustion Man attacks, destroy target permanent unless its controller has Combustion Man deal damage to them equal to his power.
+
+Combustion Technique {1}{R}
+Instant — Lesson
+Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature. If that creature would die this turn, exile it instead.
+
+Compassionate Healer {1}{W}
+Creature — Human Cleric Ally 2/2
+Whenever this creature becomes tapped, you gain 1 life and scry 1. (Look at the top card of your library. You may put it on the bottom.)
+
+Corrupt Court Official {1}{B}
+Creature — Human Advisor 1/1
+When this creature enters, target opponent discards a card.
+
+Crashing Wave {U}{U}
+Sorcery
+As an additional cost to cast this spell, waterbend {X}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Tap up to X target creatures, then distribute three stun counters among any number of tapped creatures your opponents control. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Crescent Island Temple {3}{R}
+Legendary Enchantment — Shrine
+When Crescent Island Temple enters, for each Shrine you control, create a 1/1 red Monk creature token with prowess. (Whenever you cast a noncreature spell, it gets +1/+1 until end of turn.)
+Whenever another Shrine you control enters, create a 1/1 red Monk creature token with prowess.
+
+Cruel Administrator {3}{B}{R}
+Creature — Human Soldier 5/4
+Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.
+Whenever this creature attacks, create a 2/2 red Soldier creature token with firebending 1. (Whenever it attacks, add {R}. This mana lasts until end of combat.)
+
+Cruel Tutor {2}{B}
+Sorcery
+Search your library for a card, then shuffle and put that card on top. You lose 2 life.
+
+Cunning Maneuver {1}{R}
+Instant
+Target creature gets +3/+1 until end of turn.
+Create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Curious Farm Animals {W}
+Creature — Boar Elk Bird Ox 1/1
+When this creature dies, you gain 3 life.
+{2}, Sacrifice this creature: Destroy up to one target artifact or enchantment.
+
+Cycle of Renewal {2}{G}
+Instant — Lesson
+Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+
+Dai Li Agents {3}{B}{G}
+Creature — Human Soldier 3/4
+When this creature enters, earthbend 1, then earthbend 1. (To earthbend 1, target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)
+Whenever this creature attacks, each opponent loses X life and you gain X life, where X is the number of creatures you control with +1/+1 counters on them.
+
+Dai Li Indoctrination {1}{B}
+Sorcery — Lesson
+Choose one —
+• Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card.
+• Earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Day of Black Sun {X}{B}{B}
+Sorcery
+Each creature with mana value X or less loses all abilities until end of turn. Destroy those creatures.
+
+Deadly Precision {B}
+Sorcery
+As an additional cost to cast this spell, pay {4} or sacrifice an artifact or creature.
+Destroy target creature.
+
+Deserter's Disciple {1}{R}
+Creature — Human Rebel Ally 2/2
+{T}: Another target creature you control with power 2 or less can't be blocked this turn.
+
+Destined Confrontation {2}{W}{W}
+Sorcery
+Each player chooses any number of creatures they control with total power 4 or less, then sacrifices all other creatures they control.
+
+Diligent Zookeeper {3}{G}
+Creature — Human Citizen Ally 4/4
+Each non-Human creature you control gets +1/+1 for each of its creature types, to a maximum of 10.
+
+Dockside Extortionist {1}{R}
+Creature — Goblin Pirate 1/2
+When this creature enters, create X Treasure tokens, where X is the number of artifacts and enchantments your opponents control. (Treasure tokens are artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Dragonfly Swarm {1}{U}{R}
+Creature — Dragon Insect */3
+Flying, ward {1} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+This creature's power is equal to the number of noncreature, nonland cards in your graveyard.
+When this creature dies, if there's a Lesson card in your graveyard, draw a card.
+
+Drannith Magistrate {1}{W}
+Creature — Human Wizard 1/3
+Your opponents can't cast spells from anywhere other than their hands.
+
+Earth King's Lieutenant {G}{W}
+Creature — Human Soldier Ally 1/1
+Trample
+When this creature enters, put a +1/+1 counter on each other Ally creature you control.
+Whenever another Ally you control enters, put a +1/+1 counter on this creature.
+
+Earth Kingdom General {3}{G}
+Creature — Human Soldier Ally 2/2
+When this creature enters, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Whenever you put one or more +1/+1 counters on a creature, you may gain that much life. Do this only once each turn.
+
+Earth Kingdom Jailer {2}{W}
+Creature — Human Soldier Ally 3/3
+When this creature enters, exile up to one target artifact, creature, or enchantment an opponent controls with mana value 3 or greater until this creature leaves the battlefield.
+
+Earth Kingdom Protectors {W}
+Creature — Human Soldier Ally 1/1
+Vigilance
+Sacrifice this creature: Another target Ally you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Earth Kingdom Soldier {4}{G/W}
+Creature — Human Soldier 3/4
+Vigilance
+When this creature enters, put a +1/+1 counter on each of up to two target creatures you control.
+
+Earth Rumble {3}{G}
+Sorcery
+Earthbend 2. When you do, up to one target creature you control fights target creature an opponent controls. (To earthbend 2, target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped. Creatures that fight each deal damage equal to their power to the other.)
+
+Earth Rumble Wrestlers {3}{R/G}
+Creature — Human Warrior Performer 3/4
+Reach
+This creature gets +1/+0 and has trample as long as you control a land creature or a land entered the battlefield under your control this turn.
+
+Earth Village Ruffians {2}{B/G}
+Creature — Human Soldier Rogue 3/1
+When this creature dies, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Earthbender Ascension {2}{G}
+Enchantment
+When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.
+
+Earthbending Lesson {3}{G}
+Sorcery — Lesson
+Earthbend 4. (Target land you control becomes a 0/0 creature with haste that's still a land. Put four +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Earthen Ally {G}
+Creature — Human Soldier Ally 0/2
+This creature gets +1/+0 for each color among Allies you control.
+{2}{W}{U}{B}{R}{G}: Earthbend 5. (Target land you control becomes a 0/0 creature with haste that's still a land. Put five +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Eladamri's Call {G}{W}
+Instant
+Search your library for a creature card, reveal that card, put it into your hand, then shuffle.
+
+Elemental Bond {2}{G}
+Enchantment
+Whenever a creature you control with power 3 or greater enters, draw a card.
+
+Ember Island Production {3}{U}{U}
+Sorcery
+Choose one —
+• Create a token that's a copy of target creature you control, except it's not legendary and it's a 4/4 Hero in addition to its other types.
+• Create a token that's a copy of target creature an opponent controls, except it's not legendary and it's a 2/2 Coward in addition to its other types.
+
+Empty City Ruse {W}
+Sorcery
+Target opponent skips all combat phases of their next turn.
+
+Energybending {2}
+Instant — Lesson
+Lands you control gain all basic land types until end of turn.
+Draw a card.
+
+Enter the Avatar State {W}
+Instant — Lesson
+Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof. (A creature with hexproof can't be the target of spells or abilities your opponents control.)
+
+Epic Downfall {1}{B}
+Sorcery
+Exile target creature with mana value 3 or greater.
+
+Fancy Footwork {2}{W}
+Instant — Lesson
+Untap one or two target creatures. They each get +2/+2 until end of turn.
+
+Fatal Fissure {1}{B}
+Instant
+Choose target creature. When that creature dies this turn, you earthbend 4. (Target land you control becomes a 0/0 creature with haste that's still a land. Put four +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Fated Firepower {X}{R}{R}{R}
+Enchantment
+Flash
+This enchantment enters with X fire counters on it.
+If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on this enchantment instead.
+
+Fervor {2}{R}
+Enchantment
+Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)
+
+Fevered Visions {1}{U}{R}
+Enchantment
+At the beginning of each player's end step, that player draws a card. If the player is your opponent and has four or more cards in hand, this enchantment deals 2 damage to that player.
+
+Fire Lord Azula {1}{U}{B}{R}
+Legendary Creature — Human Noble 4/4
+Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+Whenever you cast a spell while Fire Lord Azula is attacking, copy that spell. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
+
+Fire Lord Zuko {R}{W}{B}
+Legendary Creature — Human Noble Ally 2/4
+Firebending X, where X is Fire Lord Zuko's power. (Whenever this creature attacks, add X {R}. This mana lasts until end of combat.)
+Whenever you cast a spell from exile and whenever a permanent you control enters from exile, put a +1/+1 counter on each creature you control.
+
+Fire Nation Attacks {4}{R}
+Instant
+Create two 2/2 red Soldier creature tokens with firebending 1. (Whenever a creature with firebending 1 attacks, add {R}. This mana lasts until end of combat.)
+Flashback {8}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Fire Nation Cadets {R}
+Creature — Human Soldier 1/2
+This creature has firebending 2 as long as there's a Lesson card in your graveyard. (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+{2}: This creature gets +1/+0 until end of turn.
+
+Fire Nation Engineer {2}{B}
+Creature — Human Artificer 2/3
+Raid — At the beginning of your end step, if you attacked this turn, put a +1/+1 counter on another target creature or Vehicle you control.
+
+Fire Nation Palace
+Land
+This land enters tapped unless you control a basic land.
+{T}: Add {R}.
+{1}{R}, {T}: Target creature you control gains firebending 4 until end of turn. (Whenever it attacks, add {R}{R}{R}{R}. This mana lasts until end of combat.)
+
+Fire Nation Raider {3}{R}
+Creature — Human Soldier 4/2
+Raid — When this creature enters, if you attacked this turn, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Fire Nation Warship {3}
+Artifact — Vehicle 4/4
+Reach
+When this Vehicle dies, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Fire Navy Trebuchet {2}{B}
+Artifact Creature — Wall 0/4
+Defender, reach
+Whenever you attack, create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at the beginning of the next end step.
+
+Fire Sages {1}{R}
+Creature — Human Cleric 2/2
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+{1}{R}{R}: Put a +1/+1 counter on this creature.
+
+Firebending Lesson {R}
+Instant — Lesson
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Firebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.
+
+Firebending Student {1}{R}
+Creature — Human Monk 1/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Firebending X, where X is this creature's power. (Whenever this creature attacks, add X {R}. This mana lasts until end of combat.)
+
+First-Time Flyer {1}{U}
+Creature — Human Pilot Ally 1/2
+Flying
+This creature gets +1/+1 as long as there's a Lesson card in your graveyard.
+
+Flexible Waterbender {3}{U}
+Creature — Human Warrior Ally 2/5
+Vigilance
+Waterbend {3}: This creature has base power and toughness 5/2 until end of turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Flopsie, Bumi's Buddy {4}{G}{G}
+Legendary Creature — Ape Goat 4/4
+When Flopsie enters, put a +1/+1 counter on each creature you control.
+Each creature you control with power 4 or greater can't be blocked by more than one creature.
+
+Foggy Bottom Swamp
+Land
+This land enters tapped.
+{T}: Add {B} or {G}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Foggy Swamp Hunters {3}{B}
+Creature — Human Ranger Ally 3/4
+As long as you've drawn two or more cards this turn, this creature has lifelink and menace. (It can't be blocked except by two or more creatures.)
+
+Foggy Swamp Spirit Keeper {1}{U}{B}
+Creature — Human Druid Ally 2/4
+Lifelink
+Whenever you draw your second card each turn, create a 1/1 colorless Spirit creature token with "This token can't block or be blocked by non-Spirit creatures."
+
+Foggy Swamp Vinebender {3}{G}
+Creature — Human Plant Ally 4/3
+This creature can't be blocked by creatures with power 2 or less.
+Waterbend {5}: Put a +1/+1 counter on this creature. Activate only during your turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Foggy Swamp Visions {1}{B}{B}
+Sorcery
+As an additional cost to cast this spell, waterbend {X}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Exile X target creature cards from graveyards. For each creature card exiled this way, create a token that's a copy of it. At the beginning of your next end step, sacrifice those tokens.
+
+Forecasting Fortune Teller {1}{U}
+Creature — Human Advisor Ally 1/3
+When this creature enters, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Gather the White Lotus {4}{W}
+Sorcery
+Create a 1/1 white Ally creature token for each Plains you control. Scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Geyser Leaper {4}{U}
+Creature — Human Warrior Ally 4/3
+Flying
+Waterbend {4}: Draw a card, then discard a card. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Giant Koi {4}{U}{U}
+Creature — Fish 5/7
+Waterbend {3}: This creature can't be blocked this turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Islandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)
+
+Glider Kids {2}{W}
+Creature — Human Pilot Ally 2/3
+Flying
+When this creature enters, scry 1. (Look at the top card of your library. You may put it on the bottom.)
+
+Glider Staff {2}{W}
+Artifact — Equipment
+When this Equipment enters, airbend up to one target creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Equipped creature gets +1/+1 and has flying.
+Equip {2}
+
+Gran-Gran {U}
+Legendary Creature — Human Peasant Ally 1/2
+Whenever Gran-Gran becomes tapped, draw a card, then discard a card.
+Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.
+
+Great Divide Guide {1}{G}
+Creature — Human Scout Ally 2/3
+Each land and Ally you control has "{T}: Add one mana of any color."
+
+Guru Pathik {2}{G/U}{G/U}
+Legendary Creature — Human Monk Ally 2/4
+When Guru Pathik enters, look at the top five cards of your library. You may reveal a Lesson, Saga, or Shrine card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Whenever you cast a Lesson, Saga, or Shrine spell, put a +1/+1 counter on another target creature you control.
+
+Hakoda, Selfless Commander {3}{W}
+Legendary Creature — Human Warrior Ally 3/5
+Vigilance
+You may look at the top card of your library any time.
+You may cast Ally spells from the top of your library.
+Sacrifice Hakoda: Creatures you control get +0/+5 and gain indestructible until end of turn.
+
+Haru, Hidden Talent {1}{G}
+Legendary Creature — Human Peasant Ally 1/1
+Whenever another Ally you control enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Heartbeat of Spring {2}{G}
+Enchantment
+Whenever a player taps a land for mana, that player adds one mana of any type that land produced.
+
+Heartless Act {1}{B}
+Instant
+Choose one —
+• Destroy target creature with no counters on it.
+• Remove up to three counters from target creature.
+
+Hei Bai, Spirit of Balance {2}{W/B}{W/B}
+Legendary Creature — Bear Spirit 3/3
+Whenever Hei Bai enters or attacks, you may sacrifice another creature or artifact. If you do, put two +1/+1 counters on Hei Bai.
+When Hei Bai leaves the battlefield, put its counters on target creature you control.
+
+Hermitic Herbalist {G}{U}
+Creature — Human Druid Ally 2/3
+{T}: Add one mana of any color.
+{T}: Add two mana in any combination of colors. Spend this mana only to cast Lesson spells.
+
+Hog-Monkey {2}{B}
+Creature — Boar Monkey 3/2
+At the beginning of combat on your turn, target creature you control with a +1/+1 counter on it gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+Exhaust — {5}: Put two +1/+1 counters on this creature. (Activate each exhaust ability only once.)
+
+Honest Work {U}
+Enchantment — Aura
+Enchant creature an opponent controls
+When this Aura enters, tap enchanted creature and remove all counters from it.
+Enchanted creature loses all abilities and is a Citizen with base power and toughness 1/1 and "{T}: Add {C}" named Humble Merchant. (It loses all other creature types and names.)
+
+How to Start a Riot {2}{R}
+Instant — Lesson
+Target creature gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+Creatures target player controls get +2/+0 until end of turn.
+
+Humble Defector {1}{R}
+Creature — Human Rogue 2/1
+{T}: Draw two cards. Target opponent gains control of this creature. Activate only during your turn.
+
+Iguana Parrot {2}{U}
+Creature — Lizard Bird Pirate 2/2
+Flying, vigilance
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Insurrection {5}{R}{R}{R}
+Sorcery
+Untap all creatures and gain control of them until end of turn. They gain haste until end of turn.
+
+Invasion Reinforcements {1}{W}
+Creature — Human Warrior Ally 1/1
+Flash
+When this creature enters, create a 1/1 white Ally creature token.
+
+Invasion Submersible {2}{U}
+Artifact — Vehicle 0/0
+When this Vehicle enters, return up to one other target nonland permanent to its owner's hand.
+Exhaust — Waterbend {3}: This Vehicle becomes an artifact creature. Put three +1/+1 counters on it. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}. Activate each exhaust ability only once.)
+
+Invasion Tactics {4}{G}
+Enchantment
+When this enchantment enters, creatures you control get +2/+2 until end of turn.
+Whenever one or more Allies you control deal combat damage to a player, draw a card.
+
+Iroh's Demonstration {1}{R}
+Sorcery — Lesson
+Choose one —
+• Iroh's Demonstration deals 1 damage to each creature your opponents control.
+• Iroh's Demonstration deals 4 damage to target creature.
+
+Iroh, Tea Master {1}{R}{W}
+Legendary Creature — Human Citizen Ally 2/2
+When Iroh enters, create a Food token.
+At the beginning of combat on your turn, you may have target opponent gain control of target permanent you control. When you do, create a 1/1 white Ally creature token. Put a +1/+1 counter on that token for each permanent you own that your opponents control.
+
+It'll Quench Ya! {1}{U}
+Instant — Lesson
+Counter target spell unless its controller pays {2}.
+
+Jasmine Dragon Tea Shop
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast an Ally spell or activate an ability of an Ally source.
+{5}, {T}: Create a 1/1 white Ally creature token.
+
+Jeong Jeong's Deserters {1}{W}
+Creature — Human Rebel Ally 1/2
+When this creature enters, put a +1/+1 counter on target creature.
+
+Jeong Jeong, the Deserter {2}{R}
+Legendary Creature — Human Rebel Ally 2/3
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+Exhaust — {3}: Put a +1/+1 counter on Jeong Jeong. When you next cast a Lesson spell this turn, copy it and you may choose new targets for the copy. (Activate each exhaust ability only once.)
+
+Jet's Brainwashing {R}
+Sorcery
+Kicker {3} (You may pay an additional {3} as you cast this spell.)
+Target creature can't block this turn. If this spell was kicked, gain control of that creature until end of turn, untap it, and it gains haste until end of turn.
+Create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Jet, Freedom Fighter {2}{R/W}{R/W}{R/W}
+Legendary Creature — Human Rebel Ally 3/1
+When Jet enters, he deals damage equal to the number of creatures you control to target creature an opponent controls.
+When Jet dies, put a +1/+1 counter on each of up to two target creatures.
+
+Join the Dance {G}{W}
+Sorcery
+Create two 1/1 white Human creature tokens.
+Flashback {3}{G}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Joo Dee, One of Many {1}{B}
+Creature — Human Advisor 2/2
+{B}, {T}: Surveil 1. Create a token that's a copy of this creature, then sacrifice an artifact or creature. Activate only as a sorcery. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
+
+June, Bounty Hunter {1}{B}
+Legendary Creature — Human Mercenary 2/2
+June can't be blocked as long as you've drawn two or more cards this turn.
+{1}, Sacrifice another creature: Create a Clue token. Activate only during your turn. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Katara, Bending Prodigy {2}{U}
+Legendary Creature — Human Warrior Ally 2/3
+At the beginning of your end step, if Katara is tapped, put a +1/+1 counter on her.
+Waterbend {6}: Draw a card. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Katara, Water Tribe's Hope {2}{W}{U}{U}
+Legendary Creature — Human Warrior Ally 3/3
+Vigilance
+When Katara enters, create a 1/1 white Ally creature token.
+Waterbend {X}: Creatures you control have base power and toughness X/X until end of turn. X can't be 0. Activate only during your turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Katara, the Fearless {G}{W}{U}
+Legendary Creature — Human Warrior Ally 3/3
+If a triggered ability of an Ally you control triggers, that ability triggers an additional time.
+
+Knowledge Seeker {1}{U}
+Creature — Fox Spirit 2/1
+Vigilance
+Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+When this creature dies, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Kyoshi Battle Fan {2}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 white Ally creature token, then attach this Equipment to it.
+Equipped creature gets +1/+0.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Kyoshi Island Plaza {3}{G}
+Legendary Enchantment — Shrine
+When Kyoshi Island Plaza enters, search your library for up to X basic land cards, where X is the number of Shrines you control. Put those cards onto the battlefield tapped, then shuffle.
+Whenever another Shrine you control enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Kyoshi Warriors {3}{W}
+Creature — Human Warrior Ally 3/3
+When this creature enters, create a 1/1 white Ally creature token.
+
+Leaves from the Vine {1}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Mill three cards, then create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+II — Put a +1/+1 counter on each of up to two target creatures you control.
+III — Draw a card if there's a creature or Lesson card in your graveyard.
+
+Lita, Mechanical Engineer {2}{W}
+Legendary Artifact Creature — Artificer 3/3
+Vigilance
+At the beginning of your end step, untap each other artifact creature you control.
+{3}{W}, {T}: Create a 5/5 colorless Vehicle artifact token named Zeppelin with flying and crew 3. (It has "Tap any number of creatures you control with total power 3 or more: This token becomes an artifact creature until end of turn.")
+
+Lo and Li, Twin Tutors {4}{B}
+Legendary Creature — Human Advisor 2/2
+When Lo and Li enter, search your library for a Lesson or Noble card, reveal it, put it into your hand, then shuffle.
+Noble creatures you control and Lesson spells you control have lifelink.
+
+Long Feng, Grand Secretariat {1}{B/G}{B/G}
+Legendary Creature — Human Advisor 2/3
+Whenever another creature you control or a land you control is put into a graveyard from the battlefield, put a +1/+1 counter on target creature you control.
+
+Lost Days {4}{U}
+Instant — Lesson
+The owner of target creature or enchantment puts it into their library second from the top or on the bottom. You create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Mai, Jaded Edge {1}{R}
+Legendary Creature — Human Noble 1/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Exhaust — {3}: Put a double strike counter on Mai. (Activate each exhaust ability only once.)
+
+Mai, Scornful Striker {1}{B}
+Legendary Creature — Human Noble Ally 2/2
+First strike
+Whenever a player casts a noncreature spell, they lose 2 life.
+
+Master Pakku {1}{U}
+Legendary Creature — Human Advisor Ally 1/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever Master Pakku becomes tapped, target player mills X cards, where X is the number of Lesson cards in your graveyard. (They put the top X cards of their library into their graveyard.)
+
+Master Piandao {4}{W}
+Legendary Creature — Human Warrior Ally 4/4
+First strike
+Whenever Master Piandao attacks, look at the top four cards of your library. You may reveal an Ally, Equipment, or Lesson card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Meditation Pools
+Land
+This land enters tapped.
+{T}: Add {G} or {U}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Merchant of Many Hats {1}{B}
+Creature — Human Peasant Ally 2/2
+{2}{B}: Return this card from your graveyard to your hand.
+
+Messenger Hawk {2}{U/B}
+Creature — Bird Scout 1/2
+Flying
+When this creature enters, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+This creature gets +2/+0 as long as you've drawn two or more cards this turn.
+
+Meteorite {5}
+Artifact
+When this artifact enters, it deals 2 damage to any target.
+{T}: Add one mana of any color.
+
+Misty Palms Oasis
+Land
+This land enters tapped.
+{T}: Add {W} or {B}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Momo, Friendly Flier {W}
+Legendary Creature — Lemur Bat Ally 1/1
+Flying
+The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast.
+Whenever another creature you control with flying enters, Momo gets +1/+1 until end of turn.
+
+Momo, Playful Pet {W}
+Legendary Creature — Lemur Bat Ally 1/1
+Flying, vigilance
+When Momo leaves the battlefield, choose one —
+• Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+• Put a +1/+1 counter on target creature you control.
+• Scry 2.
+
+Mongoose Lizard {4}{R}{R}
+Creature — Mongoose Lizard 5/6
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, it deals 1 damage to any target.
+Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+Mystic Remora {U}
+Enchantment
+Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+Whenever an opponent casts a noncreature spell, you may draw a card unless that player pays {4}.
+
+North Pole Gates
+Land
+This land enters tapped.
+{T}: Add {W} or {U}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+North Pole Patrol {2}{U}
+Creature — Human Soldier Ally 2/3
+{T}: Untap another target permanent you control.
+Waterbend {3}, {T}: Tap target creature an opponent controls. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Northern Air Temple {B}
+Legendary Enchantment — Shrine
+When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
+Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
+
+Obsessive Pursuit {1}{B}
+Enchantment
+When this enchantment enters and at the beginning of your upkeep, you lose 1 life and create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you attack, put X +1/+1 counters on target attacking creature, where X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink until end of turn.
+
+Octopus Form {U}
+Instant — Lesson
+Target creature you control gets +1/+1 and gains hexproof until end of turn. Untap it. (It can't be the target of spells or abilities your opponents control.)
+
+Omashu City
+Land
+This land enters tapped.
+{T}: Add {R} or {G}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Origin of Metalbending {1}{G}
+Instant — Lesson
+Choose one —
+• Destroy target artifact or enchantment.
+• Put a +1/+1 counter on target creature you control. It gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Ostrich-Horse {2}{G}
+Creature — Bird Horse 3/1
+When this creature enters, mill three cards. You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Otter-Penguin {1}{U}
+Creature — Otter Bird 2/1
+Whenever you draw your second card each turn, this creature gets +1/+2 until end of turn and can't be blocked this turn.
+
+Ozai's Cruelty {2}{B}
+Sorcery — Lesson
+Ozai's Cruelty deals 2 damage to target player. That player discards two cards.
+
+Ozai, the Phoenix King {2}{B}{B}{R}{R}
+Legendary Creature — Human Noble 7/7
+Trample, firebending 4, haste
+If you would lose unspent mana, that mana becomes red instead.
+Ozai has flying and indestructible as long as you have six or more unspent mana.
+
+Path to Redemption {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+{5}, Sacrifice this Aura: Exile enchanted creature. Create a 1/1 white Ally creature token. Activate only during your turn.
+
+Phoenix Fleet Airship {2}{B}{B}
+Artifact — Vehicle 4/4
+Flying
+At the beginning of your end step, if you sacrificed a permanent this turn, create a token that's a copy of this Vehicle.
+As long as you control eight or more permanents named Phoenix Fleet Airship, this Vehicle is an artifact creature.
+Crew 1
+
+Pillar Launch {G}
+Instant
+Target creature gets +2/+2 and gains reach until end of turn. Untap it.
+
+Pirate Peddlers {2}{B}
+Creature — Human Pirate 2/2
+Deathtouch
+Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.
+
+Planetarium of Wan Shi Tong {6}
+Legendary Artifact
+{1}, {T}: Scry 2.
+Whenever you scry or surveil, look at the top card of your library. You may cast that card without paying its mana cost. Do this only once each turn. (Look at the card after you scry or surveil.)
+
+Platypus-Bear {1}{G/U}
+Creature — Platypus Bear 2/3
+Defender
+When this creature enters, mill two cards. (Put the top two cards of your library into your graveyard.)
+As long as there is a Lesson card in your graveyard, this creature can attack as though it didn't have defender.
+
+Pretending Poxbearers {1}{W/B}
+Creature — Human Citizen Ally 2/1
+When this creature dies, create a 1/1 white Ally creature token.
+
+Price of Freedom {1}{R}
+Sorcery — Lesson
+Destroy target artifact or land an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Draw a card.
+
+Professor Zei, Anthropologist {U/R}{U/R}
+Legendary Creature — Human Advisor Ally 0/3
+{T}, Discard a card: Draw a card.
+{1}, {T}, Sacrifice Professor Zei: Return target instant or sorcery card from your graveyard to your hand. Activate only during your turn.
+
+Prosperity {X}{U}
+Sorcery
+Each player draws X cards.
+
+Rabaroo Troop {3}{W}{W}
+Creature — Rabbit Kangaroo 3/5
+Landfall — Whenever a land you control enters, this creature gains flying until end of turn and you gain 1 life.
+Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)
+
+Ran and Shaw {3}{R}{R}
+Legendary Creature — Dragon 4/4
+Flying, firebending 2
+When Ran and Shaw enter, if you cast them and there are three or more Dragon and/or Lesson cards in your graveyard, create a token that's a copy of Ran and Shaw, except it's not legendary.
+{3}{R}: Dragons you control get +2/+0 until end of turn.
+
+Raucous Audience {1}{G}
+Creature — Human Citizen 2/1
+{T}: Add {G}. If you control a creature with power 4 or greater, add {G}{G} instead.
+
+Raven Eagle {2}{B}
+Creature — Bird Assassin 2/3
+Flying
+Whenever this creature enters or attacks, exile up to one target card from a graveyard. If a creature card is exiled this way, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.
+
+Razor Rings {1}{W}
+Instant
+Razor Rings deals 4 damage to target attacking or blocking creature. You gain life equal to the excess damage dealt this way.
+
+Realm of Koh
+Land
+This land enters tapped unless you control a basic land.
+{T}: Add {B}.
+{3}{B}, {T}: Create a 1/1 colorless Spirit creature token with "This token can't block or be blocked by non-Spirit creatures."
+
+Rebellious Captives {1}{G}
+Creature — Human Peasant Ally 2/2
+Exhaust — {6}: Put two +1/+1 counters on this creature, then earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped. Activate each exhaust ability only once.)
+
+Redirect Lightning {R}
+Instant — Lesson
+As an additional cost to cast this spell, pay 5 life or pay {2}.
+Change the target of target spell or ability with a single target.
+
+Release to Memory {3}{W}
+Instant
+Exile target opponent's graveyard. For each creature card exiled this way, create a 1/1 colorless Spirit creature token.
+
+Rending Volley {R}
+Instant
+This spell can't be countered.
+Rending Volley deals 4 damage to target white or blue creature.
+
+Rhys the Redeemed {G/W}
+Legendary Creature — Elf Warrior 1/1
+{2}{G/W}, {T}: Create a 1/1 green and white Elf Warrior creature token.
+{4}{G/W}{G/W}, {T}: For each creature token you control, create a token that's a copy of that creature.
+
+Rites of Flourishing {2}{G}
+Enchantment
+At the beginning of each player's draw step, that player draws an additional card.
+Each player may play an additional land on each of their turns.
+
+Rockalanche {2}{G}
+Sorcery — Lesson
+Earthbend X, where X is the number of Forests you control. (Target land you control becomes a 0/0 creature with haste that's still a land. Put X +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Flashback {5}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Rocky Rebuke {1}{G}
+Instant
+Target creature you control deals damage equal to its power to target creature an opponent controls.
+
+Rough Rhino Cavalry {4}{R}
+Creature — Human Mercenary 5/5
+Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+Exhaust — {8}: Put two +1/+1 counters on this creature. It gains trample until end of turn. (Activate each exhaust ability only once.)
+
+Rowdy Snowballers {2}{U}
+Creature — Human Peasant Ally 2/2
+When this creature enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Ruinous Waterbending {1}{B}{B}
+Sorcery — Lesson
+As an additional cost to cast this spell, you may waterbend {4}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+All creatures get -2/-2 until end of turn. If this spell's additional cost was paid, whenever a creature dies this turn, you gain 1 life.
+
+Rumble Arena
+Land
+Vigilance
+When this land enters, scry 1. (Look at the top card of your library. You may put it on the bottom.)
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Saber-Tooth Moose-Lion {4}{G}{G}
+Creature — Elk Cat 7/7
+Reach
+Forestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)
+
+Sandbender Scavengers {W}{B}
+Creature — Human Rogue 1/1
+Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.
+When this creature dies, you may exile it. When you do, return target creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.
+
+Sandbenders' Storm {3}{W}
+Instant
+Choose one —
+• Destroy target creature with power 4 or greater.
+• Earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land. Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Scout's Warning {W}
+Instant
+The next creature card you play this turn can be played as though it had flash.
+Draw a card.
+
+Searing Blood {R}{R}
+Instant
+Searing Blood deals 2 damage to target creature. When that creature dies this turn, Searing Blood deals 3 damage to the creature's controller.
+
+Secret Tunnel
+Land — Cave
+This land can't be blocked.
+{T}: Add {C}.
+{4}, {T}: Two target creatures you control that share a creature type can't be blocked this turn.
+
+Seismic Sense {G}
+Sorcery — Lesson
+Look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Serpent of the Pass {5}{U}{U}
+Creature — Serpent 6/5
+If there are three or more Lesson cards in your graveyard, you may cast this spell as though it had flash.
+This spell costs {1} less to cast for each noncreature, nonland card in your graveyard.
+
+Sokka's Haiku {3}{U}{U}
+Instant — Lesson
+Counter target spell.
+Draw a card, then mill three cards.
+Untap target land.
+
+Sokka, Bold Boomeranger {U}{R}
+Legendary Creature — Human Warrior Ally 1/1
+When Sokka enters, discard up to two cards, then draw that many cards.
+Whenever you cast an artifact or Lesson spell, put a +1/+1 counter on Sokka.
+
+Sokka, Lateral Strategist {1}{W/U}{W/U}
+Legendary Creature — Human Warrior Ally 2/4
+Vigilance
+Whenever Sokka and at least one other creature attack, draw a card.
+
+Sokka, Tenacious Tactician {1}{U}{R}{W}
+Legendary Creature — Human Warrior Ally 3/3
+Menace, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Other Allies you control have menace and prowess.
+Whenever you cast a noncreature spell, create a 1/1 white Ally creature token.
+
+Sold Out {3}{B}
+Instant
+Exile target creature. If it was dealt damage this turn, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Solstice Revelations {2}{R}
+Instant — Lesson
+Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost if the spell's mana value is less than the number of Mountains you control. If you don't cast that card this way, put it into your hand.
+Flashback {6}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+South Pole Voyager {1}{W}
+Creature — Human Scout Ally 2/2
+Whenever this creature or another Ally you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, draw a card.
+
+Southern Air Temple {3}{W}
+Legendary Enchantment — Shrine
+When Southern Air Temple enters, put X +1/+1 counters on each creature you control, where X is the number of Shrines you control.
+Whenever another Shrine you control enters, put a +1/+1 counter on each creature you control.
+
+Sozin's Comet {3}{R}{R}
+Sorcery
+Each creature you control gains firebending 5 until end of turn. (Whenever it attacks, add {R}{R}{R}{R}{R}. This mana lasts until end of combat.)
+Foretell {2}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Sparring Dummy {1}{G}
+Artifact Creature — Scarecrow 1/3
+Defender
+{T}: Mill a card. You may put a land card milled this way into your hand. You gain 2 life if a Lesson card is milled this way. (To mill a card, put the top card of your library into your graveyard.)
+
+Standstill {1}{U}
+Enchantment
+When a player casts a spell, sacrifice this enchantment. If you do, each of that player's opponents draws three cards.
+
+Suki, Courageous Rescuer {1}{W}{W}
+Legendary Creature — Human Warrior Ally 2/4
+Other creatures you control get +1/+0.
+Whenever another permanent you control leaves the battlefield during your turn, create a 1/1 white Ally creature token. This ability triggers only once each turn.
+
+Suki, Kyoshi Warrior {2}{G/W}{G/W}
+Legendary Creature — Human Warrior Ally */4
+Suki's power is equal to the number of creatures you control.
+Whenever Suki attacks, create a 1/1 white Ally creature token that's tapped and attacking.
+
+Sun Warriors {2}{R}{W}
+Creature — Human Warrior Ally 3/5
+Firebending X, where X is the number of creatures you control. (Whenever this creature attacks, add X {R}. This mana lasts until end of combat.)
+{5}: Create a 1/1 white Ally creature token.
+
+Sun-Blessed Peak
+Land
+This land enters tapped.
+{T}: Add {R} or {W}.
+{4}, {T}, Sacrifice this land: Draw a card.
+
+Sundial of the Infinite {2}
+Artifact
+{1}, {T}: End the turn. Activate only during your turn. (Exile all spells and abilities from the stack. Discard down to your maximum hand size. Damage wears off, and "this turn" and "until end of turn" effects end.)
+
+Swampsnare Trap {2}{B}
+Enchantment — Aura
+This spell costs {1} less to cast if it targets a creature with flying.
+Enchant creature
+Enchanted creature gets -5/-3.
+
+Tarnished Citadel
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. This land deals 3 damage to you.
+
+Taunting Challenge {1}{G}{G}
+Sorcery
+All creatures able to block target creature this turn do so.
+
+Team Avatar {2}{W}
+Enchantment
+Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of creatures you control.
+{2}{W}, Discard this card: It deals damage equal to the number of creatures you control to target creature.
+
+Teo, Spirited Glider {3}{U}
+Legendary Creature — Human Pilot Ally 1/4
+Flying
+Whenever one or more creatures you control with flying attack, draw a card, then discard a card. When you discard a nonland card this way, put a +1/+1 counter on target creature you control.
+
+The Boulder, Ready to Rumble {3}{G}
+Legendary Creature — Human Warrior Performer 4/4
+Whenever The Boulder attacks, earthbend X, where X is the number of creatures you control with power 4 or greater. (Target land you control becomes a 0/0 creature with haste that's still a land. Put X +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+The Cave of Two Lovers {3}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create two 1/1 white Ally creature tokens.
+II — Search your library for a Mountain or Cave card, reveal it, put it into your hand, then shuffle.
+III — Earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land. Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+The Earth King {3}{G}
+Legendary Creature — Human Noble Ally 2/2
+When The Earth King enters, create a 4/4 green Bear creature token.
+Whenever one or more creatures you control with power 4 or greater attack, search your library for up to that many basic land cards, put them onto the battlefield tapped, then shuffle.
+
+The Fire Nation Drill {2}{B}{B}
+Legendary Artifact — Vehicle 6/3
+Trample
+When The Fire Nation Drill enters, you may tap it. When you do, destroy target creature with power 4 or less.
+{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
+Crew 2
+
+The Last Agni Kai {1}{R}
+Instant
+Target creature you control fights target creature an opponent controls. If the creature the opponent controls is dealt excess damage this way, add that much {R}.
+Until end of turn, you don't lose unspent red mana as steps and phases end.
+
+The Legend of Kuruk {2}{U}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I, II — Scry 2, then draw a card.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Avatar Kuruk
+Legendary Creature — Avatar 4/3
+Whenever you cast a spell, create a 1/1 colorless Spirit creature token with "This token can't block or be blocked by non-Spirit creatures."
+Exhaust — Waterbend {20}: Take an extra turn after this one. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}. Activate each exhaust ability only once.)
+
+The Legend of Kyoshi {4}{G}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Draw cards equal to the greatest power among creatures you control.
+II — Earthbend X, where X is the number of cards in your hand. That land becomes an Island in addition to its other types.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Avatar Kyoshi
+Legendary Creature — Avatar 5/4
+Lands you control have trample and hexproof.
+{T}: Add X mana of any one color, where X is the greatest power among creatures you control.
+
+The Legend of Roku {2}{R}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Exile the top three cards of your library. Until the end of your next turn, you may play those cards.
+II — Add one mana of any color.
+III — Exile this Saga, then return it to the battlefield transformed under your control.
+//
+Avatar Roku
+Legendary Creature — Avatar 4/4
+Firebending 4 (Whenever this creature attacks, add {R}{R}{R}{R}. This mana lasts until end of combat.)
+{8}: Create a 4/4 red Dragon creature token with flying and firebending 4.
+
+The Lion-Turtle {1}{G}{U}
+Legendary Creature — Elder Cat Turtle 3/6
+Reach, vigilance
+When The Lion-Turtle enters, you gain 3 life.
+The Lion-Turtle can't attack or block unless there are three or more Lesson cards in your graveyard.
+{T}: Add one mana of any color.
+
+The Mechanist, Aerial Artisan {2}{U}
+Legendary Creature — Human Artificer Ally 1/3
+Whenever you cast a noncreature spell, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{T}: Until end of turn, target artifact token you control becomes a 3/1 Construct artifact creature with flying.
+
+The Spirit Oasis {2}{U}
+Legendary Enchantment — Shrine
+When The Spirit Oasis enters, draw a card for each Shrine you control.
+Whenever another Shrine you control enters, draw a card.
+
+The Walls of Ba Sing Se {8}
+Legendary Artifact Creature — Wall 0/30
+Defender
+Other permanents you control have indestructible.
+
+Three Dreams {4}{W}
+Sorcery
+Search your library for up to three Aura cards with different names, reveal them, put them into your hand, then shuffle.
+
+Tiger-Dillo {1}{R}
+Creature — Cat Armadillo 4/3
+This creature can't attack or block unless you control another creature with power 4 or greater.
+
+Tiger-Seal {U}
+Creature — Cat Seal 3/3
+Vigilance
+At the beginning of your upkeep, tap this creature.
+Whenever you draw your second card each turn, untap this creature.
+
+Tolls of War {W}{B}
+Enchantment
+When this enchantment enters, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice a permanent during your turn, create a 1/1 white Ally creature token. This ability triggers only once each turn.
+
+Toph, Hardheaded Teacher {2}{R}{G}
+Legendary Creature — Human Warrior Ally 3/4
+When Toph enters, you may discard a card. If you do, return target instant or sorcery card from your graveyard to your hand.
+Whenever you cast a spell, earthbend 1. If that spell is a Lesson, put an additional +1/+1 counter on that land. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Toph, the Blind Bandit {2}{G}
+Legendary Creature — Human Warrior Ally */3
+When Toph enters, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Toph's power is equal to the number of +1/+1 counters on lands you control.
+
+Toph, the First Metalbender {1}{R}{G}{W}
+Legendary Creature — Human Warrior Ally 3/3
+Nontoken artifacts you control are lands in addition to their other types. (They don't gain the ability to {T} for mana.)
+At the beginning of your end step, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+
+Training Grounds {U}
+Enchantment
+Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.
+
+Treetop Freedom Fighters {2}{R}
+Creature — Human Rebel Ally 2/1
+Haste
+When this creature enters, create a 1/1 white Ally creature token.
+
+True Ancestry {1}{G}
+Sorcery — Lesson
+Return up to one target permanent card from your graveyard to your hand.
+Create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Trusty Boomerang {1}
+Artifact — Equipment
+Equipped creature has "{1}, {T}: Tap target creature. Return Trusty Boomerang to its owner's hand."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Tundra Tank {2}{B}
+Artifact — Vehicle 4/4
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+When this Vehicle enters, target creature you control gains indestructible until end of turn.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Turtle-Duck {G}
+Creature — Turtle Bird 0/4
+{3}: Until end of turn, this creature has base power 4 and gains trample.
+
+Twin Blades {2}{R}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. That creature gains double strike until end of turn.
+Equipped creature gets +1/+1.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Ty Lee, Artful Acrobat {2}{R}
+Legendary Creature — Human Performer 3/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever Ty Lee attacks, you may pay {1}. When you do, target creature can't block this turn.
+
+Ty Lee, Chi Blocker {2}{U}
+Legendary Creature — Human Performer Ally 2/1
+Flash
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When Ty Lee enters, tap up to one target creature. It doesn't untap during its controller's untap step for as long as you control Ty Lee.
+
+Uncle Iroh {1}{R/G}{R/G}
+Legendary Creature — Human Noble Ally 4/2
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+Lesson spells you cast cost {1} less to cast.
+
+United Front {X}{W}{W}
+Sorcery
+Create X 1/1 white Ally creature tokens, then put a +1/+1 counter on each creature you control.
+
+Unlucky Cabbage Merchant {1}{G}
+Creature — Human Citizen 2/2
+When this creature enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Whenever you sacrifice a Food, you may search your library for a basic land card and put it onto the battlefield tapped. If you search your library this way, put this creature on the bottom of its owner's library, then shuffle.
+
+Valakut, the Molten Pinnacle
+Land
+This land enters tapped.
+Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.
+{T}: Add {R}.
+
+Vengeful Villagers {3}{W}
+Creature — Human Citizen 3/3
+Whenever this creature attacks, choose target creature an opponent controls. Tap it, then you may sacrifice an artifact or creature. If you do, put a stun counter on the chosen creature. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Vindictive Warden {2}{B/R}
+Creature — Human Soldier 2/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+{3}: This creature deals 1 damage to each opponent.
+
+Visions of Beyond {U}
+Instant
+Draw a card. If a graveyard has twenty or more cards in it, draw three cards instead.
+
+Volcanic Torrent {4}{R}
+Sorcery
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+Volcanic Torrent deals X damage to each creature and planeswalker your opponents control, where X is the number of spells you've cast this turn.
+
+Walltop Sentries {2}{G}
+Creature — Human Soldier Ally 2/3
+Reach, deathtouch
+When this creature dies, if there's a Lesson card in your graveyard, you gain 2 life.
+
+Wandering Musicians {3}{R/W}
+Creature — Human Bard Ally 2/5
+Whenever this creature attacks, creatures you control get +1/+0 until end of turn.
+
+War Balloon {2}{R}
+Artifact — Vehicle 4/3
+Flying
+{1}: Put a fire counter on this Vehicle.
+As long as this Vehicle has three or more fire counters on it, it's an artifact creature.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Warstorm Surge {5}{R}
+Enchantment
+Whenever a creature you control enters, it deals damage equal to its power to any target.
+
+Wartime Protestors {3}{R}
+Creature — Human Rebel Ally 4/4
+Haste
+Whenever another Ally you control enters, put a +1/+1 counter on that creature and it gains haste until end of turn.
+
+Water Tribe Captain {2}{W}
+Creature — Human Soldier Ally 3/3
+{5}: Creatures you control get +1/+1 until end of turn.
+
+Water Tribe Rallier {1}{W}
+Creature — Human Soldier Ally 2/2
+Waterbend {5}: Look at the top four cards of your library. You may reveal a creature card with power 3 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Waterbender Ascension {1}{U}
+Enchantment
+Whenever a creature you control deals combat damage to a player, put a quest counter on this enchantment. Then if it has four or more quest counters on it, draw a card.
+Waterbend {4}: Target creature can't be blocked this turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Waterbending Lesson {3}{U}
+Sorcery — Lesson
+Draw three cards. Then discard a card unless you waterbend {2}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Waterbending Scroll {1}{U}
+Artifact
+{6}, {T}: Draw a card. This ability costs {1} less to activate for each Island you control.
+
+Watery Grasp {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature doesn't untap during its controller's untap step.
+Waterbend {5}: Enchanted creature's owner shuffles it into their library. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+White Lotus Hideout
+Land
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.
+{1}, {T}: Add one mana of any color.
+
+White Lotus Reinforcements {1}{G}{W}
+Creature — Human Soldier Ally 2/3
+Vigilance
+Other Allies you control get +1/+1.
+
+White Lotus Tile {4}
+Artifact
+This artifact enters tapped.
+{T}: Add X mana of any one color, where X is the greatest number of creatures you control that have a creature type in common.
+
+Wolfbat {2}{B}
+Creature — Wolf Bat 2/2
+Flying
+Whenever you draw your second card each turn, you may pay {B}. If you do, return this card from your graveyard to the battlefield with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+
+Yip Yip! {W}
+Instant — Lesson
+Target creature you control gets +2/+2 until end of turn. If that creature is an Ally, it also gains flying until end of turn.
+
+Yue, the Moon Spirit {3}{U}
+Legendary Creature — Spirit Ally 3/3
+Flying, vigilance
+Waterbend {5}, {T}: You may cast a noncreature spell from your hand without paying its mana cost. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Yuyan Archers {1}{R}
+Creature — Human Archer 3/1
+Reach
+When this creature enters, you may discard a card. If you do, draw a card.
+
+Zhao, Ruthless Admiral {2}{B/R}{B/R}
+Legendary Creature — Human Soldier 3/4
+Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
+Whenever you sacrifice another permanent, creatures you control get +1/+0 until end of turn.
+
+Zhao, the Moon Slayer {1}{R}
+Legendary Creature — Human Soldier 2/2
+Menace
+Nonbasic lands enter tapped.
+{7}: Put a conqueror counter on Zhao.
+As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains. (They lose all other land types and abilities and have "{T}: Add {R}.")
+
+Zuko's Conviction {B}
+Instant
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Return target creature card from your graveyard to your hand. If this spell was kicked, instead put that card onto the battlefield tapped.
+
+Zuko's Exile {5}
+Instant — Lesson
+Exile target artifact, creature, or enchantment. Its controller creates a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Zuko, Conflicted {B}{R}
+Legendary Creature — Human Rogue 2/3
+At the beginning of your first main phase, choose one that hasn't been chosen and you lose 2 life —
+• Draw a card.
+• Put a +1/+1 counter on Zuko.
+• Add {R}.
+• Exile Zuko, then return him to the battlefield under an opponent's control.
+
+Zuko, Exiled Prince {3}{R}
+Legendary Creature — Human Noble 4/3
+Firebending 3 (Whenever this creature attacks, add {R}{R}{R}. This mana lasts until end of combat.)
+{3}: Exile the top card of your library. You may play that card this turn.

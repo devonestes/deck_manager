@@ -211,6 +211,11 @@ defmodule Doppelgang.Oracle.Object do
              (object.determiner == :a and length(hd(object.nouns)) > 1) ->
         {:ok, %{object | alternatives: [other]}, rest}
 
+      # "Land creature or nonbasic land".
+      {:ok, %{determiner: nil, adjectives: [_ | _], qualifiers: []} = other, rest}
+      when object.determiner == :target and length(hd(object.nouns)) > 1 ->
+        {:ok, %{object | alternatives: [other]}, rest}
+
       # "Another creature or an artifact": the source may be the artifact.
       {:ok, %{determiner: :a, other: false} = other, rest}
       when object.determiner == :a and object.other ->
@@ -435,6 +440,10 @@ defmodule Doppelgang.Oracle.Object do
 
           [{:subtype, subtype}] ->
             [{:subtypes, [subtype]} | for({:filter, f} <- adjectives, do: f)]
+
+          # "Land creature": both.
+          [{:type, a}, {:type, b}] ->
+            [{:types, [a]}, {:types, [b]} | for({:filter, f} <- adjectives, do: f)]
 
           _ ->
             nil
@@ -758,6 +767,20 @@ defmodule Doppelgang.Oracle.Object do
   # "Permanents you own and control".
   defp qualifier([{:word, "you"}, {:word, "own"}, {:word, "and"}, {:word, "control"} | rest]),
     do: {{:all, [{:owner, :you}, {:controller, :you}]}, rest}
+
+  # "Creatures with defender".
+  defp qualifier([{:word, "with"}, {:word, "defender"} | rest]), do: {{:with, :defender}, rest}
+
+  # "Permanent you own that your opponents control".
+  defp qualifier([
+         {:word, "you"},
+         {:word, "own"},
+         {:word, "that"},
+         {:word, "your"},
+         {:plural, {:noun, :opponent}},
+         {:word, "control"} | rest
+       ]),
+       do: {{:all, [{:owner, :you}, {:controller, :opponent}]}, rest}
 
   defp qualifier([{:word, "you"}, {:word, "own"} | rest]), do: {{:owner, :you}, rest}
 
@@ -1511,6 +1534,15 @@ defmodule Doppelgang.Oracle.Object do
        do: {{:no_counter, kind}, rest}
 
   # "With counters on them": any kind.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "no"},
+         {:word, "counters"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:not_all, [{:counter, :any}]}, rest}
+
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
 

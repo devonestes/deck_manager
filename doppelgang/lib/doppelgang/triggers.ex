@@ -941,6 +941,8 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       (Map.get(opts, :of_type) == nil or opts.of_type in Map.get(info, :source_types, [])) and
+      (Map.get(opts, :recipient_subtype) == nil or
+         opts.recipient_subtype in Map.get(info, :recipient_subtypes, [])) and
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
       attacked?(s, Map.get(opts, :attacked), info, l) and
@@ -1010,7 +1012,8 @@ defmodule Doppelgang.Triggers do
     (Map.get(opts, :not_from) == nil or
        (Map.get(info, :zone) || Map.get(info, :cast_from)) != opts.not_from) and
       (Map.get(opts, :from) == nil or Map.get(info, :zone) in opts.from) and
-      (Map.get(opts, :whose) != :you or Map.get(info, :owner) == l.controller)
+      (Map.get(opts, :whose) != :you or Map.get(info, :owner) == l.controller) and
+      (Map.get(opts, :whose) != :opponent or Map.get(info, :owner) != l.controller)
   end
 
   # The kind of card it happened to: a card type, or `{:not, type}`.
@@ -1109,7 +1112,13 @@ defmodule Doppelgang.Triggers do
             _ -> [:enters]
           end
 
-        [occurrence(events, o, %{untapped: not o.tapped, entered_from: {o.moved_from, o.owner}})] ++
+        [
+          occurrence(events, o, %{
+            untapped: not o.tapped,
+            entered_from: {o.moved_from, o.owner},
+            cast_from: o.moved_from
+          })
+        ] ++
           for {kind, n} <- o.counters,
               n > 0,
               do: occurrence([:counters_put], o, %{counter: kind, by: o.controller})
@@ -1428,6 +1437,7 @@ defmodule Doppelgang.Triggers do
       to: {:permanent, controller},
       recipient: target,
       creature: damaged != nil and Characteristics.creature?(s, damaged),
+      recipient_subtypes: if(damaged, do: Characteristics.subtypes(s, damaged), else: []),
       amount: amount,
       source_controller: p,
       player: p,
@@ -1506,6 +1516,9 @@ defmodule Doppelgang.Triggers do
   # 701.22, 701.25: "whenever you scry", "whenever you surveil".
   defp occurrences(_s, {kind, p, _, _}) when kind in [:scry, :surveil],
     do: [%{occurrence([kind], nil, %{}) | player: p}]
+
+  # 701.65-67, 702.189: "whenever you waterbend, earthbend, firebend, or airbend".
+  defp occurrences(_s, {:bend, kind, p}), do: [%{occurrence([kind], nil, %{}) | player: p}]
 
   # 603.2c: "whenever you conjure one or more cards", once for the cards conjured together.
   defp occurrences(_s, {:conjure, p, _n}), do: [%{occurrence([:conjure], nil, %{}) | player: p}]

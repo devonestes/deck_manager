@@ -81,7 +81,22 @@ defmodule Doppelgang.Turn do
     s = Combat.remove_from_combat(s)
     # "Attacks that player this combat if able" ends with it.
     over? = &(Map.has_key?(&1, :must_block) or Map.get(&1, :until) == :end_of_combat)
-    %{s | effects: Enum.reject(s.effects, over?)}
+
+    # (Who may attack in the next one: that's this one's end.)
+    effects =
+      for e <- s.effects, not over?.(e) do
+        case e do
+          %{next_combat_only: which} ->
+            e
+            |> Map.delete(:next_combat_only)
+            |> Map.merge(%{combat_only: which, until: :end_of_combat})
+
+          e ->
+            e
+        end
+      end
+
+    %{s | effects: effects}
   end
 
   @doc """
@@ -101,6 +116,7 @@ defmodule Doppelgang.Turn do
         enter(s, :cleanup)
 
       # 500.8: an additional combat phase after this main phase, and a main phase after that.
+
       next when s.step in [:main1, :main2] and s.extra_main_combats > 0 ->
         n = s.extra_main_combats - 1
         enter(%{s | extra_main_combats: n, main_after: next, resuming: nil}, :beginning_of_combat)
@@ -178,7 +194,17 @@ defmodule Doppelgang.Turn do
   # 500.10: "Skip your draw step."
   defp skipped?(s, :draw), do: s.turn == 1 or State.player_has?(s, s.active, :no_draw_step)
 
+  # 500.11, 506.1: a turn whose combat phases are skipped has none of their steps.
+  defp skipped?(s, step)
+       when step in [:beginning_of_combat, :declare_attackers, :end_of_combat],
+       do: skips_combat?(s)
+
   defp skipped?(_s, _step), do: false
+
+  defp skips_combat?(s) do
+    p = s.active
+    Enum.any?(s.effects, &(match?(%{skip_combat_of: ^p}, &1) and &1.since < s.turn))
+  end
 
   defp enter(s, step) do
     %{s | step: step, passed: MapSet.new(), priority: nil}
@@ -271,10 +297,11 @@ defmodule Doppelgang.Turn do
     p == s.active or
       Enum.any?(Characteristics.saying(s, :untapping), fn source ->
         source.controller == p and
-          Enum.any?(
-            source.card.untapping,
-            &Doppelgang.Target.matches?(s, o, &1, p, source.id)
-          )
+          Enum.any?(source.card.untapping, fn
+            # "Untap this artifact during each other player's untap step."
+            :source -> source.id == o.id
+            which -> Doppelgang.Target.matches?(s, o, which, p, source.id)
+          end)
       end)
   end
 
@@ -360,7 +387,11 @@ defmodule Doppelgang.Turn do
   defp end_turn(s) do
     s =
       Enum.reduce(s.order, s, fn p, s ->
-        State.update_player(s, p, &%{&1 | mana: %{}, kept_mana: %{}, creature_mana: %{}})
+        State.update_player(
+          s,
+          p,
+          &%{&1 | mana: %{}, kept_mana: %{}, combat_mana: %{}, creature_mana: %{}}
+        )
       end)
 
     next_turn(s)
@@ -926,6 +957,8 @@ defmodule Doppelgang.Turn do
   # "Until the end of your next turn."
   defp lasting?(s, %{until: {:end_of_turn, turn}}), do: s.turn < turn
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
+  # Until the turn whose combat phases they are is over.
+  defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
   defp lasting?(_s, %{until: {:leaves, _}}), do: true
   # Until a card is cast from exile (`State.move/7`).

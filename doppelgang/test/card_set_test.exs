@@ -207,8 +207,9 @@ defmodule Doppelgang.CardSetTest do
     assert all - ready == 12 and length(missing(:hob)) == 12
   end
 
-  test "Teenage Mutant Ninja Turtles and Lorwyn Eclipsed are Play Boosters of 14 cards" do
+  test "the sets of late 2025 and early 2026 are Play Boosters of 14 cards" do
     for {code, title, left_out} <- [
+          {:tla, "Avatar: The Last Airbender", 14},
           {:tmt, "Teenage Mutant Ninja Turtles", 4},
           {:ecl, "Lorwyn Eclipsed", 8}
         ] do
@@ -387,6 +388,7 @@ defmodule Doppelgang.CardSetTest do
                :msh,
                :neo,
                :sos,
+               :tla,
                :tmt,
                :trk
              ]

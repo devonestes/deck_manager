@@ -446,7 +446,8 @@ defmodule Doppelgang.Condition do
   def holds?(_game, :kicked, _player, object), do: object != nil and object.kicked
 
   def holds?(_game, {:paid, :additional}, _player, object),
-    do: Enum.any?(Map.values(object.paid), &(&1 > 0))
+    # (`:returned_value` is what was returned for it, no cost of its own.)
+    do: Enum.any?(object.paid, fn {kind, n} -> kind != :returned_value and n > 0 end)
 
   def holds?(_game, {:paid, kind}, _player, object),
     do: Map.get(object.paid, kind, 0) > 0 or Map.get(object, :cast_with) == kind
@@ -529,6 +530,36 @@ defmodule Doppelgang.Condition do
       Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1))
     end) >= n
   end
+
+  # 506.1: in the combat phase.
+  def holds?(game, :in_combat, _player, _object),
+    do:
+      game.step in [
+        :beginning_of_combat,
+        :declare_attackers,
+        :declare_blockers,
+        :first_strike_damage,
+        :combat_damage,
+        :end_of_combat
+      ]
+
+  # "During your first, second, or third turns of the game": theirs, counted from the turns begun.
+  def holds?(game, {:own_turn_at_most, n}, player, _object),
+    do:
+      game.active == player and
+        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+
+  # "An opponent has four or more cards in hand."
+  def holds?(game, {:opponent_hand_at_least, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and cards(game.players[&1].hand) >= n))
+
+  # "A graveyard has twenty or more cards in it."
+  def holds?(game, {:some_graveyard_at_least, n}, _player, _object),
+    do: Enum.any?(game.players, fn {_, p} -> length(p.graveyard) >= n end)
+
+  # 106.4: "you have six or more unspent mana".
+  def holds?(game, {:unspent_mana_at_least, n}, player, _object),
+    do: game.players[player].mana |> Map.values() |> Enum.sum() >= n
 
   # "There are five colors among permanents you control" (105.2).
   def holds?(game, {:colours_among_at_least, n}, player, _object),
@@ -642,6 +673,10 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{} = o),
     do: Target.matches?(game, o, {:permanent, filters}, player, o.id)
+
+  # "If it was cast from your graveyard."
+  def holds?(_game, {:source_is, {:cast_from, zone}}, player, %Doppelgang.Object{} = o),
+    do: o.cast_from == zone and o.owner == player
 
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped

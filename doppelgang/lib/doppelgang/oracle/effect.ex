@@ -1538,7 +1538,10 @@ defmodule Doppelgang.Oracle.Effect do
     types = for {:type, type} <- types, do: type
 
     with [_ | _] <- subtypes,
-         [:creature] <- types -- [:artifact, :enchantment, :land],
+         # (A Vehicle's power and toughness are printed on it though it's no creature, 301.7a.)
+         true <-
+           types -- [:artifact, :enchantment, :land] == [:creature] or
+             (types == [:artifact] and {:subtype, :vehicle} in subtypes),
          [token | rest] when token in [{:noun, :token}, {:plural, {:noun, :token}}] <- rest,
          {name, rest} = token_name(rest),
          {:ok, keywords, quote, rest} <- token_with(rest) do

@@ -320,8 +320,11 @@ defmodule Doppelgang.Audit do
     for p <- s.order,
         stepped? and not made?,
         player = State.player(s, p),
-        # But for what an effect has them keep this turn (`kept_mana`).
-        mana = Map.filter(player.mana, fn {key, n} -> n > Map.get(player.kept_mana, key, 0) end),
+        # But for what an effect has them keep this turn (`kept_mana`) or this combat.
+        kept = Doppelgang.Mana.add(player.kept_mana, player.combat_mana),
+        mana = Map.filter(player.mana, fn {key, n} -> n > Map.get(kept, key, 0) end),
+        not State.player_has?(s, p, {:lost_mana_becomes, :R}),
+        not State.player_has?(s, p, {:keeps_mana, :R}),
         mana != %{},
         do: {:mana_kept, {p, s.step, mana}}
   end

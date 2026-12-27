@@ -286,6 +286,53 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :shuffled_in_this_way, rest}
 
+  # 202.3, 208.1: "the greatest power among creature cards in your graveyard".
+  def parse([
+        {:word, "the"},
+        {:word, "greatest"},
+        {:word, "power"},
+        {:word, "among"},
+        {:type, :creature},
+        {:plural, {:noun, :card}},
+        {:word, "in"},
+        {:word, "your"},
+        {:word, "graveyard"} | rest
+      ]),
+      do: {:ok, :greatest_graveyard_power, rest}
+
+  # 205.3m: "the greatest number of creatures you control that have a creature type in common".
+  def parse([
+        {:word, "the"},
+        {:word, "greatest"},
+        {:word, "number"},
+        {:word, "of"} | rest
+      ]) do
+    common = Lexer.lex("that have a creature type in common")
+
+    with {:ok, %Object{plural: true} = object, rest} <- Object.parse(rest),
+         true <- List.starts_with?(rest, common),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:most_sharing_type, requirement}, Enum.drop(rest, length(common))}
+    else
+      _ -> :error
+    end
+  end
+
+  # "The number of permanents you've sacrificed this turn".
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:plural, {:noun, :permanent}},
+        {:word, "you've"},
+        {:word, "sacrificed"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]) do
+    with {:ok, events} <- Trigger.read("you sacrifice a permanent"),
+         do: {:ok, {:happened_count, events}, rest}
+  end
+
   # "The number of creatures you control plus the number of Equipment you control".
   def parse([{:word, "the"}, {:word, "number"}, {:word, "of"} | rest]) do
     with {:ok, q, rest} <- count(rest) do
@@ -836,6 +883,24 @@ defmodule Doppelgang.Oracle.Quantity do
     {:ok, {:this_way, events}, rest}
   end
 
+  # "The number of creatures attacking you."
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "attacking"},
+        {:word, "you"} | rest
+      ]),
+      do: {:ok, :attacking_you, rest}
+
+  # "For each creature card exiled this way": of the cards the spell or ability exiled.
+  def count([
+        {:type, type},
+        {:noun, :card},
+        {:word, "exiled"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, {:exiled_cards_this_way, [type]}, rest}
+
   # "The number of creatures exiled this way": by the spell or ability itself.
   def count([
         {:plural, {:type, :creature}},
@@ -961,6 +1026,14 @@ defmodule Doppelgang.Oracle.Quantity do
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
 
   # "Charge counters on it": of the object last mentioned (`{:counters_on, :it, kind}`).
+  # "+1/+1 counters on lands you control".
+  defp on_self({:source_counters, kind}, [{:word, "on"} | [{:plural, _} | _] = rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:counters_among, kind, requirement}, rest},
+         else: (_ -> :error)
+  end
+
   defp on_self({:source_counters, kind}, [{:word, "on"}, {:word, "it"} | rest]),
     do: {:ok, {:counters_on, :it, kind}, rest}
 

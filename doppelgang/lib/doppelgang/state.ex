@@ -1590,7 +1590,7 @@ defmodule Doppelgang.State do
     conditional =
       for {condition, counters} <- card.enters_with_if,
           Doppelgang.Condition.holds?(s, condition, object.controller, object),
-          do: counters
+          do: x_counters(counters, object, s, object.controller)
 
     # "Each other creature you control enters with an additional +1/+1 counter on it."
     others =
@@ -2088,6 +2088,10 @@ defmodule Doppelgang.State do
 
   def open?(_s, :exiled), do: true
   def open?(s, {:while, condition, p}), do: Doppelgang.Condition.holds?(s, condition, p)
+
+  # "Until you exile another card with ~": while the card is the last that permanent exiled.
+  def open?(s, {:until_another, source, card}),
+    do: match?({_, ^card}, List.last(get_in(s.exiled_by, [source, :cards]) || []))
 
   # 611.2b: "for as long as you control ~", never having stopped.
   def open?(s, {:while_controlled, id, p, changes}),

@@ -124,7 +124,11 @@ defmodule Doppelgang.Oracle.Trigger do
     "surveil" => :surveil,
     "surveils" => :surveil,
     "conjure" => :conjure,
-    "conjures" => :conjure
+    "conjures" => :conjure,
+    "waterbend" => :waterbend,
+    "earthbend" => :earthbend,
+    "firebend" => :firebend,
+    "airbend" => :airbend
   }
 
   # "Whenever ~ attacks the player with the most life ...": a condition on the game as it
@@ -676,6 +680,19 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
+  # "... into an opponent's graveyard from anywhere".
+  defp verb([
+         {:word, "is"},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "an"},
+         {:word, "opponent's"},
+         {:word, "graveyard"},
+         {:word, "from"},
+         {:word, "anywhere"} | rest
+       ]),
+       do: {:ok, {:to_graveyard, %{whose: :opponent}}, rest}
+
   # "Is put into exile from the battlefield": is exiled from it.
   defp verb([
          {:word, w},
@@ -723,6 +740,9 @@ defmodule Doppelgang.Oracle.Trigger do
       [{:word, "from"}, {:word, "your"}, {:word, zone} | rest]
       when zone in ["graveyard", "hand"] ->
         {:ok, {:enters, {:from, if(zone == "hand", do: :hand, else: :graveyard)}}, rest}
+
+      [{:word, "from"}, {:word, "exile"} | rest] ->
+        {:ok, {:enters, {:from, {:any, :exile}}}, rest}
 
       # "Enters from a graveyard": anyone's.
       [{:word, "from"}, {:word, "a"}, {:word, "graveyard"} | rest] ->
@@ -1027,6 +1047,10 @@ defmodule Doppelgang.Oracle.Trigger do
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}
 
+          # "Deals damage to a Spider".
+          [{:word, "to"}, {:word, "a"}, {:subtype, subtype} | rest] ->
+            {:ok, {:deals_damage, kind, {:creature, subtype}}, rest}
+
           [
             {:word, "to"},
             {:number, 1},
@@ -1316,28 +1340,74 @@ defmodule Doppelgang.Oracle.Trigger do
   # What happens to the object, and how.
   defp object_event(verb) do
     case verb do
-      {:enters, nil} -> {:ok, :enters, %{}}
-      {:enters, :untapped} -> {:ok, :enters, %{untapped: true}}
-      {:enters, :tapped} -> :error
-      {:enters, {:from, zone}} -> {:ok, :enters, %{entered_from: zone}}
-      {:counters_put, kind} -> {:ok, :counters_put, %{counter: kind}}
-      {:counters_reach, kind, n} -> {:ok, :counters_put, %{counter: kind, reaching: n}}
-      {:counters_removed, kind} -> {:ok, :counters_removed, %{counter: kind, last: true}}
-      {:attacks_with, object} -> attacks_with(object)
-      {:blocked_by, object} -> blocked_by(object)
-      {:becomes_target, nil} -> {:ok, :becomes_target, %{}}
-      {:becomes_target, {by, player}} -> {:ok, :becomes_target, %{by: by, player: player}}
-      {:becomes_target, by} -> {:ok, :becomes_target, %{by: by}}
-      {:attacks, how} -> {:ok, :attacks, how}
-      {:becomes_crewed, how} -> {:ok, :becomes_crewed, how}
-      {:becomes_attached, object} -> becomes_attached(object)
-      {:becomes_level, n} -> {:ok, :becomes_level, %{level: n}}
-      :unblocked -> {:ok, :unblocked, %{}}
-      {:dealt_damage, kind} -> {:ok, :dealt_damage, damage(kind, %{})}
-      {:deals_damage, kind, nil} -> {:ok, :deals_damage, damage(kind, %{})}
-      {:deals_damage, kind, to} -> {:ok, :deals_damage, damage(kind, %{to: to})}
-      verb when is_atom(verb) and verb in @object_verbs -> {:ok, verb, %{}}
-      _ -> :error
+      {:enters, nil} ->
+        {:ok, :enters, %{}}
+
+      {:enters, :untapped} ->
+        {:ok, :enters, %{untapped: true}}
+
+      {:enters, :tapped} ->
+        :error
+
+      {:enters, {:from, zone}} ->
+        {:ok, :enters, %{entered_from: zone}}
+
+      {:counters_put, kind} ->
+        {:ok, :counters_put, %{counter: kind}}
+
+      {:counters_reach, kind, n} ->
+        {:ok, :counters_put, %{counter: kind, reaching: n}}
+
+      {:counters_removed, kind} ->
+        {:ok, :counters_removed, %{counter: kind, last: true}}
+
+      {:attacks_with, object} ->
+        attacks_with(object)
+
+      {:blocked_by, object} ->
+        blocked_by(object)
+
+      {:becomes_target, nil} ->
+        {:ok, :becomes_target, %{}}
+
+      {:becomes_target, {by, player}} ->
+        {:ok, :becomes_target, %{by: by, player: player}}
+
+      {:becomes_target, by} ->
+        {:ok, :becomes_target, %{by: by}}
+
+      {:attacks, how} ->
+        {:ok, :attacks, how}
+
+      {:becomes_crewed, how} ->
+        {:ok, :becomes_crewed, how}
+
+      {:becomes_attached, object} ->
+        becomes_attached(object)
+
+      {:becomes_level, n} ->
+        {:ok, :becomes_level, %{level: n}}
+
+      :unblocked ->
+        {:ok, :unblocked, %{}}
+
+      {:dealt_damage, kind} ->
+        {:ok, :dealt_damage, damage(kind, %{})}
+
+      {:deals_damage, kind, nil} ->
+        {:ok, :deals_damage, damage(kind, %{})}
+
+      {:deals_damage, kind, {:creature, subtype}} ->
+        {:ok, :deals_damage, damage(kind, %{to: :creature, recipient_subtype: subtype})}
+
+      {:deals_damage, kind, to} ->
+        {:ok, :deals_damage, damage(kind, %{to: to})}
+
+      verb when is_atom(verb) and verb in @object_verbs ->
+        {:ok, verb, %{}}
+
+      _ ->
+        :error
     end
   end
 
@@ -1636,12 +1706,19 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp permanent?(:creature), do: true
   defp permanent?({kind, filters}) when kind in [:creature, :permanent], do: is_list(filters)
+
+  # "Another creature you control or a land you control": one event for either.
+  defp permanent?({:any_of, [_ | _] = either}), do: Enum.all?(either, &permanent?/1)
   defp permanent?(_), do: false
 
   # "Gain or lose life", "scry or surveil": the action words, then "life" if it's life.
   defp actions([{:word, w} | rest], acc) when is_map_key(@actions, w) do
     case rest do
-      [{:word, "or"}, {:word, next} | _] when is_map_key(@actions, next) ->
+      [:comma, {:word, "or"}, {:word, next} | _] when is_map_key(@actions, next) ->
+        actions(Enum.drop(rest, 2), [w | acc])
+
+      [sep, {:word, next} | _]
+      when sep in [:comma, {:word, "or"}] and is_map_key(@actions, next) ->
         actions(tl(rest), [w | acc])
 
       _ ->

@@ -322,9 +322,12 @@ defmodule Doppelgang.Rules do
     allowed =
       1 +
         Enum.sum(
-          for o <- Characteristics.saying(s, :extra_land_plays),
-              o.controller == p,
-              do: o.card.extra_land_plays
+          for o <- Characteristics.saying(s, :extra_land_plays) do
+            case o.card.extra_land_plays do
+              {:everyone, n} -> n
+              n -> if o.controller == p, do: n, else: 0
+            end
+          end
         ) +
         Enum.sum(for %{extra_land_plays: n, player: ^p} <- s.effects, do: n)
 
@@ -341,13 +344,22 @@ defmodule Doppelgang.Rules do
         ),
       # "You may play that card this turn": of a land milled.
       else:
-        for(
-          %{graveyard_cast: {:card, id}, player: ^p, land: true} <- s.effects,
-          o <- State.player(s, p).graveyard,
-          o.id == id,
-          play = Casting.land_play(o, :play_graveyard_land),
-          do: play
-        )
+        mayhem_lands(s, p) ++
+          for(
+            %{graveyard_cast: {:card, id}, player: ^p, land: true} <- s.effects,
+            o <- State.player(s, p).graveyard,
+            o.id == id,
+            play = Casting.land_play(o, :play_graveyard_land),
+            do: play
+          )
+  end
+
+  # 702.187: a land with mayhem, the turn it was discarded.
+  defp mayhem_lands(s, p) do
+    for o <- State.player(s, p).graveyard,
+        o.card.mayhem != nil and Card.land?(o.card),
+        Enum.member?(State.this_turn(s), {:discard, p, o.card.name, o.id}),
+        do: {:play_graveyard_land, o.id}
   end
 
   defp any_graveyard_land?(s, p) do

@@ -99,38 +99,40 @@ defmodule Doppelgang.Casting do
   defp prohibited?(s, p), do: prohibited?(s, p, nil, 0)
 
   # "... spells with mana value 3 or less": `card` with X as `x` (nil: any spell at all).
-  defp prohibited?(s, p, card, x) do
+  defp prohibited?(s, p, card, x, from \\ nil) do
     # "Your opponents can't cast spells with the same mana value as that spell until your next
     # turn."
     by_effect? =
       Enum.any?(s.effects, fn
         %{opponents_cant_cast: requirement, player: q} ->
-          q != p and prohibited_spell?(card, x, requirement)
+          q != p and prohibited_spell?(card, x, requirement, from)
 
         _ ->
           false
       end)
 
-    by_effect? or prohibited_by_permanent?(s, p, card, x)
+    by_effect? or prohibited_by_permanent?(s, p, card, x, from)
   end
 
-  defp prohibited_by_permanent?(s, p, card, x) do
+  defp prohibited_by_permanent?(s, p, card, x, from) do
     Enum.any?(Characteristics.saying(s, :opponents_cant_cast), fn
       %{card: %{opponents_cant_cast: {during, requirement}}} = o ->
         o.controller != p and (during == :always or o.controller == s.active) and
-          prohibited_spell?(card, x, requirement)
+          prohibited_spell?(card, x, requirement, from)
 
       _ ->
         false
     end)
   end
 
-  defp prohibited_spell?(_card, _x, :spell), do: true
-  defp prohibited_spell?(nil, _x, _requirement), do: false
+  defp prohibited_spell?(_card, _x, :spell, _from), do: true
+  defp prohibited_spell?(nil, _x, _requirement, _from), do: false
 
-  defp prohibited_spell?(card, x, {:spell, filters}),
+  # `from`: the zone it would be cast from.
+  defp prohibited_spell?(card, x, {:spell, filters}, from),
     do:
       Enum.all?(filters, fn
+        :not_from_hand -> from not in [nil, :hand, :stack]
         {:max_mana_value, n} -> Card.mana_value(card, x) <= n
         {:mana_value, n} -> Card.mana_value(card, x) == n
         filter -> Target.card_holds?(card, filter)
@@ -656,8 +658,12 @@ defmodule Doppelgang.Casting do
 
     # Mayhem: if its owner discarded it this turn (the card in the graveyard is the one
     # discarded, 400.7).
+    # ("Each nonland card in your graveyard has mayhem", for its mana cost.)
     mayhem? =
-      card.mayhem != nil and Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
+      (card.mayhem != nil or
+         (Characteristics.saying(s, :player_has) != [] and not Card.land?(card) and
+            State.player_has?(s, p, :graveyard_mayhem))) and
+        Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
 
     if(card.beam_up, do: [:beam_up], else: []) ++
       if(granted_beam(s, p, card), do: [:granted_beam_up], else: []) ++
@@ -901,7 +907,8 @@ defmodule Doppelgang.Casting do
 
     x? = :X in mana or x_costs?(costs)
 
-    (x? or not prohibited?(s, p, card, 0)) and
+    not (x? and prohibited?(s, p, card, 0, from) and not prohibited?(s, p, card, 0)) and
+      (x? or not prohibited?(s, p, card, 0, from)) and
       can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
       beheld_spared?(s, p, object, costs, mana) and
       case mode_choices(s, p, card) do
@@ -1066,7 +1073,15 @@ defmodule Doppelgang.Casting do
 
     # "Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount
     # of colored mana you pay."
-    mana = for {_, %{mana: [_ | _] = less}} <- changes, reduce: mana, do: (mana -> mana -- less)
+    # (118.7c: without that, what there's none of in the cost comes off its generic mana.)
+    mana =
+      for {_, %{mana: [_ | _] = less}} <- changes, reduce: mana do
+        mana ->
+          {generic, coloured} = Enum.split_with(less, &(&1 == :or_generic))
+          left = mana -- coloured
+          over = length(coloured) - (length(mana) - length(left))
+          if generic == [], do: left, else: less(left, over)
+      end
 
     # "The next spell you cast this turn costs {1} less to cast" (`next_spell_cast/2`).
     next =
@@ -1132,11 +1147,14 @@ defmodule Doppelgang.Casting do
         card.buyback,
         card.replicate
       ] ++
-        [card.offspring, card.squad, card.waterbend, card.entwine, card.escalate]
+        [card.offspring, card.squad, may_waterbend?(card), card.entwine, card.escalate]
 
     Enum.any?(optional) or match?(%{choose: c} when c in [:spree, :tiered], card.spell) or
       :arcane in card.subtypes
   end
+
+  # Whether waterbending is an optional additional cost, rather than one to be paid (`keep`).
+  defp may_waterbend?(card), do: is_map_key(card.waterbend || %{}, :tap)
 
   @doc """
   601.2f: a cost with {n} less generic mana. What can't be taken off before X is chosen is
@@ -1255,7 +1273,11 @@ defmodule Doppelgang.Casting do
     # (What each target takes off, too, is known once they're counted below.)
     {_, per_target} = TargetCost.per_target(s, p)
     less = Enum.sum(for {:less, n} <- mana, do: n) + 20 * per_target
-    makes = pool + Mana.most(Mana.units(paying, p)) + length(State.player(s, p).graveyard)
+    helping = if card.waterbend, do: length(convokers(s, p, [:waterbend])), else: 0
+
+    makes =
+      pool + helping + Mana.most(Mana.units(paying, p)) + length(State.player(s, p).graveyard)
+
     most = min(makes + less, 20)
 
     most =
@@ -1475,7 +1497,7 @@ defmodule Doppelgang.Casting do
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
   def costs(card, :beam_up), do: alternative(card, card.beam_up)
-  def costs(card, :mayhem), do: alternative(card, card.mayhem)
+  def costs(card, :mayhem), do: alternative(card, card.mayhem || [{:mana, card.mana_cost}])
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
   # 702.35a: madness, an alternative cost from exile.
   def costs(card, :madness), do: {card.madness, card.additional_costs}
@@ -1660,6 +1682,10 @@ defmodule Doppelgang.Casting do
 
       {:type, type} ->
         type in card.types
+
+      # The next one of this kind (`next_spell_cast/3`).
+      {:next, filters} ->
+        Enum.all?(filters, &Target.card_holds?(card, &1))
 
       {:subtype, subtype} ->
         subtype in card.subtypes
@@ -2551,11 +2577,19 @@ defmodule Doppelgang.Casting do
   defp card_tap_kinds(s, p, card) do
     sayers = Characteristics.saying(s, :spells_are)
 
-    Enum.filter([:convoke, :improvise], fn keyword ->
-      keyword in card.keywords or
-        (sayers != [] and
-           Characteristics.spell_has?(s, %Object{card: card, controller: p, owner: p}, keyword))
-    end)
+    kinds =
+      Enum.filter([:convoke, :improvise], fn keyword ->
+        keyword in card.keywords or
+          (sayers != [] and
+             Characteristics.spell_has?(s, %Object{card: card, controller: p, owner: p}, keyword))
+      end)
+
+    # 701.67: "As an additional cost to cast this spell, waterbend {5}": what's generic of its
+    # other costs is kept for mana.
+    case card.waterbend do
+      %{keep: keep} -> [{:waterbend, keep} | kinds]
+      _ -> kinds
+    end
   end
 
   # 702.51a, 702.126a: untapped creatures `p` controls, which convoke may tap (summoning sick
@@ -2574,9 +2608,19 @@ defmodule Doppelgang.Casting do
     cond do
       :convoke in kinds and :creature in types -> :convoke
       :improvise in kinds and :artifact in types -> :improvise
-      :waterbend in kinds and (:artifact in types or :creature in types) -> :waterbend
+      waterbend_keeps(kinds) != nil and (:artifact in types or :creature in types) -> :waterbend
       true -> nil
     end
+  end
+
+  # How much generic mana of the cost isn't of its waterbend cost (nil if nothing may be tapped
+  # for that).
+  defp waterbend_keeps(kinds) do
+    Enum.find_value(kinds, fn
+      :waterbend -> 0
+      {:waterbend, keep} -> keep
+      _ -> nil
+    end)
   end
 
   # 702.51a: tapping a creature pays for {1} or one mana of one of its colours (a symbol of
@@ -2595,9 +2639,12 @@ defmodule Doppelgang.Casting do
           convoke_pays?(symbol, colours),
           do: {symbol, List.delete(cost, symbol)}
 
+    generic = Enum.sum(for n <- cost, is_integer(n), do: n)
+    kept = if convoke_kind(s, o, kinds) == :waterbend, do: waterbend_keeps(kinds), else: 0
+
     cond do
       coloured != [] -> coloured
-      Enum.any?(cost, &(is_integer(&1) and &1 > 0)) -> [{1, Mana.reduce_generic(cost, 1)}]
+      generic > kept -> [{1, Mana.reduce_generic(cost, 1)}]
       true -> []
     end
   end
@@ -3055,6 +3102,7 @@ defmodule Doppelgang.Casting do
         # Not the one that waits for another kind of spell.
         %{player: ^p, next_spell_costs_less: {_, filters}} -> next_fits?(s, id, filters)
         %{player: ^p, next_spell_costs_less: _} -> true
+        %{player: ^p, flash_for: [{:next, filters}]} -> next_fits?(s, id, filters)
         _ -> false
       end)
       |> Enum.split_with(&match?(%{player: ^p, next_spell_uncounterable: _}, &1))
@@ -3228,6 +3276,12 @@ defmodule Doppelgang.Casting do
     # and what triggers on it goes on the stack.
     s
     |> State.event({:cast, p, spell.card.name, spell.id})
+    |> then(
+      &if(match?(%{keep: _}, spell.card.waterbend),
+        do: State.event(&1, {:bend, :waterbend, p}),
+        else: &1
+      )
+    )
     |> next_spell_cast(p, spell.id)
     |> announce(
       p,
@@ -3259,7 +3313,7 @@ defmodule Doppelgang.Casting do
       card.sacrifice_copies && :sacrifice_copies,
       card.offspring && :offspring,
       card.squad && :squad,
-      card.waterbend && :waterbend,
+      may_waterbend?(card) && :waterbend,
       card.entwine && :entwine,
       is_map(card.spell) && Map.has_key?(card.spell, :modes) && :modes,
       # Any Arcane spell could be spliced onto (702.47).
@@ -3472,7 +3526,11 @@ defmodule Doppelgang.Casting do
 
         # Waterbend: the mana not paid by tapping is paid as mana.
         {:waterbend, {:waterbend, k}} ->
-          s = State.update_spell(s, id, &%{&1 | paid: Map.put(&1.paid, :waterbend, 1)})
+          s =
+            s
+            |> State.update_spell(id, &%{&1 | paid: Map.put(&1.paid, :waterbend, 1)})
+            |> State.event({:bend, :waterbend, p})
+
           {s, mana ++ waterbend_mana(card, k), waterbend_taps(card, k) ++ costs}
 
         # 702.175a offspring (once), 702.157a squad (any number of times): optional
@@ -3737,10 +3795,16 @@ defmodule Doppelgang.Casting do
         {:return, o}
       ) do
     attacking = s.attack_targets[o]
-    {_, s} = State.leave_battlefield(s, State.permanent(s, o), :hand)
+    returned = State.permanent(s, o)
+    {_, s} = State.leave_battlefield(s, returned, :hand)
+    # (Its mana value, for what the spell becomes: "the mana value of the returned creature".)
+    value = Target.mana_value(s, returned)
 
     s
-    |> State.update_spell(id, &%{&1 | returned_attacking: attacking})
+    |> State.update_spell(
+      id,
+      &%{&1 | returned_attacking: attacking, paid: Map.put(&1.paid, :returned_value, value)}
+    )
     |> continue(p, id, rest, cost)
   end
 

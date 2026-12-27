@@ -1207,6 +1207,10 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, o, {:not_ids, ids}, _caster, _source), do: o.id not in ids
 
+  # "With no counters on it".
+  defp holds?(game, o, {:not_all, filters}, caster, source),
+    do: not Enum.all?(filters, &holds?(game, o, &1, caster, source))
+
   defp holds?(game, o, {:with_attached, subtype}, _caster, _source),
     do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and subtype in &1.card.subtypes))
 
@@ -1282,6 +1286,9 @@ defmodule Doppelgang.Target do
   end
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
+
+  # 108.3: "permanents you don't own".
+  defp holds?(_game, o, {:owner, :opponent}, caster, _source), do: o.owner != caster
 
   # A player chosen as a target as the spell resolves ("creatures target player controls").
   defp holds?(_game, o, {:controller, {:player, p}}, _caster, _source), do: o.controller == p

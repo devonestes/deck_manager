@@ -46,7 +46,8 @@ defmodule Doppelgang.Decision do
       attacker's damage among its blockers; context `%{attacker: id}`
     * `:choose_from_hand` (Duress, while it resolves): `{:choose, card_id}`;
       context `%{player: whose_hand, revealed: [objects], to: :discard | :exile}`
-    * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`
+    * `:keep` (Cataclysmic Gearhulk, one of each type): `{:keep, permanent_id}`; of any number with
+      a total power, also `:no_more`
     * `:discard` (514.1, hand size): `{:discard, card_id}`, one card at a time
     * `:search` (a search of the library resolving, or of several of a player's zones, `player`
       and `zones` in the context saying whose and where each card is): `{:search, card_id}` or `:fail_to_find`;

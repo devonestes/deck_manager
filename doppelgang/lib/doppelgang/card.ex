@@ -65,7 +65,9 @@ defmodule Doppelgang.Card do
   for each) and `escalate` (702.120, paid for each mode chosen beyond
   the first).
   `waterbend` is `%{mana: cost, tap: requirement}`, an optional additional cost of generic
-  mana for which permanents that meet `tap` may be tapped instead, one for each {1}.
+  mana for which permanents that meet `tap` may be tapped instead, one for each {1}; or
+  `%{mana: cost, keep: n}`, one that must be paid (it's among `additional_costs`), n generic
+  mana of the spell's own cost being no part of it.
   Conditional effects are `{:if, condition, effects, otherwise}` (below):
   "If this spell was kicked, it deals 4 damage instead" has the damage it
   would deal otherwise as `otherwise`. Conditions: `:kicked` (702.33d),
@@ -363,6 +365,12 @@ defmodule Doppelgang.Card do
     * `{:at_once, n}`: the `n` damage effects that follow are one instruction, dealt all at
       once (120.3)
     * `{:end_turn}` (723.1): the stack is exiled, and the turn goes to cleanup
+    * `{:keep_total_power, n}`: each player keeps creatures of total power n or less and sacrifices
+      the others; `{:skip_combats, i}`: a player's next turn has no combat phase;
+      `{:next_combat_only, requirement}`: who may attack in the turn's next combat phase;
+      `{:next_flash, filters}`: the next such card cast this turn has flash;
+      `{:prevent_combat_damage, requirement}`: that such creatures would deal this turn;
+      `{:flicker_away, i}`: exiled and returned under an opponent's control
     * `{:keep_one_of_each, types, who, lands?}`: each player (`:each_player`) or
       opponent (`:each_opponent`) chooses one permanent of each type and sacrifices
       the rest (nonland permanents, unless `lands?`)
@@ -435,6 +443,8 @@ defmodule Doppelgang.Card do
       target; `{:bite_each_other, i}`: the target does to each other creature. A `{:bite, i, j,
       how}` may be `:twice`, or `:itself` too
     * `{:sacrifice_half, :up | :down, requirement, who}`; `{:set_life, n, who}` (119.5);
+      `{:firebend, n}` (702.189): that much {R}, not lost before the end of combat; `{:bent, kind}`:
+      that its controller did a bending action (701.65-67), for what triggers on it;
       `{:keep_mana, mana}`: not lost as steps end this turn; `{:has_this_turn, flag}`: a
       `player_has` for the turn; `{:attach_between, i, j}` and `{:attach_one, what, host}`
     * `{:owner_cant_cast_namesakes, i, :your_next_turn}`, `{:opponents_cant_cast, r, :this_turn}`
@@ -758,6 +768,9 @@ defmodule Doppelgang.Card do
     # 614.1a: "If a card would be put into an opponent's graveyard from anywhere, instead exile
     # it with a void counter on it": `%{whose: :opponent | :any, counters: counters}`.
     graveyard_exiled: nil,
+    # 614.1a, 615.1: damage to its controller (`to: :you`) or to itself (`:self`) is prevented, and
+    # `n` counters (`:damage`: as many as the damage) of the kind are put on it.
+    damage_to_counters: nil,
     # "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its
     # other types": `%{types: types, subtypes: subtypes, power: p, toughness: t}` it has
     # anywhere else (`off_battlefield/1`), and whether it has them now.

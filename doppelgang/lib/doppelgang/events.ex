@@ -125,6 +125,9 @@ defmodule Doppelgang.Events do
   defp amounted(s, {:plus, :source_power}, source),
     do: {:plus, max(Characteristics.power(s, source), 0)}
 
+  defp amounted(_s, {:plus, {:source_counters, kind}}, source),
+    do: {:plus, Map.get(source.counters, kind, 0)}
+
   defp amounted(_s, change, _source), do: change
 
   # Whether player `p` is who a replacement effect of a permanent controlled by `c` names:

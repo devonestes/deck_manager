@@ -65,6 +65,14 @@ defmodule Doppelgang.Damage do
             s = State.event(s, {:prevented, source.card.name, target, amount})
             {s, done, [permanent.id | phantoms]}
 
+          # "Prevent that damage and put [so many counters] on ~" (`Card.damage_to_counters`).
+          (keeper = counters_instead_of(s, target, permanent)) != nil and
+              preventable?(s, source, kind) ->
+            %{n: n, kind: counter} = keeper.card.damage_to_counters
+            s = State.event(s, {:prevented, source.card.name, target, amount})
+            n = if n == :damage, do: amount, else: n
+            {State.add_counters(s, keeper.id, counter, n, keeper.controller), done, phantoms}
+
           # 122.1c: a shield counter: "if damage would be dealt to this permanent, prevent that
           # damage and remove a shield counter from this permanent".
           permanent != nil and Map.get(permanent.counters, :shield, 0) > 0 and
@@ -195,7 +203,29 @@ defmodule Doppelgang.Damage do
             Characteristics.has?(s, o, :takes_your_damage)
         end)
 
-    if taker, do: {:permanent, taker.id}, else: target
+    if taker, do: {:permanent, taker.id}, else: to_host(s, target)
+  end
+
+  # "All damage that would be dealt to you is dealt to enchanted creature instead."
+  defp to_host(s, {:player, p} = target) do
+    Enum.find_value(Characteristics.saying(s, :player_has), target, fn o ->
+      if o.controller == p and :damage_to_host in o.card.player_has and
+           State.permanent(s, o.attached_to) != nil,
+         do: {:permanent, o.attached_to}
+    end)
+  end
+
+  defp to_host(_s, target), do: target
+
+  # The permanent that turns damage to `target` into counters on itself, if one does.
+  defp counters_instead_of(s, target, permanent) do
+    Enum.find(Characteristics.saying(s, :damage_to_counters), fn o ->
+      case {o.card.damage_to_counters.to, target} do
+        {:you, {:player, p}} -> o.controller == p
+        {:self, _} -> permanent != nil and permanent.id == o.id
+        _ -> false
+      end
+    end)
   end
 
   @doc "Removes a +1/+1 counter from a permanent, if it has one."
@@ -235,6 +265,8 @@ defmodule Doppelgang.Damage do
   # whose controller's can't be.
   defp preventable?(s, source, kind) do
     not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false))) and
+      not (Characteristics.saying(s, :player_has) != [] and
+             State.player_has?(s, source.controller, :damage_unpreventable)) and
       not (kind == :combat_damage and
              (State.player_has?(s, source.controller, :combat_damage_unpreventable) or
                 Enum.any?(s.order, &State.player_has?(s, &1, :combat_unpreventable))))
@@ -243,6 +275,7 @@ defmodule Doppelgang.Damage do
   defp prevented_by_effect?(s, source, permanent, kind) do
     (permanent != nil and Characteristics.protected_from?(s, permanent, source)) or
       (source != nil and Characteristics.has?(s, source, :deals_no_damage)) or
+      (kind == :combat_damage and combat_prevented?(s, source)) or
       (kind == :combat_damage and
          (Characteristics.has?(s, source, :no_combat_damage) or
             (permanent != nil and
@@ -253,6 +286,17 @@ defmodule Doppelgang.Damage do
         e.object == nil and Characteristics.has_quality?(s, source, Map.get(e, :prevent))
       end) or
       (permanent != nil and statically_prevented?(s, permanent, kind))
+  end
+
+  # "Prevent all combat damage that would be dealt this turn by non-Spider creatures."
+  defp combat_prevented?(s, source) do
+    Enum.any?(s.effects, fn
+      %{prevent_combat_by: which} ->
+        Doppelgang.Target.matches?(s, source, which, source.controller)
+
+      _ ->
+        false
+    end)
   end
 
   # 615.1a: a static prevention effect of a permanent, "Prevent all noncombat damage that
@@ -458,7 +502,13 @@ defmodule Doppelgang.Damage do
   end
 
   defp lifelink(s, source, amount) do
-    if Characteristics.has?(s, source, :lifelink) do
+    # (A spell has it too if a permanent says so of such spells.)
+    given? =
+      Characteristics.saying(s, :spells_are) != [] and
+        Enum.any?(s.stack, &(&1.id == source.id and &1.ability == nil)) and
+        Characteristics.spell_has?(s, source, :lifelink)
+
+    if given? or Characteristics.has?(s, source, :lifelink) do
       Doppelgang.Events.apply(s, {:gain_life, source.controller, amount})
     else
       s

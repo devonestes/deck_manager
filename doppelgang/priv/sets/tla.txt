@@ -1,0 +1,917 @@
+booster|play
+variant|100|common=7,foil=1,nonFoilLand=1,rareMythicBoosterfun=1,uncommonScene=3,wildcard=1
+variant|25|common=7,foil=1,foilLand=1,rareMythicBoosterfun=1,uncommonScene=3,wildcard=1
+variant|4|common=6,foil=1,nonFoilLand=1,rareMythicBoosterfun=1,sourceMaterial=1,uncommonScene=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythicBoosterfun=1,sourceMaterial=1,uncommonScene=3,wildcard=1
+sheet|common|plain|false
+card|Aang's Journey|1
+card|Abandon Attachments|1
+card|Airbending Lesson|1
+card|Avatar Enthusiasts|1
+card|Azula Always Lies|1
+card|Badgermole|1
+card|Barrels of Blasting Jelly|1
+card|Beetle-Headed Merchants|1
+card|Bender's Waterskin|1
+card|Boar-q-pine|1
+card|Bumi Bash|1
+card|Callous Inspector|1
+card|Canyon Crawler|1
+card|Cat-Owl|1
+card|Compassionate Healer|1
+card|Corrupt Court Official|1
+card|Cunning Maneuver|1
+card|Curious Farm Animals|1
+card|Cycle of Renewal|1
+card|Dai Li Indoctrination|1
+card|Deadly Precision|1
+card|Deserter's Disciple|1
+card|Earth Kingdom Soldier|1
+card|Earth Rumble Wrestlers|1
+card|Earth Village Ruffians|1
+card|Earthbending Lesson|1
+card|Fire Nation Cadets|1
+card|Fire Nation Raider|1
+card|Firebending Lesson|1
+card|First-Time Flyer|1
+card|Flexible Waterbender|1
+card|Foggy Swamp Hunters|1
+card|Foggy Swamp Vinebender|1
+card|Forecasting Fortune Teller|1
+card|Geyser Leaper|1
+card|Giant Koi|1
+card|Glider Kids|1
+card|Hog-Monkey|1
+card|How to Start a Riot|1
+card|Iguana Parrot|1
+card|It'll Quench Ya!|1
+card|Jeong Jeong's Deserters|1
+card|Kyoshi Battle Fan|1
+card|Kyoshi Warriors|1
+card|Lightning Strike|1
+card|Lost Days|1
+card|Merchant of Many Hats|1
+card|Messenger Hawk|1
+card|Mongoose Lizard|1
+card|Octopus Form|1
+card|Origin of Metalbending|1
+card|Ostrich-Horse|1
+card|Otter-Penguin|1
+card|Path to Redemption|1
+card|Pillar Launch|1
+card|Pirate Peddlers|1
+card|Platypus-Bear|1
+card|Pretending Poxbearers|1
+card|Rabaroo Troop|1
+card|Raucous Audience|1
+card|Razor Rings|1
+card|Rebellious Captives|1
+card|Rocky Rebuke|1
+card|Rough Rhino Cavalry|1
+card|Rowdy Snowballers|1
+card|Rumble Arena|1
+card|Saber-Tooth Moose-Lion|1
+card|Sandbenders' Storm|1
+card|Sold Out|1
+card|Swampsnare Trap|1
+card|Treetop Freedom Fighters|1
+card|Turtle-Duck|1
+card|Vindictive Warden|1
+card|Walltop Sentries|1
+card|Wandering Musicians|1
+card|Water Tribe Captain|1
+card|Waterbending Lesson|1
+card|Watery Grasp|1
+card|Yip Yip!|1
+card|Yuyan Archers|1
+card|Zuko's Exile|1
+sheet|foil|foil|false
+card|Aang's Iceberg|9802782
+card|Aang's Journey|48973540
+card|Aang, Swift Savior|11299662
+card|Aang, at the Crossroads|11299662
+card|Aang, the Last Airbender|24554502
+card|Abandon Attachments|48973540
+card|Abandoned Air Temple|8305902
+card|Accumulate Wisdom|24554502
+card|Agna Qel'a|8305902
+card|Air Nomad Legacy|24554502
+card|Airbender Ascension|8305902
+card|Airbender's Reversal|24554502
+card|Airbending Lesson|48973540
+card|Allies at Last|24554502
+card|Appa, Loyal Sky Bison|24554502
+card|Appa, Steadfast Guardian|4901391
+card|Avatar Aang|4901391
+card|Avatar Destiny|9802782
+card|Avatar Enthusiasts|48973540
+card|Avatar's Wrath|8305902
+card|Azula Always Lies|48973540
+card|Azula, Cunning Usurper|9802782
+card|Azula, On the Hunt|24554502
+card|Ba Sing Se|8305902
+card|Badgermole|48973540
+card|Badgermole Cub|4901391
+card|Barrels of Blasting Jelly|48973540
+card|Beetle-Headed Merchants|48973540
+card|Beifong's Bounty Hunters|8305902
+card|Bender's Waterskin|48973540
+card|Benevolent River Spirit|24554502
+card|Bitter Work|24554502
+card|Boar-q-pine|48973540
+card|Boiling Rock Rioter|8305902
+card|Boomerang Basics|24554502
+card|Bumi Bash|48973540
+card|Bumi, King of Three Trials|24554502
+card|Bumi, Unleashed|4901391
+card|Buzzard-Wasp Colony|24554502
+card|Callous Inspector|48973540
+card|Canyon Crawler|48973540
+card|Cat-Gator|24554502
+card|Cat-Owl|48973540
+card|Combustion Man|24554502
+card|Combustion Technique|29045142
+card|Compassionate Healer|48973540
+card|Corrupt Court Official|48973540
+card|Crashing Wave|29045142
+card|Crescent Island Temple|24554502
+card|Cruel Administrator|24554502
+card|Cunning Maneuver|48973540
+card|Curious Farm Animals|48973540
+card|Cycle of Renewal|48973540
+card|Dai Li Agents|29045142
+card|Dai Li Indoctrination|48973540
+card|Day of Black Sun|8305902
+card|Deadly Precision|48973540
+card|Deserter's Disciple|48973540
+card|Destined Confrontation|24554502
+card|Diligent Zookeeper|9802782
+card|Dragonfly Swarm|24554502
+card|Earth King's Lieutenant|8305902
+card|Earth Kingdom General|24554502
+card|Earth Kingdom Jailer|24554502
+card|Earth Kingdom Protectors|24554502
+card|Earth Kingdom Soldier|48973540
+card|Earth Rumble|24554502
+card|Earth Rumble Wrestlers|48973540
+card|Earth Village Ruffians|48973540
+card|Earthbender Ascension|9802782
+card|Earthbending Lesson|48973540
+card|Earthen Ally|8305902
+card|Elemental Teachings|8305902
+card|Ember Island Production|24554502
+card|Energybending|24554502
+card|Enter the Avatar State|24554502
+card|Epic Downfall|24554502
+card|Fancy Footwork|24554502
+card|Fatal Fissure|24554502
+card|Fated Firepower|5649831
+card|Fire Lord Azula|11299662
+card|Fire Lord Zuko|9802782
+card|Fire Nation Attacks|29045142
+card|Fire Nation Cadets|48973540
+card|Fire Nation Engineer|24554502
+card|Fire Nation Palace|8305902
+card|Fire Nation Raider|48973540
+card|Fire Nation Warship|24554502
+card|Fire Navy Trebuchet|24554502
+card|Fire Sages|24554502
+card|Firebender Ascension|9802782
+card|Firebending Lesson|48973540
+card|Firebending Student|9802782
+card|First-Time Flyer|48973540
+card|Flexible Waterbender|48973540
+card|Flopsie, Bumi's Buddy|24554502
+card|Foggy Swamp Hunters|48973540
+card|Foggy Swamp Spirit Keeper|24554502
+card|Foggy Swamp Vinebender|48973540
+card|Foggy Swamp Visions|9802782
+card|Forecasting Fortune Teller|48973540
+card|Gather the White Lotus|24554502
+card|Geyser Leaper|48973540
+card|Giant Koi|48973540
+card|Glider Kids|48973540
+card|Glider Staff|24554502
+card|Gran-Gran|24554502
+card|Great Divide Guide|9802782
+card|Guru Pathik|24554502
+card|Hakoda, Selfless Commander|8305902
+card|Hama, the Bloodbender|24554502
+card|Haru, Hidden Talent|24554502
+card|Heartless Act|24554502
+card|Hei Bai, Spirit of Balance|24554502
+card|Hermitic Herbalist|24554502
+card|Hog-Monkey|48973540
+card|Honest Work|24554502
+card|How to Start a Riot|48973540
+card|Iguana Parrot|48973540
+card|Invasion Reinforcements|24554502
+card|Invasion Submersible|24554502
+card|Invasion Tactics|24554502
+card|Iroh's Demonstration|24554502
+card|Iroh, Grand Lotus|9802782
+card|Iroh, Tea Master|8305902
+card|It'll Quench Ya!|48973540
+card|Jasmine Dragon Tea Shop|8305902
+card|Jeong Jeong's Deserters|48973540
+card|Jeong Jeong, the Deserter|24554502
+card|Jet's Brainwashing|24554502
+card|Jet, Freedom Fighter|24554502
+card|Joo Dee, One of Many|24554502
+card|June, Bounty Hunter|24554502
+card|Katara, Bending Prodigy|24554502
+card|Katara, Water Tribe's Hope|9802782
+card|Katara, the Fearless|11299662
+card|Knowledge Seeker|24554502
+card|Koh, the Face Stealer|4901391
+card|Kyoshi Battle Fan|48973540
+card|Kyoshi Island Plaza|24554502
+card|Kyoshi Warriors|48973540
+card|Leaves from the Vine|24554502
+card|Lightning Strike|48973540
+card|Lo and Li, Twin Tutors|24554502
+card|Long Feng, Grand Secretariat|24554502
+card|Lost Days|48973540
+card|Mai, Jaded Edge|24554502
+card|Mai, Scornful Striker|8305902
+card|Master Pakku|24554502
+card|Master Piandao|24554502
+card|Merchant of Many Hats|48973540
+card|Messenger Hawk|48973540
+card|Meteor Sword|24554502
+card|Momo, Friendly Flier|9802782
+card|Momo, Playful Pet|24554502
+card|Mongoose Lizard|48973540
+card|North Pole Patrol|24554502
+card|Northern Air Temple|24554502
+card|Obsessive Pursuit|9802782
+card|Octopus Form|48973540
+card|Origin of Metalbending|48973540
+card|Ostrich-Horse|48973540
+card|Otter-Penguin|48973540
+card|Ozai's Cruelty|24554502
+card|Ozai, the Phoenix King|5649831
+card|Path to Redemption|48973540
+card|Phoenix Fleet Airship|4901391
+card|Pillar Launch|48973540
+card|Pirate Peddlers|48973540
+card|Planetarium of Wan Shi Tong|4152951
+card|Platypus-Bear|48973540
+card|Pretending Poxbearers|48973540
+card|Price of Freedom|24554502
+card|Professor Zei, Anthropologist|24554502
+card|Rabaroo Troop|48973540
+card|Ran and Shaw|9802782
+card|Raucous Audience|48973540
+card|Raven Eagle|9802782
+card|Razor Rings|48973540
+card|Realm of Koh|8305902
+card|Rebellious Captives|48973540
+card|Redirect Lightning|9802782
+card|Rockalanche|24554502
+card|Rocky Rebuke|48973540
+card|Rough Rhino Cavalry|48973540
+card|Rowdy Snowballers|48973540
+card|Ruinous Waterbending|24554502
+card|Rumble Arena|48973540
+card|Saber-Tooth Moose-Lion|48973540
+card|Sandbender Scavengers|8305902
+card|Sandbenders' Storm|48973540
+card|Secret Tunnel|8305902
+card|Secret of Bloodbending|4901391
+card|Seismic Sense|24554502
+card|Serpent of the Pass|24554502
+card|Shared Roots|24554502
+card|Sokka's Haiku|24554502
+card|Sokka, Bold Boomeranger|8305902
+card|Sokka, Lateral Strategist|24554502
+card|Sokka, Tenacious Tactician|9802782
+card|Sold Out|48973540
+card|Solstice Revelations|24554502
+card|South Pole Voyager|8305902
+card|Southern Air Temple|24554502
+card|Sozin's Comet|5649831
+card|Sparring Dummy|24554502
+card|Spirit Water Revival|8305902
+card|Suki, Courageous Rescuer|8305902
+card|Suki, Kyoshi Warrior|24554502
+card|Sun Warriors|24554502
+card|Swampsnare Trap|48973540
+card|Team Avatar|24554502
+card|Teo, Spirited Glider|24554502
+card|The Boulder, Ready to Rumble|24554502
+card|The Cave of Two Lovers|24554502
+card|The Earth King|9802782
+card|The Fire Nation Drill|9802782
+card|The Last Agni Kai|9802782
+card|The Legend of Kuruk|4901391
+card|The Legend of Kyoshi|4901391
+card|The Legend of Roku|4901391
+card|The Legend of Yangchen|4901391
+card|The Lion-Turtle|9802782
+card|The Mechanist, Aerial Artisan|8305902
+card|The Rise of Sozin|4901391
+card|The Spirit Oasis|24554502
+card|The Unagi of Kyoshi Island|9802782
+card|The Walls of Ba Sing Se|4901391
+card|Tiger-Dillo|24554502
+card|Tiger-Seal|9802782
+card|Tolls of War|24554502
+card|Toph, Hardheaded Teacher|8305902
+card|Toph, the Blind Bandit|24554502
+card|Toph, the First Metalbender|9802782
+card|Treetop Freedom Fighters|48973540
+card|True Ancestry|24554502
+card|Trusty Boomerang|24554502
+card|Tundra Tank|24554502
+card|Turtle-Duck|48973540
+card|Twin Blades|24554502
+card|Ty Lee, Artful Acrobat|24554502
+card|Ty Lee, Chi Blocker|8305902
+card|Uncle Iroh|24554502
+card|United Front|4901391
+card|Unlucky Cabbage Merchant|24554502
+card|Vengeful Villagers|24554502
+card|Vindictive Warden|48973540
+card|Walltop Sentries|48973540
+card|Wan Shi Tong, Librarian|4901391
+card|Wandering Musicians|48973540
+card|War Balloon|24554502
+card|Wartime Protestors|8305902
+card|Water Tribe Captain|48973540
+card|Water Tribe Rallier|24554502
+card|Waterbender Ascension|9802782
+card|Waterbending Lesson|48973540
+card|Waterbending Scroll|24554502
+card|Watery Grasp|48973540
+card|White Lotus Hideout|24554502
+card|White Lotus Reinforcements|24554502
+card|White Lotus Tile|4901391
+card|Wolfbat|24554502
+card|Yip Yip!|48973540
+card|Yue, the Moon Spirit|9802782
+card|Yuyan Archers|48973540
+card|Zhao, Ruthless Admiral|24554502
+card|Zhao, the Moon Slayer|8305902
+card|Zuko's Conviction|24554502
+card|Zuko's Exile|48973540
+card|Zuko, Conflicted|9802782
+card|Zuko, Exiled Prince|24554502
+sheet|foilLand|foil|false
+card|Airship Engine Room|2
+card|Boiling Rock Prison|2
+card|Foggy Bottom Swamp|2
+card|Forest|4
+card|Island|4
+card|Kyoshi Village|2
+card|Meditation Pools|2
+card|Misty Palms Oasis|2
+card|Mountain|4
+card|North Pole Gates|2
+card|Omashu City|2
+card|Plains|4
+card|Serpent's Pass|2
+card|Sun-Blessed Peak|2
+card|Swamp|4
+sheet|nonFoilLand|plain|false
+card|Airship Engine Room|2
+card|Boiling Rock Prison|2
+card|Foggy Bottom Swamp|2
+card|Forest|4
+card|Island|4
+card|Kyoshi Village|2
+card|Meditation Pools|2
+card|Misty Palms Oasis|2
+card|Mountain|4
+card|North Pole Gates|2
+card|Omashu City|2
+card|Plains|4
+card|Serpent's Pass|2
+card|Sun-Blessed Peak|2
+card|Swamp|4
+sheet|rareMythicBoosterfun|plain|false
+card|Aang's Iceberg|48702
+card|Aang, Swift Savior|53882
+card|Aang, at the Crossroads|53882
+card|Abandoned Air Temple|43522
+card|Agna Qel'a|43522
+card|Airbender Ascension|43522
+card|Appa, Steadfast Guardian|24351
+card|Avatar Aang|24351
+card|Avatar Destiny|48702
+card|Avatar's Wrath|43522
+card|Azula, Cunning Usurper|48702
+card|Ba Sing Se|43522
+card|Badgermole Cub|24351
+card|Beifong's Bounty Hunters|43522
+card|Boiling Rock Rioter|43522
+card|Bumi, Unleashed|24351
+card|Day of Black Sun|43522
+card|Diligent Zookeeper|48702
+card|Earth King's Lieutenant|43522
+card|Earthbender Ascension|48702
+card|Earthen Ally|43522
+card|Elemental Teachings|43522
+card|Fated Firepower|26941
+card|Fire Lord Azula|53882
+card|Fire Lord Zuko|48702
+card|Fire Nation Palace|43522
+card|Firebender Ascension|48702
+card|Firebending Student|48702
+card|Foggy Swamp Visions|48702
+card|Great Divide Guide|48702
+card|Hakoda, Selfless Commander|43522
+card|Iroh, Grand Lotus|48702
+card|Iroh, Tea Master|43522
+card|Jasmine Dragon Tea Shop|43522
+card|Katara, Water Tribe's Hope|48702
+card|Katara, the Fearless|53882
+card|Koh, the Face Stealer|24351
+card|Mai, Scornful Striker|43522
+card|Momo, Friendly Flier|48702
+card|Obsessive Pursuit|48702
+card|Ozai, the Phoenix King|26941
+card|Phoenix Fleet Airship|24351
+card|Planetarium of Wan Shi Tong|21761
+card|Ran and Shaw|48702
+card|Raven Eagle|48702
+card|Realm of Koh|43522
+card|Redirect Lightning|48702
+card|Sandbender Scavengers|43522
+card|Secret Tunnel|43522
+card|Secret of Bloodbending|24351
+card|Sokka, Bold Boomeranger|43522
+card|Sokka, Tenacious Tactician|48702
+card|South Pole Voyager|43522
+card|Sozin's Comet|26941
+card|Spirit Water Revival|43522
+card|Suki, Courageous Rescuer|43522
+card|The Earth King|48702
+card|The Fire Nation Drill|48702
+card|The Last Agni Kai|48702
+card|The Legend of Kuruk|24351
+card|The Legend of Kyoshi|24351
+card|The Legend of Roku|24351
+card|The Legend of Yangchen|24351
+card|The Lion-Turtle|48702
+card|The Mechanist, Aerial Artisan|43522
+card|The Rise of Sozin|24351
+card|The Unagi of Kyoshi Island|48702
+card|The Walls of Ba Sing Se|24351
+card|Tiger-Seal|48702
+card|Toph, Hardheaded Teacher|43522
+card|Toph, the First Metalbender|48702
+card|Ty Lee, Chi Blocker|43522
+card|United Front|24351
+card|Wan Shi Tong, Librarian|24351
+card|Wartime Protestors|43522
+card|Waterbender Ascension|48702
+card|White Lotus Tile|24351
+card|Yue, the Moon Spirit|48702
+card|Zhao, the Moon Slayer|43522
+card|Zuko, Conflicted|48702
+sheet|sourceMaterial|plain|false
+card|Agent of Treachery|1
+card|Beastmaster Ascension|1
+card|Black Sun's Zenith|1
+card|Blasphemous Act|1
+card|Bloodchief Ascension|1
+card|Bribery|1
+card|Brought Back|1
+card|Captain Sisay|1
+card|Cityscape Leveler|1
+card|Clone|1
+card|Clone Legion|1
+card|Cruel Tutor|1
+card|Dark Depths|1
+card|Diaochan, Artful Beauty|1
+card|Dockside Extortionist|1
+card|Drannith Magistrate|1
+card|Eladamri's Call|1
+card|Elemental Bond|1
+card|Empty City Ruse|1
+card|Fabled Passage|1
+card|Fervor|1
+card|Fevered Visions|1
+card|Force of Negation|1
+card|Heartbeat of Spring|1
+card|Heroic Intervention|1
+card|Humble Defector|1
+card|Imprisoned in the Moon|1
+card|Insurrection|1
+card|Intruder Alarm|1
+card|Join the Dance|1
+card|Koma, Cosmos Serpent|1
+card|Lightning Bolt|1
+card|Lita, Mechanical Engineer|1
+card|Meteorite|1
+card|Mirrorwing Dragon|1
+card|Mystic Remora|1
+card|Noxious Gearhulk|1
+card|Prosperity|1
+card|Release to Memory|1
+card|Rending Volley|1
+card|Return of the Wildspeaker|1
+card|Rhys the Redeemed|1
+card|Rites of Flourishing|1
+card|Sakashima of a Thousand Faces|1
+card|Scout's Warning|1
+card|Searing Blood|1
+card|Shattering Spree|1
+card|Standstill|1
+card|Sunbaked Canyon|1
+card|Sundial of the Infinite|1
+card|Tarnished Citadel|1
+card|Taunting Challenge|1
+card|Teferi's Protection|1
+card|The Great Henge|1
+card|Three Dreams|1
+card|Training Grounds|1
+card|Treetop Village|1
+card|Valakut, the Molten Pinnacle|1
+card|Visions of Beyond|1
+card|Volcanic Torrent|1
+card|Warstorm Surge|1
+sheet|uncommonScene|plain|false
+card|Aang, the Last Airbender|1
+card|Accumulate Wisdom|1
+card|Air Nomad Legacy|1
+card|Airbender's Reversal|1
+card|Allies at Last|1
+card|Appa, Loyal Sky Bison|1
+card|Azula, On the Hunt|1
+card|Benevolent River Spirit|1
+card|Bitter Work|1
+card|Boomerang Basics|1
+card|Bumi, King of Three Trials|1
+card|Buzzard-Wasp Colony|1
+card|Cat-Gator|1
+card|Combustion Man|1
+card|Combustion Technique|2
+card|Crashing Wave|2
+card|Crescent Island Temple|1
+card|Cruel Administrator|1
+card|Dai Li Agents|2
+card|Destined Confrontation|1
+card|Dragonfly Swarm|1
+card|Earth Kingdom General|1
+card|Earth Kingdom Jailer|1
+card|Earth Kingdom Protectors|1
+card|Earth Rumble|1
+card|Ember Island Production|1
+card|Energybending|1
+card|Enter the Avatar State|1
+card|Epic Downfall|1
+card|Fancy Footwork|1
+card|Fatal Fissure|1
+card|Fire Nation Attacks|2
+card|Fire Nation Engineer|1
+card|Fire Nation Warship|1
+card|Fire Navy Trebuchet|1
+card|Fire Sages|1
+card|Flopsie, Bumi's Buddy|1
+card|Foggy Swamp Spirit Keeper|1
+card|Gather the White Lotus|1
+card|Glider Staff|1
+card|Gran-Gran|1
+card|Guru Pathik|1
+card|Hama, the Bloodbender|1
+card|Haru, Hidden Talent|1
+card|Heartless Act|1
+card|Hei Bai, Spirit of Balance|1
+card|Hermitic Herbalist|1
+card|Honest Work|1
+card|Invasion Reinforcements|1
+card|Invasion Submersible|1
+card|Invasion Tactics|1
+card|Iroh's Demonstration|1
+card|Jeong Jeong, the Deserter|1
+card|Jet's Brainwashing|1
+card|Jet, Freedom Fighter|1
+card|Joo Dee, One of Many|1
+card|June, Bounty Hunter|1
+card|Katara, Bending Prodigy|1
+card|Knowledge Seeker|1
+card|Kyoshi Island Plaza|1
+card|Leaves from the Vine|1
+card|Lo and Li, Twin Tutors|1
+card|Long Feng, Grand Secretariat|1
+card|Mai, Jaded Edge|1
+card|Master Pakku|1
+card|Master Piandao|1
+card|Meteor Sword|1
+card|Momo, Playful Pet|1
+card|North Pole Patrol|1
+card|Northern Air Temple|1
+card|Ozai's Cruelty|1
+card|Price of Freedom|1
+card|Professor Zei, Anthropologist|1
+card|Rockalanche|1
+card|Ruinous Waterbending|1
+card|Seismic Sense|1
+card|Serpent of the Pass|1
+card|Shared Roots|1
+card|Sokka's Haiku|1
+card|Sokka, Lateral Strategist|1
+card|Solstice Revelations|1
+card|Southern Air Temple|1
+card|Sparring Dummy|1
+card|Suki, Kyoshi Warrior|1
+card|Sun Warriors|1
+card|Team Avatar|1
+card|Teo, Spirited Glider|1
+card|The Boulder, Ready to Rumble|1
+card|The Cave of Two Lovers|1
+card|The Spirit Oasis|1
+card|Tiger-Dillo|1
+card|Tolls of War|1
+card|Toph, the Blind Bandit|1
+card|True Ancestry|1
+card|Trusty Boomerang|1
+card|Tundra Tank|1
+card|Twin Blades|1
+card|Ty Lee, Artful Acrobat|1
+card|Uncle Iroh|1
+card|Unlucky Cabbage Merchant|1
+card|Vengeful Villagers|1
+card|War Balloon|1
+card|Water Tribe Rallier|1
+card|Waterbending Scroll|1
+card|White Lotus Hideout|1
+card|White Lotus Reinforcements|1
+card|Wolfbat|1
+card|Zhao, Ruthless Admiral|1
+card|Zuko's Conviction|1
+card|Zuko, Exiled Prince|1
+sheet|wildcard|plain|false
+card|Aang's Iceberg|7761798
+card|Aang's Journey|1272040
+card|Aang, Swift Savior|8759718
+card|Aang, at the Crossroads|8759718
+card|Aang, the Last Airbender|16525782
+card|Abandon Attachments|1272040
+card|Abandoned Air Temple|6763878
+card|Accumulate Wisdom|16525782
+card|Agna Qel'a|6763878
+card|Air Nomad Legacy|16525782
+card|Airbender Ascension|6763878
+card|Airbender's Reversal|16525782
+card|Airbending Lesson|1272040
+card|Allies at Last|16525782
+card|Appa, Loyal Sky Bison|16525782
+card|Appa, Steadfast Guardian|3880899
+card|Avatar Aang|3880899
+card|Avatar Destiny|7761798
+card|Avatar Enthusiasts|1272040
+card|Avatar's Wrath|6763878
+card|Azula Always Lies|1272040
+card|Azula, Cunning Usurper|7761798
+card|Azula, On the Hunt|16525782
+card|Ba Sing Se|6763878
+card|Badgermole|1272040
+card|Badgermole Cub|3880899
+card|Barrels of Blasting Jelly|1272040
+card|Beetle-Headed Merchants|1272040
+card|Beifong's Bounty Hunters|6763878
+card|Bender's Waterskin|1272040
+card|Benevolent River Spirit|16525782
+card|Bitter Work|16525782
+card|Boar-q-pine|1272040
+card|Boiling Rock Rioter|6763878
+card|Boomerang Basics|16525782
+card|Bumi Bash|1272040
+card|Bumi, King of Three Trials|16525782
+card|Bumi, Unleashed|3880899
+card|Buzzard-Wasp Colony|16525782
+card|Callous Inspector|1272040
+card|Canyon Crawler|1272040
+card|Cat-Gator|16525782
+card|Cat-Owl|1272040
+card|Combustion Man|16525782
+card|Combustion Technique|19519542
+card|Compassionate Healer|1272040
+card|Corrupt Court Official|1272040
+card|Crashing Wave|19519542
+card|Crescent Island Temple|16525782
+card|Cruel Administrator|16525782
+card|Cunning Maneuver|1272040
+card|Curious Farm Animals|1272040
+card|Cycle of Renewal|1272040
+card|Dai Li Agents|19519542
+card|Dai Li Indoctrination|1272040
+card|Day of Black Sun|6763878
+card|Deadly Precision|1272040
+card|Deserter's Disciple|1272040
+card|Destined Confrontation|16525782
+card|Diligent Zookeeper|7761798
+card|Dragonfly Swarm|16525782
+card|Earth King's Lieutenant|6763878
+card|Earth Kingdom General|16525782
+card|Earth Kingdom Jailer|16525782
+card|Earth Kingdom Protectors|16525782
+card|Earth Kingdom Soldier|1272040
+card|Earth Rumble|16525782
+card|Earth Rumble Wrestlers|1272040
+card|Earth Village Ruffians|1272040
+card|Earthbender Ascension|7761798
+card|Earthbending Lesson|1272040
+card|Earthen Ally|6763878
+card|Elemental Teachings|6763878
+card|Ember Island Production|16525782
+card|Energybending|16525782
+card|Enter the Avatar State|16525782
+card|Epic Downfall|16525782
+card|Fancy Footwork|16525782
+card|Fatal Fissure|16525782
+card|Fated Firepower|4379859
+card|Fire Lord Azula|8759718
+card|Fire Lord Zuko|7761798
+card|Fire Nation Attacks|19519542
+card|Fire Nation Cadets|1272040
+card|Fire Nation Engineer|16525782
+card|Fire Nation Palace|6763878
+card|Fire Nation Raider|1272040
+card|Fire Nation Warship|16525782
+card|Fire Navy Trebuchet|16525782
+card|Fire Sages|16525782
+card|Firebender Ascension|7761798
+card|Firebending Lesson|1272040
+card|Firebending Student|7761798
+card|First-Time Flyer|1272040
+card|Flexible Waterbender|1272040
+card|Flopsie, Bumi's Buddy|16525782
+card|Foggy Swamp Hunters|1272040
+card|Foggy Swamp Spirit Keeper|16525782
+card|Foggy Swamp Vinebender|1272040
+card|Foggy Swamp Visions|7761798
+card|Forecasting Fortune Teller|1272040
+card|Gather the White Lotus|16525782
+card|Geyser Leaper|1272040
+card|Giant Koi|1272040
+card|Glider Kids|1272040
+card|Glider Staff|16525782
+card|Gran-Gran|16525782
+card|Great Divide Guide|7761798
+card|Guru Pathik|16525782
+card|Hakoda, Selfless Commander|6763878
+card|Hama, the Bloodbender|16525782
+card|Haru, Hidden Talent|16525782
+card|Heartless Act|16525782
+card|Hei Bai, Spirit of Balance|16525782
+card|Hermitic Herbalist|16525782
+card|Hog-Monkey|1272040
+card|Honest Work|16525782
+card|How to Start a Riot|1272040
+card|Iguana Parrot|1272040
+card|Invasion Reinforcements|16525782
+card|Invasion Submersible|16525782
+card|Invasion Tactics|16525782
+card|Iroh's Demonstration|16525782
+card|Iroh, Grand Lotus|7761798
+card|Iroh, Tea Master|6763878
+card|It'll Quench Ya!|1272040
+card|Jasmine Dragon Tea Shop|6763878
+card|Jeong Jeong's Deserters|1272040
+card|Jeong Jeong, the Deserter|16525782
+card|Jet's Brainwashing|16525782
+card|Jet, Freedom Fighter|16525782
+card|Joo Dee, One of Many|16525782
+card|June, Bounty Hunter|16525782
+card|Katara, Bending Prodigy|16525782
+card|Katara, Water Tribe's Hope|7761798
+card|Katara, the Fearless|8759718
+card|Knowledge Seeker|16525782
+card|Koh, the Face Stealer|3880899
+card|Kyoshi Battle Fan|1272040
+card|Kyoshi Island Plaza|16525782
+card|Kyoshi Warriors|1272040
+card|Leaves from the Vine|16525782
+card|Lightning Strike|1272040
+card|Lo and Li, Twin Tutors|16525782
+card|Long Feng, Grand Secretariat|16525782
+card|Lost Days|1272040
+card|Mai, Jaded Edge|16525782
+card|Mai, Scornful Striker|6763878
+card|Master Pakku|16525782
+card|Master Piandao|16525782
+card|Merchant of Many Hats|1272040
+card|Messenger Hawk|1272040
+card|Meteor Sword|16525782
+card|Momo, Friendly Flier|7761798
+card|Momo, Playful Pet|16525782
+card|Mongoose Lizard|1272040
+card|North Pole Patrol|16525782
+card|Northern Air Temple|16525782
+card|Obsessive Pursuit|7761798
+card|Octopus Form|1272040
+card|Origin of Metalbending|1272040
+card|Ostrich-Horse|1272040
+card|Otter-Penguin|1272040
+card|Ozai's Cruelty|16525782
+card|Ozai, the Phoenix King|4379859
+card|Path to Redemption|1272040
+card|Phoenix Fleet Airship|3880899
+card|Pillar Launch|1272040
+card|Pirate Peddlers|1272040
+card|Planetarium of Wan Shi Tong|3381939
+card|Platypus-Bear|1272040
+card|Pretending Poxbearers|1272040
+card|Price of Freedom|16525782
+card|Professor Zei, Anthropologist|16525782
+card|Rabaroo Troop|1272040
+card|Ran and Shaw|7761798
+card|Raucous Audience|1272040
+card|Raven Eagle|7761798
+card|Razor Rings|1272040
+card|Realm of Koh|6763878
+card|Rebellious Captives|1272040
+card|Redirect Lightning|7761798
+card|Rockalanche|16525782
+card|Rocky Rebuke|1272040
+card|Rough Rhino Cavalry|1272040
+card|Rowdy Snowballers|1272040
+card|Ruinous Waterbending|16525782
+card|Rumble Arena|1272040
+card|Saber-Tooth Moose-Lion|1272040
+card|Sandbender Scavengers|6763878
+card|Sandbenders' Storm|1272040
+card|Secret Tunnel|6763878
+card|Secret of Bloodbending|3880899
+card|Seismic Sense|16525782
+card|Serpent of the Pass|16525782
+card|Shared Roots|16525782
+card|Sokka's Haiku|16525782
+card|Sokka, Bold Boomeranger|6763878
+card|Sokka, Lateral Strategist|16525782
+card|Sokka, Tenacious Tactician|7761798
+card|Sold Out|1272040
+card|Solstice Revelations|16525782
+card|South Pole Voyager|6763878
+card|Southern Air Temple|16525782
+card|Sozin's Comet|4379859
+card|Sparring Dummy|16525782
+card|Spirit Water Revival|6763878
+card|Suki, Courageous Rescuer|6763878
+card|Suki, Kyoshi Warrior|16525782
+card|Sun Warriors|16525782
+card|Swampsnare Trap|1272040
+card|Team Avatar|16525782
+card|Teo, Spirited Glider|16525782
+card|The Boulder, Ready to Rumble|16525782
+card|The Cave of Two Lovers|16525782
+card|The Earth King|7761798
+card|The Fire Nation Drill|7761798
+card|The Last Agni Kai|7761798
+card|The Legend of Kuruk|3880899
+card|The Legend of Kyoshi|3880899
+card|The Legend of Roku|3880899
+card|The Legend of Yangchen|3880899
+card|The Lion-Turtle|7761798
+card|The Mechanist, Aerial Artisan|6763878
+card|The Rise of Sozin|3880899
+card|The Spirit Oasis|16525782
+card|The Unagi of Kyoshi Island|7761798
+card|The Walls of Ba Sing Se|3880899
+card|Tiger-Dillo|16525782
+card|Tiger-Seal|7761798
+card|Tolls of War|16525782
+card|Toph, Hardheaded Teacher|6763878
+card|Toph, the Blind Bandit|16525782
+card|Toph, the First Metalbender|7761798
+card|Treetop Freedom Fighters|1272040
+card|True Ancestry|16525782
+card|Trusty Boomerang|16525782
+card|Tundra Tank|16525782
+card|Turtle-Duck|1272040
+card|Twin Blades|16525782
+card|Ty Lee, Artful Acrobat|16525782
+card|Ty Lee, Chi Blocker|6763878
+card|Uncle Iroh|16525782
+card|United Front|3880899
+card|Unlucky Cabbage Merchant|16525782
+card|Vengeful Villagers|16525782
+card|Vindictive Warden|1272040
+card|Walltop Sentries|1272040
+card|Wan Shi Tong, Librarian|3880899
+card|Wandering Musicians|1272040
+card|War Balloon|16525782
+card|Wartime Protestors|6763878
+card|Water Tribe Captain|1272040
+card|Water Tribe Rallier|16525782
+card|Waterbender Ascension|7761798
+card|Waterbending Lesson|1272040
+card|Waterbending Scroll|16525782
+card|Watery Grasp|1272040
+card|White Lotus Hideout|16525782
+card|White Lotus Reinforcements|16525782
+card|White Lotus Tile|3880899
+card|Wolfbat|16525782
+card|Yip Yip!|1272040
+card|Yue, the Moon Spirit|7761798
+card|Yuyan Archers|1272040
+card|Zhao, Ruthless Admiral|16525782
+card|Zhao, the Moon Slayer|6763878
+card|Zuko's Conviction|16525782
+card|Zuko's Exile|1272040
+card|Zuko, Conflicted|7761798
+card|Zuko, Exiled Prince|16525782
