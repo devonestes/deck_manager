@@ -35,7 +35,7 @@ defmodule Doppelgang.WholeDeckRejudgeTest do
         }
       end
 
-    {now, note} = WholeDeck.rejudge("a", parts, pods, 1)
+    {now, note} = WholeDeck.rejudge("a", parts, %{"a" => judge, "b" => judge}, pods, 1)
     assert is_binary(note)
     assert now.build.deck_value.ratings == DeckNets.ratings(moved)
     assert now.build.deck_value.ratings != judge.ratings

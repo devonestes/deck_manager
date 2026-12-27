@@ -7,13 +7,13 @@ defmodule Doppelgang.Builder do
   With a deck value network the number of lands is no setting: the pool is built with 15, 16, 17 and 18 of 40, each
   also with a third colour made cheap, and the network says which of these decks is the best, among the kinds of deck
   it has learned from (`learned/2`; `:spells` and `:colour_cost` say what a type's usual deck is, which is always one
-  of them). In practice (`:card_noise`) every second deck is any of them, so that there is something to learn from.
+  of them), or among all of them once it knows what mana is worth (`Doppelgang.Judgement`). In practice (`:card_noise`) every second deck is any of them, so that there is something to learn from.
   A builder loaded from a champion folder with per-deck builders (`Doppelgang.DeckNets`, `deck_nets`)
   builds a pool with the settings of the archetype the pool leans into (`specialise/2`).
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
   """
 
-  alias Doppelgang.{BuildStudent, Card, Companion, DeckModel, Deckbuilder}
+  alias Doppelgang.{BuildStudent, Card, Companion, DeckModel, Deckbuilder, Judgement}
 
   # How far the judge's word on whole decks is moved in practice, per unit of `:card_noise`: in its log-odds.
   @judge_noise 0.25
@@ -46,6 +46,8 @@ defmodule Doppelgang.Builder do
   """
   def build(builder, pool, values) do
     builder = specialise(builder, pool)
+    # What other types know of cards of other colours, then what its own knows of its cards.
+    values = Map.merge(values, (builder.value || %{})[:abroad] || %{})
     values = Map.merge(values, Map.get(builder, :ratings) || %{})
     params = always(builder.params)
 
@@ -69,12 +71,9 @@ defmodule Doppelgang.Builder do
     end
 
     build = fn {spells, colour_cost, max_colours, _} ->
-      names =
-        pool
-        |> Deckbuilder.build(values, opts.(spells, colour_cost, max_colours))
-        |> Deckbuilder.decklist()
-
-      polish(builder, names, pool)
+      pool
+      |> Deckbuilder.build(values, opts.(spells, colour_cost, max_colours))
+      |> Deckbuilder.decklist()
     end
 
     usual = {params[:spells], params[:colour_cost], params[:max_colours], false}
@@ -83,6 +82,7 @@ defmodule Doppelgang.Builder do
       nil ->
         build.(usual)
 
+      # Which kind of deck it is comes first, then the last word on its cards.
       judge ->
         key = pool |> Enum.map(& &1.name) |> Enum.sort()
         practice? = (params[:card_noise] || 0.0) > 0
@@ -98,6 +98,7 @@ defmodule Doppelgang.Builder do
           |> Enum.uniq_by(&Enum.sort/1)
           |> judged(judge, pool, params)
         end
+        |> then(&polish(builder, &1, pool))
     end
   end
 
@@ -122,7 +123,9 @@ defmodule Doppelgang.Builder do
   # A judge is asked about the kinds of deck it has learned from (`learned/2`), and about its type's usual one.
   defp known?({spells, _, _, splash?} = choice, usual, judge) do
     seen = Map.get(judge, :seen, %{lands: [], splash: false})
-    choice == usual or ((40 - spells) in seen.lands and (seen.splash or not splash?))
+
+    choice == usual or ((40 - spells) in seen.lands and (seen.splash or not splash?)) or
+      Judgement.knows_mana?(judge)
   end
 
   @doc """
@@ -174,7 +177,7 @@ defmodule Doppelgang.Builder do
       # In practice near-equal decks take turns (`:card_noise`), so that the judge sees what each does.
       unit = rem(:erlang.phash2({key, Enum.sort(deck)}, 20_001), 20_001) / 10_000 - 1.0
 
-      DeckModel.strength(judge, deck, left_out) +
+      Judgement.strength(judge, deck, left_out) +
         @judge_noise * (params[:card_noise] || 0.0) * unit
     end)
   end
@@ -253,8 +256,6 @@ defmodule Doppelgang.Builder do
   end
 
   # The deck judge always has the last word on a few cards.
-  defp polish(%{value: nil}, names, _pool), do: names
-
   defp polish(%{value: value, params: params}, names, pool),
     do:
       Deckbuilder.improve(names, Enum.map(pool, & &1.name), value,

@@ -173,7 +173,8 @@ defmodule Doppelgang.DeckImprove do
 
     id = worst(state, only(rates, bots, cfg.only))
     say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
-    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, pods, turn))
+    judges = Map.new(learned.decks, fn {id, parts} -> {id, parts.build.deck_value} end)
+    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, {pods, judges}, turn))
     write(cfg, Path.join("tried", "#{turn}.etf"), decks)
     now = WholeDeck.with_decks(bots, decks, learned.router)
 
@@ -395,7 +396,7 @@ defmodule Doppelgang.DeckImprove do
   @shown 0.45
 
   # What wins in decks of these colours, as corrections of the type's card values, which all its parts then share.
-  defp search(cfg, bots, id, parts, pods, turn) do
+  defp search(cfg, bots, id, parts, {pods, judges}, turn) do
     colours = bots.play.entries[id].meta[:colours] || []
     old = %{cards: parts.draft.card_value, play: Map.merge(bots.play.entries[id], parts.play)}
     {spells, _} = DeckSearch.cards(cfg.env, colours)
@@ -478,7 +479,7 @@ defmodule Doppelgang.DeckImprove do
     {parts, note} =
       parts
       |> Map.new(fn {stage, nets} -> {stage, %{nets | card_value: cards}} end)
-      |> then(&WholeDeck.rejudge(id, &1, pods, turn))
+      |> then(&WholeDeck.rejudge(id, &1, judges, pods, turn))
 
     say(cfg, "deck judge with the card values found: #{note}")
     parts

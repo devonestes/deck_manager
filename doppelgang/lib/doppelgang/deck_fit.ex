@@ -10,7 +10,16 @@ defmodule Doppelgang.DeckFit do
   Every function returns `{:ok, network, %{before:, after:, train:, held:}}` or `{:skip, why}`.
   """
 
-  alias Doppelgang.{BuildStudent, Card, CardModel, DraftLoop, HandModel, HandPractice, PickModel}
+  alias Doppelgang.{
+    BuildStudent,
+    Card,
+    CardModel,
+    DeckModel,
+    DraftLoop,
+    HandModel,
+    HandPractice,
+    PickModel
+  }
 
   @margin 0.002
   # A correction per card and a hand say less about a game than a whole deck does.
@@ -184,6 +193,70 @@ defmodule Doppelgang.DeckFit do
 
       nil ->
         {:skip, "#{length(games)} games are too few"}
+    end
+  end
+
+  @doc """
+  The deck judges `judges` (`%{type => judge}`, with their card values), each carried on from ALL types' `games`
+  (`%{ids:, decks:, won: 0 | 1, pod:}`), every deck read by its own type's card values. What makes a deck good is mostly the
+  same for all, and a type's own five hundred games a turn are so few that its judge knew less of other games than a
+  coin; what sets a type apart is where its network comes from. Held-out pods by pod, kept only if better on them:
+  `%{type => {judge, note}}`. Options: `:epochs`, `:seed`.
+  """
+  def deck_values(judges, games, opts \\ []),
+    do: carry_on(judges, Map.keys(judges), games, opts)
+
+  @doc "As `deck_values/3`, only for the judge of type `id`: `{judge, note}`."
+  def rejudge(id, judges, games, opts \\ []), do: carry_on(judges, [id], games, opts)[id]
+
+  defp carry_on(judges, ids, games, opts) do
+    games = for g <- games, g.won in [0, 1], Enum.all?(g.ids, &judges[&1]), do: g
+    {held, train} = Enum.split_with(games, &(rem(:erlang.phash2(&1.pod), 5) == 0))
+
+    if length(train) < 40 or length(held) < 10 do
+      Map.new(ids, &{&1, {judges[&1], "#{length(games)} games are too few"}})
+    else
+      decks = games |> Enum.flat_map(&Enum.zip(&1.ids, &1.decks)) |> Enum.uniq()
+      index = decks |> Enum.with_index() |> Map.new()
+
+      features =
+        for {id, deck} <- decks do
+          judge = judges[id]
+          DeckModel.features(deck, judge[:ratings], [], judge[:environment])
+        end
+
+      x = Nx.tensor(features, type: :f32)
+      by_row = features |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
+
+      rows = fn games ->
+        for g <- games do
+          [a, b] = Enum.zip(g.ids, g.decks)
+          {index[a], index[b], g.won == 0}
+        end
+      end
+
+      {train, held} = {rows.(train), rows.(held)}
+
+      Map.new(ids, fn id ->
+        judge = judges[id]
+
+        new =
+          DeckModel.fit(x, train, held,
+            hidden: DeckModel.units(),
+            epochs: Keyword.get(opts, :epochs, 36),
+            seed: Keyword.get(opts, :seed, 1),
+            start: judge,
+            rate: 0.0007,
+            decay: 0.01
+          )
+
+        loss = &DeckModel.evaluate(&1, by_row, held).log_loss
+        {before, now} = {loss.(judge), loss.(new)}
+
+        if now < before - @margin,
+          do: {id, {Map.merge(judge, new), "#{r(before)} -> #{r(now)}"}},
+          else: {id, {judge, "as they were"}}
+      end)
     end
   end
 
