@@ -6303,16 +6303,6 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # 205.4b: "gets +2/+2, has first strike and vigilance, and is a legendary Soldier in addition to
-  # its other types".
-  defp static("gets " <> _ = text)
-       when binary_part(text, byte_size(text), -31) == " in addition to its other types" do
-    case String.split(text, " is a legendary ") do
-      [before, after_] -> static("#{before} is a #{after_}") |> Map.put(:legendary, true)
-      [_] -> static_list(text) || static_text(text)
-    end
-  end
-
   # 702.73a: "gets +2/+2 and is all creature types".
   defp static(text) when binary_part(text, byte_size(text), -22) == " is all creature types" do
     text

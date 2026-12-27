@@ -442,13 +442,9 @@ defmodule Doppelgang.Characteristics do
   Ring's first ability, "Your Ring-bearer is legendary").
   """
   def supertypes(game, %Object{card: card} = o) do
-    # "... and is a legendary Soldier in addition to its other types".
-    legendary? =
-      :legendary not in card.supertypes and
-        (ring_bearer?(game, o) or
-           Enum.any?(effects_on(game, o), &is_map_key(&1, :legendary)))
-
-    if legendary?, do: [:legendary | card.supertypes], else: card.supertypes
+    if ring_bearer?(game, o) and :legendary not in card.supertypes,
+      do: [:legendary | card.supertypes],
+      else: card.supertypes
   end
 
   @doc """

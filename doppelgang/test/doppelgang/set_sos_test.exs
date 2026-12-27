@@ -257,4 +257,24 @@ defmodule Doppelgang.SetSosTest do
     s = finish(s)
     assert State.player(s, b).mana == %{C: 3}
   end
+
+  test "Fix What's Broken returns the cards of the mana value paid in life" do
+    {s, a, _b} = main()
+    {_, s} = in_graveyard(s, a, "Grizzly Bears")
+    {_, s} = in_graveyard(s, a, "Llanowar Elves")
+    {id, s} = give(s, a, "Fix What's Broken")
+    s = s |> act!({:cast, id}) |> act!({:x, 2}) |> pay() |> resolve()
+    assert life(s, a) == 18
+    assert [_] = mine(s, a, "Grizzly Bears")
+    assert mine(s, a, "Llanowar Elves") == []
+  end
+
+  test "Lumaret's Favor copies itself after life gained" do
+    {s, a, _b} = main()
+    {bears, s} = put(s, a, "Grizzly Bears")
+    s = Doppelgang.Events.apply(s, {:gain_life, a, 1})
+    {id, s} = give(s, a, "Lumaret's Favor")
+    s = s |> cast(id, [{:permanent, bears}]) |> finish()
+    assert size(s, bears) == {6, 10}
+  end
 end

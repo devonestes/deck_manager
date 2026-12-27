@@ -791,7 +791,10 @@ defmodule Doppelgang.Card do
       |> Path.wildcard()
       |> Enum.sort_by(fn file ->
         name = Path.basename(file)
-        later = Enum.find_index(["neo_", "next_"], &String.starts_with?(name, &1))
+        # (The sets after Foundations last.)
+        batches = ["neo_", "next_", "set_"]
+        later = Enum.find_index(batches, &String.starts_with?(name, &1))
+        later = if name != "set_foundations.txt", do: later
         {if(later, do: later + 1, else: 0), file}
       end)
   ]
