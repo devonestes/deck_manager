@@ -95,6 +95,12 @@ defmodule Doppelgang.Determinize do
       activated: view.activated,
       exhausted: Map.get(view, :exhausted, []),
       loop_offer: Map.get(view, :loop_offer),
+      paint: Map.get(view, :paint, []),
+      retyped: Map.get(view, :retyped, false),
+      controlled: Map.get(view, :controlled, %{}),
+      extra_upkeeps: Map.get(view, :extra_upkeeps, 0),
+      extra_beginnings: Map.get(view, :extra_beginnings, 0),
+      after_beginning: Map.get(view, :after_beginning),
       minimum_deck: Map.get(view, :minimum_deck, 40),
       worths: Map.get(view, :worths, %{}),
       environment: Map.get(view, :environment),
@@ -184,7 +190,16 @@ defmodule Doppelgang.Determinize do
     {hand, library} =
       if p == view.player, do: {view.hand, objects}, else: Enum.split(objects, hand_size)
 
-    # Those revealed are the very cards.
+    # The cards seen on top of a library, or in a hand that's revealed, are those very cards: what may
+    # be cast or played from there is said by their ids.
+    top =
+      if p == view.player,
+        do: Map.get(view, :library_top, []),
+        else: Map.get(public, :library_top, [])
+
+    {over, under} = Enum.split(library, length(top))
+    names = &Enum.map(&1, fn o -> o.card.name end)
+    library = if names.(over) == names.(top), do: top ++ under, else: library
     hand = if Map.get(public, :hand_revealed, []) != [], do: public.hand_revealed, else: hand
 
     player = %Player{

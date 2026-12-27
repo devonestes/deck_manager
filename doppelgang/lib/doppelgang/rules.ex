@@ -1152,7 +1152,7 @@ defmodule Doppelgang.Rules do
   # 103.6b: a card revealed from the opening hand, whose ability triggers later.
   defp begin(s, [p | _] = queue, %{id: id, card: card}, %{reveals: trigger}) do
     s
-    |> State.event({:reveal, p, [card.name]})
+    |> State.event({:reveal, p, card.name, :hand})
     |> State.event({:revealed_opening, p, id})
     |> State.add_effect(nil, %{
       delayed: Map.put(trigger, :since, s.event_count),

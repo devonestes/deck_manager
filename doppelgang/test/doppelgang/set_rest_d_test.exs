@@ -263,6 +263,10 @@ defmodule Doppelgang.SetRestDTest do
     s = next_turn(s, me)
     # Red, blue and green: three nonland cards deep.
     assert Enum.sort(exiled(s, me)) == ["Divination", "Shock"]
+    # What's revealed there isn't taken for a hand.
+    them = State.next_player(s, me)
+    known = Doppelgang.Knowledge.known_in_hand(Doppelgang.View.for_player(s, them), me)
+    assert "Serra Angel" not in known and "Shock" not in known
     [shock] = for o <- State.player(s, me).exile, o.card.name == "Shock", do: o.id
     assert {:cast_with, shock, :may_cast} in options(s)
   end

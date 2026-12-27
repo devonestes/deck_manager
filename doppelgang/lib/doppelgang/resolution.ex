@@ -1502,7 +1502,7 @@ defmodule Doppelgang.Resolution do
         # "Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into your
         # hand.", having revealed it.
         {:battlefield_if, filter, :hand} ->
-          s = State.event(s, {:reveal, p, found.card.name})
+          s = State.event(s, {:reveal, p, found.card.name, :library})
 
           if Target.card_holds?(found.card, filter) do
             s |> State.put_onto_battlefield(p, :library, card, []) |> elem(1)
@@ -1516,7 +1516,7 @@ defmodule Doppelgang.Resolution do
           s
 
         :hand_or_graveyard ->
-          State.event(s, {:reveal, p, found.card.name})
+          State.event(s, {:reveal, p, found.card.name, :library})
 
         # "Onto the battlefield attached to ~": one that can't be attached to it stays in the
         # library (303.4i).
@@ -2641,7 +2641,7 @@ defmodule Doppelgang.Resolution do
         # Revealed as it goes there.
         :library_bottom ->
           object = Enum.find(State.hand(s, p), &(&1.id == card))
-          s = State.event(%{s | pending: nil}, {:reveal, p, [object.card.name]})
+          s = State.event(%{s | pending: nil}, {:reveal, p, object.card.name, :hand})
           {moved, s} = State.move(s, p, :hand, card, :library)
           to_bottom(s, p, [moved.id])
 
@@ -7355,13 +7355,12 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:offered, p, %{count: {least, _}} = offer, found}, _spell, nil) do
     found = if length(found) >= least, do: found, else: []
 
-    names =
+    s =
       for zone <- offer.zones,
           o <- Map.fetch!(State.player(s, p), zone),
           o.id in found,
-          do: o.card.name
-
-    s = if found == [], do: s, else: State.event(s, {:reveal, p, names})
+          reduce: s,
+          do: (s -> State.event(s, {:reveal, p, o.card.name, zone}))
 
     # "... and exile them".
     {found, s} =
@@ -7491,7 +7490,7 @@ defmodule Doppelgang.Resolution do
             s =
               s
               |> State.update_card(id, &%{&1 | seers: nil})
-              |> State.event({:reveal, owner, [card.name]})
+              |> State.event({:reveal, owner, card.name, :exile})
 
             n = Card.mana_value(card)
 
@@ -7707,7 +7706,7 @@ defmodule Doppelgang.Resolution do
     s =
       for {p, %{card: card}} <- tops,
           reduce: s,
-          do: (s -> State.event(s, {:reveal, p, [card.name]}))
+          do: (s -> State.event(s, {:reveal, p, card.name, :library}))
 
     s =
       for {p, _} <- tops,
@@ -7790,10 +7789,7 @@ defmodule Doppelgang.Resolution do
 
     revealed = Enum.reverse(revealed)
 
-    s =
-      if revealed == [],
-        do: s,
-        else: State.event(s, {:reveal, p, for(o <- revealed, do: o.card.name)})
+    s = Enum.reduce(revealed, s, &State.event(&2, {:reveal, p, &1.card.name, :library}))
 
     ids = for o <- revealed, do: o.id
     {:then, [{:exile_of_colours, Enum.sort(colours), ids}, {:shuffle_library, :you}], s}
@@ -10888,7 +10884,7 @@ defmodule Doppelgang.Resolution do
 
   # 701.16a: the cards looked at are shown to all.
   defp apply_effect(s, {:reveal_looked}, _spell, {:player, p}),
-    do: Enum.reduce(them(s, p), s, &State.event(&2, {:reveal, p, [&1.card.name]}))
+    do: Enum.reduce(them(s, p), s, &State.event(&2, {:reveal, p, &1.card.name, :library}))
 
   defp apply_effect(s, {:remove_all_counters, _}, _spell, {:permanent, id}) do
     for {kind, n} <- State.permanent(s, id).counters, n > 0, reduce: s do

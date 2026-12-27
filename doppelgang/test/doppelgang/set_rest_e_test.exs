@@ -324,7 +324,18 @@ defmodule Doppelgang.SetRestETest do
       s = s |> act!({:cast_with, top.id, :library_top}) |> choosing()
       assert life(s, me) == 19
       [forest | _] = State.player(s, me).library
-      assert hd(Doppelgang.View.for_player(s, me).library_top).id == forest.id
+      view = Doppelgang.View.for_player(s, me)
+      assert hd(view.library_top).id == forest.id
+      # In a guess at what's hidden it's that very card.
+      decks =
+        for {p, player} <- s.players, into: %{} do
+          on = Enum.filter(s.battlefield, &(&1.owner == p))
+          all = player.library ++ player.hand ++ player.graveyard ++ player.exile ++ on
+          {p, for(o <- all, do: o.card.name)}
+        end
+
+      {guess, _} = Doppelgang.Determinize.sample(view, decks, s.rng)
+      assert hd(State.player(guess, me).library).id == forest.id
       s = act!(s, {:play_library_land, forest.id})
       [shock | _] = State.player(s, me).library
       assert {:cast_with, shock.id, :library_top} in options(s)

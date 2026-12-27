@@ -515,6 +515,13 @@ defmodule Doppelgang.SetRestGTest do
     assert State.permanent(s, stone) != nil and State.permanent(s, bear) != nil
   end
 
+  test "how many counters something has that nothing is known of any more: none" do
+    {s, me, _, _} = ready()
+    refute Doppelgang.Condition.holds?(s, {:counters_at_least, :quest, 1}, me, nil)
+    refute Doppelgang.Condition.holds?(s, {:counters_at_least, :any, 1}, me, nil)
+    refute Doppelgang.Condition.holds?(s, {:counters_between, :level, 1, :infinity}, me, nil)
+  end
+
   test "Winter Moon: one nonbasic land untaps" do
     {s, me, _, ids} = ready(["Winter Moon", "Savannah", "Savannah", "Forest", "Forest"], 1)
     [_ | lands] = ids

@@ -442,25 +442,25 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:counters_parity, kind, parity}, _player, object) do
     n =
       case kind do
-        :any -> Enum.sum(Map.values(object.counters))
-        kind -> Map.get(object.counters, kind, 0)
+        :any -> object |> counters() |> Map.values() |> Enum.sum()
+        kind -> object |> counters() |> Map.get(kind, 0)
       end
 
     rem(n, 2) == if(parity == :even, do: 0, else: 1)
   end
 
   def holds?(_game, {:counters_at_least, :any, n}, _player, object),
-    do: Enum.sum(Map.values(object.counters)) >= n
+    do: object |> counters() |> Map.values() |> Enum.sum() >= n
 
   def holds?(_game, {:counters_at_least, kind, n}, _player, object),
-    do: Map.get(object.counters, kind, 0) >= n
+    do: object |> counters() |> Map.get(kind, 0) >= n
 
   # 702.179d: "max speed": its controller's speed is 4.
   def holds?(game, :max_speed, player, _object),
     do: Map.get(game.players[player], :speed) == 4
 
   def holds?(_game, {:counters_between, kind, n, m}, _player, object) do
-    count = Map.get(object.counters, kind, 0)
+    count = object |> counters() |> Map.get(kind, 0)
     count >= n and (m == :infinity or count <= m)
   end
 
@@ -945,6 +945,10 @@ defmodule Doppelgang.Condition do
         door <- doors,
         do: door
       )
+
+  # (An ability's source may be gone without anything known of it, a turn later.)
+  defp counters(nil), do: %{}
+  defp counters(object), do: object.counters
 
   @doc "The life opponents of `player` have lost this turn, together."
   def opponents_lost_life(game, player),

@@ -1026,7 +1026,8 @@ defmodule Doppelgang.Mana do
   defp pay_cost(s, _p, id, :exert), do: State.exert(s, id)
 
   defp pay_cost(s, p, _id, {:reveal_all, filters}),
-    do: State.event(s, {:reveal, p, for(o <- in_hand(s, p, filters), do: o.card.name)})
+    do:
+      Enum.reduce(in_hand(s, p, filters), s, &State.event(&2, {:reveal_in_hand, p, &1.card.name}))
 
   defp pay_cost(s, p, _id, :discard_hand), do: State.discard_hand(s, p)
 
