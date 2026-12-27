@@ -244,6 +244,7 @@ defmodule Doppelgang.Oracle.Trigger do
           [token]
       end)
       |> under_your_control()
+      |> attacked_with()
 
     with {:ok, events} <- read(tokens), do: {:ok, events, negated, at_least}
   end
@@ -269,6 +270,13 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp at_least([token | rest], acc), do: at_least(rest, [token | acc])
   defp at_least([], acc), do: {1, Enum.reverse(acc)}
+
+  # "You attacked with a Hero": a Hero you control attacked.
+  defp attacked_with([{:word, "you"}, {:word, "attacks"}, {:word, "with"}, {:word, a} | object])
+       when a in ["a", "an"],
+       do: [{:word, a} | object] ++ [{:word, "you"}, {:word, "control"}, {:word, "attacks"}]
+
+  defp attacked_with(tokens), do: tokens
 
   # "A creature died under your control": one you controlled; "under an opponent's control".
   defp under_your_control(tokens) do
@@ -1412,16 +1420,6 @@ defmodule Doppelgang.Oracle.Trigger do
   # 506.4, "whenever you attack": whenever one or more creatures you control attack.
   defp events(:you, :attacks),
     do: {:ok, [{:attacks, {:creature, [{:controller, :you}]}, %{batch: true}}]}
-
-  # "You attacked with a Hero": one of those that attacked.
-  defp events(:you, {:attacks_with, %Object{determiner: :a} = object}) do
-    with {:ok, requirement} <- Object.requirement(object),
-         true <- permanent?(requirement) do
-      controlled(:attacks, requirement, :you, %{})
-    else
-      _ -> :error
-    end
-  end
 
   # "You attack with three or more creatures": at least that many of them attack.
   defp events(:you, {:attacks_with, %Object{determiner: :one_or_more} = object}) do

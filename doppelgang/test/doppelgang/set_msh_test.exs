@@ -304,6 +304,19 @@ defmodule Doppelgang.SetMshTest do
     assert {:cast, bears} in options(s)
   end
 
+  test "Avengers Assemble! draws after a Hero attacked, not after a Bear" do
+    for name <- ["Grizzly Bears", "Agent Maria Hill"] do
+      hero? = :hero in Doppelgang.Card.get(name).subtypes
+      {s, a, _b} = table()
+      {_, s} = put(s, a, "Avengers Assemble!")
+      {id, s} = put(s, a, name)
+      s = to_attacks(s)
+      n = length(hand(s, a))
+      s = s |> attack([id]) |> pass_until(&(&1.step == :end and &1.turn == 3)) |> finish()
+      assert length(hand(s, a)) - n == if(hero?, do: 1, else: 0)
+    end
+  end
+
   test "Extinction Event exiles the mana values of the quality chosen" do
     for {parity, gone, left} <- [
           {:even, "Grizzly Bears", "Llanowar Elves"},
