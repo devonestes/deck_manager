@@ -420,6 +420,13 @@ defmodule Doppelgang.Resolution do
           context: %{left: max}
         }
 
+      {:exile, :hand} ->
+        %Decision{
+          player: p,
+          kind: :exile_from_hand,
+          options: for(o <- cards, do: {:exile, o.id}) ++ done
+        }
+
       {:battlefield, :hand} ->
         %Decision{
           player: p,
@@ -2255,6 +2262,10 @@ defmodule Doppelgang.Resolution do
     do: t |> Tuple.to_list() |> chosen(quality) |> List.to_tuple()
 
   defp chosen(l, quality) when is_list(l), do: Enum.map(l, &chosen(&1, quality))
+
+  defp chosen(m, quality) when is_map(m) and not is_struct(m),
+    do: Map.new(m, fn {k, v} -> {k, chosen(v, quality)} end)
+
   defp chosen(x, _quality), do: x
 
   # Conditions as a spell or ability resolves: "if this spell was kicked" (702.33d), "if it
@@ -3127,6 +3138,13 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, _p, {:sacrifice_n, _n, kind, who}) do
     q = who(s, spell, who)
     q != nil and sacrificeable(s, q, kind) != []
+  end
+
+  defp possible?(s, spell, _p, {:remove_counter_of_choice, :source}) do
+    case State.permanent(s, spell.ability.source) do
+      %{counters: counters} -> Enum.any?(counters, fn {_, n} -> n > 0 end)
+      nil -> false
+    end
   end
 
   defp possible?(_s, _spell, _p, _effect), do: true
@@ -4039,6 +4057,70 @@ defmodule Doppelgang.Resolution do
     end)
   end
 
+  # The counters of a kind on the object the ability triggered on, as it last existed.
+  defp amount(s, spell, {:subject_counters, kind}) do
+    case known(s, spell.ability.subject) do
+      %{counters: counters} when kind == :any -> counters |> Map.values() |> Enum.sum()
+      %{counters: counters} -> Map.get(counters, kind, 0)
+      _ -> 0
+    end
+  end
+
+  # 105.1: the card types among the spells they've cast this turn.
+  defp amount(s, spell, :card_types_cast_this_turn) do
+    events = [{:cast, {:spell, [{:controller, :you}]}, %{}}]
+
+    s
+    |> Triggers.happened_to(events, spell.controller, nil, nil)
+    |> Enum.flat_map(& &1.card.types)
+    |> Enum.uniq()
+    |> length()
+  end
+
+  # The cards from the top of their library down to the `n`th of a kind; all if there are fewer.
+  defp amount(s, spell, {:cards_until, kind, n}) do
+    left = amount(s, spell, n)
+    library = State.player(s, spell.controller).library
+
+    if left <= 0 do
+      0
+    else
+      Enum.reduce_while(library, {0, left}, fn o, {seen, left} ->
+        left = if card_kind?(o.card, kind), do: left - 1, else: left
+        if left == 0, do: {:halt, {seen + 1, 0}}, else: {:cont, {seen + 1, left}}
+      end)
+      |> elem(0)
+    end
+  end
+
+  # The difference between a creature's power and toughness, as it is or last existed.
+  defp amount(s, spell, {:pt_difference, :subject}) do
+    id = spell.ability.subject
+
+    case {State.permanent(s, id), s.last_known} do
+      {%{} = o, _} -> abs(Characteristics.power(s, o) - Characteristics.toughness(s, o))
+      {nil, %{^id => %{power_toughness: {power, toughness}}}} -> abs(power - toughness)
+      _ -> 0
+    end
+  end
+
+  # The spells and abilities this countered.
+  defp amount(s, spell, :countered_now),
+    do: Enum.count(this_way(s, spell), &match?({:counter, _, _, _}, &1))
+
+  # The permanents among its targets that aren't there any more ("returned to its owner's hand
+  # this way"): it does nothing else to them.
+  defp amount(s, spell, :returned_now),
+    do: Enum.count(spell.targets, &(match?({:permanent, _}, &1) and gone?(s, &1)))
+
+  # The life of another player ("that player loses half their life").
+  defp amount(s, spell, {:life_of, who}) do
+    case who(s, spell, who) do
+      nil -> 0
+      p -> State.player(s, p).life
+    end
+  end
+
   defp amount(s, spell, :life_total), do: State.player(s, spell.controller).life
   defp amount(s, spell, :life_gained), do: State.life_gained(s, spell.controller)
 
@@ -4477,7 +4559,18 @@ defmodule Doppelgang.Resolution do
       {exiled, s} = State.move(s, spell.owner, :stack, spell.id, :exile)
       State.may_cast(s, spell.owner, exiled.id, {:rebound, s.turn})
     else
-      {_, s} = State.move(s, spell.owner, :stack, spell.id, to)
+      {moved, s} = State.move(s, spell.owner, :stack, spell.id, to)
+
+      # "Exile that card with a dream counter on it."
+      s =
+        case spell.then_exile do
+          {:counter, kind} when to == :exile ->
+            State.update_card(s, moved.id, &%{&1 | counters: Map.put(&1.counters, kind, 1)})
+
+          _ ->
+            s
+        end
+
       if to == :hand, do: State.event(s, {:buyback, spell.owner, spell.card.name}), else: s
     end
   end
@@ -5074,6 +5167,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:extra_turns, _n, who}), do: who
   defp target_index({:discard_hand, who}), do: who
   defp target_index({:discard_random, _n, who}), do: who
+  defp target_index({:remove_counter_of_choice, i}), do: i
+  defp target_index({:add_mana_of, _colour, _n, :kept}), do: :you
+  defp target_index({:next_spell_costs_less, _n, who, _filters}), do: who
   defp target_index({:zones_to_library, _zones, who}), do: who
   defp target_index({:graveyard_to_library, who, _kind}), do: who
   defp target_index({:exile_zone, _zone, who}), do: who
@@ -5134,7 +5230,17 @@ defmodule Doppelgang.Resolution do
   defp target_index({:flicker, i}), do: i
   defp target_index({:flicker, i, _how}), do: i
   defp target_index({:blink_at_end, i}), do: i
-  defp target_index({:return_from_exile, _id}), do: nil
+  defp target_index({:blink_at_end, i, _how}), do: i
+  defp target_index({:exiled_to_hand, _kind}), do: :you
+  defp target_index({:then_exile_subject, _kind}), do: nil
+  defp target_index({:sacrifice_unlike, i}), do: i
+  defp target_index({:repeated, _n, _effect}), do: nil
+  defp target_index({:spells_gain, _keywords}), do: nil
+  defp target_index({:counter_all, _who}), do: nil
+  defp target_index({:milled_to_hand, _filters, who}), do: who
+  defp target_index({:championed}), do: :you
+  defp target_index({:add_mana_of, _colour, _n, {:only, _only}}), do: :you
+  defp target_index({:return_from_exile, _id, _tapped?}), do: nil
   defp target_index({:skip_untap, i}), do: i
   defp target_index({:prepare, i}), do: i
   defp target_index({:shuffle_into_library, i}), do: i
@@ -5274,6 +5380,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:proliferate}), do: :you
   defp target_index({:proliferate_once}), do: :you
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
+  defp target_index({:each_chosen, _count, _requirement, _actions, who}), do: who
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
   defp target_index({:put_source_counters, i}), do: i
   defp target_index({:emblem, _triggers, _statics}), do: :you
@@ -5537,6 +5644,10 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:next_spell_costs_less, n, _}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{player: p, next_spell_costs_less: n})
 
+  # Only of a spell that fits, by an amount worked out as it's cast (`Casting.reduction/3`).
+  defp apply_effect(s, {:next_spell_costs_less, n, _, filters}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player: p, next_spell_costs_less: {n, filters}})
+
   # 101.2: the next spell they cast this turn can't be countered (`Doppelgang.Casting`).
   defp apply_effect(s, {:next_spell_uncounterable, _}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{player: p, next_spell_uncounterable: true})
@@ -5689,7 +5800,8 @@ defmodule Doppelgang.Resolution do
         with: &if(types, do: %{&1 | card: Card.retyped(&1.card, types)}, else: &1)
       )
 
-    if o != nil and opts[:gains], do: State.add_effect(s, o.id, opts.gains), else: s
+    s = if o != nil and opts[:gains], do: State.add_effect(s, o.id, opts.gains), else: s
+    if o != nil and opts[:attacking], do: attack_with(s, spell.controller, [o.id]), else: s
   end
 
   # A card targeted in a graveyard.
@@ -6452,6 +6564,67 @@ defmodule Doppelgang.Resolution do
     State.add_effect(s, nil, effect)
   end
 
+  # 608.2n: the spell that triggered the ability is exiled as it resolves, with a counter on it.
+  defp apply_effect(s, {:then_exile_subject, kind}, spell, nil),
+    do: State.update_spell(s, spell.ability.subject, &%{&1 | then_exile: {:counter, kind}})
+
+  # "Each player sacrifices all other creatures they control that don't share a creature type with
+  # the chosen creature they control."
+  defp apply_effect(s, {:sacrifice_unlike, _}, _spell, {:permanent, id}) do
+    chosen = State.permanent(s, id)
+    creature_types = &Enum.filter(&1, fn t -> Doppelgang.Oracle.Words.creature_type?(t) end)
+    types = creature_types.(Characteristics.subtypes(s, chosen))
+
+    for o <- State.creatures(s, chosen.controller),
+        o.id != id,
+        not Enum.any?(Characteristics.subtypes(s, o), &(&1 in types)),
+        reduce: s,
+        do: (s -> State.sacrifice(s, chosen.controller, o))
+  end
+
+  # The same thing, so many times.
+  defp apply_effect(s, {:repeated, n, effect}, spell, nil),
+    do: {:then, List.duplicate(effect, max(amounts(s, spell, n), 0))}
+
+  # "Those spells gain wither": the spell that triggered the ability and the copies of it.
+  defp apply_effect(s, {:spells_gain, keywords}, spell, nil) do
+    subject = spell.ability.subject
+    copies = for {:copy, _, _, id} <- this_way(s, spell), do: id
+
+    for id <- [subject | copies], Enum.any?(s.stack, &(&1.id == id)), reduce: s do
+      s -> State.add_effect(s, id, %{keywords: keywords})
+    end
+  end
+
+  # Only those of a kind that this exiled ("otherwise, put it into your hand").
+  defp apply_effect(s, {:exiled_to_hand, kind}, spell, {:player, _p}) do
+    for {:exiled_card, owner, id} <- exiled_cards(s, spell, {:this_way, kind}), reduce: s do
+      s -> s |> State.move(owner, :exile, id, :hand) |> elem(1)
+    end
+  end
+
+  # 701.6: every spell and ability an opponent controls, but those that can't be countered.
+  defp apply_effect(s, {:counter_all, _}, spell, nil) do
+    for o <- s.stack, o.controller != spell.controller, reduce: s do
+      s -> counter(s, spell, o.id)
+    end
+  end
+
+  # "Puts each Goblin card milled this way into their hand": those still in the graveyard.
+  defp apply_effect(s, {:milled_to_hand, filters, _}, spell, {:player, p}) do
+    milled = for {:milled, ^p, ids} <- this_way(s, spell), id <- ids, do: id
+
+    for o <- State.player(s, p).graveyard,
+        o.id in milled,
+        Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+        reduce: s,
+        do: (s -> s |> State.move(p, :graveyard, o.id, :hand) |> elem(1))
+  end
+
+  # 702.72c: "when a [object] is championed with this creature".
+  defp apply_effect(s, {:championed}, spell, {:player, _p}),
+    do: State.event(s, {:championed, spell.ability.source})
+
   # The cards its source exiled (607.2a) and the card this spell just exiled go to their
   # owners' hands, those still in exile (not cast).
   defp apply_effect(s, {:exiled_to_hand}, spell, {:player, _p}) do
@@ -6581,7 +6754,12 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:exile_top_until, kind, who}, spell, {:player, p}) do
     library = State.player(s, p).library
     misses = Enum.take_while(library, &(not card_kind?(&1.card, kind)))
-    apply_effect(s, {:exile_top, length(misses) + 1, who}, spell, {:player, p})
+    n = length(misses) + 1
+
+    # 607.2a: linked to the permanent whose ability exiled them.
+    if spell.ability && spell.ability.source,
+      do: apply_effect(s, {:exile_top, n, who, :linked}, spell, {:player, p}),
+      else: apply_effect(s, {:exile_top, n, who}, spell, {:player, p})
   end
 
   # 608.2g: casting spells from among cards this spell or ability exiled, one at a time, for as
@@ -7099,6 +7277,13 @@ defmodule Doppelgang.Resolution do
           |> State.put_onto_battlefield(p, :library, card.id, entering(spell, %{tapped: true}))
           |> elem(1)
 
+        [card | _] when to == :battlefield_attacking ->
+          s = State.event(s, {:reveal, p, card.card.name, :battlefield})
+          how = entering(spell, %{tapped: true})
+          {o, s} = State.put_onto_battlefield(s, p, :library, card.id, how)
+          # (Which player or planeswalker it attacks, with a choice of them: the player.)
+          with {:choice, _, s} <- if(o, do: attack_with(s, p, [o.id]), else: s), do: s
+
         [] ->
           s
       end
@@ -7541,27 +7726,31 @@ defmodule Doppelgang.Resolution do
 
   # Exiled now, and back at the beginning of the next end step (603.7) under its owner's
   # control, as a new object (400.7); a token ceases to exist in exile (704.5d).
-  defp apply_effect(s, {:blink_at_end, _}, spell, {:permanent, id}) do
+  defp apply_effect(s, {:blink_at_end, i}, spell, target),
+    do: apply_effect(s, {:blink_at_end, i, nil}, spell, target)
+
+  defp apply_effect(s, {:blink_at_end, _, how}, spell, {:permanent, id}) do
     object = State.permanent(s, id)
+    at = if how == :tapped, do: {:end, spell.controller, :tapped}, else: {:end, spell.controller}
     {exiled, s} = State.leave_battlefield(s, object, :exile)
 
     State.update_player(s, exiled.owner, fn player ->
       exile =
         for o <- player.exile,
-            do: if(o.id == exiled.id, do: %{o | return_at: {:end, spell.controller}}, else: o)
+            do: if(o.id == exiled.id, do: %{o | return_at: at}, else: o)
 
       %{player | exile: exile}
     end)
   end
 
   # The delayed ability's card, if it's still in exile (400.7).
-  defp apply_effect(s, {:return_from_exile, id}, _spell, nil) do
+  defp apply_effect(s, {:return_from_exile, id, tapped?}, _spell, nil) do
     case Enum.find(s.order, fn p -> Enum.any?(State.player(s, p).exile, &(&1.id == id)) end) do
       nil ->
         s
 
       owner ->
-        return_to_battlefield(s, owner, id)
+        return_to_battlefield(s, owner, id, tapped: tapped?)
     end
   end
 
@@ -7571,7 +7760,7 @@ defmodule Doppelgang.Resolution do
 
   # "... tapped under your control".
   defp apply_effect(s, {:flicker, _, how}, spell, {:permanent, id}),
-    do: exile_and_return(s, :flicker, spell, [id], tapped: how.tapped)
+    do: exile_and_return(s, :flicker, spell, [id], tapped: how.tapped, attack: how[:attacking])
 
   defp apply_effect(s, {kind, _}, spell, {:permanent, id}) when kind in [:blink, :flicker],
     do: exile_and_return(s, kind, spell, [id])
@@ -7941,6 +8130,17 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:add_mana_of, colour, n}, spell, target),
     do: apply_effect(s, {:add_mana, %{colour => n}}, spell, target)
 
+  # 106.6: to be spent only on some things.
+  defp apply_effect(s, {:add_mana_of, colour, n, {:only, only}}, spell, target),
+    do: apply_effect(s, {:add_mana, %{{:rider, colour, %{only: only}} => n}}, spell, target)
+
+  # "Until end of turn, you don't lose this mana as steps and phases end."
+  defp apply_effect(s, {:add_mana_of, colour, n, :kept}, spell, {:player, _} = target) do
+    s
+    |> apply_effect({:add_mana, %{colour => n}}, spell, target)
+    |> apply_effect({:keep_mana, %{colour => n}}, spell, target)
+  end
+
   defp apply_effect(s, {:add_mana, mana}, spell, {:player, p}) do
     s
     |> State.update_player(p, &%{&1 | mana: Mana.add(&1.mana, mana)})
@@ -8000,6 +8200,21 @@ defmodule Doppelgang.Resolution do
     if length(lands) <= n,
       do: untap_lands(s, lands),
       else: {:choice, {:untap_lands, p, lands, n}}
+  end
+
+  # 122.8: one counter, of a kind its controller chooses if there are several.
+  defp apply_effect(s, {:remove_counter_of_choice, _}, spell, {:permanent, id}) do
+    case for {kind, n} <- State.permanent(s, id).counters, n > 0, do: kind do
+      [] ->
+        s
+
+      [kind] ->
+        Doppelgang.Activation.remove_counters(s, id, kind, 1)
+
+      kinds ->
+        remove = {:remove_counters, :chosen, 1, {:permanent, id}}
+        {:choice, {:choose_quality, spell.controller, kinds, remove}}
+    end
   end
 
   defp apply_effect(s, {:remove_counters, kind, n, _}, _spell, {:permanent, id}) do
@@ -8508,6 +8723,13 @@ defmodule Doppelgang.Resolution do
     if choosable(s, spell, spell.controller, requirement) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),
       else: {:choice, {:choose_each, spell.controller, count, requirement, [], actions}}
+  end
+
+  # Another player's choice, among what's theirs.
+  defp apply_effect(s, {:each_chosen, count, requirement, actions, _who}, spell, {:player, p}) do
+    if choosable(s, spell, p, requirement) == [],
+      do: s,
+      else: {:choice, {:choose_each, p, count, requirement, [], actions}}
   end
 
   # 701.53a: incubate N, an Incubator token with N +1/+1 counters on it.
@@ -9024,6 +9246,16 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "A copy of a card exiled with ~": of those still in exile, the last (607.2a).
+  defp copied(s, spell, {:exiled_with_source, _}) do
+    s
+    |> exiled_cards(spell, :linked)
+    |> Enum.reverse()
+    |> Enum.find_value(fn {:exiled_card, owner, id} ->
+      Enum.find_value(State.player(s, owner).exile, &(&1.id == id && &1.card))
+    end)
+  end
+
   defp copied(s, spell, what), do: copied_object(s, spell, what)
 
   defp copied_object(s, spell, what) do
@@ -9498,6 +9730,14 @@ defmodule Doppelgang.Resolution do
 
   defp can_enter?(_s, _p, _o), do: true
 
+  defp act_on_cards(s, zone, :exile, chosen) do
+    for {p, id} <- chosen, reduce: s do
+      s ->
+        {card, s} = State.move(s, p, zone, id, :exile)
+        State.event(s, {:exile_from_hand, p, card.card.name})
+    end
+  end
+
   defp act_on_cards(s, _zone, :discard, chosen),
     do: Enum.reduce(chosen, s, fn {p, id}, s -> discard(s, p, id) end)
 
@@ -9822,10 +10062,17 @@ defmodule Doppelgang.Resolution do
         {if(card.token, do: [], else: [{object.owner, card.id}]), s}
       end)
 
-    Enum.reduce(exiled, s, fn {owner, id}, s ->
-      controller = if kind == :flicker, do: spell.controller, else: owner
-      return_to_battlefield(s, controller, id, opts)
-    end)
+    {attack?, opts} = Keyword.pop(opts, :attack)
+
+    {back, s} =
+      Enum.flat_map_reduce(exiled, s, fn {owner, id}, s ->
+        controller = if kind == :flicker, do: spell.controller, else: owner
+        {o, s} = returned_to_battlefield(s, controller, id, opts)
+        {if(o, do: [o.id], else: []), s}
+      end)
+
+    # 508.4: tapped and attacking.
+    if attack?, do: attack_with(s, spell.controller, back), else: s
   end
 
   # 701.50a: to connive N, its controller draws N cards, then discards N cards; a +1/+1
@@ -9879,6 +10126,8 @@ defmodule Doppelgang.Resolution do
 
     object && object.controller
   end
+
+  defp gone?(s, {:permanent, id}), do: State.permanent(s, id) == nil
 
   # For "each card returned to your hand this way": a token or a copy isn't a card.
   defp returned_to_hand(s, _spell, %{token: true}), do: s

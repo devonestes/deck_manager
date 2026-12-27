@@ -206,10 +206,21 @@ defmodule Doppelgang.SetImport do
 
     Enum.join(
       Enum.reject(
-        ["#{card["faceName"] || card["name"]}#{cost}", "#{card["type"]}#{stats}", card["text"]],
+        [
+          "#{card["faceName"] || card["name"]}#{cost}",
+          "#{card["type"]}#{stats}",
+          colour_indicator(card),
+          card["text"]
+        ],
         &(&1 in [nil, ""])
       ),
       "\n"
     )
   end
+
+  # 204.1: the colour of a face without a mana cost, as the parser reads it.
+  defp colour_indicator(%{"colorIndicator" => [_ | _] = colours}),
+    do: "Color indicator: " <> Enum.map_join(colours, &"{#{&1}}")
+
+  defp colour_indicator(_card), do: nil
 end

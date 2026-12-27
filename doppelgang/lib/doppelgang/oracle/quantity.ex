@@ -575,6 +575,35 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "Creatures that entered the battlefield under your control this turn".
+  def count([
+        creatures,
+        {:word, "that"},
+        {:word, "entered"},
+        {:word, "the"},
+        {:word, "battlefield"},
+        {:word, "under"},
+        {:word, "your"},
+        {:word, "control"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ])
+      when creatures in [{:type, :creature}, {:plural, {:type, :creature}}],
+      do: {:ok, {:happened_count, [{:enters, {:creature, [{:controller, :you}]}, %{}}]}, rest}
+
+  # "Card type among spells you've cast this turn", each once.
+  def count([
+        {:noun, :card},
+        {:word, "type"},
+        {:word, "among"},
+        {:plural, {:noun, :spell}},
+        {:word, "you've"},
+        {:word, "cast"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, :card_types_cast_this_turn, rest}
+
   # 105.1: "color among other artifacts you control", each colour once.
   def count([{:word, color}, {:word, "among"} | rest]) when color in ["color", "colors"] do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),

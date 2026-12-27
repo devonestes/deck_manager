@@ -785,6 +785,13 @@ defmodule Doppelgang.Oracle do
       "~"
     )
     |> own_pronouns()
+    |> String.replace(
+      "one or more of your opponents are attacked",
+      "one or more creatures attack one of your opponents"
+    )
+    |> String.replace(~r/^All creatures have /, "Creatures have ")
+    # "~ and ~ deal", a card named for two.
+    |> String.replace(~r/(?<!have |has )~ deal (?=\d)/, "~ deals ")
     # "If it has ten or more point counters on it, remove them all": the counters just named.
     |> String.replace(
       ~r/\b(\S+) counters on (it|~), remove them(?: all)?\b/,
@@ -2559,7 +2566,7 @@ defmodule Doppelgang.Oracle do
       # the top of your library": while the condition holds (`Card.while`).
       match =
           Regex.run(
-            ~r/^As long as ([^,]+), (you may (?:play lands and )?cast .+ from the top of your library|you may cast the exiled card.*|you may play an additional land on each of your turns|you may pay \{0\} rather than pay the equip cost of the first equip ability you activate each turn)\.$/,
+            ~r/^As long as ([^,]+), (you may (?:play lands and )?cast .+ from the top of your library|you may cast the exiled card.*|you may play an additional land on each of your turns|you may pay \{0\} rather than pay the equip cost of the first equip ability you activate each turn|your opponents can't cast .+)\.$/,
             line
           ) ->
         [_, condition, may] = match
@@ -2614,7 +2621,7 @@ defmodule Doppelgang.Oracle do
       # {3}{B}.": one of two costs, the caster's choice (`Card.additional_either`).
       match =
           Regex.run(
-            ~r/^As an additional cost to cast ~, ((?:sacrifice|discard|tap|behold) .+?) or (?:pay ((?:\{[^}]+\})+|\d+ life)|(discard .+?))\.$/,
+            ~r/^As an additional cost to cast ~, ((?:sacrifice|discard|tap|behold|blight) .+?) or (?:pay ((?:\{[^}]+\})+|\d+ life)|(discard .+?))\.$/,
             line
           ) ->
         {first, second} =
@@ -2680,11 +2687,17 @@ defmodule Doppelgang.Oracle do
         each = %{cost: part, less: String.to_integer(n)}
         {Map.put(card, :additional_each, each), spell_text, tokens}
 
+      # 601.2b, 701.68a: "As an additional cost to cast this spell, blight X. X can't be greater than
+      # the greatest toughness among creatures you control."
+      line ==
+          "As an additional cost to cast ~, blight X. X can't be greater than the greatest toughness among creatures you control." ->
+        {add(card, :additional_costs, [{:blight_x}]), spell_text, tokens}
+
       # 601.2b: "As an additional cost to cast this spell, you may sacrifice an artifact.": the
       # cost or nothing, the caster's choice.
       match =
           Regex.run(
-            ~r/^As an additional cost to cast ~, you may ((?:sacrifice|discard|pay|return|exile|tap) an? [^.]+)\.$/,
+            ~r/^As an additional cost to cast ~, you may ((?:sacrifice|discard|pay|return|exile|tap) an? [^.]+|blight \d+)\.$/,
             line
           ) ->
         {Map.put(card, :additional_either, [said_cost(Enum.at(match, 1)), []]), spell_text,
@@ -2694,7 +2707,7 @@ defmodule Doppelgang.Oracle do
       # a card, pay life ...): any cost the cost grammar reads.
       match =
           Regex.run(
-            ~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay|return|exile) .+)\.$/,
+            ~r/^As an additional cost to cast ~, ((?:sacrifice|discard|pay|return|exile|behold) .+)\.$/,
             line
           ) ->
         {add(card, :additional_costs, said_cost(Enum.at(match, 1))), spell_text, tokens}
@@ -2931,6 +2944,9 @@ defmodule Doppelgang.Oracle do
             {:exile_and_graveyard_cards, _} = amount ->
               amount
 
+            {:colours_among, {:permanent, [{:controller, :you}]}} = amount ->
+              amount
+
             {:basic_land_types, :you} = amount ->
               amount
 
@@ -2960,6 +2976,10 @@ defmodule Doppelgang.Oracle do
         line
       ) ->
         {add(card, :keywords, [:assigns_negative_power]), spell_text, tokens}
+
+      # 702.118b: skulk, said in words.
+      line == "~ can't be blocked by creatures with greater power." ->
+        {add(card, :keywords, [:skulk]), spell_text, tokens}
 
       line == "~ can't be blocked." ->
         {add(card, :keywords, [:unblockable]), spell_text, tokens}
@@ -3100,6 +3120,137 @@ defmodule Doppelgang.Oracle do
 
         card = Map.update(card, :enters_with, %{fade: n}, &Map.put(&1, :fade, n))
         {add(card, :triggers, [fade]), spell_text, tokens}
+
+      # 702.73a: changeling, "this object is every creature type", everywhere (604.3).
+      line == "Changeling" ->
+        {Map.update(card, :subtypes, Words.creature_types(), &every_creature_type/1), spell_text,
+         tokens}
+
+      # 702.43a: modular N, "this permanent enters with N +1/+1 counters on it" and "when it's put
+      # into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact
+      # creature for each +1/+1 counter on this permanent".
+      match = Regex.run(~r/^Modular (\d+)$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        move = [{:put_counters, :p1p1, {:amount, {:source_counters, :p1p1}}, 0}]
+
+        modular =
+          trigger(on("~ dies"), [requirement("target artifact creature")], [
+            {:may, :you, move, [], []}
+          ])
+
+        card = Map.update(card, :enters_with, %{p1p1: n}, &Map.put(&1, :p1p1, n))
+        {add(card, :triggers, [modular]), spell_text, tokens}
+
+      # 702.58a: graft N, "this permanent enters with N +1/+1 counters on it" and "whenever another
+      # creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter
+      # from this permanent onto that creature".
+      match = Regex.run(~r/^Graft (\d+)$/, line) ->
+        n = String.to_integer(Enum.at(match, 1))
+        card = Map.update(card, :enters_with, %{p1p1: n}, &Map.put(&1, :p1p1, n))
+
+        graft =
+          on("another creature enters")
+          |> trigger([], [
+            {:may, :you, [{:remove_counters, :p1p1, 1, :source}],
+             [{:put_counters, :p1p1, 1, :subject}], []}
+          ])
+          |> Map.put(:condition, {:counters_at_least, :p1p1, 1})
+
+        {add(card, :triggers, [graft]), spell_text, tokens}
+
+      # 613: "Enchanted creature is a Turtle with base power and toughness 0/1. It can't attack and
+      # loses all abilities.": it stays without those it had, whatever it becomes.
+      match =
+          Regex.run(
+            ~r/^Enchanted creature is (an? \w+ with base power and toughness \d+\/\d+)\. It can't attack and loses all abilities\.$/,
+            line
+          ) ->
+        acc = line("Enchanted creature can't attack.", spell?, acc)
+        is = Enum.at(match, 1)
+        line("Enchanted creature loses all abilities and is #{is}.", spell?, acc)
+
+      # "Whenever an opponent attacks you with two or more creatures, draws their second card each
+      # turn, or casts their second spell each turn, ...": an ability for each (603.2).
+      match =
+          Regex.run(
+            ~r/^Whenever an opponent (attacks [^,]+), (draws [^,]+), or (casts [^,]+), (.+)$/,
+            line
+          ) ->
+        [_ | events] = match
+        {whens, [then]} = Enum.split(events, 3)
+
+        Enum.reduce(whens, acc, fn event, acc ->
+          line("Whenever an opponent #{event}, #{then}", spell?, acc)
+        end)
+
+      # "You may play lands and cast Mutant, Ninja, or Turtle spells from the top of your library.
+      # If you cast a creature spell this way, that creature enters with an additional +1/+1
+      # counter on it."
+      match =
+          Regex.run(
+            ~r/^You may play lands and cast (.+?) spells from the top of your library\. If you cast a creature spell this way, that creature enters with an additional (\S+) counter on it\.$/,
+            line
+          ) ->
+        [_, kinds, counter] = match
+
+        subtypes =
+          for kind <- String.split(kinds, ~r/, or |, | or /),
+              do: known(@subtypes, String.downcase(kind), "subtype")
+
+        gains = %{enters_with: %{counter_kind(counter) => 1}}
+        permission = {[{:subtypes, subtypes}], [], {:gains, gains}}
+
+        {Map.merge(card, %{lands_from_library_top: true, cast_from_top: [permission]}),
+         spell_text, tokens}
+
+      # "During your turn, you may cast creature spells with power or toughness 1 or less from your
+      # graveyard. If you cast a spell this way, that creature enters with a finality counter on
+      # it."
+      match =
+          Regex.run(
+            ~r/^During your turn, you may cast (.+ spells.*) from your graveyard\. If you cast a spell this way, that creature enters with a (\w+) counter on it\.$/,
+            line
+          ) ->
+        [_, spells, counter] = match
+
+        filters =
+          with {:ok, %Object{} = object} <- Object.read(spells),
+               {:ok, {:spell, filters}} <- Object.requirement(object) do
+            filters
+          else
+            _ -> throw({:unsupported, line})
+          end
+
+        permission = %{
+          type: {:fits, filters},
+          max: nil,
+          once: nil,
+          gains: %{enters_with: %{counter_kind(counter) => 1}}
+        }
+
+        {Map.put(card, :graveyard_casting, permission), spell_text, tokens}
+
+      # 702.72a: champion, "when this permanent enters, sacrifice it unless you exile another
+      # [object] you control" and "when this permanent leaves the battlefield, return the exiled
+      # card to the battlefield under its owner's control" (607.2k: linked).
+      match = Regex.run(~r/^Champion an? (\w+)$/, line) ->
+        subtype = known(@subtypes, String.downcase(Enum.at(match, 1)), "subtype")
+        another = {:permanent, [:another, {:subtype, subtype}, {:controller, :you}]}
+        exile = {:each_chosen, {1, 1}, another, [{:exile, :each}]}
+
+        champion =
+          trigger(on("~ enters"), [], [
+            {:may, :you, [exile], [{:championed}], [{:sacrifice, :source}]}
+          ])
+
+        back = trigger(on("~ leaves the battlefield"), [], [{:return_exiled}])
+        {add(card, :triggers, [champion, back]), spell_text, tokens}
+
+      # 702.72b: "when a Faerie is championed with ~".
+      match = Regex.run(~r/^When an? \w+ is championed with ~, (.+)$/, line) ->
+        inner = effect(Enum.at(match, 1))
+        championed = trigger(%{when: {:championed, :self, %{}}}, inner.targets, inner.effects)
+        {add(card, :triggers, [championed]), spell_text, Map.merge(tokens, inner.tokens)}
 
       # 702.79a: persist, "when this permanent dies, if it had no -1/-1 counters on it,
       # return it to the battlefield under its owner's control with a -1/-1 counter on it".
@@ -3498,7 +3649,7 @@ defmodule Doppelgang.Oracle do
       # additional ..." (a triggered mana ability, resolving at once: `Doppelgang.Mana`).
       match =
           Regex.run(
-            ~r/^Whenever (?:enchanted (?:land|Forest) is tapped for mana, its controller adds|you tap (.+) for mana, add) an additional (.+)\.$/,
+            ~r/^Whenever (?:enchanted (?:land|Forest) is tapped for mana, its controller adds|you tap (.+) for mana, add) (?:an additional )?(\{.+|one mana of (?:any|the chosen) color)\.$/,
             line
           ) ->
         [_, tapped, mana] = match
@@ -4066,6 +4217,14 @@ defmodule Doppelgang.Oracle do
 
         {card, spell_text, tokens}
 
+      # 614.12: "As ~ enters, choose Elemental, Elf, ..., or Treefolk": a creature type of those.
+      match = Regex.run(~r/^As ~ enters, choose ((?:[A-Z]\w+, ){2,}or [A-Z]\w+)\.$/, line) ->
+        types =
+          for word <- Regex.scan(~r/[A-Z]\w+/, Enum.at(match, 1)) |> List.flatten(),
+              do: known(@subtypes, String.downcase(word), "subtype")
+
+        {Map.put(card, :choose_type, {:one_of, types}), spell_text, tokens}
+
       # 614.12: "As this enters, choose a creature type" (`Object.chosen_type`), and "~ enters
       # with a fellowship counter on it for each creature you control of the chosen type": the
       # counters are put on as the type is chosen (`Doppelgang.Rules`).
@@ -4267,10 +4426,11 @@ defmodule Doppelgang.Oracle do
 
       # 113.6, 101.2: "Creature spells you control can't be countered", "Instant and sorcery
       # spells you control have split second".
-      m = match.(~r/^(.+ spells you control) (can't be countered|have split second)\.$/) ->
+      m = match.(~r/^((?:.+ s|S)pells you control) (can't be countered|have split second)\.$/) ->
         keyword = if Enum.at(m, 2) =~ "split", do: :split_second, else: :cant_be_countered
         spells = String.replace_suffix(Enum.at(m, 1), " you control", "")
-        add(card, :spells_are, [{spells_said(spells, line), keyword}])
+        filters = if spells == "Spells", do: [], else: spells_said(spells, line)
+        add(card, :spells_are, [{filters, keyword}])
 
       # 508.1c: "Creatures named Lightning Rager can't attack you or planeswalkers you control."
       m = match.(~r/^(.+) can't attack you or planeswalkers you control\.$/) ->
@@ -4430,6 +4590,25 @@ defmodule Doppelgang.Oracle do
           ) ->
         add(card, :mana_extra, [%{tapped: requirement(Enum.at(m, 1), [:a]), add: :produced}])
 
+      # "Whenever a player taps a basic land for mana, that player adds one mana of any type that
+      # land produced": whoever taps it.
+      m =
+          match.(
+            ~r/^Whenever a player taps (an? .+) for mana, that player adds one mana of any type that (?:permanent|land) produced\.$/
+          ) ->
+        what = requirement(Enum.at(m, 1), [:a])
+        add(card, :mana_extra, [%{tapped: what, add: :produced, whose: :any}])
+
+      # 500.7, 614.10: an extra turn an opponent would begin is skipped.
+      line == "If an opponent would begin an extra turn, that player skips that turn instead." ->
+        add(card, :player_has, [:opponents_skip_extra_turns])
+
+      # 119.7, 121.3: "Players can't draw cards or gain life."
+      line == "Players can't draw cards or gain life." ->
+        card
+        |> add(:replacements, [%{event: :draw_card, whose: :any, limit: 0}])
+        |> add(:player_has, [{:everyone, :cant_gain_life}])
+
       # 106.12b, 614.1a: "If you tap a permanent for mana, it produces three times as much of that
       # mana instead": what its mana ability adds, so many times over (`add: {:times, n}`).
       m =
@@ -4493,10 +4672,13 @@ defmodule Doppelgang.Oracle do
       # ability triggers an additional time", "... of equipped creature ...": `{:of, whose}`.
       m =
           match.(
-            ~r/^(?:As long as ([^,]+), i|I)f a triggered ability of (an? .+ you control|equipped creature) triggers, that ability triggers an additional time\.$/
+            ~r/^(?:As long as ([^,]+), i|I)f a triggered ability of (an(?:other)? .+ you control|a .+ you control|equipped creature) triggers, (?:that ability|it) triggers an additional time\.$/
           ) ->
         [_, condition, whose] = m
-        whose = if whose == "equipped creature", do: :attached, else: requirement(whose, [:a])
+
+        whose =
+          if whose == "equipped creature", do: :attached, else: requirement(whose, [:a, :another])
+
         card = Map.put(card, :triggers_again, {:of, whose})
 
         if condition == "" do
@@ -4671,6 +4853,9 @@ defmodule Doppelgang.Oracle do
     run = fn regex -> Regex.run(regex, sentence) end
 
     cond do
+      several = several_sentences([sentence | rest], ctx) ->
+        several
+
       # 601.2c-d: "~ deals 4 damage divided as you choose among any number of targets. Tap two
       # target permanents.": the targets the damage is divided among are the last of the spell's
       # (`Target.divided_from/1`), so what's said after it is read first, and done after it.
@@ -4747,6 +4932,533 @@ defmodule Doppelgang.Oracle do
       # "it" is what was put onto the battlefield.
       true ->
         more_sentence(run, sentence, rest, ctx)
+    end
+  end
+
+  # Two or more sentences that say one thing together, read whole with what comes after; or nil.
+  defp several_sentences(sentences, ctx) do
+    case sentences do
+      # "Return it to the battlefield if it's an artifact creature card. Otherwise, return it to
+      # the battlefield and it's a 3/3 Robot artifact creature with flying."
+      [
+        "return it to the battlefield if it's an artifact creature card",
+        "otherwise, return it to the battlefield and it's " <> what
+        | rest
+      ]
+      when is_integer(ctx.it) ->
+        back = {:return_card, ctx.it, %{tapped: false, counters: %{}, control: :you}}
+        gains = what |> becomes() |> Map.put(:until, :indefinite)
+        changed = put_elem(back, 2, Map.put(elem(back, 2), :gains, gains))
+        fits = {:target_fits, :now, ctx.it, [{:types, [:creature]}]}
+        sentences(rest, emit(ctx, {:if, fits, [back], [changed]}))
+
+      # "Gain control of all artifacts your opponents control until end of turn. Untap them. They
+      # gain haste until end of turn."
+      [gain, "untap them", "they gain haste until end of turn" | rest] ->
+        case Regex.run(~r/^gain control of (all .+) until end of turn$/, gain) do
+          [_, all] ->
+            {:ok, object} = Object.read(all)
+            {:ok, requirement} = Object.requirement(object)
+            actions = [{:gain_control, :each}, {:untap, :each}, {:grant, [:haste], :each}]
+            sentences(rest, emit(ctx, {:each, requirement, actions}))
+
+          nil ->
+            nil
+        end
+
+      # "You may search your library for a Food card, ... If you don't put a card into your hand
+      # this way, ...": whether they looked or not.
+      [search, "if you don't put a card into your hand this way, " <> otherwise | rest] ->
+        inner = sentences([search], ctx)
+        none = {:not, {:put_this_way, :hand, []}}
+        other = sentences([otherwise], %{inner | effects: []})
+        sentences(rest, %{other | effects: inner.effects ++ [{:if, none, other.effects, []}]})
+
+      # "Exile up to one target artifact you control and up to one target creature you control.
+      # Then return them to the battlefield under their owners' control."
+      [exile, "then return them to the battlefield under their owners' control" | rest] ->
+        case Regex.run(~r/^exile (up to one target .+) and (up to one target .+)$/, exile) do
+          [_, a, b] ->
+            {i, ctx} = object(a, ctx)
+            {j, ctx} = object(b, ctx)
+            sentences(rest, emit(ctx, {:blink, [i, j]}))
+
+          nil ->
+            nil
+        end
+
+      # "Return target creature card from your graveyard to your hand. If ~'s sneak cost was paid
+      # this turn, instead return that card to the battlefield."
+      [
+        "return target " <> _ = back,
+        "if ~ sneak cost was paid this turn, instead return that card to the battlefield" | rest
+      ] ->
+        inner = clause(back, %{ctx | effects: []})
+        [{:return_to_hand, i}] = inner.effects
+        sneaked = {:all_of, [{:paid, :sneak}, {:source_is, :entered_this_turn}]}
+        effect = {:if, sneaked, [{:return_to_battlefield, i}], inner.effects}
+        sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
+
+      # "Exile up to one other target creature. At the beginning of the next end step, you may pay
+      # {3}{B}. If you don't, return that card to the battlefield under its owner's control."
+      [
+        exile,
+        "at the beginning of the next end step, you may pay " <> mana,
+        "if you don't, return that card to the battlefield under its owner's control"
+        | rest
+      ] ->
+        inner =
+          sentences(
+            [
+              exile,
+              "at the beginning of the next end step, return that card to the battlefield under its owner's control"
+            ],
+            ctx
+          )
+
+        {before, [{:delayed, trigger, about}]} = Enum.split(inner.effects, -1)
+        pay = [{:pay_mana, mana_cost(mana)}]
+        trigger = Map.update!(trigger, :effects, &[{:may, :you, pay, [], &1}])
+        sentences(rest, %{inner | effects: before ++ [{:delayed, trigger, about}]})
+
+      # "You may pay life equal to its power. If you do, put that many +1/+1 counters on it."
+      [
+        "you may pay life equal to its power",
+        "if you do, put that many " <> counters
+        | rest
+      ]
+      when ctx.it == :subject ->
+        [_, kind] = Regex.run(~r/^(\S+) counters on it$/, counters)
+        power = {:amount, {:power, :subject}}
+        put = [{:put_counters, counter_kind(kind), power, :subject}]
+        sentences(rest, emit(ctx, {:may, :you, [{:pay_life, power}], put, []}))
+
+      # "Choose a creature card and/or a land card": each of them, or not.
+      [
+        "you may put a creature card and/or a land card from your hand onto the battlefield"
+        | rest
+      ] ->
+        ctx =
+          for type <- [:creature, :land], reduce: ctx do
+            ctx -> emit(ctx, {:may, :you, [{:put_from_hand, type, nil, false}], [], []})
+          end
+
+        sentences(rest, ctx)
+
+      # "Return a creature card exiled with ~ to the battlefield under your control. Return each
+      # other card exiled with ~ to its owner's hand."
+      [
+        "return a creature card exiled with ~ to the battlefield under your control",
+        "return each other card exiled with ~ to its owner's hand" | rest
+      ] ->
+        chosen = {:card_exiled_with_source, [:creature], []}
+
+        ctx
+        |> emit({:put_chosen, chosen, {1, 1}, :battlefield})
+        |> emit({:return_exiled, :hand})
+        |> then(&sentences(rest, &1))
+
+      # "Reveal cards from the top of your library until you reveal a creature card. Put that card
+      # onto the battlefield tapped and attacking and the rest on the bottom ..." (508.4).
+      [
+        "reveal cards from the top of your library until you reveal a creature card",
+        "put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order"
+        | rest
+      ] ->
+        to = {:battlefield_attacking, :bottom_random}
+        sentences(rest, emit(ctx, {:reveal_until, :creature, to, :you}))
+
+      # "Add that much {R}. Until end of turn, you don't lose this mana as steps and phases end."
+      [
+        "add that much {" <> mana,
+        "until end of turn, you don't lose this mana as steps and phases end" | rest
+      ]
+      when ctx.event_amount ->
+        colour = @mana[String.trim_trailing(mana, "}")]
+        amount = {:amount, :event}
+        sentences(rest, emit(ctx, {:add_mana_of, colour, amount, :kept}))
+
+      # "Destroy target artifact or creature. If its mana value was 4 or less, ...": as it last
+      # existed (608.2h).
+      ["if its mana value was " <> what | rest] when is_integer(ctx.it) ->
+        case Regex.run(~r/^(\d+) or less, (.+)$/, what) do
+          [_, n, then] ->
+            inner = sentences([then], %{ctx | effects: []})
+            condition = {:mana_value_at_most, ctx.it, String.to_integer(n)}
+            effect = {:if, condition, inner.effects, []}
+            sentences(rest, %{inner | effects: ctx.effects ++ [effect]})
+
+          nil ->
+            nil
+        end
+
+      # "Destroy target creature or enchantment. If an enchantment was destroyed this way, ...".
+      ["if an enchantment was destroyed this way, " <> then | rest] when is_integer(ctx.it) ->
+        inner = sentences([then], %{ctx | effects: []})
+
+        destroyed =
+          {:happened_this_way, [{:dies, {:permanent, [{:types, [:enchantment]}]}, %{}}], 1}
+
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:if, destroyed, inner.effects, []}]})
+
+      # "Create three ... tokens. If this spell's sneak cost was paid, they enter tapped and
+      # attacking."
+      ["if ~'s sneak cost was paid, they enter tapped and attacking" | rest] ->
+        {before, [{:create_tokens, n, token}]} = Enum.split(ctx.effects, -1)
+        attacking = [{:create_attacking_tokens, n, token}]
+        effect = {:if, {:paid, :sneak}, attacking, [{:create_tokens, n, token}]}
+        sentences(rest, %{ctx | effects: before ++ [effect]})
+
+      # "Put up to one target creature card from that player's graveyard onto the battlefield under
+      # your control. It enters tapped and attacking that player."
+      [put, "it enters tapped and attacking that player" | rest] ->
+        inner = sentences([put], ctx)
+
+        case Enum.split(inner.effects, -1) do
+          {before, [{:return_to_battlefield, i}]} ->
+            how = %{tapped: true, attacking: true, counters: %{}, control: :you}
+            sentences(rest, %{inner | effects: before ++ [{:return_card, i, how}]})
+
+          _ ->
+            nil
+        end
+
+      # 701.24: "each player may shuffle their hand and graveyard into their library, then each
+      # player who does draws seven cards" (in turn order, 101.4).
+      [
+        "each player may shuffle their hand and graveyard into their library, then each player who does draws " <>
+          drawn
+        | rest
+      ] ->
+        n = drawn |> String.replace_suffix(" cards", "") |> number()
+        shuffle = {:zones_to_library, [:hand, :graveyard], :you}
+        may = {:may, :you, [shuffle], [{:draw, n, :you}], []}
+
+        ctx
+        |> emit({:by, :you, may})
+        |> emit({:by, :each_opponent, may})
+        |> then(&sentences(rest, &1))
+
+      # "Put a +1/+1 counter on target creature that crewed it this turn. Then if that creature is a
+      # Mutant, Ninja, or Turtle, double the number of +1/+1 counters on it."
+      ["then if that creature is a" <> of | rest] when is_integer(ctx.it) ->
+        with [_, kinds, last] <-
+               Regex.run(~r/^n? ((?:[A-Z]\w+, )*(?:or )?[A-Z]\w+), (double .+)$/, of) do
+          subtypes =
+            for [kind] <- Regex.scan(~r/[A-Z]\w+/, kinds),
+                do: known(@subtypes, String.downcase(kind), "subtype")
+
+          inner = sentences([last], %{ctx | effects: []})
+          fits = {:target_fits, :now, ctx.it, [{:subtypes, subtypes}]}
+          sentences(rest, %{inner | effects: ctx.effects ++ [{:if, fits, inner.effects, []}]})
+        else
+          _ -> nil
+        end
+
+      # "Exile the top two cards of your library. If this spell's additional cost was paid, exile
+      # the top three cards instead."
+      [
+        "exile the top " <> _ = exile,
+        "if ~'s additional cost was paid, exile the top " <> more | rest
+      ] ->
+        with [_, n] <- Regex.run(~r/^exile the top (\w+) cards of your library$/, exile),
+             [_, m] <- Regex.run(~r/^(\w+) cards instead$/, more) do
+          [few, many] = for k <- [n, m], do: [{:exile_top, number(k), :you}]
+          ctx = emit(ctx, {:if, {:paid, :additional}, many, few})
+
+          case rest do
+            ["until the end of your next turn, you may play those cards" | rest] ->
+              play = {:may_play_exiled, :this_way, :next_turn, :play, :mana_cost, :you}
+              sentences(rest, emit(ctx, play))
+
+            _ ->
+              nil
+          end
+        else
+          _ -> nil
+        end
+
+      # "When that creature dies this turn, exile a number of cards from the top of your library equal
+      # to its power, then choose a card exiled this way. Until the end of your next turn, you may play
+      # that card."
+      [
+        "when that creature dies this turn, exile a number of cards from the top of your library equal to its power, then choose a card exiled this way",
+        "until the end of your next turn, you may play that card"
+        | rest
+      ] ->
+        inner =
+          sentences(["when that creature dies this turn, draw a card"], %{ctx | effects: []})
+
+        [{:delayed, trigger, about}] = inner.effects
+
+        effects = [
+          {:exile_top, {:amount, {:power, :subject}}, :you},
+          {:may_play_exiled, :this_way, :next_turn, {:chosen, :play}, :mana_cost, :you}
+        ]
+
+        delayed = {:delayed, %{trigger | effects: effects}, about}
+        sentences(rest, %{inner | effects: ctx.effects ++ [delayed]})
+
+      # "Exile that many cards from the top of your library. Until your next end step, you may play
+      # those cards.": as many as the creature that triggered the ability had counters.
+      [
+        "exile that many cards from the top of your library",
+        "until your next end step, you may play those cards" | rest
+      ]
+      when ctx.it in [:subject, :subject_card] ->
+        ctx
+        |> emit({:exile_top, {:amount, {:subject_counters, :any}}, :you})
+        |> emit({:may_play_exiled, :this_way, :next_end_step, :play, :mana_cost, :you})
+        |> then(&sentences(rest, &1))
+
+      # "Each opponent exiles cards from the top of their library until they have exiled cards with
+      # total mana value 5 or greater this way. Until end of turn, you may cast cards exiled this way
+      # without paying their mana costs."
+      [
+        "each opponent exiles cards from the top of their library until they have exiled cards with total mana value " <>
+            n,
+        "until end of turn, you may cast cards exiled this way without paying their mana costs"
+        | rest
+      ] ->
+        {n, " or greater this way"} = Integer.parse(n)
+
+        ctx
+        |> emit({:exile_top_until, {:total_mana_value, n}, :each_opponent})
+        |> emit({:may_play_exiled, :this_way, :this_turn, :cast, :free, :you})
+        |> then(&sentences(rest, &1))
+
+      # "You may cast that card without paying its mana cost if the spell's mana value is less than or
+      # equal to the amount of life you gained this turn. Otherwise, put it into your hand."
+      [
+        "you may cast that card without paying its mana cost if the spell's mana value is less than or equal to " <>
+            most,
+        "otherwise, put it into your hand"
+        | rest
+      ]
+      when ctx.it == :exiled ->
+        pay = {:max_mana_value, {:amount, amount(most)}, :free}
+
+        ctx
+        |> emit({:cast_among, {:this_way, :nonland}, 1, pay})
+        |> emit({:exiled_to_hand, :nonland})
+        |> then(&sentences(rest, &1))
+
+      # "Look at the top card of your library. If it's a card of the chosen type, you may reveal it
+      # and put it into your hand. If you don't put the card into your hand, you may put it into your
+      # graveyard."
+      [
+        "look at the top card of your library",
+        "if it's a card of the chosen type, you may reveal it and put it into your hand",
+        "if you don't put the card into your hand, you may put it into your graveyard" | rest
+      ] ->
+        kept = {:not, {:put_this_way, :hand, []}}
+        away = {:may, :you, [{:mill, 1, :you}], [], []}
+
+        ctx
+        |> emit({:look_top, 1})
+        |> emit({:put_from_among, [:chosen_type], {0, 1}, :hand_revealed})
+        |> emit({:if, kept, [away], []})
+        |> then(&sentences(rest, &1))
+
+      # "When this enters, exile any number of target creatures. At the beginning of the next end
+      # step, return those cards to the battlefield tapped under their owners' control."
+      [
+        "exile any number of target creatures",
+        "at the beginning of the next end step, return those cards to the battlefield tapped under their owners' control"
+        | rest
+      ] ->
+        ctx = clause("exile any number of target creatures", ctx)
+        {before, [{:exile, each}]} = Enum.split(ctx.effects, -1)
+        sentences(rest, %{ctx | effects: before ++ [{:blink_at_end, each, :tapped}]})
+
+      # "You may put a -1/-1 counter on a creature you control. If you do, create a tapped and
+      # attacking token that's a copy of the blighted creature, except ...": of the one chosen.
+      [
+        "you may put " <> put,
+        "if you do, create a tapped and attacking token that's a copy of the blighted creature" <>
+          except
+        | rest
+      ] ->
+        [{:each_chosen, count, of, actions}] = clause("put " <> put, %{ctx | effects: []}).effects
+
+        inner =
+          clause("create a token that's a copy of target creature#{except}", %{
+            ctx
+            | effects: [],
+              targets: []
+          })
+
+        [{:create_copies, 1, 0, except, _}] = inner.effects
+        copy = {:create_copies, 1, :each, except, :attacking}
+        chosen = {:each_chosen, count, of, actions ++ [copy]}
+        sentences(rest, emit(ctx, {:may, :you, [chosen], [], []}))
+
+      # "Search your library for up to X basic land cards, where X is .... Reveal those cards, put
+      # them into your hand, then shuffle."
+      [
+        "search your library for up to X basic land cards",
+        "reveal those cards, put them into your hand, then shuffle"
+        | rest
+      ] ->
+        search = {:search_land, %{types: :any, basic: true}, :hand}
+        sentences(rest, emit(ctx, {:repeated, {:amount, :x}, search}))
+
+      # "Reveal cards from the top of your library until you reveal X permanent cards. Put any number
+      # of those permanent cards onto the battlefield, then put the rest of the revealed cards on the
+      # bottom of your library in a random order."
+      [
+        "reveal cards from the top of your library until you reveal X permanent cards",
+        "put any number of those permanent cards onto the battlefield, then put the rest of the revealed cards on the bottom of your library in a random order"
+        | rest
+      ] ->
+        sentences(
+          [
+            "reveal the top X cards of your library",
+            "put any number of permanent cards from among them onto the battlefield",
+            "put the rest on the bottom of your library in a random order" | rest
+          ],
+          ctx
+        )
+        |> Map.update!(:effects, fn effects ->
+          until = {:amount, {:cards_until, :permanent, :x}}
+
+          for effect <- effects do
+            case effect do
+              {:look_top, _} -> {:look_top, until}
+              effect -> effect
+            end
+          end
+        end)
+
+      # "You may copy it. If you do, those spells gain wither. You may choose new targets for the
+      # copy."
+      [
+        "you may copy it",
+        "if you do, those spells gain " <> keyword,
+        "you may choose new targets for the copy" | rest
+      ]
+      when ctx.it == :subject ->
+        gain = {:spells_gain, has_keywords([keyword])}
+        copy = {:copy_spell, :subject, 1}
+        sentences(rest, emit(ctx, {:may, :you, [gain], [copy, gain], []}))
+
+      # "For each player, you choose a creature that player controls. Then each player sacrifices all
+      # other creatures they control that don't share a creature type with the chosen creature they
+      # control."
+      [
+        "for each player, you choose a creature that player controls",
+        "then each player sacrifices all other creatures they control that don't share a creature type with the chosen creature they control"
+        | rest
+      ] ->
+        for whose <- [:opponent, :you], reduce: ctx do
+          ctx ->
+            creature = {:creature, [{:controller, whose}]}
+            emit(ctx, {:each_chosen, {1, 1}, creature, [{:sacrifice_unlike, :each}]})
+        end
+        |> then(&sentences(rest, &1))
+
+      # "You may put a creature card with total power and toughness 5 or less from your hand onto the
+      # battlefield. That creature gains haste. At the beginning of the next end step, sacrifice that
+      # creature."
+      [
+        "you may put a creature card with total power and toughness " <> most,
+        "that creature gains haste",
+        "at the beginning of the next end step, sacrifice that creature" | rest
+      ] ->
+        {n, " or less from your hand onto the battlefield"} = Integer.parse(most)
+
+        # (As Sneak Attack's, of a creature card that small.)
+        inner =
+          sentences(
+            [
+              "you may put a creature card from your hand onto the battlefield",
+              "that creature gains haste",
+              "sacrifice it at the beginning of the next end step"
+            ],
+            %{ctx | effects: []}
+          )
+
+        any = {:put_from_hand, :creature, nil, false}
+        small = {:put_from_hand, {:creature, [{:max_total_pt, n}]}, nil, false}
+
+        sentences(rest, %{inner | effects: ctx.effects ++ replace_term(inner.effects, any, small)})
+
+      # "Exile that card with a dream counter on it instead of putting it into your graveyard as it
+      # resolves" (608.2n), said of the spell that triggered the ability.
+      ["exile that card with a " <> counter | rest] when ctx.it == :subject ->
+        case Regex.run(
+               ~r/^(\w+) counter on it instead of putting it into your graveyard as it resolves$/,
+               counter
+             ) do
+          [_, kind] -> sentences(rest, emit(ctx, {:then_exile_subject, counter_kind(kind)}))
+          nil -> nil
+        end
+
+      # "Exchange control of two other target creatures controlled by different players."
+      [first | rest]
+      when first in [
+             "exchange control of two other target creatures controlled by different players",
+             "you may exchange control of two other target creatures controlled by different players"
+           ] ->
+        i = length(ctx.targets)
+        other = {:creature, [:another]}
+        targets = [other, {:related, :other_controller, i, other}]
+        exchange = {:exchange_control, i, i + 1}
+        may? = String.starts_with?(first, "you may ")
+        effect = if may?, do: {:may, :you, [exchange], [], []}, else: exchange
+        sentences(rest, emit(%{ctx | targets: ctx.targets ++ targets}, effect))
+
+      # "Exile up to one target creature you own, then return it to the battlefield under your
+      # control tapped and attacking."
+      [exile_and_return | rest] ->
+        more = " to the battlefield under your control tapped and attacking"
+
+        with [_, what] <-
+               Regex.run(~r/^exile (.*target .+), then return it#{more}$/, exile_and_return) do
+          {i, ctx} = object(what, ctx)
+          sentences(rest, emit(ctx, {:flicker, i, %{tapped: true, attacking: true}}))
+        else
+          _ -> later_sentences(sentences, ctx)
+        end
+    end
+  end
+
+  # One sentence that has to be read whole, not in the parts its "and" or "then" would make of it.
+  defp later_sentences([sentence | rest], ctx) do
+    with %{} = ctx <- whole_sentence(sentence, ctx), do: sentences(rest, ctx)
+  end
+
+  defp whole_sentence(text, ctx) do
+    cond do
+      match =
+          Regex.run(
+            ~r/^(.*target creature) gets ([+-]\d+)\/([+-]\d+) and loses all creature types until end of turn$/,
+            text
+          ) ->
+        [_, what, p, t] = match
+        {what, ctx} = object(what, ctx)
+
+        ctx
+        |> emit({:pump, String.to_integer(p), String.to_integer(t), what})
+        |> emit({:become, %{no_creature_types: true, keywords: []}, what})
+
+      # "Target player mills five cards, then puts each Goblin card milled this way into their
+      # hand."
+      match =
+          Regex.run(
+            ~r/^(target player|you) mills? #{@number} cards, then puts? each (\w+) card milled this way into (?:their|your) hand$/,
+            text
+          ) ->
+        [_, who, n, type] = match
+        {who, ctx} = player(who, ctx)
+        subtype = known(@subtypes, String.downcase(type), "subtype")
+
+        ctx
+        |> emit({:mill, number(n), who})
+        |> emit({:milled_to_hand, [{:subtype, subtype}], who})
+
+      true ->
+        nil
     end
   end
 
@@ -5921,6 +6633,9 @@ defmodule Doppelgang.Oracle do
     with {n, ""} <- Integer.parse(n), do: {:toxic, n}, else: (_ -> nil)
   end
 
+  # 702.11d: "hexproof from each of its colors".
+  defp protection("hexproof from each of its colors"), do: {:hexproof_from, :own_colours}
+
   defp protection("hexproof from " <> quality) do
     if q = quality(quality), do: {:hexproof_from, q}
   end
@@ -6337,6 +7052,14 @@ defmodule Doppelgang.Oracle do
        {:colours_among, {:permanent, [:another, {:supertype, _} = kind, {:controller, :you}]}}} ->
         Map.put(static, :per_permanent, {:colours, :other, kind})
 
+      # "For each color among permanents you control" (105.2).
+      {:ok, {:colours_among, {:permanent, [{:controller, :you}]}}} ->
+        Map.put(static, :per_permanent, {:colours, :all, :any})
+
+      # "For each creature that entered the battlefield under your control this turn".
+      {:ok, {:happened_count, [{:enters, _, _}] = events}} ->
+        Map.put(static, :per_happened, events)
+
       {:ok, {:count, requirement}} ->
         Map.put(static, :per_permanent, per_permanent(requirement, text))
 
@@ -6370,6 +7093,19 @@ defmodule Doppelgang.Oracle do
   # "For each Forest you control": a subtype, not a type.
   defp per_permanent({:permanent, [{:subtype, subtype}, {:controller, :you}]}, _text),
     do: {{:subtype, subtype}, :all}
+
+  # "For each other Goblin you control".
+  defp per_permanent(
+         {:permanent, [:another, {:subtype, subtype}, {:controller, :you}]},
+         _text
+       ),
+       do: {{:subtype, subtype}, :other}
+
+  defp per_permanent(
+         {:permanent, [{:subtype, subtype}, :another, {:controller, :you}]},
+         _text
+       ),
+       do: {{:subtype, subtype}, :other}
 
   # "For each creature and/or Vehicle you control": one of these types or subtypes.
   defp per_permanent(
@@ -6477,6 +7213,15 @@ defmodule Doppelgang.Oracle do
       # than its power."
       text == "assigns combat damage equal to its toughness rather than its power" ->
         %{power: 0, toughness: 0, keywords: [:assigns_toughness]}
+
+      # 510.1: only while its toughness is the greater (`Doppelgang.Combat`).
+      text ==
+          "assigns combat damage equal to its toughness rather than its power while that's greater" ->
+        %{power: 0, toughness: 0, keywords: [:assigns_greater_toughness]}
+
+      # 105.3: "is the chosen color", the one chosen as it entered.
+      text == "is the chosen color" ->
+        %{power: 0, toughness: 0, keywords: [], colours: :chosen}
 
       true ->
         static_gets(text)
@@ -6630,11 +7375,22 @@ defmodule Doppelgang.Oracle do
     quoted = if String.ends_with?(quoted, "."), do: quoted, else: quoted <> "."
     ability = token_abilities(quoted)
     # (A restriction it states of itself is kept with its keywords.)
+    # 702.21a: "Ward—Pay 2 life", a keyword.
+    {ward, ability} = Map.pop(ability, :ward)
+
+    ability =
+      if ward,
+        do: Map.update(ability, :keywords, [{:ward, ward}], &[{:ward, ward} | &1]),
+        else: ability
+
     known = Map.take(ability, [:abilities, :triggers, :player_has, :keywords])
     more = Map.drop(ability, [:text, :abilities, :triggers, :player_has, :keywords])
 
     if known == %{} or map_size(more) > 0 or
-         Enum.any?(Map.get(known, :keywords, []), &(not match?({:max_attackers, _}, &1))),
+         Enum.any?(
+           Map.get(known, :keywords, []),
+           &(not (is_tuple(&1) and elem(&1, 0) in [:max_attackers, :ward]))
+         ),
        do: throw({:unsupported, quoted})
 
     known
@@ -7242,6 +7998,15 @@ defmodule Doppelgang.Oracle do
     do: text |> String.graphemes() |> Enum.count(&(&1 == "\"")) |> rem(2) == 1
 
   defp static_sentence(line) do
+    # "As long as equipped creature's toughness is greater than its power, it assigns combat damage
+    # equal to its toughness rather than its power."
+    line =
+      Regex.replace(
+        ~r/^As long as (.+)'s toughness is greater than its power, it (assigns combat damage equal to its toughness rather than its power)\.$/,
+        line,
+        "\\1 \\2 while that's greater."
+      )
+
     # "During your turn, as long as [condition], ~ is ...": while both hold.
     line =
       Regex.replace(
@@ -7560,7 +8325,7 @@ defmodule Doppelgang.Oracle do
   # A cost said in a sentence: "pay 1 life and exile a blue card from your hand".
   defp said_cost(text) do
     text
-    |> String.split(~r/ and (?=(?:pay|exile|sacrifice|discard|return|tap|remove) )/)
+    |> String.split(~r/ and (?=(?:pay|exile|sacrifice|discard|return|tap|remove) (?!it$))/)
     |> Enum.map_join(", ", &(&1 |> String.replace_prefix("pay {", "{") |> upper_first()))
     |> cost()
   end
@@ -7634,6 +8399,33 @@ defmodule Doppelgang.Oracle do
       match = Regex.run(~r/^Behold an? (\w+)$/, part) ->
         subtype = known(@subtypes, String.downcase(Enum.at(match, 1)), "subtype")
         {:choose_a, {:behold, subtype}}
+
+      # "Behold a Kithkin and exile it": the one beheld, which its permanent exiled (607.2a).
+      match = Regex.run(~r/^Behold an? (\w+) and exile it$/, part) ->
+        subtype = known(@subtypes, String.downcase(Enum.at(match, 1)), "subtype")
+        {:choose_a, {:behold_exile, subtype}}
+
+      # "Behold three Elementals": three of them.
+      match = Regex.run(~r/^Behold #{@number} (\w+)$/, part) ->
+        [_, n, types] = match
+
+        subtype =
+          case Object.read(types) do
+            {:ok, %Object{nouns: [[{:subtype, subtype}]]}} -> subtype
+            _ -> throw({:unsupported, part})
+          end
+
+        List.duplicate({:choose_a, {:behold, subtype}}, number(n))
+
+      # "Remove a +1/+1 counter from a creature you control".
+      match = Regex.run(~r/^Remove an? (\S+) counter from (an? .+ you control)$/, part) ->
+        [_, kind, what] = match
+        {:remove_counter_a, counter_kind(kind), requirement(what, [:a])}
+
+      # 701.68a: "blight N", put N -1/-1 counters on a creature you control.
+      match = Regex.run(~r/^Blight (\d+)$/, part) ->
+        n = String.to_integer(Enum.at(match, 1))
+        {:choose_a, {:put_counters, :m1m1, n, {:creature, [{:controller, :you}]}}}
 
       part == "Unattach ~" ->
         :unattach
@@ -8046,6 +8838,21 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "Add X {G} or X {W}, where X is the number of other creatures you control."
+  defp mana_abilities(cost, "X {" <> _ = text) do
+    with [_, a, b, counted] <-
+           Regex.run(
+             ~r/^X \{([WUBRG])\} or X \{([WUBRG])\}, where X is the number of (.+)\.$/,
+             text
+           ),
+         {:ok, {:count, requirement}} <- Quantity.each(counted) do
+      for symbol <- [a, b],
+          do: Map.put(mana_ability(cost, @mana[symbol]), :per, {:count, requirement})
+    else
+      _ -> throw({:unsupported, "Add " <> text})
+    end
+  end
+
   # "Add X mana of any one color, where X is ~'s power."
   defp mana_abilities(cost, "X mana of any one color, where X is ~'s power."),
     do:
@@ -8116,12 +8923,13 @@ defmodule Doppelgang.Oracle do
     # "Cast Elf spells and activate abilities of Elf sources."
     what =
       Regex.replace(
-        ~r/^cast (\w+) spells and activate abilities of (\w+) sources\.$/,
+        ~r/^cast (\w+) spells (?:and|or) activate abilities of (\w+) sources\.$/,
         what,
         "cast a \\1 spell or activate an ability of a \\2 source."
       )
 
-    what = String.trim_trailing(what, ".")
+    what =
+      what |> String.trim_trailing(".") |> String.replace(" or to activate ", " or activate ")
 
     # "..., and that spell can't be countered."
     {what, rider} =
@@ -8182,6 +8990,9 @@ defmodule Doppelgang.Oracle do
   defp mana_also("If there are no depletion counters on ~, sacrifice it."),
     do: %{sacrifice_without: :depletion}
 
+  # 105.3: "~ becomes that color until end of turn."
+  defp mana_also("~ becomes that color until end of turn."), do: %{takes_colour: true}
+
   # "Put a nest counter on ~."
   defp mana_also("Put a " <> counter = text) do
     case Regex.run(~r/^(\S+) counter on ~\.$/, counter) do
@@ -8197,7 +9008,9 @@ defmodule Doppelgang.Oracle do
   # chose).
   defp spend_filters(text, noun, line) do
     with {:ok, %Object{qualifiers: qualifiers} = object} <- Object.read(text),
-         true <- qualifiers in [[], [:chosen_type]],
+         true <-
+           qualifiers in [[], [:chosen_type]] or
+             (noun == :spell and match?([{:min_mana_value, _}], qualifiers)),
          {:ok, filters} <- spend_filters_of(%{object | qualifiers: []}, noun) do
       filters ++ qualifiers
     else
@@ -8206,12 +9019,19 @@ defmodule Doppelgang.Oracle do
   end
 
   defp spend_filters_of(object, :spell) do
-    with {:ok, {:spell, filters}} <- Object.requirement(object), do: {:ok, filters}
+    case Object.requirement(object) do
+      {:ok, :spell} -> {:ok, []}
+      {:ok, {:spell, filters}} when is_list(filters) -> {:ok, filters}
+      _ -> :error
+    end
   end
 
   # An ability's source: "a creature source".
   defp spend_filters_of(%Object{nouns: [[{:type, type}, {:noun, :source}]]}, :source),
     do: {:ok, [{:types, [type]}]}
+
+  # "A source of the chosen type".
+  defp spend_filters_of(%Object{nouns: [[{:noun, :source}]]}, :source), do: {:ok, []}
 
   # "Elf sources".
   defp spend_filters_of(%Object{nouns: [[{:subtype, subtype}, {:noun, :source}]]}, :source),
@@ -8528,6 +9348,8 @@ defmodule Doppelgang.Oracle do
       # A token "with "Equipped creature gets +1/+1" and equip {2}": two abilities it has.
       |> String.replace(~r/( with "[^"]+") and equip ((?:\{[^}]+\})+)/, "\\1 and \"Equip \\2\"")
       |> String.replace("that creature or planeswalker", "that permanent")
+      |> blight()
+      |> said_otherwise()
       |> String.replace(
         "If it has six or more quest counters on it, sacrifice it. If you do, search your hand",
         "If ~ has six or more quest counters on it, sacrifice ~. If you do, search your hand"
@@ -8610,6 +9432,43 @@ defmodule Doppelgang.Oracle do
       )
       |> spell_out()
 
+  # Other words for what the grammar reads already.
+  @said_otherwise [
+    {"acrifice a token or a land", "acrifice a token or land"},
+    # (610.3: "Return it", of a card exiled.)
+    {~r/\b[Ii]t deals (\d+) damage to that creature instead if /,
+     "~ deals \\1 damage instead if "},
+    {~r/\bchoose up to one other target creature\. Until end of turn, that creature has /,
+     "until end of turn, up to one other target creature has "},
+    {~r/ with mana value X or less from your hand onto the battlefield( tapped and attacking)?, where X is ([^.]+)\./,
+     " with mana value less than or equal to \\2 from your hand onto the battlefield\\1."},
+    {"gains persist until end of turn",
+     ~s(gains "When ~ dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it." until end of turn)},
+    {"draw a card, then choose a color. ~ becomes the chosen color.",
+     "draw a card. ~ becomes the color of your choice."},
+    {"This effect doesn't end.", ""},
+    {~r"\b([Ee])ach of your opponents (?=[a-z]+s )", "\\1ach opponent "},
+    {~r/\ba (\w+ card), except it isn't legendary and is an? (\w+) in addition to its other types\b/,
+     "a \\1, except it isn't legendary and it's a \\2 in addition to its other types"},
+    {~r/, except it isn't legendary and is an? (\w+) in addition to its other types\b/,
+     ", except it isn't legendary and it's a \\1 in addition to its other types"},
+    {~r/\b[Ii]f (?:his|her|its) sneak cost was paid\b/, "If ~ sneak cost was paid"}
+  ]
+
+  defp said_otherwise(text),
+    do: Enum.reduce(@said_otherwise, text, fn {a, b}, t -> String.replace(t, a, b) end)
+
+  # 701.68a: to blight N is to put N -1/-1 counters on a creature you control.
+  # (Said of a player: "they", or the one targeted.)
+  defp blight(text) do
+    Regex.replace(~r/\b([Bb])light(s?) (\d+)\b/, text, fn _, b, s, n ->
+      put = if b == "B", do: "Put", else: "put"
+      whose = if s == "s", do: "they", else: "you"
+      counters = if n == "1", do: "a -1/-1 counter", else: "#{n} -1/-1 counters"
+      "#{put}#{s} #{counters} on a creature #{whose} control"
+    end)
+  end
+
   defp spell_out(text),
     do: Enum.reduce(@spelled_out, text, fn {words, rule}, t -> String.replace(t, words, rule) end)
 
@@ -8656,6 +9515,8 @@ defmodule Doppelgang.Oracle do
   defp x_amount("the mana value of that card"), do: :that_mana_value
   # Of the X chosen.
   defp x_amount("twice X"), do: {:times, 2, :x}
+  # Of the creature that triggered the ability.
+  defp x_amount("the difference between its power and toughness"), do: {:pt_difference, :subject}
   defp x_amount("that spell's mana value"), do: :that_spell_mana_value
   # Of a player targeted for it: the target is added where X is read (`effect/3`).
   defp x_amount(
@@ -8765,6 +9626,9 @@ defmodule Doppelgang.Oracle do
       _ -> throw({:unsupported, "costs less " <> text})
     end
   end
+
+  defp reduction("for each color among permanents you control"),
+    do: {:colours_among, {:permanent, [{:controller, :you}]}}
 
   defp reduction(text) do
     case Quantity.each(text) do
@@ -12846,6 +13710,293 @@ defmodule Doppelgang.Oracle do
       more = more_clause(text, ctx) ->
         more
 
+      # "Destroy up to one target planeswalker and up to one target artifact": the one and the
+      # other.
+      match =
+          Regex.run(
+            ~r/^(destroy|exile|tap|untap) (up to one target .+) and (up to one target .+)$/,
+            text
+          ) ->
+        [_, verb, a, b] = match
+        clause("#{verb} #{b}", clause("#{verb} #{a}", ctx))
+
+      # 119.3: "that player loses half their life, rounded up".
+      match = Regex.run(~r/^(.+) loses? half (?:their|your) life, rounded (up|down)$/, text) ->
+        [_, who, way] = match
+        {who, ctx} = player(who, ctx)
+        way = if way == "up", do: :up, else: :down
+        emit(ctx, {:lose_life, {:amount, {:half, way, {:life_of, who}}}, who})
+
+      # "The next noncreature spell you cast this turn has affinity for artifacts" (702.41a): it
+      # costs {1} less for each artifact you control.
+      text == "the next noncreature spell you cast this turn has affinity for artifacts" ->
+        artifacts = {:count, {:permanent, [{:types, [:artifact]}, {:controller, :you}]}}
+        emit(ctx, {:next_spell_costs_less, artifacts, :you, [{:not_type, :creature}]})
+
+      # "(You may) remove a counter from ~": of a kind its controller chooses (122.8).
+      text == "remove a counter from ~" ->
+        emit(ctx, {:remove_counter_of_choice, :source})
+
+      text == "remove any number of counters from target creature you control" ->
+        {i, ctx} = object("target creature you control", ctx)
+        emit(ctx, {:remove_any_counters, 100, i})
+
+      text == "put a card from your hand on the bottom of your library" ->
+        emit(ctx, {:bottom_from_hand, {1, 1}, :you})
+
+      # 105.3, 702.11d: "~ becomes the color of your choice and gains hexproof from that color".
+      match =
+          Regex.run(
+            ~r/^~ becomes the color of your choice( and gains hexproof from that color)? until end of turn$/,
+            text
+          ) ->
+        keywords = if tl(match) == [], do: [], else: [{:hexproof_from, {:colour, :chosen}}]
+        become = {:become, %{colours: [:chosen], keywords: keywords}, :source}
+        emit(ctx, {:choose_quality, [:W, :U, :B, :R, :G], become})
+
+      # 108.5b: outside the game there's nothing without a sideboard.
+      text == "put a card you own from outside the game into your hand" ->
+        ctx
+
+      # "Until end of turn, target creature gains deathtouch and "When this creature dies, ..."".
+      match =
+          Regex.run(
+            ~r/^until end of turn, (?!.* gets )(.*target .+?|~|it) (gains? .+ and «\d+»)$/,
+            text
+          ) ||
+            Regex.run(~r/^(it|~) (gains [a-z ,]+ and «\d+») until end of turn$/, text) ->
+        [_, what, gains] = match
+        [_, keywords, quoted] = Regex.run(~r/^gains? (.+) and («\d+»)$/, gains)
+        {what, ctx} = object(what, ctx)
+        ctx = emit(ctx, {:grant, has_keywords([keywords]), what})
+        clause("it gains #{quoted} until end of turn", %{ctx | it: what})
+
+      # "Permanents your opponents control lose hexproof and indestructible until end of turn."
+      match =
+          Regex.run(~r/^(.+) loses? ((?!all )[a-z ]+) until end of turn$/, text) ->
+        [_, what, lost] = match
+        change = %{loses_keywords: has_keywords([lost])}
+
+        case Object.read(what) do
+          {:ok, %Object{plural: true} = object} ->
+            {:ok, requirement} = Object.requirement(object)
+            emit(ctx, {:each, requirement, [{:become, change, :each}]})
+
+          _ ->
+            {what, ctx} = object(what, ctx)
+            emit(ctx, {:become, change, what})
+        end
+
+      # "(You may) cast a card exiled with ~ without paying its mana cost" (608.2g).
+      text == "cast a card exiled with ~ without paying its mana cost" ->
+        emit(ctx, {:cast_among, :linked, 1, :free})
+
+      # "Until end of turn, you may play a card exiled with ~": the one they choose.
+      text == "until end of turn, you may play a card exiled with ~" ->
+        emit(ctx, {:may_play_exiled, :linked, :this_turn, {:chosen, :play}, :mana_cost, :you})
+
+      match = Regex.run(~r/^until end of turn, (~ becomes the color of your choice.*)$/, text) ->
+        clause(Enum.at(match, 1) <> " until end of turn", ctx)
+
+      # "Create a token that's a copy of a card exiled with ~, except ...": of the one they choose.
+      match =
+          Regex.run(~r/^create a token that's a copy of a card exiled with ~(, except .+)$/, text) ->
+        i = length(ctx.targets)
+
+        inner =
+          clause("create a token that's a copy of it" <> Enum.at(match, 1), %{
+            ctx
+            | effects: [],
+              it: i
+          })
+
+        [{:create_copies, 1, ^i, except, to}] = inner.effects
+        emit(ctx, {:create_copies, 1, {:exiled_with_source, :chosen}, except, to})
+
+      # "Create a Mutagen token for each +1/+1 counter on it": on the creature the ability triggered
+      # on, as it last existed (608.2h).
+      match =
+          ctx.it == :subject &&
+            Regex.run(~r/^(create an? \w+ token) for each (\S+) counter on it$/, text) ->
+        [_, create, kind] = match
+        inner = clause(create, %{ctx | effects: []})
+        [{:create_tokens, 1, token}] = inner.effects
+        amount = {:amount, {:subject_counters, counter_kind(kind)}}
+        %{inner | effects: ctx.effects ++ [{:create_tokens, amount, token}]}
+
+      # "Return two target creature cards that share a creature type from your graveyard to your
+      # hand."
+      text ==
+          "return two target creature cards that share a creature type from your graveyard to your hand" ->
+        i = length(ctx.targets)
+        card = {:card_in_your_graveyard, [:creature]}
+        targets = [card, {:related, :shares_creature_type, i, card}]
+
+        %{ctx | targets: ctx.targets ++ targets}
+        |> emit({:return_to_hand, i})
+        |> emit({:return_to_hand, i + 1})
+
+      # "One of them", of those the ability triggered on: the one it saw.
+      text == "create a token that's a copy of one of them" and ctx.it in [nil, :subject] ->
+        emit(ctx, {:create_copies, 1, :subject, [], nil})
+
+      match = Regex.run(~r/^remove all counters from ((?:up to one )?target .+)$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:remove_all_counters, what})
+
+      # 613.1f, 611.2a: "target creature loses all abilities", for good.
+      match =
+          Regex.run(
+            ~r/^((?:up to one )?(?:other |another )?target [^,]+?|that creature|it) loses all abilities$/,
+            text
+          ) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        lost = %{loses_abilities: true, keywords: [], until: :indefinite}
+        emit(%{ctx | it: what}, {:become, lost, what})
+
+      # 613.1e-g: "each creature target opponent controls loses all abilities, becomes a Coward in
+      # addition to its other types, and has base power and toughness 1/1".
+      match =
+          Regex.run(
+            ~r/^each creature target (opponent|player) controls loses all abilities, becomes (an? \w+ in addition to its other types), and has base power and toughness (\d+)\/(\d+)$/,
+            text
+          ) ->
+        [_, who, becomes, p, t] = match
+        i = length(ctx.targets)
+        base = {String.to_integer(p), String.to_integer(t)}
+        lost = %{loses_abilities: true, base: base, until: :indefinite}
+        change = Map.merge(becomes(becomes), lost)
+        whose = if who == "opponent", do: :opponent, else: :player
+        ctx = %{ctx | targets: ctx.targets ++ [whose]}
+        emit(ctx, {:each, {:creature, [{:controller, {:target, i}}]}, [{:become, change, :each}]})
+
+      # "Put a flying counter, a first strike counter, and a lifelink counter on that creature."
+      match =
+          Regex.run(~r/^put ((?:an? [a-z ]+? counter, )+and an? [a-z ]+? counter) on (.+)$/, text) ->
+        [_, counters, what] = match
+
+        for [_, kind] <- Regex.scan(~r/an? ([a-z ]+?) counter/, counters), reduce: ctx do
+          ctx -> clause("put a #{kind} counter on #{what}", ctx)
+        end
+
+      # "It deals damage equal to its power to each opponent", of what the ability triggered on.
+      text == "it deals damage equal to its power to each opponent" and ctx.it == :subject ->
+        ctx
+        |> emit({:dealt_by, :subject})
+        |> emit({:damage, {:amount, {:power, :subject}}, :each_opponent})
+
+      # 205.3m: "gains all creature types", for good or until end of turn; "loses" them (Nameless
+      # Inversion), with what else is said of it.
+      match =
+          Regex.run(
+            ~r/^((?:up to one )?target \w+|it|that creature) gains all creature types( until end of turn)?$/,
+            text
+          ) ->
+        [_, what | until] = match
+        {what, ctx} = object(what, ctx)
+        change = %{all_creature_types: true, keywords: []}
+        change = if until == [], do: Map.put(change, :until, :indefinite), else: change
+        emit(ctx, {:become, change, what})
+
+      match =
+          Regex.run(
+            ~r/^until end of turn, (.*target creature) has base power and toughness (\d+)\/(\d+) and gains all creature types$/,
+            text
+          ) ->
+        [_, what, p, t] = match
+        {what, ctx} = object(what, ctx)
+        base = {String.to_integer(p), String.to_integer(t)}
+        emit(ctx, {:become, %{base: base, all_creature_types: true, keywords: []}, what})
+
+      # "Target creature you control gets +X/+0 until end of turn and up to one target creature an
+      # opponent controls gets -0/-X until end of turn": the one and the other.
+      match =
+          Regex.run(
+            ~r/^(.*target .+ gets \S+ until end of turn) and (.*target .+ gets \S+ until end of turn)$/,
+            text
+          ) ->
+        [_, a, b] = match
+        clause(b, clause(a, ctx))
+
+      # 701.6a, 701.6b: every spell and ability they control on the stack.
+      match =
+          Regex.run(
+            ~r/^counter all spells your opponents control and all abilities your opponents control$/,
+            text
+          ) ->
+        _ = match
+        emit(ctx, {:counter_all, :each_opponent})
+
+      # "Create a 1/1 ... token for each spell and ability countered this way" (`:countered_now`).
+      match =
+          Regex.run(
+            ~r/^(create .+ token.*?) for each spell and ability countered this way$/,
+            text
+          ) ->
+        inner = clause(Enum.at(match, 1), %{ctx | effects: []})
+        [{:create_tokens, 1, token}] = inner.effects
+        %{inner | effects: ctx.effects ++ [{:create_tokens, {:amount, :countered_now}, token}]}
+
+      # "Return ... to their owners' hands ... for each permanent returned to its owner's hand this
+      # way".
+      match =
+          Regex.run(
+            ~r/^(create .+ token.*?) for each permanent returned to its owner's hand this way$/,
+            text
+          ) ->
+        inner = clause(Enum.at(match, 1), %{ctx | effects: []})
+        [{:create_tokens, 1, token}] = inner.effects
+        %{inner | effects: ctx.effects ++ [{:create_tokens, {:amount, :returned_now}, token}]}
+
+      # 701.13: "Target opponent exiles two cards from their hand", of their choice.
+      match =
+          Regex.run(
+            ~r/^(target opponent|target player|each opponent) exiles #{@number} cards? from their hand$/,
+            text
+          ) ->
+        [_, who, n] = match
+        {who, ctx} = player(who, ctx)
+        if who == :you or Enum.at(ctx.targets, -1) == :player, do: throw({:unsupported, text})
+        n = number(n)
+        emit(ctx, {:each_card, :each_opponent, :hand, [:any], {n, n}, :exile})
+
+      # 702.16: "gains protection from each color until your next turn".
+      match = Regex.run(~r/^(.+) gains protection from each color until your next turn$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        protections = for c <- ~w(W U B R G)a, do: {:protection, {:colour, c}}
+        emit(ctx, {:until_your_next_turn, {:grant, protections, what}})
+
+      match = Regex.run(~r/^(.+) becomes all colors until end of turn$/, text) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        emit(ctx, {:become, %{colours: ~w(W U B R G)a, keywords: []}, what})
+
+      # 105.3: "~ becomes the color of your choice", for good.
+      text == "~ becomes the color of your choice" ->
+        become = {:become, %{colours: [:chosen], keywords: [], until: :indefinite}, :source}
+        emit(ctx, {:choose_quality, [:W, :U, :B, :R, :G], become})
+
+      # "Return it to the battlefield under its owner's control and it loses all abilities" (613.1f).
+      text == "return it to the battlefield under its owner's control and it loses all abilities" and
+          ctx.it in [:source_card, nil] ->
+        gains = %{loses_abilities: true, keywords: [], until: :indefinite}
+        how = %{tapped: false, counters: %{}, gains: gains}
+        emit(ctx, {:return_card, :source_card, how})
+
+      # 615: until its controller's next turn.
+      text == "until your next turn, prevent all damage that would be dealt to you" ->
+        emit(ctx, {:has_until_next_turn, :no_damage_to})
+
+      # "Each opponent puts a -1/-1 counter on a creature they control": of their choice.
+      match =
+          Regex.run(
+            ~r/^(.+) puts #{@number} (\S+) counters? on a creature they control$/,
+            text
+          ) ->
+        [_, who, n, kind] = match
+        {who, ctx} = player(who, ctx)
+        put = [{:put_counters, counter_kind(kind), number(n), :each}]
+        emit(ctx, {:each_chosen, {1, 1}, {:creature, [{:controller, :you}]}, put, who})
+
       text == "tap enchanted creature and remove all counters from it" ->
         ctx |> emit({:tap, :attached}) |> emit({:remove_all_counters, :attached})
 
@@ -14581,6 +15732,17 @@ defmodule Doppelgang.Oracle do
         mana = Map.new(mana, fn {key, n} -> {{:rider, key, %{only: only}}, n} end)
         %{ctx | effects: List.replace_at(ctx.effects, -1, {:add_mana, mana})}
 
+      # The same, of mana of a colour chosen as it's added.
+      String.starts_with?(text, "spend this mana only to ") and
+          match?({:choose_quality, _, {:add_mana_of, :chosen, _}}, List.last(ctx.effects)) ->
+        %{spend_only: only} = mana_also(upper_first(text))
+
+        {before, [{:choose_quality, colours, {:add_mana_of, colour, n}}]} =
+          Enum.split(ctx.effects, -1)
+
+        add = {:add_mana_of, colour, n, {:only, only}}
+        %{ctx | effects: before ++ [{:choose_quality, colours, add}]}
+
       match = Regex.run(~r/^add an amount of (\{[WUBRGC]\}) equal to (.+)$/, text) ->
         [_, mana, amount] = match
         emit(ctx, {:add_mana, %{hd(mana_cost(mana)) => 1}, amount_said(amount, ctx)})
@@ -15214,6 +16376,9 @@ defmodule Doppelgang.Oracle do
     emit(ctx, {kind, n, name})
   end
 
+  # 702.73a: changeling.
+  defp every_creature_type(subtypes), do: Enum.uniq(subtypes ++ Words.creature_types())
+
   # A quoted ability, read as a line of the token's rules text ("this token" is `~`).
   @doc """
   701.54c: the triggered abilities the Ring's emblem gains, in order, the
@@ -15334,6 +16499,12 @@ defmodule Doppelgang.Oracle do
     "Treasure" =>
       "Treasure\nArtifact — Treasure\n{T}, Sacrifice this artifact: Add one mana of any color.",
     "Gold" => "Gold\nArtifact — Gold\nSacrifice this artifact: Add one mana of any color.",
+    "Mutagen" =>
+      "Mutagen\nArtifact — Mutagen\n{1}, {T}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.",
+    # (Its text: "It's a land with "{T}: Add {C}" and "{1}: This token becomes a 2/2 creature with all
+    # creature types until end of turn. It's still a land."")
+    "Mutavault" =>
+      "Mutavault\nLand\n{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land.",
     "Clue" => "Clue\nArtifact — Clue\n{2}, Sacrifice this artifact: Draw a card.",
     "Food" => "Food\nArtifact — Food\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
     "Blood" =>
@@ -15603,7 +16774,16 @@ defmodule Doppelgang.Oracle do
     attrs =
       token
       |> Map.take([:types, :subtypes, :colours, :power, :toughness, :supertypes])
-      |> then(&if token.keywords == [], do: &1, else: Map.put(&1, :keywords, token.keywords))
+      |> then(fn attrs ->
+        if :changeling in token.keywords,
+          do: Map.update!(attrs, :subtypes, &every_creature_type/1),
+          else: attrs
+      end)
+      |> then(
+        &if token.keywords -- [:changeling] == [],
+          do: &1,
+          else: Map.put(&1, :keywords, token.keywords)
+      )
       |> then(&if :prowess in token.keywords, do: Map.put(&1, :triggers, [prowess()]), else: &1)
       |> Map.merge(abilities, fn
         key, a, b when key in [:keywords, :triggers] -> a ++ b

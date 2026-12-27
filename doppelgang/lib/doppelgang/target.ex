@@ -589,6 +589,20 @@ defmodule Doppelgang.Target do
 
   def together?(_game, _requirement, _chosen, _target), do: true
 
+  # 205.3m: two cards of a graveyard with a creature type in common.
+  defp related?(game, :shares_creature_type, {:card, a}, {:card, b}) do
+    types = fn id ->
+      for {_, player} <- game.players,
+          o <- player.graveyard,
+          o.id == id,
+          t <- o.card.subtypes,
+          Doppelgang.Oracle.Words.creature_type?(t),
+          do: t
+    end
+
+    a != b and Enum.any?(types.(a), &(&1 in types.(b)))
+  end
+
   defp related?(game, :other_controller, {:permanent, a}, {:permanent, b}),
     do: permanent_of(game, a).controller != permanent_of(game, b).controller
 
@@ -673,6 +687,14 @@ defmodule Doppelgang.Target do
 
   def card_holds?(card, {:max_power, n}),
     do: :creature in card.types and is_integer(card.power) and card.power <= n
+
+  def card_holds?(card, {:max_total_pt, n}),
+    do: is_integer(card.power) and is_integer(card.toughness) and card.power + card.toughness <= n
+
+  def card_holds?(card, :toughness_over_power),
+    do:
+      :creature in card.types and is_integer(card.power) and is_integer(card.toughness) and
+        card.toughness > card.power
 
   def card_holds?(card, {:max_toughness, n}),
     do: :creature in card.types and is_integer(card.toughness) and card.toughness <= n

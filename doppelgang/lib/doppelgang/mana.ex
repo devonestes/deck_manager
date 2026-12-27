@@ -437,7 +437,13 @@ defmodule Doppelgang.Mana do
         # "Add {G} for each creature you control".
         {:count, requirement} ->
           requirement = of_chosen_type(requirement, object)
-          n = Enum.count(s.battlefield, &Target.matches?(s, &1, requirement, object.controller))
+
+          n =
+            Enum.count(
+              s.battlefield,
+              &Target.matches?(s, &1, requirement, object.controller, object.id)
+            )
+
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
         # "One mana of that color for each different power among creatures you control".
@@ -529,9 +535,10 @@ defmodule Doppelgang.Mana do
 
     triggered =
       for o <- Characteristics.saying(game, :mana_extra),
-          %{tapped: requirement, add: add} when requirement != :attached <-
+          %{tapped: requirement, add: add} = extra when requirement != :attached <-
             List.wrap(o.card.mana_extra),
-          do: {o.controller, requirement, add}
+          p <- if(extra[:whose] == :any, do: game.order, else: [o.controller]),
+          do: {p, requirement, add}
 
     # "Until end of turn, whenever you tap a Mountain for mana, add an additional {R}."
     triggered =
@@ -844,6 +851,17 @@ defmodule Doppelgang.Mana do
 
         n ->
           Doppelgang.Events.apply(s, {:gain_life, p, n})
+      end
+
+    # 105.3: "this creature becomes that color until end of turn".
+    s =
+      case ability do
+        %{takes_colour: true, add: add} ->
+          colours = for {c, n} <- add, n > 0, c in ~w(W U B R G)a, do: c
+          State.add_effect(s, id, %{colours: colours, keywords: []})
+
+        _ ->
+          s
       end
 
     # "Put a nest counter on this creature."

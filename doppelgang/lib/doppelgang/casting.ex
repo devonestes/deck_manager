@@ -151,6 +151,10 @@ defmodule Doppelgang.Casting do
             if s.active == p and :top not in used(s, permanent) and
                  Doppelgang.Target.spell?(object, filters, p),
                do: {extra, permanent.id}
+
+          # What's cast this way gains something ("that creature enters with ...").
+          {filters, extra, {:gains, gains}} ->
+            if Doppelgang.Target.spell?(object, filters, p), do: {extra, {:gains, gains}}
         end)
     end)
   end
@@ -640,8 +644,12 @@ defmodule Doppelgang.Casting do
   defp permits?(%{type: type, max: max}, card),
     do:
       (type == :any or (type == :permanent and Card.permanent?(card)) or type in card.types or
-         (is_tuple(type) and Enum.all?(elem(type, 1), &(&1 in card.types)))) and
+         type_fits?(type, card)) and
         Card.mana_value(card) <= max
+
+  defp type_fits?({:fits, filters}, card), do: Enum.all?(filters, &Target.card_holds?(card, &1))
+  defp type_fits?({:all, types}, card), do: Enum.all?(types, &(&1 in card.types))
+  defp type_fits?(_type, _card), do: false
 
   defp graveyard_methods(s, p, %{card: card} = object, retrace) do
     retrace? = card.retrace or {:card, object.id} in retrace
@@ -1050,7 +1058,10 @@ defmodule Doppelgang.Casting do
     mana = for {_, %{mana: [_ | _] = less}} <- changes, reduce: mana, do: (mana -> mana -- less)
 
     # "The next spell you cast this turn costs {1} less to cast" (`next_spell_cast/2`).
-    next = for %{player: ^p, next_spell_costs_less: n} <- s.effects, do: n
+    next =
+      for %{player: ^p, next_spell_costs_less: less} <- s.effects,
+          n = next_less(s, p, card, less),
+          do: n
 
     n = Enum.sum(own) + Enum.sum(next) - Enum.sum(Enum.filter(generic, &(&1 < 0)))
 
@@ -1165,6 +1176,17 @@ defmodule Doppelgang.Casting do
     for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
       most -> max(most, Characteristics.toughness(s, o))
     end
+  end
+
+  def reduction(s, p, {:colours_among, requirement}) do
+    for(
+      o <- s.battlefield,
+      Target.matches?(s, o, requirement, p),
+      c <- Characteristics.colours(s, o),
+      uniq: true,
+      do: c
+    )
+    |> length()
   end
 
   def reduction(s, p, {:different_names, requirement}),
@@ -1309,7 +1331,7 @@ defmodule Doppelgang.Casting do
   # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
   # a sacrifice for each once X is chosen; so is "pay X life" (`{:life_x}`).
   defp x_costs?(costs) when is_list(costs),
-    do: Enum.any?(costs, &(&1 == {:life_x} or match?({:sacrifice_x, _}, &1)))
+    do: Enum.any?(costs, &(&1 in [{:life_x}, {:blight_x}] or match?({:sacrifice_x, _}, &1)))
 
   defp x_costs?(_costs), do: false
 
@@ -1347,6 +1369,9 @@ defmodule Doppelgang.Casting do
   defp with_x_costs(costs, n) do
     Enum.flat_map(costs, fn
       {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      # 701.68: X -1/-1 counters on one creature of theirs (none, for 0).
+      {:blight_x} when n == 0 -> []
+      {:blight_x} -> [{:choose_a, {:put_counters, :m1m1, n, {:creature, [{:controller, :you}]}}}]
       {:life_x} -> [{:life, n}]
       cost -> [cost]
     end)
@@ -1357,6 +1382,9 @@ defmodule Doppelgang.Casting do
       # Without those that have to stay to make the mana for it.
       {:sacrifice_x, r} ->
         enough?(s, p, {:cost, :sacrifice, r}, n, nil, id, with_x(mana, n))
+
+      {:blight_x} ->
+        n <= reduction(s, p, {:greatest_toughness, {:creature, [{:controller, :you}]}})
 
       # 119.4: with the other life it costs, no more than there is.
       {:life_x} ->
@@ -2793,6 +2821,18 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :choose, {:behold, _} = behold}, _source, self),
     do: beholdable(s, p, behold, self)
 
+  # Another one, besides those beheld for the same cost already.
+  defp choosable(s, p, {:cost, :choose, {:behold, subtype, already}}, _source, self),
+    do: beholdable(s, p, {:behold, subtype}, self) -- already
+
+  # "Behold a Kithkin and exile it".
+  defp choosable(s, p, {:cost, :choose, {:behold_exile, subtype}}, _source, self),
+    do: beholdable(s, p, {:behold, subtype}, self)
+
+  # "Put two -1/-1 counters on a creature you control" (blight, 701.68a).
+  defp choosable(s, p, {:cost, :choose, {:put_counters, _kind, _n, r}}, source, _self),
+    do: for(o <- s.battlefield, Target.matches?(s, o, r, p, source), do: o.id)
+
   # 702.49a: "an unblocked attacker you control", once blockers are declared (509.1h: one
   # that was blocked stays blocked).
   defp choosable(s, p, {:cost, :return, :unblocked_attacker}, _source, _self) do
@@ -2864,11 +2904,30 @@ defmodule Doppelgang.Casting do
     start_by(s, p, %{object | card: face(object.card, method)}, method, basis)
   end
 
+  # What an effect takes off the cost of the next spell, or nil if it's not about this one.
+  defp next_less(s, p, card, {amount, filters}) do
+    if Enum.all?(filters, &Target.card_holds?(card, &1)), do: reduction(s, p, amount)
+  end
+
+  defp next_less(_s, _p, _card, n), do: n
+
+  defp next_fits?(s, id, filters) do
+    case spell(s, id) do
+      nil -> false
+      spell -> Enum.all?(filters, &Target.card_holds?(spell.card, &1))
+    end
+  end
+
   # What makes the next spell cost less is for this one, and no other after it.
   defp next_spell_cast(s, p, id) do
     {uncounterable, effects} =
       s.effects
-      |> Enum.reject(&match?(%{player: ^p, next_spell_costs_less: _}, &1))
+      |> Enum.reject(fn
+        # Not the one that waits for another kind of spell.
+        %{player: ^p, next_spell_costs_less: {_, filters}} -> next_fits?(s, id, filters)
+        %{player: ^p, next_spell_costs_less: _} -> true
+        _ -> false
+      end)
       |> Enum.split_with(&match?(%{player: ^p, next_spell_uncounterable: _}, &1))
 
     s = %{s | effects: effects}
@@ -2922,8 +2981,16 @@ defmodule Doppelgang.Casting do
 
   defp start_by(s, p, object, method, :library_top) do
     case top_permission(s, p, %{object | card: cast_as(object.card, method)}) do
-      {_costs, id} -> s |> start_cast(p, object, method) |> use_permission(id, :top)
-      _ -> start_cast(s, p, object, method)
+      {_costs, {:gains, gains}} ->
+        spell = s.next_id
+        s = start_cast(s, p, object, method)
+        if Card.creature?(object.card), do: gain(s, spell, gains), else: s
+
+      {_costs, id} ->
+        s |> start_cast(p, object, method) |> use_permission(id, :top)
+
+      _ ->
+        start_cast(s, p, object, method)
     end
   end
 
@@ -3457,6 +3524,39 @@ defmodule Doppelgang.Casting do
     continue(s, p, id, rest, cost)
   end
 
+  # Counters put on the one chosen (blight, 701.68a).
+  def apply(
+        %State{
+          pending: {:casting, p, id, [{:cost, :choose, {:put_counters, kind, n, _}} | rest], cost}
+        } = s,
+        {:choose, o}
+      ),
+      do: s |> State.add_counters(o, kind, n, p) |> continue(p, id, rest, cost)
+
+  # "Behold a Kithkin and exile it": linked to what the spell becomes (607.2a).
+  def apply(
+        %State{
+          pending: {:casting, p, id, [{:cost, :choose, {:behold_exile, _}} | rest], cost}
+        } = s,
+        {:choose, o}
+      ) do
+    {owner, exiled, s} =
+      case State.permanent(s, o) do
+        %{} = permanent ->
+          {exiled, s} = State.leave_battlefield(s, permanent, :exile)
+          {permanent.owner, exiled, s}
+
+        nil ->
+          {exiled, s} = State.move(s, p, :hand, o, :exile)
+          {p, exiled, State.event(s, {:exile_from_hand, p, exiled.card.name})}
+      end
+
+    s
+    |> State.link_exile(id, owner, exiled.id, false)
+    |> State.event({:chose, p, id, o})
+    |> continue(p, id, rest, cost)
+  end
+
   # Kept as `{:permanent | :card, id, power}`: a revealed card's power, or a creature's
   # as it last was if it leaves before the spell resolves (608.2h).
   def apply(
@@ -3471,6 +3571,15 @@ defmodule Doppelgang.Casting do
         nil ->
           %{card: card} = Enum.find(State.hand(s, p), &(&1.id == o))
           {{:card, o, card.power}, State.event(s, {:reveal_in_hand, p, card.name})}
+      end
+
+    rest =
+      for choice <- rest do
+        case choice do
+          {:cost, :choose, {:behold, subtype}} -> {:cost, :choose, {:behold, subtype, [o]}}
+          {:cost, :choose, {:behold, subtype, b}} -> {:cost, :choose, {:behold, subtype, [o | b]}}
+          _ -> choice
+        end
       end
 
     s

@@ -40,6 +40,7 @@ defmodule Doppelgang.Oracle.Words do
     "first strike",
     "double strike",
     "flying",
+    "wither",
     "deathtouch",
     "trample",
     "vigilance",

@@ -91,7 +91,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked modal prepared single_target
+  @spell_qualities ~w(toughness_over_power colourless multicoloured monocoloured historic kicked modal prepared single_target
                       permanent chosen_type)a
 
   @typedoc """
@@ -315,6 +315,7 @@ defmodule Doppelgang.Oracle.Object do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
       Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
       (found = requirement_of(object)) != :error -> found
+      (found = token_or(object)) != :error -> found
       (found = spell_or_permanent(object)) != :error -> found
       (found = ability_or_spell(object)) != :error -> found
       true -> any_of(object)
@@ -334,6 +335,29 @@ defmodule Doppelgang.Oracle.Object do
   defp said_here?({:name_unlike, _}, _object), do: false
   defp said_here?({:shares_card_type, :it}, _object), do: false
   defp said_here?(_qualifier, _object), do: true
+
+  # "Another creature or token", "a token or a land" (111.1): one that's either.
+  defp token_or(%__MODULE__{nouns: [_, _] = nouns} = object) do
+    with {[[{:noun, :token}]], [other]} <- Enum.split_with(nouns, &(&1 == [{:noun, :token}])),
+         plain = %{object | nouns: [other], adjectives: [], qualifiers: [], other: false},
+         {:ok, requirement} <- requirement_of(plain) do
+      kind =
+        case requirement do
+          :creature -> [{:types, [:creature]}]
+          {:creature, filters} -> [{:types, [:creature]} | filters]
+          {:permanent, filters} -> filters
+        end
+
+      {:ok,
+       {:permanent,
+        if(object.other, do: [:another], else: []) ++
+          object.adjectives ++ [{:any_of, [kind, [:token]]}] ++ object.qualifiers}}
+    else
+      _ -> :error
+    end
+  end
+
+  defp token_or(_object), do: :error
 
   # "Creature or spell", "spell or nonland permanent an opponent controls": one of either, each
   # with the qualifiers said after them.
@@ -861,6 +885,17 @@ defmodule Doppelgang.Oracle.Object do
          {:plural, {:noun, :player}} | rest
        ]),
        do: {:different_controllers, rest}
+
+  # "With toughness greater than its power".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "toughness"},
+         {:word, "greater"},
+         {:word, "than"},
+         {:word, "its"},
+         {:word, "power"} | rest
+       ]),
+       do: {:toughness_over_power, rest}
 
   # 614.12: "creatures you control of the chosen type", "of the chosen color": what the
   # source chose as it entered (`Object.chosen_type`, `Object.colour`).
@@ -1406,6 +1441,18 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "with"}, {:word, "counters"}, {:word, "on"}, {:word, "them"} | rest]),
     do: {{:counter, :any}, rest}
 
+  # "With one or more counters on it".
+  defp qualifier([
+         {:word, "with"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "counters"},
+         {:word, "on"},
+         {:word, "it"} | rest
+       ]),
+       do: {{:counter, :any}, rest}
+
   # "With a counter on it": of any kind.
   defp qualifier([
          {:word, "with"},
@@ -1528,6 +1575,9 @@ defmodule Doppelgang.Oracle.Object do
   # 113.7: abilities on the stack, not spells ("target activated or triggered ability").
   defp kind([[{:noun, :activated}], [{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, filters}}
+
+  defp kind([[{:noun, :triggered}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, [:triggered | filters]}}
 
   defp kind([[{:noun, :spell}]] = nouns, filters) do
     with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}

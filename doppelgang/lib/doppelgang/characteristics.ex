@@ -158,6 +158,9 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, {:exile_and_graveyard_cards, types}),
     do: Doppelgang.State.exile_and_graveyard_count(game, o.controller, types)
 
+  defp cda_amount(game, o, {:colours_among, {:permanent, [{:controller, :you}]}}),
+    do: colours_among(game, o.controller)
+
   defp cda_amount(game, o, {:basic_land_types, :you}), do: domain(game, o.controller)
 
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
@@ -549,11 +552,21 @@ defmodule Doppelgang.Characteristics do
         %{all_creature_types: true} ->
           Enum.uniq(subtypes ++ Words.creature_types())
 
+        # "Loses all creature types".
+        %{no_creature_types: true} ->
+          Enum.reject(subtypes, &(Words.subtype_of(&1) == :creature))
+
         _ ->
           subtypes
       end
     end)
   end
+
+  # 105.2: how many colours there are among the permanents of `p`.
+  defp colours_among(game, p),
+    do:
+      for(o <- game.battlefield, o.controller == p, c <- colours(game, o), uniq: true, do: c)
+      |> length()
 
   @doc "Its colours (105.2), as effects in layer 5 set them."
   def colours(game, %Object{card: card} = o) do
@@ -617,7 +630,15 @@ defmodule Doppelgang.Characteristics do
   opponent (the caller checks that).
   """
   def hexproof_from?(game, %Object{} = object, source),
-    do: has_any_quality?(game, source, for({:hexproof_from, q} <- keywords(game, object), do: q))
+    do: has_any_quality?(game, source, hexproof_from(game, object))
+
+  defp hexproof_from(game, object) do
+    for {:hexproof_from, q} <- keywords(game, object),
+        q <- if(q == :own_colours, do: own_colours(game, object), else: [q]),
+        do: q
+  end
+
+  defp own_colours(game, object), do: for(c <- colours(game, object), do: {:colour, c})
 
   defp has_any_quality?(_game, _source, []), do: false
 
@@ -733,6 +754,7 @@ defmodule Doppelgang.Characteristics do
     :cant_crew,
     :extra_block,
     :zero_loyalty_stays,
+    :assigns_greater_toughness,
     :assigns_toughness,
     :attacks_that_player,
     :attacks_despite_defender,
@@ -916,6 +938,18 @@ defmodule Doppelgang.Characteristics do
         &(&1.controller == a.controller and (whose == :all or &1.id != a.id))
       )
 
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each creature that entered the battlefield under your control this turn".
+  defp per_card(%{per_happened: events} = static, game, a) do
+    n = Doppelgang.Triggers.happened(game, events, a.controller, a.id)
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each color among permanents you control".
+  defp per_card(%{per_permanent: {:colours, :all, :any}} = static, game, a) do
+    n = colours_among(game, a.controller)
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 
@@ -1396,6 +1430,7 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(%{remove_types: _}), do: true
   defp changes_types?(%{set_subtypes: _}), do: true
   defp changes_types?(%{add_subtypes: _}), do: true
+  defp changes_types?(%{no_creature_types: _}), do: true
   defp changes_types?(%{all_creature_types: _}), do: true
   defp changes_types?(_), do: false
 
@@ -1664,7 +1699,14 @@ defmodule Doppelgang.Characteristics do
   # statics.
   # 613.6: an effect that starts to apply before abilities are taken away (layer 6) goes on
   # applying: one that changes types (layer 4) or colours (layer 5), and whatever else it does.
-  @before_layer6 [:set_types, :add_types, :set_subtypes, :add_subtypes, :all_creature_types] ++
+  @before_layer6 [
+                   :set_types,
+                   :add_types,
+                   :set_subtypes,
+                   :add_subtypes,
+                   :all_creature_types,
+                   :no_creature_types
+                 ] ++
                    [:land_type, :colours, :add_colours]
 
   defp static_lost?(game, a, static),

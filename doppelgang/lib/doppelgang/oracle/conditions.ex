@@ -91,6 +91,7 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you cast ~ during your main phase", :cast_in_your_main_phase},
            {"you cast ~", :cast},
            # 601.2h: of the spell that triggered the ability.
+           {"the amount of mana spent to cast it was less than its mana value", :underpaid},
            {"three or more mana from creatures was spent to cast it", {:creature_mana_spent, 3}},
            {"no spells were cast last turn",
             {:not, {:last_turn, [{:cast, {:spell, []}, %{}}], 1}}},
@@ -114,7 +115,14 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it was a creature", :was_creature},
            {"it wasn't blocking", {:not, :blocking}},
            {"it was attacking", :was_attacking},
-           {"you cast it", :cast}
+           {"you cast it", :cast},
+           # 601.2a, 603.6a: of what the ability triggered on.
+           {"they entered or were cast from a graveyard", :subject_from_graveyard},
+           # 505.1a.
+           {"it isn't your main phase", {:not, :your_main_phase}},
+           {"it's your main phase", :your_main_phase},
+           # 509.1a, 506.4a.
+           {"a creature is attacking you", {:attacking_you_at_least, 1}}
          ]
          |> Enum.map(fn {text, term} -> {Lexer.lex(text), term} end)
 
@@ -134,9 +142,15 @@ defmodule Doppelgang.Oracle.Conditions do
       _ ->
         case parse(tokens) do
           {:ok, condition, []} -> {:ok, condition}
+          {:ok, first, [{:word, "and"} | more]} -> both_of(first, more)
           _ -> :error
         end
     end
+  end
+
+  # "There is an Elf card in your graveyard and ~ has a -1/-1 counter on it."
+  defp both_of(first, more) do
+    with {:ok, second} <- read(more), do: {:ok, {:all_of, [first, second]}}
   end
 
   @doc "The condition at the start of `tokens`, and the tokens after it."
@@ -162,6 +176,18 @@ defmodule Doppelgang.Oracle.Conditions do
   defp shared_attribute([{:word, "color"} | rest]), do: {:ok, :colour, rest}
   defp shared_attribute([{:word, "card"}, {:word, "type"} | rest]), do: {:ok, :card_type, rest}
   defp shared_attribute(_), do: :error
+
+  defp graveyard_filters({:card_in_your_graveyard, filters}), do: typed(filters)
+  defp graveyard_filters({:card_in_your_graveyard, types, more}), do: typed(types) ++ more
+  defp graveyard_filters(:creature_card_in_your_graveyard), do: [{:types, [:creature]}]
+  defp graveyard_filters(_), do: nil
+
+  defp typed(:any), do: []
+
+  defp typed(types) do
+    {plain, others} = Enum.split_with(types, &(is_atom(&1) and &1 != :permanent))
+    if(plain == [], do: [], else: [{:types, plain}]) ++ others
+  end
 
   defp clause(tokens) do
     Enum.find_value(@fixed, fn {prefix, term} ->
@@ -852,6 +878,64 @@ defmodule Doppelgang.Oracle.Conditions do
        ])
        when is_integer(n),
        do: {:ok, {:graveyard_at_least, n, :any}, rest}
+
+  # "There is an Elf card in your graveyard".
+  defp clause_of([{:word, "there"}, {:word, "is"} | rest]) do
+    # (An object there is said to be "from" it.)
+    rest =
+      case Enum.split_while(rest, &(&1 != {:word, "in"})) do
+        {what, [{:word, "in"}, {:word, "your"}, {:word, "graveyard"} | rest]} ->
+          what ++ [{:word, "from"}, {:word, "your"}, {:word, "graveyard"} | rest]
+
+        _ ->
+          rest
+      end
+
+    with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         filters when filters != nil <- graveyard_filters(requirement),
+         do: {:ok, {:graveyard_has, 1, filters}, rest},
+         else: (_ -> :error)
+  end
+
+  # "You attacked with three or more Merfolk this turn": so many of them declared as attackers.
+  defp clause_of([
+         {:word, "you"},
+         {:word, "attacked"},
+         {:word, "with"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         those,
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n) and
+              (elem(those, 0) == :subtype or elem(elem(those, 1), 0) == :subtype) do
+    # (One Merfolk, two Merfolk.)
+    subtype =
+      case those do
+        {:plural, {:subtype, subtype}} -> subtype
+        {:subtype, subtype} -> subtype
+      end
+
+    those = {:creature, [{:subtype, subtype}, {:controller, :you}]}
+    {:ok, {:happened, [{:attacks, those, %{}}], n}, rest}
+  end
+
+  # "There are five colors among permanents you control".
+  defp clause_of([
+         {:word, "there"},
+         {:word, "are"},
+         {:number, n},
+         {:word, "colors"},
+         {:word, "among"},
+         {:plural, {:noun, :permanent}},
+         {:word, "you"},
+         {:word, "control"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:colours_among_at_least, n}, rest}
 
   # "You attacked with three or more creatures this turn": that many attackers declared.
   defp clause_of([

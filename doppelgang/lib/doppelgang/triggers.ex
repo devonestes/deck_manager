@@ -453,9 +453,12 @@ defmodule Doppelgang.Triggers do
     # 603.7: "return it to the battlefield at the beginning of the next end step".
     returning =
       for p <- s.order,
-          %{return_at: {:end, controller}} = o <- State.player(s, p).exile do
-        trigger = %{when: :delayed, targets: [], effects: [{:return_from_exile, o.id}]}
-        ability(controller, o.id, o.card, trigger)
+          %{return_at: at} = o when is_tuple(at) and elem(at, 0) == :end <-
+            State.player(s, p).exile do
+        # (`{:end, player, :tapped}`: it comes back tapped.)
+        back = Tuple.insert_at({:return_from_exile, o.id}, 2, tuple_size(at) == 3)
+        trigger = %{when: :delayed, targets: [], effects: [back]}
+        ability(elem(at, 1), o.id, o.card, trigger)
       end
 
     delayed ++ sacrifice_now(s, :end) ++ monarch ++ impending ++ returning
@@ -1055,6 +1058,9 @@ defmodule Doppelgang.Triggers do
   defp attacked?(_s, :opponent, info, l),
     do: match?({:player, p} when p != l.controller, Map.get(info, :attacked))
 
+  defp attacked?(_s, :you, info, l),
+    do: match?({:player, p} when p == l.controller, Map.get(info, :attacked))
+
   defp attacked?(s, :you_or_yours, info, l) do
     case Map.get(info, :attacked) do
       {:player, p} -> p == l.controller
@@ -1541,6 +1547,10 @@ defmodule Doppelgang.Triggers do
         ]
     end
   end
+
+  # 702.72c: "when a [object] is championed with this creature".
+  defp occurrences(s, {:championed, id}),
+    do: for(%{} = o <- [permanent_or_known(s, id)], do: occurrence([:championed], o, %{}))
 
   # "When this creature exploits a creature" (702.110b), even if it exploited itself.
   defp occurrences(s, {:exploit, p, source, name}) do

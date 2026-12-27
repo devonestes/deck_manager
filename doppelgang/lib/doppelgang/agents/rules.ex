@@ -1443,6 +1443,34 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
+  # -1/-1 counters on a creature of its own (blight): where they cost it least, the creature if
+  # they kill it and else a part of it.
+  defp decide(
+         view,
+         %Decision{kind: :choose_cost, options: options, context: %{cost: {_, _, what}}},
+         _config
+       )
+       when elem(what, 0) == :put_counters,
+       do: least_shrunk(view, options, elem(what, 2))
+
+  # The one creature that stays, of its own the best and of an opponent's the worst.
+  defp decide(
+         %{player: me} = view,
+         %Decision{kind: :choose_each, options: options, context: %{actions: [{act, _}]}},
+         _config
+       )
+       when act == :sacrifice_unlike do
+    Enum.max_by(options, fn {:choose, id} ->
+      worth = permanent_worth(view, id)
+      if object(view.battlefield, id).controller == me, do: worth, else: -worth
+    end)
+  end
+
+  defp decide(view, %Decision{kind: :choose_each, options: options, context: context}, _config)
+       when is_tuple(hd(context.actions)) and elem(hd(context.actions), 0) == :put_counters and
+              elem(hd(context.actions), 1) == :m1m1 and is_integer(elem(hd(context.actions), 2)),
+       do: least_shrunk(view, options, elem(hd(context.actions), 2))
+
   # One of its own permanents that it has to exile: the one worth least.
   defp decide(
          %{player: me} = view,
@@ -1596,6 +1624,18 @@ defmodule Doppelgang.Agents.Rules do
       _ ->
         1.0
     end
+  end
+
+  defp least_shrunk(view, options, n) do
+    Enum.min_by(options, fn
+      {:choose, id} ->
+        o = object(view.battlefield, id)
+        toughness = max(Characteristics.toughness(view, o), 1)
+        permanent_worth(view, id) * min(n / toughness, 1.0)
+
+      _ ->
+        :infinity
+    end)
   end
 
   defp permanent_worth(view, id) do

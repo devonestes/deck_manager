@@ -159,6 +159,16 @@ defmodule Doppelgang.Rules do
     }
 
   # 614.12: any creature type (205.3m) that a creature card in the game has.
+  # "Choose Elemental, Elf, ..., or Treefolk".
+  def decision(%State{pending: {:choose_type, p, id, {:one_of, types}, _}}) do
+    %Decision{
+      player: p,
+      kind: :creature_type,
+      options: for(t <- types, do: {:creature_type, t}),
+      context: %{permanent: id}
+    }
+  end
+
   def decision(%State{pending: {:choose_type, p, id, _}} = s),
     do: %Decision{
       player: p,
@@ -560,6 +570,12 @@ defmodule Doppelgang.Rules do
 
   # 614.12: the type is chosen as it enters, so it enters with the counters it counts: one for
   # each creature its controller controls of that type (614.1c).
+  def apply(
+        %State{pending: {:choose_type, p, id, {:one_of, _}, next}} = s,
+        {:creature_type, _} = choice
+      ),
+      do: __MODULE__.apply(%{s | pending: {:choose_type, p, id, next}}, choice)
+
   def apply(%State{pending: {:choose_type, p, id, next}} = s, {:creature_type, type}) do
     o = State.permanent(s, id)
 
@@ -811,7 +827,10 @@ defmodule Doppelgang.Rules do
         Enum.flat_map(s.order, &State.player(s, &1).graveyard) ++
         State.hand(s, p) ++ State.player(s, p).library
 
-    case for(o <- visible, Card.creature?(o.card), t <- o.card.subtypes, uniq: true, do: t) do
+    # (A changeling, which is all of them, says nothing of which to name.)
+    typed = Enum.filter(visible, &(Card.creature?(&1.card) and length(&1.card.subtypes) < 20))
+
+    case for(o <- typed, t <- o.card.subtypes, uniq: true, do: t) do
       [] -> all_creature_types()
       types -> types
     end

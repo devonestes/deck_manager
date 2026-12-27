@@ -560,9 +560,17 @@ defmodule Doppelgang.Combat do
   # Loot, the Anomaly: a negative power as though it were positive.
   defp damage_amount(game, o) do
     cond do
-      has?(game, o, :assigns_toughness) -> Characteristics.toughness(game, o)
-      has?(game, o, :assigns_negative_power) -> abs(power(game, o))
-      true -> power(game, o)
+      has?(game, o, :assigns_toughness) ->
+        Characteristics.toughness(game, o)
+
+      has?(game, o, :assigns_greater_toughness) ->
+        max(power(game, o), Characteristics.toughness(game, o))
+
+      has?(game, o, :assigns_negative_power) ->
+        abs(power(game, o))
+
+      true ->
+        power(game, o)
     end
   end
 

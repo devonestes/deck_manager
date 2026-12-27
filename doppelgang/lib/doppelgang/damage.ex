@@ -389,8 +389,8 @@ defmodule Doppelgang.Damage do
         (planeswalker? or battle?) and not Characteristics.creature?(s, target) ->
           s
 
-        # 702.90c: from a source with infect, that many -1/-1 counters instead.
-        Characteristics.has?(s, source, :infect) ->
+        # 702.90c, 702.80a: from a source with infect or wither, that many -1/-1 counters instead.
+        Characteristics.has?(s, source, :infect) or Characteristics.has?(s, source, :wither) ->
           n = State.counters_put(s, target, :m1m1, amount, false, source.controller)
 
           s

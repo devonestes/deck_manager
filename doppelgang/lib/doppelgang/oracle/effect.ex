@@ -1670,6 +1670,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp token_with([{:word, "with"}, {:word, "prowess"} | rest]),
     do: {:ok, [:prowess], nil, rest}
 
+  # 702.73a: every creature type, which isn't an ability it gains but what it is.
+  defp token_with([{:word, "with"}, {:word, "changeling"} | rest]),
+    do: {:ok, [:changeling], nil, rest}
+
   defp token_with([{:word, "with"} | rest]) do
     with {:ok, keywords, rest} <- keywords(rest, []) do
       case rest do

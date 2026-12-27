@@ -409,7 +409,10 @@ defmodule Doppelgang.State do
     do:
       flag in player(s, p).has or
         Enum.any?(s.effects, &match?(%{player_flag: ^flag, player: ^p}, &1)) or
-        Enum.any?(Characteristics.saying(s, :player_has), &(p == has_by(s, &1, flag)))
+        Enum.any?(
+          Characteristics.saying(s, :player_has),
+          &({:everyone, flag} in &1.card.player_has or p == has_by(s, &1, flag))
+        )
 
   @doc "702.16j: whether player `p` has protection from everything (an effect's, for a while)."
   def protected_player?(s, p),

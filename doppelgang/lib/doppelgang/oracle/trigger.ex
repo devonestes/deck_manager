@@ -763,6 +763,12 @@ defmodule Doppelgang.Oracle.Trigger do
        when w in ["attacks", "attack"],
        do: {:ok, {:attacks, %{at: :attached}}, rest}
 
+  # "Whenever an opponent attacks you with two or more creatures".
+  defp verb([{:word, w}, {:word, "you"}, {:word, "with"} | rest])
+       when w in ["attacks", "attack"] do
+    with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:attacks_you_with, object}, rest}
+  end
+
   # "Whenever a creature attacks you or a planeswalker you control".
   defp verb([{:word, w}, {:word, "you"} | rest] = tokens)
        when w in ["attacks", "attack"] do
@@ -1404,6 +1410,16 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp events(:you, :dealt_combat_damage),
     do: {:ok, [{:dealt_damage, :you, %{damage: :combat, batch: true}}]}
+
+  # "An opponent attacks you with two or more creatures".
+  defp events(:opponent, {:attacks_you_with, %Object{count: {n, :any}} = object}) do
+    opts = %{batch: true, at_least: n, attacked: :you}
+
+    with {:ok, requirement} <- Object.requirement(object),
+         true <- permanent?(requirement),
+         do: controlled(:attacks, requirement, :opponent, opts),
+         else: (_ -> :error)
+  end
 
   # "An opponent attacks with creatures".
   defp events(:opponent, {:attacks_with, %Object{determiner: nil} = object}) do

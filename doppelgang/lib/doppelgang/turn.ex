@@ -363,8 +363,16 @@ defmodule Doppelgang.Turn do
     do: @turns_a_card * (decks |> Enum.map(&length/1) |> Enum.max(fn -> 60 end))
 
   # 500.7: extra turns come first, the most recently created before the others.
-  defp follow(%State{extra_turns: [p | rest]} = s),
-    do: %{s | extra_turns: rest} |> begin_turn(p, true) |> State.event({:extra_turn, p})
+  # 500.7, 614.10: one an opponent says is skipped.
+  defp follow(%State{extra_turns: [p | rest]} = s) do
+    skipped? =
+      Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+        o.controller != p and :opponents_skip_extra_turns in o.card.player_has
+      end)
+
+    s = %{s | extra_turns: rest}
+    if skipped?, do: follow(s), else: s |> begin_turn(p, true) |> State.event({:extra_turn, p})
+  end
 
   defp follow(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
 
@@ -453,6 +461,10 @@ defmodule Doppelgang.Turn do
 
       type && type.card.choose_type == :card_type ->
         as_enters(s, :card_type, type, p)
+
+      type && match?({:one_of, _}, type.card.choose_type) ->
+        pending = {:choose_type, type.controller, type.id, type.card.choose_type, p}
+        %{s | pending: pending, priority: nil}
 
       type && type.card.choose_type == :basic_land ->
         pending = {:choose_type, type.controller, type.id, :basic_land, p}

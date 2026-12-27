@@ -453,6 +453,29 @@ defmodule Doppelgang.Condition do
     ) >= n
   end
 
+  # 505.1a: their precombat or postcombat main phase.
+  def holds?(game, :your_main_phase, player, _object),
+    do: game.active == player and game.step in [:main1, :main2]
+
+  # "There is an Elf card in your graveyard."
+  def holds?(game, {:graveyard_has, n, filters}, player, _object) do
+    Enum.count(game.players[player].graveyard, fn o ->
+      Enum.all?(filters, &Doppelgang.Target.card_holds?(o.card, &1))
+    end) >= n
+  end
+
+  # "There are five colors among permanents you control" (105.2).
+  def holds?(game, {:colours_among_at_least, n}, player, _object) do
+    colours =
+      for o <- game.battlefield,
+          o.controller == player,
+          c <- Characteristics.colours(game, o),
+          uniq: true,
+          do: c
+
+    length(colours) >= n
+  end
+
   # The attackers of that player and their planeswalkers (506.4a: still attacking).
   def holds?(game, {:attacking_you_at_least, n}, player, _object) do
     Enum.count(game.attackers, fn id ->
@@ -476,6 +499,24 @@ defmodule Doppelgang.Condition do
         with(%{^id => %{object: o}} <- game.last_known, do: o, else: (_ -> nil))
 
     spell != nil and spell.creature_mana >= n
+  end
+
+  # "They entered or were cast from a graveyard".
+  def holds?(game, :subject_from_graveyard, _player, %{ability: %{subject: id}}) do
+    case Enum.find(game.battlefield, &(&1.id == id)) do
+      nil -> false
+      o -> o.cast_from == :graveyard or o.moved_from == :graveyard
+    end
+  end
+
+  # "The amount of mana spent to cast it was less than its mana value" (601.2h, 202.3b).
+  def holds?(game, :underpaid, _player, %{ability: %{subject: id}}) do
+    spell =
+      Enum.find(game.stack, &(&1.id == id)) ||
+        with(%{^id => %{object: o}} <- game.last_known, do: o, else: (_ -> nil))
+
+    spell != nil and
+      spell.spent |> Map.values() |> Enum.sum() < Card.mana_value(spell.card, spell.x || 0)
   end
 
   def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
@@ -580,6 +621,9 @@ defmodule Doppelgang.Condition do
   # As it is now, not as it last existed.
   def holds?(game, {:source_is, :on_battlefield}, _player, %Doppelgang.Object{} = o),
     do: Enum.any?(game.battlefield, &(&1.id == o.id))
+
+  def holds?(game, {:source_is, :entered_this_turn}, _player, %Doppelgang.Object{} = o),
+    do: o.entered == game.turn
 
   def holds?(_game, {:source_is, :token}, _player, %Doppelgang.Object{} = o), do: o.token
 
