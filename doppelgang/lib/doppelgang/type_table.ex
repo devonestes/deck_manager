@@ -98,8 +98,8 @@ defmodule Doppelgang.TypeTable do
   @doc """
   Makes the index of every stage folder of `dirs` (`%{stage => champion folder}`) say what the types of `env` look like:
   those a deck is sent to by its colours, `live/1`, and no others. `decks` (`[{id, names}]`) are added to those counted
-  before; a type nobody has counted yet is taken to be what the index said of it, for a few decks' worth, or else to
-  play what its colours can. `won` is `%{id => win rate}`. To be called whenever decks were built or the types changed:
+  before; until then a type is taken to be what the index said of it (an identify stage's description, which may
+  come from people's decks), or else to play what its colours can. `won` is `%{id => win rate}`. To be called whenever decks were built or the types changed:
   nothing else tells the router of either. Returns the index; nil where there are no types yet.
   """
   def refresh(env, dirs, decks \\ [], won \\ %{}) do
@@ -111,19 +111,23 @@ defmodule Doppelgang.TypeTable do
 
       types ->
         ids = Enum.map(types, & &1.id)
-        counted = Map.merge(described(was), Map.get(was, :counts) || %{})
         # (Nothing new: nothing fades.)
-        counts = counted |> add(decks, if(decks == [], do: 1.0, else: @fade)) |> Map.take(ids)
+        fade = if decks == [], do: 1.0, else: @fade
+        counts = was |> Map.get(:counts) |> add(decks, fade) |> Map.take(ids)
+
+        # What was only said of a type is kept apart from what was counted, and is gone once its decks are.
+        said = (was[:said] || described(was)) |> Map.take(ids) |> Map.drop(Map.keys(counts))
         won = Map.merge(Map.get(was, :won, %{}), won) |> Map.take(ids)
         types = for t <- types, do: Map.put(t, :strength, Map.get(won, t.id, 0.5) - 0.5)
         names = env |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
 
         index = %{
-          table: table(types, counts, names),
+          table: table(types, Map.merge(said, counts), names),
           ids: types |> Enum.with_index() |> Map.new(fn {t, i} -> {i, t.id} end),
           labels: Map.merge(Map.get(was, :labels, %{}), Map.new(types, &{&1.id, &1.label})),
           colours: Map.merge(Map.get(was, :colours, %{}), Map.new(types, &{&1.id, &1.colours})),
           counts: counts,
+          said: said,
           won: won
         }
 

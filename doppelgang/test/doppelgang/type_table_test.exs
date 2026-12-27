@@ -76,7 +76,15 @@ defmodule Doppelgang.TypeTableTest do
 
   test "it says what the types draft now", ctx do
     DeckSet.pairs(:vintage, ctx.dirs)
-    decks = for _ <- 1..30, do: {"wg_pair", ["Swords to Plowshares", "Brainstorm"]}
+
+    decks =
+      for _ <- 1..30,
+          deck <- [
+            {"wg_pair", ["Swords to Plowshares", "Llanowar Elves"]},
+            {"wu_pair", ["Brainstorm"]}
+          ],
+          do: deck
+
     at = fn index, id -> Enum.find_value(index.ids, fn {i, x} -> if x == id, do: i end) end
     lift = fn index, name, id -> Enum.at(index.table.lift[name], at.(index, id)) end
     before = TypeTable.read(ctx.dirs.draft)
@@ -92,6 +100,19 @@ defmodule Doppelgang.TypeTableTest do
     # Asked again without new decks it says the same.
     assert TypeTable.refresh(:vintage, ctx.dirs).table == now.table
     for {_, d} <- ctx.dirs, do: assert(TypeTable.read(d) == now)
+  end
+
+  test "what the index said of a type before counts for nothing once its own decks are counted",
+       ctx do
+    DeckSet.pairs(:vintage, ctx.dirs)
+    [id] = for %{id: id, colours: [:U, :R]} <- TypeTable.live(ctx.dirs), do: id
+    said = TypeTable.read(ctx.dirs.draft)
+    assert Map.keys(said.said) == [id] and said.counts == %{}
+
+    decks = [{id, ["Brainstorm", "Counterspell"]}, {id, ["Brainstorm"]}]
+    now = TypeTable.refresh(:vintage, ctx.dirs, decks)
+    assert now.said == %{}
+    assert now.counts == TypeTable.add(nil, decks)
   end
 
   test "a training cycle leaves it knowing today's types, whatever its stages wrote", ctx do
@@ -116,6 +137,7 @@ defmodule Doppelgang.TypeTableTest do
       stages: Map.new([:identify, :draft, :build, :play], &{&1, stale}),
       publish: false,
       progress: false,
+      testbed: fn _, _, _ -> :ok end,
       say: fn _ -> :ok end
     )
 
