@@ -101,9 +101,11 @@ defmodule Doppelgang.SetImport do
     if "Land" in card["types"], do: "", else: Enum.join(card["colorIdentity"] || [])
   end
 
-  # A double-faced card is known by its front face, as in `priv/cards.txt`.
-  defp card_name(%{"layout" => layout} = card) when layout in ["transform", "modal_dfc"],
-    do: card["name"] |> String.split(" // ") |> hd()
+  # A double-faced card is known by its front face, as in `priv/cards.txt`, and so is one with a
+  # spell to prepare.
+  defp card_name(%{"layout" => layout} = card)
+       when layout in ["transform", "modal_dfc", "prepare"],
+       do: card["name"] |> String.split(" // ") |> hd()
 
   defp card_name(card), do: card["name"]
 

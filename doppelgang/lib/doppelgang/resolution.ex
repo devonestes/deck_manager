@@ -4571,6 +4571,21 @@ defmodule Doppelgang.Resolution do
 
   # 115.7c: the controller of a spell chooses its targets again (keeping the old ones is
   # allowed).
+  # 603.7: about a spell that has left the stack ("add an amount of {C} equal to the amount of
+  # mana spent to cast that spell at the beginning of your next main phase"): its amounts are
+  # worked out now, from the spell as it was.
+  defp effect(s, {:delayed, trigger, i} = delayed, spell) when is_integer(i) do
+    case Enum.at(spell.targets, i) do
+      {:spell, id} ->
+        about = %{spell | ability: %{subject: id, source: spell.id}}
+        trigger = %{trigger | effects: amounts(s, about, trigger.effects)}
+        delayed(s, [Map.put(trigger, :subject, id)], spell.controller, spell.id, spell.card)
+
+      _ ->
+        targeted_effect(s, delayed, spell)
+    end
+  end
+
   # 115.7d: of the spell that triggered the ability, by the ability's controller.
   defp effect(s, {:choose_new_targets, :subject}, spell) do
     with %{targets: targets, id: id} <- Enum.find(s.stack, &(&1.id == spell.ability.subject)),
@@ -5254,6 +5269,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:reveal_top_land, :tapped, :draw}), do: :you
   defp target_index({:exiled_to_hand}), do: :you
   defp target_index({:may_play_from_graveyard}), do: :you
+  defp target_index({:may_play_milled}), do: :you
   defp target_index({:exile_instead_of_graveyard}), do: :you
   defp target_index({:exile_dying}), do: :you
   defp target_index({:reveal_top_to_hand}), do: :you
@@ -6701,6 +6717,15 @@ defmodule Doppelgang.Resolution do
 
   # 601.3e, 305.2: any card in their graveyard may be played or cast, as often as they like,
   # this turn (`%{graveyard_cast: :any}`, see `Doppelgang.Casting` and `Doppelgang.Rules`).
+  # The cards just milled, this turn: a land too.
+  defp apply_effect(s, {:may_play_milled}, spell, {:player, p}) do
+    for %{id: id} <- milled_since(s, spell), reduce: s do
+      s ->
+        effect = %{graveyard_cast: {:card, id}, player: p, pay: :mana_cost, land: true}
+        State.add_effect(s, nil, effect)
+    end
+  end
+
   defp apply_effect(s, {:may_play_from_graveyard}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{graveyard_cast: :any, player: p})
 

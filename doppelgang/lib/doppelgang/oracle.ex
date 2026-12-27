@@ -8436,6 +8436,7 @@ defmodule Doppelgang.Oracle do
      "If \\2, \\1. Then that creature"},
     {~r/\bIf ([^,.]+), (you may instead reveal two |instead put two of them )/,
      "instead-if \\1, \\2"},
+    {~r/\b([Mm]ill a card\. You may play) that card this turn/, "\\1 the milled card this turn"},
     {~r/~ also deals /, "~ deals "},
     {~r/\b[Tt]hat creature's controller loses /, "Its controller loses "},
     {~r/\b([Pp])ut one of (?:them|those cards) into your hand and the other on the bottom of your library/,
@@ -8925,6 +8926,10 @@ defmodule Doppelgang.Oracle do
     play = {:may_play_exiled, :this_way, :next_turn, :play, :mana_cost, :you}
     sentences(rest, ctx |> emit(exile) |> emit(play))
   end
+
+  # "Mill a card. You may play that card this turn.": from the graveyard.
+  defp sentences_read(["you may play the milled card this turn" | rest], ctx),
+    do: sentences(rest, emit(ctx, {:may_play_milled}))
 
   @exiled_card_terms ~r/^(for as long as that card remains exiled, |a spell cast this way costs )/
 

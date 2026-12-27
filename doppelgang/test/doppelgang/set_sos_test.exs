@@ -223,4 +223,38 @@ defmodule Doppelgang.SetSosTest do
       assert length(hand(s, a)) == before + n
     end
   end
+
+  test "Pick Your Poison: a creature with flying, or an artifact, of their choice" do
+    {s, a, b} = main()
+    {flier, s} = put(s, b, "Archangel of Thune")
+    {bears, s} = put(s, b, "Grizzly Bears")
+    {id, s} = give(s, a, "Pick Your Poison")
+    s = s |> act!({:cast, id}) |> act!({:modes, [2]}) |> pay() |> finish()
+    refute on_battlefield?(s, flier)
+    assert on_battlefield?(s, bears)
+  end
+
+  test "Tablet of Discovery: the milled land may be played this turn" do
+    {s, a, _b} = main()
+    {_, s} = on_top(s, a, "Island")
+    {id, s} = give(s, a, "Tablet of Discovery")
+    s = s |> cast(id) |> finish()
+    assert graveyard(s, a) == ["Island"]
+    [card] = State.player(s, a).graveyard
+    assert Enum.any?(options(s), &(is_tuple(&1) and card.id in Tuple.to_list(&1)))
+  end
+
+  test "Mana Sculpt with a Wizard gives the mana back at the next main phase" do
+    {s, a, b} = main()
+    {_, s} = put(s, b, "Lecturing Scornmage")
+    {_, s} = put(s, b, "Matterbending Mage")
+    {shock, s} = give(s, a, "Divination")
+    {sculpt, s} = give(s, b, "Mana Sculpt")
+    s = s |> cast(shock) |> act!(:pass)
+    s = s |> cast(sculpt, [{:spell, hd(s.stack).id}]) |> finish()
+    assert "Divination" in graveyard(s, a)
+    s = pass_until(s, &(&1.turn == 2 and &1.step == :main1))
+    s = finish(s)
+    assert State.player(s, b).mana == %{C: 3}
+  end
 end

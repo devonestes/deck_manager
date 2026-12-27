@@ -329,7 +329,15 @@ defmodule Doppelgang.Rules do
           play = Casting.land_play(o, :play_graveyard_land),
           do: play
         ),
-      else: []
+      # "You may play that card this turn": of a land milled.
+      else:
+        for(
+          %{graveyard_cast: {:card, id}, player: ^p, land: true} <- s.effects,
+          o <- State.player(s, p).graveyard,
+          o.id == id,
+          play = Casting.land_play(o, :play_graveyard_land),
+          do: play
+        )
   end
 
   defp any_graveyard_land?(s, p) do
