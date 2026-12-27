@@ -168,7 +168,9 @@ defmodule Doppelgang.State do
             after_beginning: nil,
             # What the tokens an effect creates are: `:ask`, `:plain` or `{:copies, permanent_id}`
             # (`Doppelgang.Resolution`), nil when nothing changes them.
-            token_choice: nil
+            token_choice: nil,
+            # Whether cards off the battlefield have types given them (`repaint/1`).
+            retyped: false
 
   @type t :: %__MODULE__{}
 
@@ -368,6 +370,9 @@ defmodule Doppelgang.State do
   end
 
   defp enters_attacking(s, _event), do: s
+
+  @doc "Whether `p` plays with their hand revealed this turn."
+  def hand_revealed?(s, p), do: Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1))
 
   @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
   def look_at_hand(s, p, q) do
@@ -682,9 +687,48 @@ defmodule Doppelgang.State do
   in `paint` and on every card off the battlefield (`Card.painted`), so that whatever asks its
   colours sees them. (A permanent's come from `paint`.)
   """
-  def repaint(%{layered: false, paint: []} = s), do: s
+  def repaint(%{layered: false, paint: [], retyped: false} = s), do: s
+  def repaint(s), do: s |> paint_all() |> retype_all()
 
-  def repaint(%{paint: paint} = s) do
+  # 613.1d: "The same is true for creature spells you control and creature cards you own that aren't on the
+  # battlefield": the types are among the subtypes of the cards themselves, so that whatever asks for
+  # those sees them.
+  defp retype_all(s) do
+    given = Map.new(s.order, &{&1, types_elsewhere(s, &1)})
+    given? = Enum.any?(given, fn {_, types} -> types != [] end)
+
+    if not given? and not s.retyped do
+      s
+    else
+      typed = fn objects, types ->
+        for o <- objects, do: %{o | card: Card.typed(o.card, types.(o))}
+      end
+
+      s = %{s | retyped: given?, stack: typed.(s.stack, &Map.get(given, &1.controller, []))}
+
+      Enum.reduce(s.order, s, fn p, s ->
+        update_player(s, p, fn player ->
+          Enum.reduce([:hand, :library, :graveyard, :exile], player, fn zone, player ->
+            Map.update!(player, zone, &typed.(&1, fn _ -> given[p] end))
+          end)
+        end)
+      end)
+    end
+  end
+
+  @doc "The creature types `p`'s creature cards off the battlefield and creature spells have besides."
+  def types_elsewhere(%{statics: [_ | _] = statics}, p) do
+    for %{controller: ^p, chosen_type: type, card: card} when type != nil <- statics,
+        Enum.any?(card.statics, &(&1.affects == :creatures_elsewhere)),
+        uniq: true,
+        do: type
+  end
+
+  def types_elsewhere(_s, _p), do: []
+
+  defp paint_all(%{layered: false, paint: []} = s), do: s
+
+  defp paint_all(%{paint: paint} = s) do
     case Characteristics.paint(s) do
       ^paint ->
         s
@@ -829,7 +873,7 @@ defmodule Doppelgang.State do
     # into its owner's library instead".
     own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
     shuffled? = own_zone != to
-    {to, put_with} = instead_of_graveyard(s, p, object, own_zone)
+    {to, put_with, exiler} = instead_of_graveyard(s, p, object, own_zone)
     to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
     resolves? = from == :stack and to == :battlefield
@@ -864,6 +908,8 @@ defmodule Doppelgang.State do
         else: card
 
     card = %{card | painted: s.paint}
+    # (On the battlefield it has them of the static ability.)
+    card = Card.typed(card, if(to == :battlefield, do: [], else: types_elsewhere(s, p)))
 
     object = %{
       object
@@ -960,6 +1006,7 @@ defmodule Doppelgang.State do
         else: object
 
     s = put(%{s | next_id: s.next_id + 1}, p, to, object, position)
+    s = if exiler, do: link_exile(s, exiler, p, object.id, false), else: s
     s = graveyard_event(s, p, from, to, object)
     s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
 
@@ -1115,9 +1162,11 @@ defmodule Doppelgang.State do
         case o.card.graveyard_exiled do
           # "If a card or token": otherwise a token isn't one.
           %{whose: whose, counters: counters} = said ->
+            # "A card you didn't control"; "exiled with ~" (607.2a), if it's to be told.
             if (whose == :any or whose == :opponent == (o.controller != p)) and
-                 (not object.token or Map.get(said, :tokens, false)),
-               do: counters
+                 (not object.token or Map.get(said, :tokens, false)) and
+                 (not Map.get(said, :not_controlled, false) or object.controller != o.controller),
+               do: {counters, if(Map.get(said, :linked, false), do: o.id)}
 
           nil ->
             nil
@@ -1125,13 +1174,13 @@ defmodule Doppelgang.State do
       end)
 
     cond do
-      by_permanent -> {:exile, by_permanent}
-      graveyard_exiled?(s, p) -> {:exile, %{}}
-      true -> {:graveyard, %{}}
+      by_permanent -> {:exile, elem(by_permanent, 0), elem(by_permanent, 1)}
+      graveyard_exiled?(s, p) -> {:exile, %{}, nil}
+      true -> {:graveyard, %{}, nil}
     end
   end
 
-  defp instead_of_graveyard(_s, _p, _object, to), do: {to, %{}}
+  defp instead_of_graveyard(_s, _p, _object, to), do: {to, %{}, nil}
 
   defp just_left(%{last_known: known, moment: moment}),
     do: for({_, %{moment: ^moment, object: o}} <- known, do: o)
@@ -1611,7 +1660,7 @@ defmodule Doppelgang.State do
 
     shuffled? = own_zone == :library and to != :library
     to = own_zone
-    {to, put_with} = instead_of_graveyard(s, object.owner, object, to)
+    {to, put_with, exiler} = instead_of_graveyard(s, object.owner, object, to)
     attached = for a <- s.battlefield, a.attached_to == object.id, do: a
     attacking? = object.id in s.attackers
     # 608.2h: its power and toughness as it last existed, with every effect applied (and
@@ -1620,6 +1669,7 @@ defmodule Doppelgang.State do
     name = Characteristics.name(s, object)
     seers = seers(s)
     {moved, s} = move(s, object.owner, :battlefield, object.id, to, position)
+    s = if exiler, do: link_exile(s, exiler, object.owner, moved.id, false), else: s
     s = if put_with == %{}, do: s, else: update_card(s, moved.id, &%{&1 | counters: put_with})
     s = if shuffled? and to == :library, do: shuffle_library(s, object.owner), else: s
 

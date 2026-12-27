@@ -658,3 +658,70 @@ Paradox Haze {2}{U}
 Enchantment — Aura
 Enchant player
 At the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.
+
+Taigam, Master Opportunist {1}{U}
+Legendary Creature — Human Monk 2/2
+Flurry — Whenever you cast your second spell each turn, copy it, then exile the spell you cast with four time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning of its owner's upkeep, they remove a time counter. When the last is removed, they may play it without paying its mana cost. If it's a creature, it has haste.)
+
+Cursecloth Wrappings {2}{B}{B}
+Artifact
+Zombies you control get +1/+1.
+{T}: Target creature card in your graveyard gains embalm until end of turn. The embalm cost is equal to its mana cost. (Exile that card and pay its embalm cost: Create a token that's a copy of it, except it's a white Zombie in addition to its other types and has no mana cost. Embalm only as a sorcery.)
+
+Gonti, Night Minister {2}{B}{B}
+Legendary Creature — Aetherborn Rogue 3/4
+Whenever a player casts a spell they don't own, that player creates a Treasure token.
+Whenever a creature deals combat damage to one of your opponents, its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to cast a spell this way.
+
+Mimeoplasm, Revered One {X}{B}{G}{U}
+Legendary Creature — Ooze 0/0
+As Mimeoplasm enters, exile up to X creature cards from your graveyard. It enters with three +1/+1 counters on it for each creature card exiled this way.
+{2}: Mimeoplasm becomes a copy of target creature card exiled with it, except it's 0/0 and has this ability.
+
+Leyline of Transformation {2}{U}{U}
+Enchantment
+If this card is in your opening hand, you may begin the game with it on the battlefield.
+As this enchantment enters, choose a creature type.
+Creatures you control are the chosen type in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.
+
+Valgavoth, Terror Eater {6}{B}{B}{B}
+Legendary Creature — Elder Demon 9/9
+Flying, lifelink
+Ward—Sacrifice three nonland permanents.
+If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.
+During your turn, you may play cards exiled with Valgavoth. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.
+
+Expropriate {7}{U}{U}
+Sorcery
+Council's dilemma — Starting with you, each player votes for time or money. For each time vote, take an extra turn after this one. For each money vote, choose a permanent owned by the voter and gain control of it. Exile Expropriate.
+
+Osteomancer Adept {1}{B}
+Creature — Squirrel Warlock 2/2
+Deathtouch
+{T}: Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it. (To forage, exile three cards from your graveyard or sacrifice a Food. If a creature with a finality counter on it would die, exile it instead.)
+
+Uldaros Theorix {3}{U}{B}{B}
+Legendary Creature — Elder Sphinx 5/5
+Flying
+When Uldaros Theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana value 6 or less from among the copies without paying their mana costs. (Permanent spells cast this way become tokens.)
+
+The Masamune {3}
+Legendary Artifact — Equipment
+As long as equipped creature is attacking, it has first strike and must be blocked if able.
+Equipped creature has "If a creature dying causes a triggered ability of this creature or an emblem you own to trigger, that ability triggers an additional time."
+Equip {2}
+
+Ultima, Origin of Oblivion {5}
+Legendary Creature — God 4/4
+Flying
+Whenever Ultima attacks, put a blight counter on target land. For as long as that land has a blight counter on it, it loses all land types and abilities and has "{T}: Add {C}."
+Whenever you tap a land for {C}, add an additional {C}.
+
+Mizzix's Mastery {3}{R}
+Sorcery
+Exile target card that's an instant or sorcery from your graveyard. For each card exiled this way, copy it, and you may cast the copy without paying its mana cost. Exile Mizzix's Mastery.
+Overload {5}{R}{R}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Sen Triplets {2}{W}{U}{B}
+Legendary Artifact Creature — Human Wizard 3/3
+At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn.

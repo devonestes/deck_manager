@@ -159,7 +159,11 @@ defmodule Doppelgang.Determinize do
 
         _ ->
           # Known cards go in the hand; the rest of it is dealt from the other hidden cards.
-          known = Knowledge.sure_in_hand(view, p, deck)
+          revealed = for o <- Map.get(public, :hand_revealed, []), do: o.card.name
+
+          known =
+            if revealed != [], do: revealed, else: Knowledge.sure_in_hand(view, p, deck)
+
           known_lands = Enum.count(known, &Card.land?(Card.get(&1)))
           dist = lands_in_hand && shift_lands(lands_in_hand, known_lands)
           # The top card of a library played with it revealed (401.5) stays there.
@@ -179,6 +183,9 @@ defmodule Doppelgang.Determinize do
 
     {hand, library} =
       if p == view.player, do: {view.hand, objects}, else: Enum.split(objects, hand_size)
+
+    # Those revealed are the very cards.
+    hand = if Map.get(public, :hand_revealed, []) != [], do: public.hand_revealed, else: hand
 
     player = %Player{
       id: p,

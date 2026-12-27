@@ -60,6 +60,7 @@ defmodule Doppelgang.Casting do
   # The ways of casting that are flashback, or like it (702.34, 702.180).
   @flashbacks [:flashback, :granted_flashback, :granted_harmonize, :harmonize]
   @other_card {:cost, :exile, :other_card}
+  @food {:permanent, [{:subtype, :food}, {:controller, :you}]}
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
   @bargain {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}
@@ -304,6 +305,13 @@ defmodule Doppelgang.Casting do
     # play or cast it until the end of a turn ("exile the top card of your library; you may
     # play it this turn"). (A rebound card is cast by its trigger.)
     # The card may be another player's (108.3), with a permission for `p` (`cast_by`).
+    their_hand =
+      for {object, _} <- in_their_hands(s, p),
+          not Card.land?(object.card),
+          timely?(s, p, object.card),
+          castable?(s, p, object, :permitted),
+          do: {:cast_with, object.id, :permitted}
+
     from_exile =
       for q <- s.order,
           object <- State.player(s, q).exile,
@@ -410,6 +418,7 @@ defmodule Doppelgang.Casting do
       alternative ++
       from_graveyard ++
       permitted ++
+      their_hand ++
       from_top ++
       from_exile ++
       (own_from_exile -- from_exile) ++
@@ -467,7 +476,9 @@ defmodule Doppelgang.Casting do
     exile =
       for q <- s.order, o <- others.(State.player(s, q).exile), do: {o, exile_bases(s, p, o)}
 
-    hand ++ graveyard ++ top ++ exile
+    theirs = for {o, _} <- in_their_hands(s, p), others.([o]) != [], do: {o, [:permitted]}
+
+    hand ++ graveyard ++ top ++ exile ++ theirs
   end
 
   defp other_way?(%{alternative_costs: [_ | _]}), do: true
@@ -769,7 +780,33 @@ defmodule Doppelgang.Casting do
   # your turns, you may cast a permanent spell with mana value 2 or less from your
   # graveyard", unused this turn), and an effect's ("you may cast a creature spell from
   # your graveyard this turn", `%{graveyard_cast: type, player: p}` among the effects).
-  defp permission(s, p, %{card: card} = object) do
+  defp permission(s, p, object) do
+    if Enum.any?(in_their_hands(s, p), fn {o, _} -> o.id == object.id end),
+      do: :their_hand,
+      else: graveyard_permission(s, p, object)
+  end
+
+  # "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying
+  # their other costs": an effect's permission, as a permanent's is (`Card.graveyard_casting`), if no other
+  # lets them.
+  defp graveyard_permission(s, p, object) do
+    with nil <- given_permission(s, p, object) do
+      Enum.find_value(s.effects, fn
+        %{graveyard_casting: said, player: ^p} -> permits?(said, object.card) && {:said, said}
+        _ -> nil
+      end)
+    end
+  end
+
+  @doc """
+  "You may play lands and cast spells from that player's hand this turn": the cards in others' hands `p` may
+  play, `{object, owner}` each.
+  """
+  def in_their_hands(s, p) do
+    for %{plays_from_hand: q, player: ^p} <- s.effects, o <- State.hand(s, q), do: {o, q}
+  end
+
+  defp given_permission(s, p, %{card: card} = object) do
     case Enum.find_index(s.effects, &permits?(&1, p, object)) do
       nil ->
         Enum.find_value(permissions(s, p), fn o ->
@@ -1219,6 +1256,7 @@ defmodule Doppelgang.Casting do
   defp permitted_costs(s, p, object) do
     case permission(s, p, object) do
       {:permanent, id, _key} -> Map.get(State.permanent(s, id).card.graveyard_casting, :extra, [])
+      {:said, permission} -> Map.get(permission, :extra, [])
       _ -> []
     end
   end
@@ -3415,6 +3453,19 @@ defmodule Doppelgang.Casting do
     for {type, k} <- s |> beholdable_creatures(p, self) |> Enum.frequencies(), k >= n, do: type
   end
 
+  # 701.57a: a way to forage: a Food to sacrifice, or three cards of their graveyard to exile.
+  defp choosable(s, p, {:cost, :choose, {:forage}}, source, self) do
+    foods =
+      for o <- s.battlefield,
+          o.controller == p and o.id != source,
+          Target.matches?(s, o, @food, p, source),
+          not Characteristics.has?(s, o, :cant_be_sacrificed),
+          do: o.id
+
+    others = Enum.count(State.player(s, p).graveyard, &(&1.id not in [self, source]))
+    if others >= 3, do: foods ++ [:three_cards], else: foods
+  end
+
   # What's attached to the ability's source.
   defp choosable(s, _p, {:cost, :choose, {:unattach, subtype}}, source, _self),
     do:
@@ -3594,12 +3645,22 @@ defmodule Doppelgang.Casting do
         |> State.update_card(object.id, &%{&1 | pay: Map.get(effect, :pay, :mana_cost)})
         |> start_cast(p, object, method)
 
-      {:permanent, used, key} ->
-        permission = State.permanent(s, used).card.graveyard_casting
+      :their_hand ->
+        start_cast(s, p, object, method)
+
+      permitted ->
+        {permission, s} =
+          case permitted do
+            {:said, permission} ->
+              {permission, s}
+
+            {:permanent, used, key} ->
+              {State.permanent(s, used).card.graveyard_casting, use_permission(s, used, key)}
+          end
+
         gains = Map.get(permission, :gains)
         counters = Map.get(permission, :counters, %{})
 
-        s = use_permission(s, used, key)
         # The spell is the next object there is. (It needn't be on top of the stack once it's
         # started: with nothing to choose or pay, what triggers on it is there already.)
         spell = s.next_id
@@ -3725,7 +3786,11 @@ defmodule Doppelgang.Casting do
             flashback:
               basis in [:beam_up, :granted_beam_up | @flashbacks] or
                 match?({:given, :flashback, _}, basis),
-            card: %{Card.cast_as(spell.card, way || basis) | painted: s.paint},
+            card:
+              spell.card
+              |> Card.cast_as(way || basis)
+              |> Map.put(:painted, s.paint)
+              |> Card.typed(State.types_elsewhere(s, p)),
             sacrifice_at:
               if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
                 do: :cleanup
@@ -4315,6 +4380,24 @@ defmodule Doppelgang.Casting do
     |> State.update_spell(id, &%{&1 | chosen_type: type})
     |> State.event({:choose_type, p, id, type})
     |> continue(p, id, behold ++ rest, cost)
+  end
+
+  # 701.57a.
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :choose, {:forage}} | rest], cost}} = s,
+        {:choose, way}
+      ) do
+    foraged = [{:cost, :forages, nil}]
+
+    case way do
+      :three_cards ->
+        continue(s, p, id, List.duplicate(@other_card, 3) ++ foraged ++ rest, cost)
+
+      food ->
+        s
+        |> State.sacrifice(p, State.permanent(s, food))
+        |> continue(p, id, foraged ++ rest, cost)
+    end
   end
 
   # 701.3d: "Unattach an Equipment from ~". It's chosen before the targets, as what it's worth may be

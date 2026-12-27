@@ -531,6 +531,15 @@ defmodule Doppelgang.Mana do
   end
 
   defp extra_mana(total, :produced, _made), do: total
+
+  # "Whenever you tap a land for {C}, add an additional {C}."
+  defp extra_mana(total, {:made, more}, made),
+    do:
+      if(Enum.all?(more, fn {key, _} -> is_map_key(made, key) end),
+        do: add(total, more),
+        else: total
+      )
+
   defp extra_mana(total, more, _made), do: add(total, more)
 
   defp times(add, n), do: for({key, k} <- add, n > 0, into: %{}, do: {key, k * n})
@@ -607,8 +616,14 @@ defmodule Doppelgang.Mana do
   Eldrazi Spawn) is fine. One with a mana cost (a filter: "{1}, {T}: Add one
   mana of any color") only with that mana in the pool.
   """
-  def sources(%State{} = s, p),
-    do: memo(:sources, s, p, fn -> sources(s, p, pool_for_abilities(s, p)) end)
+  def sources(%State{} = s, p) do
+    if silenced?(s, p),
+      do: [],
+      else: memo(:sources, s, p, fn -> sources(s, p, pool_for_abilities(s, p)) end)
+  end
+
+  @doc "101.2: whether `p` can't activate abilities this turn (mana abilities among them)."
+  def silenced?(s, p), do: Enum.any?(s.effects, &match?(%{cant_activate: true, player: ^p}, &1))
 
   # The pool as far as it can pay for a mana ability (which is no spell, 106.6).
   defp pool_for_abilities(s, p), do: usable_pool(%{s | spending_on: nil}, p)
@@ -633,6 +648,7 @@ defmodule Doppelgang.Mana do
   """
   def choice_activations(%State{} = s, p) do
     for {id, i, ability} <- all_sources(s, p, pool_for_abilities(s, p)),
+        not silenced?(s, p),
         set_apart?(ability),
         chosen <- choices(s, p, id, ability.cost),
         do: {:activate, id, i, chosen}

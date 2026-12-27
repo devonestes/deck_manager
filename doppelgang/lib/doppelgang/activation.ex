@@ -36,7 +36,9 @@ defmodule Doppelgang.Activation do
   and `{:activate_in_graveyard, card_id, index}` for one of
   `Card.graveyard_abilities`.
   """
-  def options(%State{} = s, p) do
+  def options(%State{} = s, p), do: if(Mana.silenced?(s, p), do: [], else: able(s, p))
+
+  defp able(s, p) do
     changed = Characteristics.abilities_changed(s)
 
     on_battlefield =
@@ -103,7 +105,11 @@ defmodule Doppelgang.Activation do
         }
       end
 
-    card.graveyard_abilities ++ given
+    # "Gains embalm until end of turn."
+    gained =
+      for %{in_graveyard: id, abilities: abilities} <- game.effects, id == o.id, do: abilities
+
+    card.graveyard_abilities ++ given ++ List.flatten(gained)
   end
 
   # "Its activated abilities can't be activated [unless they're mana abilities]."

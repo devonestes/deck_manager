@@ -124,6 +124,8 @@ defmodule Doppelgang.View do
              life: player.life,
              library: length(player.library),
              library_top: revealed_top(s, q),
+             # "Plays with their hand revealed."
+             hand_revealed: if(State.hand_revealed?(s, q), do: State.hand(s, q), else: []),
              hand: length(player.hand),
              graveyard: player.graveyard,
              exile: exiled(player.exile, p),

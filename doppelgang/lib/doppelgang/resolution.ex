@@ -1079,6 +1079,15 @@ defmodule Doppelgang.Resolution do
       context: %{actions: [], count: {0, 1}}
     }
 
+  # 701.38: a vote for one of the words.
+  def decision(%State{pending: {:resolving, _id, {:voting, [p | _], words, _, votes}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :choose_quality,
+      options: for(word <- words, do: {:choose, word}),
+      context: %{effect: {:votes, votes}}
+    }
+
   # "Choose a creature card exiled with ~."
   def decision(%State{pending: {:resolving, _id, {:choose_linked, p, cards}, _}} = s) do
     cards =
@@ -1299,6 +1308,15 @@ defmodule Doppelgang.Resolution do
     spell = Enum.find(s.stack, &(&1.id == id))
     picked = with {:choose, id} <- choice, do: Enum.uniq([id | picked]), else: (_ -> picked)
     run(%{s | pending: nil}, spell, [{:picking, queue, ids, picked, actions} | rest])
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:voting, [p | queue], words, then, votes}, rest}} = s,
+        {:choose, word}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = State.event(%{s | pending: nil}, {:choose_kind, p, word})
+    run(s, spell, [{:voting, queue, words, then, [{word, p} | votes]} | rest])
   end
 
   def apply(%State{pending: {:resolving, id, {:choose_linked, _p, _}, rest}} = s, {:choose, card}) do
@@ -6266,6 +6284,14 @@ defmodule Doppelgang.Resolution do
   defp target_index({:keep_drawn, _n, _life, _done}), do: :you
   defp target_index({:found_put, _card, _to}), do: :you
   defp target_index({:each_player_chooses, _requirement, _actions}), do: nil
+  defp target_index({:player_cant_activate, i}), do: i
+  defp target_index({:plays_from_hand, i}), do: i
+  defp target_index({:exile_spell_suspended, _n}), do: nil
+  defp target_index({:grant_embalm, i}), do: i
+  defp target_index({:top_taken, _who, _whose, _until, _pay}), do: nil
+  defp target_index({:votes, _words, _then}), do: nil
+  defp target_index({:voting, _queue, _words, _then, _votes}), do: nil
+  defp target_index({:graveyard_casting, _permission}), do: nil
   defp target_index({:picking, _queue, _ids, _picked, _actions}), do: nil
   defp target_index({:choose_exiled_card, _types}), do: nil
   defp target_index({:copy_for_each_other}), do: nil
@@ -7300,6 +7326,95 @@ defmodule Doppelgang.Resolution do
         else: s
     end
   end
+
+  # 101.2, 402.3: they can't activate abilities this turn; another may play what's in their hand, which is
+  # revealed (`Doppelgang.Casting.in_their_hands/2`).
+  defp apply_effect(s, {:player_cant_activate, _}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{cant_activate: true, player: p})
+
+  defp apply_effect(s, {:plays_from_hand, _}, spell, {:player, q}) do
+    s
+    |> State.look_at_hand(spell.controller, q)
+    |> State.add_effect(nil, %{plays_from_hand: q, player: spell.controller, hand_revealed: q})
+  end
+
+  # 702.62c: the spell, exiled as if it had been suspended, with so many counters.
+  defp apply_effect(s, {:exile_spell_suspended, n}, spell, nil) do
+    case Enum.find(s.stack, &(&1.id == spell.ability.subject)) do
+      %{ability: nil, copy: false, owner: owner, id: id} ->
+        {exiled, s} = State.move(s, owner, :stack, id, :exile)
+
+        s
+        |> State.update_card(exiled.id, &%{&1 | counters: %{time: n}, suspended: true})
+        |> State.event({:exiled_card, owner, exiled.id})
+
+      %{ability: nil, id: id} ->
+        %{s | stack: Enum.reject(s.stack, &(&1.id == id))}
+
+      _ ->
+        s
+    end
+  end
+
+  # 702.128a: "[Cost], Exile this card from your graveyard: Create a token that's a copy of this card,
+  # except it's white, it has no mana cost, and it's a Zombie in addition to its other types. Activate only
+  # as a sorcery.", the card's mana cost here (118.6: with none it can't be paid).
+  defp apply_effect(s, {:grant_embalm, _}, _spell, {:card, id}) do
+    card = card_anywhere(s, id).card
+    except = [{:no_mana_cost}, {:colours, [:W]}, {:add_subtypes, [:zombie]}]
+
+    embalm = %{
+      kind: :activated,
+      cost: [{:mana, card.mana_cost}, :exile_from_graveyard],
+      targets: [],
+      effects: [{:create_copies, 1, :this_card, except, nil}],
+      sorcery: true
+    }
+
+    if card.mana_cost == [],
+      do: s,
+      else: State.add_effect(s, nil, %{in_graveyard: id, abilities: [embalm]})
+  end
+
+  # The top card of a player's library, exiled face down by another, who may look at it and play it.
+  defp apply_effect(s, {:top_taken, who, whose, until, pay}, spell, nil) do
+    p = who(s, spell, who)
+    q = who(s, spell, whose)
+
+    case q && State.player(s, q).library do
+      [top | _] when p != nil ->
+        {exiled, s} = State.move(s, q, :library, top.id, :exile)
+
+        s
+        |> State.face_down(exiled.id, [p])
+        |> State.event({:exiled_card, q, exiled.id})
+        |> State.may_play(p, exiled.id, until, :play, pay)
+
+      _ ->
+        s
+    end
+  end
+
+  # 701.38: each player votes, in turn order from the effect's controller; then what each vote does, one
+  # word's after the other's. `:voter` is who voted.
+  defp apply_effect(s, {:votes, words, then}, spell, nil),
+    do: {:then, [{:voting, from(s, spell.controller), words, then, []}]}
+
+  defp apply_effect(_s, {:voting, [], _words, then, votes}, _spell, nil) do
+    votes = Enum.reverse(votes)
+
+    {:then,
+     for {word, effects} <- then, {^word, p} <- votes, effect <- effects do
+       chosen_as(effect, :voter, {:player, p})
+     end}
+  end
+
+  defp apply_effect(_s, {:voting, queue, words, then, votes}, _spell, nil),
+    do: {:choice, {:voting, queue, words, then, votes}}
+
+  # `Doppelgang.Casting`: "Until end of turn, you may cast creature spells from your graveyard ...".
+  defp apply_effect(s, {:graveyard_casting, permission}, spell, nil),
+    do: State.add_effect(s, nil, %{graveyard_casting: permission, player: spell.controller})
 
   # Each player in turn chooses up to one of them, and then the actions are done to all of them at once.
   defp apply_effect(s, {:each_player_chooses, requirement, actions}, spell, nil) do
@@ -11497,8 +11612,10 @@ defmodule Doppelgang.Resolution do
   defp copied(s, spell, i) when is_integer(i) do
     case Enum.at(spell.targets, i) do
       {:card, id} ->
+        # (Or a target in exile, "target creature card exiled with ~".)
         Enum.find_value(s.order, copied(s, spell, :exiled), fn p ->
-          Enum.find_value(State.player(s, p).graveyard, &(&1.id == id && &1.card))
+          %{graveyard: graveyard, exile: exile} = State.player(s, p)
+          Enum.find_value(graveyard ++ exile, &(&1.id == id && &1.card))
         end)
 
       _ ->
@@ -12790,6 +12907,15 @@ defmodule Doppelgang.Resolution do
         else: s
     end)
   end
+
+  # The effect with `value` for the atom `name`, wherever it's said.
+  defp chosen_as(name, name, value), do: value
+
+  defp chosen_as(t, name, value) when is_tuple(t),
+    do: t |> Tuple.to_list() |> chosen_as(name, value) |> List.to_tuple()
+
+  defp chosen_as(l, name, value) when is_list(l), do: Enum.map(l, &chosen_as(&1, name, value))
+  defp chosen_as(x, _name, _value), do: x
 
   # The cards that may be found for an offer besides those `found`: each of another name (201.2).
   defp offerable(s, p, offer, found) do

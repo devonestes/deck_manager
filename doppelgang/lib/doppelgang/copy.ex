@@ -35,6 +35,7 @@ defmodule Doppelgang.Copy do
   def copiable(%Card{} = card),
     do: %{
       (card
+       |> Card.typed([])
        |> Card.on_battlefield()
        |> Card.as_it_was())
       | painted: [],

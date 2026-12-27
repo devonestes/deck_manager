@@ -256,6 +256,25 @@ defmodule Doppelgang.Triggers do
 
   defp again?(_s, %{card: %{triggers_again: {:dies, _}}}, _event, _a), do: false
 
+  # Of the creature it's attached to, or of an emblem of that creature's controller.
+  defp again?(
+         s,
+         %{card: %{triggers_again: {:dies_for_host, what}}, attached_to: host} = o,
+         {:dies, _p, _name, id},
+         a
+       )
+       when is_integer(host) do
+    with %{object: dead} <- s.last_known[id],
+         %{controller: p} <- permanent_or_known(s, host) do
+      (a.source == host or (a.source == nil and a.controller == p)) and
+        Target.matches?(s, dead, what, p, o.id)
+    else
+      _ -> false
+    end
+  end
+
+  defp again?(_s, %{card: %{triggers_again: {:dies_for_host, _}}}, _event, _a), do: false
+
   defp again?(s, %{card: %{triggers_again: {:enters, what}}} = o, {kind, _p, _name, id}, a)
        when kind in @entering do
     entered = State.permanent(s, id)
@@ -847,6 +866,7 @@ defmodule Doppelgang.Triggers do
          match?(%{controller: c} when c == l.controller, occurrence.object)) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
       own_power?(s, opts, occurrence, l) and
+      (not Map.get(opts, :not_owned, false) or occurrence.object.owner != occurrence.player) and
       greatest_power?(s, opts, occurrence) and
       (not Map.get(opts, :by_enchanted, false) or l.attached_to == {:player, occurrence.player}) and
       not excepted?(s, opts, occurrence) and

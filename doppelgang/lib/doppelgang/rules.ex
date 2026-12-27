@@ -336,6 +336,23 @@ defmodule Doppelgang.Rules do
     {:enter_with, [{:enter_with, []} | food]}
   end
 
+  # Up to X creature cards of their graveyard, one at a time.
+  defp as_enters(s, :with, p, %{enters_choices: [%{exiling: type} = choice | _]} = o) do
+    left = (o.x || 0) - Map.get(choice, :done, 0)
+
+    cards =
+      if left > 0,
+        do:
+          for(
+            card <- State.player(s, p).graveyard,
+            type in card.card.types,
+            do: {:enter_with, [{:exiling, choice, card.id}]}
+          ),
+        else: []
+
+    {:enter_with, [{:enter_with, []} | cards]}
+  end
+
   # 508.4: what it attacks.
   defp as_enters(s, :with, p, %{enters_choices: [:attacked | _]}) do
     defender = State.next_player(s, p)
@@ -415,6 +432,11 @@ defmodule Doppelgang.Rules do
       do:
         for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
           for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
+          for(
+            {o, _} <- Casting.in_their_hands(s, p),
+            land = Casting.land_play(o, :play_land),
+            do: land
+          ) ++
           Casting.exiled_lands(s, p) ++
           graveyard_lands(s, p) ++
           library_top_land(s, p),
@@ -765,7 +787,7 @@ defmodule Doppelgang.Rules do
         {:enter_with, chosen} ->
           # (Another may be devoured until it's none.)
           s =
-            if match?([{:devour, _, _}], chosen),
+            if match?([{kind, _, _}] when kind in [:devour, :exiling], chosen),
               do: s,
               else: State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
 
@@ -918,6 +940,10 @@ defmodule Doppelgang.Rules do
           exiled = Enum.find(State.player(s, owner).exile, &(&1.id == id))
           {owner, State.permission_used(s, exiled)}
 
+        # (108.3: from another's hand too.)
+        :hand ->
+          {owner, s}
+
         _ ->
           {p, s}
       end
@@ -970,6 +996,19 @@ defmodule Doppelgang.Rules do
   defp enter_with(s, id, {:devour, n, food}) do
     food = State.permanent(s, food)
     s |> State.sacrifice(food.controller, food) |> enter_with(id, {:counter, :p1p1, n})
+  end
+
+  # "It enters with three +1/+1 counters on it for each creature card exiled this way" (linked, 607.2a).
+  defp enter_with(s, id, {:exiling, choice, card}) do
+    p = State.permanent(s, id).controller
+    {exiled, s} = State.move(s, p, :graveyard, card, :exile)
+    choice = Map.update(choice, :done, 1, &(&1 + 1))
+
+    s
+    |> State.event({:exile_from_graveyard, p, exiled.card.name})
+    |> State.link_exile(id, p, exiled.id, false)
+    |> State.update_permanent(id, &%{&1 | enters_choices: [choice | tl(&1.enters_choices)]})
+    |> enter_with(id, {:counter, choice.counter, choice.each})
   end
 
   defp enter_with(s, id, {:attacking, what}),

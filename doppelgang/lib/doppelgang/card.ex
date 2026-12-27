@@ -820,7 +820,10 @@ defmodule Doppelgang.Card do
     companion: nil,
     # Colours it has besides its own while something makes everything a colour
     # (`Doppelgang.State.repaint/1`).
-    painted: []
+    painted: [],
+    # The creature types it has besides while it's not on the battlefield (`Doppelgang.State.retype/1`),
+    # among its subtypes.
+    typed: []
   ]
 
   defstruct @fields
@@ -1279,6 +1282,18 @@ defmodule Doppelgang.Card do
       end)
 
   @doc """
+  The card with these creature types besides its own, if it's a creature card, in place of those it was
+  given so before (613.1d).
+  """
+  def typed(%__MODULE__{typed: []} = card, []), do: card
+
+  def typed(%__MODULE__{} = card, types) do
+    own = card.subtypes -- card.typed
+    given = if :creature in card.types, do: types -- own, else: []
+    %{card | subtypes: own ++ given, typed: given}
+  end
+
+  @doc """
   A card's colours (105.2, 202.2): those of the coloured mana symbols in its cost ({C} is
   colourless),
   or for a token, the colours the effect that made it gave it (111.4).
@@ -1587,7 +1602,7 @@ defmodule Doppelgang.Card do
   def without_abilities(%__MODULE__{} = card) do
     kept =
       ~w(name text supertypes types subtypes mana_cost power toughness loyalty defense colours
-         mana_value back whole original painted)a
+         mana_value back whole original painted typed)a
 
     struct!(__MODULE__, Map.take(card, kept))
   end

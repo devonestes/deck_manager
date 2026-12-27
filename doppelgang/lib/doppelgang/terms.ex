@@ -33,7 +33,7 @@ defmodule Doppelgang.Terms do
     # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
     # exiled, and mills if none does (`Doppelgang.Traits`).
     plays_elsewhere:
-      ~w(play_from_top reveal_for_colours exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
+      ~w(top_taken plays_from_hand play_from_top reveal_for_colours exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
@@ -41,7 +41,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(grant_embalm copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns:
@@ -70,7 +70,7 @@ defmodule Doppelgang.Terms do
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
-      ~w(skip_turns halve player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
+      ~w(player_cant_activate skip_turns halve player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
@@ -149,14 +149,14 @@ defmodule Doppelgang.Terms do
     bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes:
-      ~w(each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+      ~w(exile_spell_suspended each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
     taps: ~w(skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps:
       ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
     steals:
-      ~w(search_other gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
+      ~w(votes search_other gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
     protected:
       ~w(shield_from_chosen shield_from_opponents_sources prevent_combat_damage damage_to_counters hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
          phantom spells_uncounterable next_spell_uncounterable player_protection

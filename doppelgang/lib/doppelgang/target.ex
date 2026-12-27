@@ -657,11 +657,29 @@ defmodule Doppelgang.Target do
     named = fn {:card, id} -> card_named(game, id) end
 
     (most == nil or length(chosen) < most) and
+      (:one_of_each_type not in filters or one_of_each_type?(game, [target | chosen])) and
       (:different_names not in filters or named.(target) not in Enum.map(chosen, named)) and
       total_fits?(game, filters, chosen, target)
   end
 
   def together?(_game, _requirement, _chosen, _target), do: true
+
+  # "One target nonland card of each card type": a type for each of them, no two for the same (601.2c).
+  defp one_of_each_type?(game, targets) do
+    types =
+      for {:card, id} <- targets do
+        Enum.find_value(game.players, fn {_, player} ->
+          Enum.find_value(player.graveyard, &(&1.id == id && &1.card.types))
+        end)
+      end
+
+    typed?(Enum.sort_by(types, &length/1), [])
+  end
+
+  defp typed?([], _taken), do: true
+
+  defp typed?([types | rest], taken),
+    do: Enum.any?(types -- taken, &typed?(rest, [&1 | taken]))
 
   defp card_named(game, id) do
     Enum.find_value(game.players, fn {_, player} ->
@@ -818,6 +836,8 @@ defmodule Doppelgang.Target do
   # Checked between the targets too (`together?/4`).
   def card_holds?(_card, :different_names), do: true
   def card_holds?(_card, {:at_most, _n}), do: true
+  def card_holds?(_card, :one_of_each_type), do: true
+  def card_holds?(card, {:or, filters}), do: Enum.any?(filters, &card_holds?(card, &1))
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))

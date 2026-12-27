@@ -639,6 +639,10 @@ defmodule Doppelgang.Characteristics do
         %{no_creature_types: true} ->
           Enum.reject(subtypes, &(Words.subtype_of(&1) == :creature))
 
+        # "Loses all land types".
+        %{no_land_types: true} ->
+          Enum.reject(subtypes, &(Words.subtype_of(&1) == :land))
+
         _ ->
           subtypes
       end
@@ -1263,6 +1267,15 @@ defmodule Doppelgang.Characteristics do
 
   defp new_land_types(static, _o), do: static
 
+  # (The type chosen is the one `a`, whose static ability it is, has chosen, for others too.)
+  defp land_types(static, a, o) do
+    case static do
+      %{creature_type: :chosen} -> new_land_types(static, a)
+      %{land_type: :chosen} -> new_land_types(static, a)
+      _ -> new_land_types(static, o)
+    end
+  end
+
   defp chosen_land_type(%{land_type: :chosen} = static, a), do: new_land_types(static, a)
   defp chosen_land_type(%{creature_type: :chosen} = static, a), do: new_land_types(static, a)
   defp chosen_land_type(static, _a), do: static
@@ -1311,7 +1324,7 @@ defmodule Doppelgang.Characteristics do
            a.controller,
            if(static.affects == :attached, do: o, else: a)
          ) and not static_lost?(game, a, static),
-       do: [static |> applied(game, a, o) |> new_land_types(o) |> abilities_of(game, a) | others],
+       do: [static |> applied(game, a, o) |> land_types(a, o) |> abilities_of(game, a) | others],
        else: others
   end
 
@@ -1439,6 +1452,8 @@ defmodule Doppelgang.Characteristics do
   defp affects?(_game, a, :pair, o), do: a.id == o.id or a.paired_with == o.id
   # Every card, spell and permanent (`paint/1`).
   defp affects?(_game, _a, :everything, _o), do: false
+  # (`Doppelgang.State.repaint/1`.)
+  defp affects?(_game, _a, :creatures_elsewhere, _o), do: false
 
   # "Planeswalkers you control have ...": by printed card type.
   defp affects?(_game, a, {:your_type, type}, o),
@@ -1658,6 +1673,7 @@ defmodule Doppelgang.Characteristics do
   defp changes_types?(%{set_subtypes: _}), do: true
   defp changes_types?(%{add_subtypes: _}), do: true
   defp changes_types?(%{no_creature_types: _}), do: true
+  defp changes_types?(%{no_land_types: _}), do: true
   defp changes_types?(%{all_creature_types: _}), do: true
   defp changes_types?(_), do: false
 
@@ -1982,7 +1998,8 @@ defmodule Doppelgang.Characteristics do
                    :set_subtypes,
                    :add_subtypes,
                    :all_creature_types,
-                   :no_creature_types
+                   :no_creature_types,
+                   :no_land_types
                  ] ++
                    [:land_type, :colours, :add_colours]
 
