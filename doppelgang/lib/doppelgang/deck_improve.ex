@@ -18,6 +18,11 @@ defmodule Doppelgang.DeckImprove do
   After each practice what the deck types look like is worked out again from the decks they built
   (`Doppelgang.TypeTable`), and the router, which chooses among them by it, learns from there.
 
+  When asked to, every `hunt` turns, before the practice, it looks for decks nobody drafts yet (`Doppelgang.DeckHunt`) and gives at most
+  two of them a place, with all the networks of the deck they come from; a deck that turns out clearly behind another
+  of its colours, or the same deck, loses its place. The numbers of practice and check drafts are for ten decks and
+  grow with their number, so each deck keeps its games and a turn takes longer: a tenth for each deck more.
+
   Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
   field), `games/<id>.etf` (a type's search games, which its next search learns from too), `proven.etf` (the decks as last
   proven), `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
@@ -29,6 +34,7 @@ defmodule Doppelgang.DeckImprove do
     CardStats,
     Champion,
     CrashLog,
+    DeckHunt,
     DeckNets,
     DeckSearch,
     DeckSet
@@ -52,7 +58,7 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (200), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (200), `router_pods` (40), `hunt` (0: none; 5: a search for new decks every five turns), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -114,6 +120,7 @@ defmodule Doppelgang.DeckImprove do
       practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
       check_pods: Keyword.get(opts, :check_pods, sized.(200, 2)),
       router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
+      hunt: Keyword.get(opts, :hunt, 0),
       publish: Keyword.get(opts, :publish, true),
       say: Keyword.get(opts, :say, &IO.puts/1),
       clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end)
@@ -136,6 +143,8 @@ defmodule Doppelgang.DeckImprove do
       true ->
         state = %{state | turn: state.turn + 1}
         write(cfg, "state.etf", state)
+        # (On its own: a turn that breaks afterwards must not have it all done again.)
+        state = guarded(cfg, state, fn -> hunt(cfg, state) end)
         state = guarded(cfg, state, fn -> turn(cfg, state) end)
         state = Map.put(state, :seconds, max(Map.get(state, :seconds, 0), cfg.clock.() - started))
         write(cfg, "state.etf", state)
@@ -157,7 +166,16 @@ defmodule Doppelgang.DeckImprove do
     turn = state.turn
     bots = bots(cfg)
     eager = WholeDeck.eager(bots, for({id, true} <- wanted(cfg, bots), do: id), cfg.try)
-    pods = WholeDeck.practice(cfg, bots, cfg.practice_pods, 100_000_000 + turn * 1000, eager)
+
+    pods =
+      WholeDeck.practice(
+        cfg,
+        bots,
+        for_all(bots, cfg.practice_pods),
+        100_000_000 + turn * 1000,
+        eager
+      )
+
     if pods == [], do: raise("no practice draft worked, see #{cfg.home}/crashes")
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
@@ -189,7 +207,8 @@ defmodule Doppelgang.DeckImprove do
     was = if against == :proven, do: WholeDeck.with_decks(bots, proven), else: bots
 
     # Other drafts each turn: the same ones again would come to favour what happens to do well in them.
-    result = WholeDeck.compare(cfg, was, now, cfg.check_pods, 800_000_000 + turn * 1000)
+    result =
+      WholeDeck.compare(cfg, was, now, for_all(bots, cfg.check_pods), 800_000_000 + turn * 1000)
 
     say(
       cfg,
@@ -201,9 +220,16 @@ defmodule Doppelgang.DeckImprove do
     for {id, parts} <- stay, r = result.types[id], do: WholeDeck.save(cfg.dirs, id, parts, r)
 
     if against == :proven,
-      do: for({id, _} <- back, do: WholeDeck.save(cfg.dirs, id, proven[id], seen(result, id)))
+      do:
+        for(
+          {id, _} <- back,
+          # (A deck found since then was never proven.)
+          parts = proven[id],
+          do: WholeDeck.save(cfg.dirs, id, parts, seen(result, id))
+        )
 
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
+    state = weed(cfg, state, bots, pods)
     if cfg.publish, do: publish(cfg)
 
     better = for {id, r} <- result.types, r.gain - r.half > 0, stay[id], do: id
@@ -247,6 +273,53 @@ defmodule Doppelgang.DeckImprove do
     {router, note} = WholeDeck.router(cfg, bots(cfg), 1, epochs: 6, rate: 0.002)
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), router)
     note
+  end
+
+  # So many drafts that each deck sits in as many as each of ten decks does in `n`.
+  defp for_all(bots, n), do: ceil(n * max(length(bots.ids), 10) / 10)
+
+  # Every `cfg.hunt` turns: decks nobody drafts yet.
+  defp hunt(cfg, state) do
+    if cfg.hunt > 0 and state.turn - Map.get(state, :hunted, 0) >= cfg.hunt do
+      bots = bots(cfg)
+
+      say(
+        cfg,
+        "\n### Turn #{state.turn}: looking for new decks beside the #{length(bots.ids)} known\n"
+      )
+
+      found = DeckHunt.run(cfg, bots, 300_000_000 + state.turn * 100_000, scale: cfg.scale)
+      say(cfg, "\n" <> DeckHunt.describe(found, bots))
+      DeckHunt.settle(cfg, bots, found, state.turn)
+      Map.put(state, :hunted, state.turn)
+    else
+      state
+    end
+  end
+
+  # How many turns of practice a deck is judged by.
+  @recent 3
+
+  defp weed(cfg, state, bots, pods) do
+    seats = Enum.flat_map(pods, & &1.seats)
+    now = Enum.group_by(seats, & &1.id, & &1.rate)
+    was = Map.get(state, :recent, %{})
+    recent = Map.new(bots.ids, &{&1, Enum.take([now[&1] || [] | was[&1] || []], @recent)})
+
+    standing =
+      Map.new(recent, fn {id, turns} ->
+        rates = Enum.concat(turns)
+        {id, %{rate: mean(rates), half: half(rates), drafts: length(rates)}}
+      end)
+
+    decks = Enum.group_by(seats, & &1.id, & &1.deck)
+    gone = DeckHunt.weed(bots, standing, &DeckHunt.apart(decks[&1] || [], decks[&2] || []))
+    DeckSet.set_aside(cfg.env, cfg.dirs, gone)
+
+    if gone != [],
+      do: say(cfg, "lost their place: #{Enum.map_join(gone, ", ", &label(bots, &1))}")
+
+    Map.put(state, :recent, recent)
   end
 
   # What a check says of a deck; one no draft happened to have gained nothing.
@@ -380,6 +453,14 @@ defmodule Doppelgang.DeckImprove do
 
   @doc false
   def steered(bots, id), do: Practice.focus_drafter(bots.drafter, bots.drafter.deck_nets, id)
+
+  # The builder of a deck drafted as type `id`: this type's networks, not those of another deck of the same colours.
+  @doc false
+  def builder(bots, id), do: own(bots.builder, id)
+
+  @doc false
+  def own(%{deck_nets: nets} = builder, id),
+    do: %{builder | deck_nets: %{nets | entries: Map.take(nets.entries, [id])}}
 
   # The fixed field: decks these bots drafted before anything was improved, each seat steered into
   # another type as in `measure/3`. Left to themselves the bots of a new environment nearly all
