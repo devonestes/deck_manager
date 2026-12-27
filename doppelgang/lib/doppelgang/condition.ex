@@ -374,7 +374,7 @@ defmodule Doppelgang.Condition do
   def holds?(game, :card_exiled_this_turn, _player, _object),
     do:
       Enum.any?(this_turn(game), fn
-        {:to_exile, _, _, _} -> true
+        {:to_exile, _, _, _, _} -> true
         {:leaves, _, _, _, :exile} -> true
         {:exiled_card, _, _} -> true
         _ -> false
@@ -598,6 +598,28 @@ defmodule Doppelgang.Condition do
     end
   end
 
+  # 106.7: a land they control could produce mana of that type: one of its mana abilities would
+  # make it, whatever that costs. (Not one that asks the same of other lands, 106.7b: two of them
+  # would ask each other for ever.)
+  def holds?(game, {:lands_could_produce, colour}, player, _object) do
+    Enum.any?(game.battlefield, fn o ->
+      o.controller == player and :land in Doppelgang.Characteristics.types(game, o) and
+        Enum.any?(Doppelgang.Characteristics.abilities(game, o), fn
+          %{condition: {:lands_could_produce, _}} ->
+            false
+
+          %{kind: :mana, chosen: chosen} ->
+            chosen == colour and o.colour == colour
+
+          %{kind: :mana, add: add} ->
+            Enum.any?(add, fn {key, _} -> colour in Doppelgang.Mana.colours_of(key) end)
+
+          _ ->
+            false
+        end)
+    end)
+  end
+
   # "The amount of mana spent to cast it was less than its mana value" (601.2h, 202.3b).
   def holds?(game, :underpaid, _player, %{ability: %{subject: id}}) do
     spell =
@@ -671,8 +693,25 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:source_subtype, s}, _player, %Doppelgang.Object{} = o),
     do: s in Characteristics.subtypes(game, o)
 
-  def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{} = o),
-    do: Target.matches?(game, o, {:permanent, filters}, player, o.id)
+  def holds?(game, {:source_is, {:fits, filters}}, player, %Doppelgang.Object{id: id} = o) do
+    gone? = Doppelgang.State.permanent(game, id) == nil
+
+    # 608.2h: one that's gone had the power it last had.
+    {powers, filters} =
+      case gone? && Map.get(game, :last_known, %{}) do
+        %{^id => %{power_toughness: {power, _}}} ->
+          {limits, filters} =
+            Enum.split_with(filters, &match?({k, _} when k in [:min_power, :max_power], &1))
+
+          {for({k, n} <- limits, do: if(k == :min_power, do: power >= n, else: power <= n)),
+           filters}
+
+        _ ->
+          {[], filters}
+      end
+
+    Enum.all?(powers) and Target.matches?(game, o, {:permanent, filters}, player, o.id)
+  end
 
   # "If it was cast from your graveyard."
   def holds?(_game, {:source_is, {:cast_from, zone}}, player, %Doppelgang.Object{} = o),
@@ -681,6 +720,53 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+
+  # 702.179: how a player's speed compares, none being less than 1.
+  def holds?(game, :opponent_is_faster, player, _object) do
+    speed = &(Map.get(game.players[&1], :speed) || 0)
+    Enum.all?(game.order, &(&1 == player or speed.(&1) > speed.(player)))
+  end
+
+  def holds?(game, :opponent_max_speed, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and Map.get(game.players[&1], :speed) == 4))
+
+  # 406: "seven or more cards in exile", whoever owns them.
+  def holds?(game, {:exile_at_least, n}, _player, _object),
+    do: Enum.sum(for p <- game.order, do: length(game.players[p].exile)) >= n
+
+  # 508.1: a creature of each kind attacked this combat ("a Pirate and a Vehicle attacked ...").
+  def holds?(game, {:attacking_each, requirements}, player, object) do
+    attackers = for id <- game.attackers, o = Doppelgang.State.permanent(game, id), do: o
+
+    Enum.all?(requirements, fn requirement ->
+      Enum.any?(attackers, &Target.matches?(game, &1, requirement, player, source(object)))
+    end)
+  end
+
+  # 513: "during your end step".
+  def holds?(game, :end_step, _player, _object), do: game.step == :end
+
+  # 120.1: since it entered (400.7), damage of any kind.
+  def holds?(_game, {:source_is, :dealt_damage}, _player, %Doppelgang.Object{} = o),
+    do: o.dealt_damage
+
+  # 614.12b: the anchor word chosen as it entered.
+  def holds?(_game, {:source_is, {:chosen, word}}, _player, %Doppelgang.Object{} = o),
+    do: o.chosen_type == word
+
+  # 122.1: how many kinds of counters are on the permanents that meet the requirement.
+  def holds?(game, {:counter_kinds_at_least, n, requirement}, player, object) do
+    kinds =
+      for o <- game.battlefield,
+          o.counters != %{},
+          Target.matches?(game, o, requirement, player, source(object)),
+          {kind, k} <- o.counters,
+          k > 0,
+          uniq: true,
+          do: kind
+
+    length(kinds) >= n
+  end
 
   def holds?(_game, {:source_is, :dealt_combat_damage}, _player, %Doppelgang.Object{} = o),
     do: o.dealt_combat_damage

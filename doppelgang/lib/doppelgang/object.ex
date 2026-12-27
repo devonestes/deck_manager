@@ -148,6 +148,7 @@ defmodule Doppelgang.Object do
     as_cast: %{},
     sacrificed_power: nil,
     sacrificed_mana_value: nil,
+    sacrificed_subtypes: [],
     # 702.49c: what the creature returned for ninjutsu was attacking (`attack_targets`).
     returned_attacking: nil,
     # 701.31b.
@@ -180,6 +181,7 @@ defmodule Doppelgang.Object do
     enters_choices: [],
     # Whether it has dealt combat damage since it entered (400.7).
     dealt_combat_damage: false,
+    dealt_damage: false,
     pay_life_or_tap: nil,
     # What it enters for (`Card.enters_unless`), until its controller has paid it or not.
     enters_for: nil,

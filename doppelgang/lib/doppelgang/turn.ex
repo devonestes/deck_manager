@@ -67,6 +67,7 @@ defmodule Doppelgang.Turn do
         first_strikers: [],
         extra_combats: 0,
         extra_main_combats: 0,
+        late_combats: 0,
         main_after: nil,
         resuming: nil,
         last_known: %{}
@@ -120,6 +121,14 @@ defmodule Doppelgang.Turn do
       next when s.step in [:main1, :main2] and s.extra_main_combats > 0 ->
         n = s.extra_main_combats - 1
         enter(%{s | extra_main_combats: n, main_after: next, resuming: nil}, :beginning_of_combat)
+
+      # Combat phases after the second main phase, and then the end step (no main phase between).
+      _ when s.step == :main2 and is_integer(s.late_combats) and s.late_combats > 0 ->
+        more = s.extra_combats + s.late_combats - 1
+        enter(%{s | extra_combats: more, late_combats: :now}, :beginning_of_combat)
+
+      _ when s.step == :end_of_combat and s.extra_combats == 0 and s.late_combats == :now ->
+        enter(%{s | late_combats: 0}, :end)
 
       _ when s.step == :end_of_combat and s.extra_combats == 0 and s.main_after != nil ->
         enter(%{s | main_after: nil, resuming: s.main_after}, :main2)
@@ -505,6 +514,9 @@ defmodule Doppelgang.Turn do
 
       chosen ->
         as_enters(s, :permanent, chosen, p)
+
+      type && match?({:anchor, _}, type.card.choose_type) ->
+        as_enters(s, :anchor, type, p)
 
       type && type.card.choose_type == :card_type ->
         as_enters(s, :card_type, type, p)

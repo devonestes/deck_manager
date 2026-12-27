@@ -412,7 +412,7 @@ defmodule Doppelgang.Audit do
         do: [],
         else:
           for(
-            name <- names(view.pending, []),
+            name <- names(view.pending, []) -- printed_in(view.pending, []),
             MapSet.member?(unseen(s, p), name),
             do: {:pending_names, {pending_kind(s), name}}
           )
@@ -437,7 +437,8 @@ defmodule Doppelgang.Audit do
   end
 
   # The names of cards that are only in zones hidden from `p`, but for one revealed for its
-  # miracle this turn (702.94a) and what everybody saw leave the battlefield or the stack.
+  # miracle this turn (702.94a), what everybody saw leave the battlefield or the stack, and a name
+  # a player chose (201.4).
   defp unseen(s, p) do
     {hidden, public} =
       Enum.split_with(objects(s), fn {place, _} ->
@@ -447,7 +448,8 @@ defmodule Doppelgang.Audit do
 
     revealed =
       for({:miracle, _, name, _} <- State.this_turn(s), do: name) ++
-        for {_, %{object: o}} <- s.last_known, do: o.card.name
+        for({_, %{object: o}} <- s.last_known, do: o.card.name) ++
+        for({:choose_kind, _, name} when is_binary(name) <- State.this_turn(s), do: name)
 
     MapSet.difference(
       MapSet.new(hidden, fn {_, o} -> o.card.name end),
@@ -472,6 +474,15 @@ defmodule Doppelgang.Audit do
   defp look([head | tail], acc), do: look(tail, look(head, acc))
   defp look(tuple, acc) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> look(acc)
   defp look(_, acc), do: acc
+
+  # The names a card's own text asks for ("search your library for a card named ...").
+  defp printed_in({:named, name}, acc) when is_binary(name), do: [name | acc]
+  defp printed_in([head | tail], acc), do: printed_in(tail, printed_in(head, acc))
+
+  defp printed_in(tuple, acc) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> printed_in(acc)
+
+  defp printed_in(_, acc), do: acc
 
   # The names of cards anywhere in a term.
   defp names(%Card{name: name}, acc), do: [name | acc]

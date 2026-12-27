@@ -522,6 +522,9 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     graveyard_triggers: [],
     flashback: nil,
+    # 702.180: harmonize, a cost it may be cast from its owner's graveyard for, less the power of an
+    # untapped creature tapped for it; then it's exiled.
+    harmonize: nil,
     # Its beam me up cost, `[{:mana, cost}]`: it may be cast from the graveyard for that and a
     # creature its caster returns to its owner's hand, and is exiled then, as with flashback.
     beam_up: nil,
@@ -593,6 +596,15 @@ defmodule Doppelgang.Card do
     paradigm: false,
     # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
     silent_combat: false,
+    # 101.2: "Each player can't cast more than one noncreature spell each turn.": `{n, spell
+    # filters}` each.
+    cast_limit: [],
+    # 702.177a: "During your turn, as long as you haven't activated an exhaust ability this turn, you
+    # may activate exhaust abilities as though they haven't been activated."
+    exhaust_again: false,
+    # 702.179d: the condition its permission to be cast from the graveyard (`from_graveyard_with`)
+    # has ("Max speed — You may cast this card from your graveyard").
+    from_graveyard_if: nil,
     # 402.2: "Your maximum hand size is five."
     max_hand_size: nil,
     # 613.1b: "You control enchanted creature" (`Doppelgang.State.host_control/1`).

@@ -31,7 +31,7 @@ defmodule Doppelgang.Target do
       `:any` for any card); `types` may include `:permanent` (a permanent card,
       110.4)
     * `{:card_in_exile, types, filters}`: a card in exile (filters `{:owner, :you}` and
-      `{:counter, kind}`; `:flashback`: a face-up card with flashback), chosen as an effect
+      `{:counter, kind}`; `:flashback`, `:warp`: a face-up card with it), chosen as an effect
       resolves, or targeted
     * `{:other, requirement}`: "another target", "up to two other targets": a
       target other than those already chosen (115.3)
@@ -225,10 +225,19 @@ defmodule Doppelgang.Target do
         o <- game.players[p].exile,
         card_type?(o.card, types),
         Enum.all?(filters, fn
-          {:owner, :you} -> p == caster
-          {:counter, kind} -> Map.get(o.counters, kind, 0) > 0
+          {:owner, :you} ->
+            p == caster
+
+          {:counter, kind} ->
+            Map.get(o.counters, kind, 0) > 0
+
+          # 702.185: "exiled card with warp".
+          :warp ->
+            o.seers == nil and Enum.any?(o.card.alternative_costs, &(&1.kind == :warp))
+
           # 702.34: "exiled card with flashback", one that's face up.
-          :flashback -> o.card.flashback != nil and o.seers == nil
+          :flashback ->
+            o.card.flashback != nil and o.seers == nil
         end),
         do: {:card, o.id}
   end
@@ -363,6 +372,9 @@ defmodule Doppelgang.Target do
 
   defp spell_holds?(spell, :kicked, _caster, _game),
     do: spell.kicked and spell.card.additional_kicks != :teamwork
+
+  defp spell_holds?(spell, :not_from_hand, _caster, _game),
+    do: spell.copy or spell.cast_from not in [nil, :hand]
 
   # (A copy of a card is cast from nowhere.)
   defp spell_holds?(spell, :from_hand, _caster, _game),
@@ -557,6 +569,14 @@ defmodule Doppelgang.Target do
         o = Enum.find(game.stack, &(&1.id == source)) || State.permanent(game, source)
         {:max_mana_value, if(o, do: State.colours_spent(o), else: 5)}
 
+      # 601.2h: "the amount of mana spent to cast ~".
+      {:max_mana_value, {:mana_spent, :self}} ->
+        case source &&
+               (State.permanent(game, source) || get_in(game.last_known, [source, :object])) do
+          %{spent: spent} -> {:max_mana_value, spent |> Map.values() |> Enum.sum()}
+          _ -> {:max_mana_value, 0}
+        end
+
       {:max_mana_value, :source_power} ->
         case {source && State.permanent(game, source), game.last_known} do
           {%{} = o, _} -> {:max_mana_value, Characteristics.power(game, o)}
@@ -638,6 +658,10 @@ defmodule Doppelgang.Target do
     do: permanent_of(game, a).controller == graveyard_of(game, b)
 
   # "Another target creature": not one already chosen for the spell or ability (115.3).
+  # "Target player shuffles up to four target cards from their graveyard ...".
+  defp related?(game, :controllers_graveyard, {:player, p}, {:card, b}),
+    do: p == graveyard_of(game, b)
+
   defp related?(_game, :different, first, other), do: first != other
 
   defp related?(_game, _relation, _first, _other), do: false
@@ -733,6 +757,13 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
   def card_holds?(card, {:subtype, subtype}), do: subtype in card.subtypes
   def card_holds?(card, {:named, name}), do: card.name == name
+
+  # 113.1: "a creature card with no abilities": no rules text, not even a keyword.
+  def card_holds?(card, :no_abilities),
+    do:
+      card.keywords == [] and
+        String.replace(card.text || "", ~r/\([^)]*\)/, "") |> String.trim() == ""
+
   # "Other than a basic land card": without one of those qualities at least.
   def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
   # Of two cards with different names, the first may have any.
@@ -935,6 +966,8 @@ defmodule Doppelgang.Target do
   defp filter_with_x({kind, :x}, n)
        when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness],
        do: {kind, n}
+
+  defp filter_with_x({:mana_value, {:plus, k, :x}}, n), do: {:mana_value, n + k}
 
   # "With mana value less than X".
   defp filter_with_x({:max_mana_value, {:below, :x}}, n), do: {:max_mana_value, n - 1}
@@ -1162,6 +1195,15 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :equipped, _caster, _source), do: Characteristics.equipped?(game, o)
 
   defp holds?(game, o, :entered_this_turn, _caster, _source), do: o.entered == game.turn
+
+  # 508.5: a creature attacking an opponent of the caster's, not a planeswalker or battle.
+  defp holds?(game, o, :attacks_opponent, caster, _source),
+    do:
+      o.id in game.attackers and o.controller == caster and
+        not is_map_key(game.attack_targets, o.id)
+
+  # 702.185: cast for its warp cost.
+  defp holds?(_game, o, :warped, _caster, _source), do: o.cast_with == :warp
 
   defp holds?(game, o, :attacked_this_turn, _caster, _source) do
     game

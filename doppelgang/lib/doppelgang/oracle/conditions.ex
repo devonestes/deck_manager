@@ -145,17 +145,23 @@ defmodule Doppelgang.Oracle.Conditions do
              [{:graveyard_at_least, 1, [:instant]}, {:graveyard_at_least, 1, [:sorcery]}]}},
            {"an opponent controls more creatures than you",
             {:opponent_controls_more, {:creature, []}}},
+           {"an opponent controls more lands than you",
+            {:opponent_controls_more, {:permanent, [{:types, [:land]}]}}},
+           {"the amount of mana spent to cast that spell was less than its mana value",
+            :underpaid},
            {"an opponent has more cards in hand than you", :opponent_has_more_cards},
-           {"you gained 2 or more life this turn", {:life_gained_at_least, 2}},
            {"you have seven or more cards in your hand", {:hand_between, 7, :infinity}},
            {"you draw one or more cards this way", {:happened_this_way, [{:draw, :you, %{}}], 1}},
            {"one or more cards were put into exile this turn", :card_exiled_this_turn},
-           {"creatures you control have total toughness 10 or greater",
-            {:total_toughness_at_least, 10}},
            {"~ dealt damage to another creature this turn",
             {:happened, [{:deals_damage, :self, %{to: :creature}}], 1}},
            # 603.10a: of a creature that died, as it last existed.
            {"it had counters on it", :had_counters},
+           {"you have max speed", :max_speed},
+           {"it's not their turn", :not_their_turn},
+           {"it hasn't dealt damage yet", {:not, {:source_is, :dealt_damage}}},
+           {"it's the first time counters have been put on that creature this turn",
+            :first_counters_this_turn},
            {"it was a creature", :was_creature},
            {"it wasn't blocking", {:not, :blocking}},
            {"it was attacking", :was_attacking},
@@ -462,6 +468,104 @@ defmodule Doppelgang.Oracle.Conditions do
        when is_integer(n),
        do: {:ok, {:happened_this_way, [{:draw, :you, %{}}], n}, rest}
 
+  # "Creatures you control have total toughness 10 or greater".
+  defp clause_of([
+         {:plural, {:type, :creature}},
+         {:word, "you"},
+         {:word, "control"},
+         {:word, "have"},
+         {:word, "total"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:total_toughness_at_least, n}, rest}
+
+  # 122.1: "there are three or more different kinds of counters among creatures you control".
+  defp clause_of([
+         {:word, "there"},
+         {:word, "are"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "different"},
+         {:word, "kinds"},
+         {:word, "of"},
+         {:word, "counters"},
+         {:word, "among"} | rest
+       ])
+       when is_integer(n) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:counter_kinds_at_least, n, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # 701.4: "if a Dragon was beheld", as the spell's optional additional cost.
+  defp clause_of([{:word, "a"}, {:subtype, _}, {:word, "was"}, {:word, "beheld"} | rest]),
+    do: {:ok, {:paid, :additional}, rest}
+
+  # "There are seven or more cards in exile".
+  defp clause_of([
+         {:word, "there"},
+         {:word, "are"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "exile"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:exile_at_least, n}, rest}
+
+  # "A Pirate and a Vehicle attacked this combat".
+  defp clause_of([
+         {:word, "a"},
+         {:subtype, a},
+         {:word, "and"},
+         {:word, "a"},
+         {:subtype, b},
+         {:word, "attacked"},
+         {:word, "this"},
+         {:word, "combat"} | rest
+       ]) do
+    each = for s <- [a, b], do: {:permanent, [{:subtype, s}, {:controller, :you}]}
+    {:ok, {:attacking_each, each}, rest}
+  end
+
+  # "You gained 3 or more life this turn", "you've gained ...".
+  defp clause_of([
+         {:word, you},
+         {:word, _gained} = gained,
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:word, "life"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when you in ["you", "you've"] and gained == {:word, "gained"} and is_integer(n),
+       do: {:ok, {:life_gained_at_least, n}, rest}
+
+  # "A player controls no creatures".
+  defp clause_of([
+         {:word, "a"},
+         {:noun, :player},
+         {:word, "controls"},
+         {:word, "no"} | rest
+       ]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object) do
+      yours = {:not, {:control, requirement}}
+      {:ok, {:any_of, [yours, {:not, {:opponent_controls, 1, requirement}}]}, rest}
+    else
+      _ -> :error
+    end
+  end
+
   # 508.1b: "a creature is attacking you".
   defp clause_of([
          {:word, "a"},
@@ -705,6 +809,23 @@ defmodule Doppelgang.Oracle.Conditions do
     filter = if more == "greater", do: {:min_power, n}, else: {:max_power, n}
     {:ok, {:source_is, {:fits, [filter]}}, rest}
   end
+
+  # With two players, "your opponents control three or more creatures" is the one's.
+  defp clause_of([
+         {:word, "your"},
+         {:plural, {:noun, :opponent}},
+         {:word, "control"} | rest
+       ]),
+       do:
+         clause_of([
+           {:word, "an"},
+           {:noun, :opponent},
+           {:word, "controls"} | rest
+         ])
+
+  # "Its power is 4 or greater", of the ability's source.
+  defp clause_of([{:word, "its"}, {:word, "power"} | rest]),
+    do: clause_of([:self, {:word, "'s"}, {:word, "power"} | rest])
 
   # "An opponent controls three or more creatures".
   defp clause_of([

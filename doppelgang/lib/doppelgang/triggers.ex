@@ -114,7 +114,8 @@ defmodule Doppelgang.Triggers do
           condition: Map.get(&1.trigger, :condition),
           subject: Map.get(&1, :subject),
           subjects: Map.get(&1, :subjects, []),
-          amount: Map.get(&1, :amount)
+          amount: Map.get(&1, :amount),
+          player: Map.get(&1, :player)
         })
       )
 
@@ -821,6 +822,8 @@ defmodule Doppelgang.Triggers do
   defp fires?(s, {event, subject, opts}, occurrence, l) do
     event in occurrence.events and subject?(s, subject, event, occurrence, l) and
       opts?(s, opts, occurrence.info, l) and
+      (Map.get(opts, :under) != :you or
+         match?(%{controller: c} when c == l.controller, occurrence.object)) and
       nth?(s, Map.get(opts, :nth), subject, occurrence, l) and
       not excepted?(s, opts, occurrence) and
       at_least?(s, Map.get(opts, :at_least), subject, occurrence.info, l)
@@ -871,9 +874,22 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, :opponent, _event, %{player: p}, l), do: p != nil and p != l.controller
   defp subject?(_s, :player, _event, %{player: p}, _l), do: p != nil
 
+  # (A permanent that becomes a target is no spell.)
+  defp subject?(_s, {:spell, _}, :becomes_target, %{info: info}, _l)
+       when not is_map_key(info, :spell),
+       do: false
+
+  # (Nor is a creature spell a creature.)
+  defp subject?(_s, {kind, _}, :becomes_target, %{info: %{spell: true}}, _l)
+       when kind != :spell,
+       do: false
+
+  defp subject?(_s, kind, :becomes_target, %{info: %{spell: true}}, _l) when is_atom(kind),
+    do: false
+
   # "Whenever you cast a spell of the chosen type": the type its source chose as it entered.
   defp subject?(_s, {:spell, filters}, event, %{object: %Object{} = spell}, l)
-       when event in [:cast, :cast_or_copy] do
+       when event in [:cast, :cast_or_copy, :becomes_target] do
     filters =
       Enum.map(filters, fn
         :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
@@ -929,6 +945,8 @@ defmodule Doppelgang.Triggers do
   defp permanent(requirement), do: requirement
 
   defp opts?(s, opts, info, l) do
+    # "On your next turn": not the turn the delayed ability was made (`Resolution.delayed/5`).
+    # ("... that isn't a mana ability": one that's on the stack.)
     graveyard?(opts, info, l) and
       (recipient?(Map.get(info, :to), Map.get(opts, :to), l) or
          (Map.get(opts, :to) == :creature and Map.get(info, :creature, false))) and
@@ -937,9 +955,11 @@ defmodule Doppelgang.Triggers do
       (not Map.has_key?(opts, :player) or
          Map.get(info, :player) == l.controller == (opts.player == :you)) and
       (Map.get(opts, :control_from) != :you or Map.get(info, :control_from) == l.controller) and
+      Map.get(opts, :after, -1) < s.turn and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
+      (not Map.get(opts, :copied, false) or Map.get(info, :stacked, false)) and
       (Map.get(opts, :of_type) == nil or opts.of_type in Map.get(info, :source_types, [])) and
       (Map.get(opts, :recipient_subtype) == nil or
          opts.recipient_subtype in Map.get(info, :recipient_subtypes, [])) and
@@ -959,7 +979,13 @@ defmodule Doppelgang.Triggers do
       card?(Map.get(opts, :card), Map.get(info, :card)) and
       from?(Map.get(opts, :entered_from), Map.get(info, :entered_from), l) and
       (not Map.has_key?(opts, :while) or
-         Condition.holds?(s, opts.while, l.controller, State.permanent(s, l.id))) and
+         Condition.holds?(
+           s,
+           opts.while,
+           l.controller,
+           # (Of what's gone, as it last existed: "dies while its power is 4 or greater".)
+           State.permanent(s, l.id) || get_in(s.last_known, [l.id, :object])
+         )) and
       if(opts[:turn] == :host,
         do: match?(%{controller: c} when c == s.active, State.permanent(s, l.attached_to)),
         else: turn?(Map.get(opts, :turn), s.active, l.controller)
@@ -1020,6 +1046,7 @@ defmodule Doppelgang.Triggers do
   defp card?(nil, _name), do: true
   defp card?(_kind, nil), do: false
   defp card?({:not, type}, name), do: not card?(type, name)
+  defp card?({:none_of, types}, name), do: not Enum.any?(types, &card?(&1, name))
   defp card?(type, name), do: Card.known?(name) and type in Card.get_any(name).types
 
   # "Enters from your graveyard": the zone it came from, and whose.
@@ -1225,6 +1252,22 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # A spell on the stack.
+  defp occurrences(s, {kind, p, stack_id, {:spell, id} = target})
+       when kind in [:target, :new_target] do
+    crime = if kind == :target, do: crime(s, p, stack_id, target), else: []
+
+    with %{ability: ability} when ability != nil or kind == :new_target <-
+           Enum.find(s.stack, &(&1.id == stack_id)),
+         %{ability: nil} = spell <- Enum.find(s.stack, &(&1.id == id)) do
+      by = if ability, do: :ability, else: :spell
+      info = %{by: by, player: p, once: {:target, stack_id}, spell: true}
+      [occurrence([:becomes_target], spell, info) | crime]
+    else
+      _ -> crime
+    end
+  end
+
   # (A player, of an ability.)
   defp occurrences(s, {:target, p, stack_id, {:player, player} = target}) do
     ability? = Enum.any?(s.stack, &(&1.id == stack_id and &1.ability != nil))
@@ -1264,6 +1307,13 @@ defmodule Doppelgang.Triggers do
           o != nil,
           do: occurrence([:blocked_by], o, %{blocker: blocker})
 
+    # 509.3c: "whenever this blocks a creature with flying", once for each it blocks.
+    blocking =
+      for {blocker, attacker} <- Enum.uniq(blocks),
+          o = permanent_or_known(s, blocker),
+          o != nil,
+          do: occurrence([:blocks_one], o, %{blocker: attacker})
+
     # 509.1: each attacker of the player nobody blocked, "that player" being the one attacking.
     unblocked =
       for id <- s.attackers -- blocked,
@@ -1272,7 +1322,7 @@ defmodule Doppelgang.Triggers do
           o != nil,
           do: occurrence([:unblocked], o, %{player: o.controller})
 
-    once ++ each ++ unblocked
+    once ++ each ++ blocking ++ unblocked
   end
 
   defp occurrences(s, {:teamwork, _p, id}) do
@@ -1357,12 +1407,22 @@ defmodule Doppelgang.Triggers do
         %{ability: %{loyalty: cost}} when cost != nil ->
           %{ability: :loyalty, amount: loyalty_removed(cost, ability.x)}
 
+        %{ability: %{exhaust: true}} ->
+          %{ability: :exhaust, stacked: true}
+
         %{ability: %{effects: effects}} ->
           %{ability: if({:ninjutsu} in effects, do: :ninjutsu)}
 
         # It's no longer on the stack ("if you've activated a loyalty ability this turn").
         nil ->
-          %{ability: if(loyalty_event?(s, id), do: :loyalty)}
+          %{
+            ability:
+              cond do
+                loyalty_event?(s, id) -> :loyalty
+                {:exhaust_ability, id} in s.events -> :exhaust
+                true -> nil
+              end
+          }
 
         _ ->
           %{ability: nil}
@@ -1372,7 +1432,18 @@ defmodule Doppelgang.Triggers do
     source = ability && ability.ability[:source]
     source = source && (State.permanent(s, source) || get_in(s.last_known, [source, :object]))
     types = if source, do: Characteristics.types(s, source), else: []
-    [%{occurrence([:activate], nil, Map.put(info, :source_types, types)) | player: p}]
+    # (The ability itself, for what's done with "it".)
+    id = if info.ability == :exhaust and ability != nil, do: id
+    [%{occurrence([:activate], nil, Map.put(info, :source_types, types)) | player: p, id: id}]
+  end
+
+  # 702.177, 605.3b: an exhaust ability that's a mana ability never is on the stack.
+  defp occurrences(_s, {:exhaust_mana, p}),
+    do: [%{occurrence([:activate], nil, %{ability: :exhaust}) | player: p}]
+
+  # 702.122c, 702.171c: a creature crews a Vehicle or saddles a Mount as it's tapped for the cost.
+  defp occurrences(s, {kind, id, vehicle}) when kind in [:crewed, :saddled] do
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:crews], o, %{host: vehicle})
   end
 
   # 707.10: a copy of a spell put on the stack isn't cast ("whenever you cast or copy").
@@ -1396,7 +1467,12 @@ defmodule Doppelgang.Triggers do
               o != nil,
               do: occurrence([:becomes_target], o, %{by: :spell, player: p})
 
-        [%{occurrence([:cast], spell, info) | player: p} | targeted]
+        spells =
+          for {:spell, target} <- Enum.uniq(targets),
+              o = Enum.find(s.stack, &(&1.id == target and &1.ability == nil)),
+              do: occurrence([:becomes_target], o, %{by: :spell, player: p, spell: true})
+
+        [%{occurrence([:cast], spell, info) | player: p} | targeted ++ spells]
 
       _ ->
         []
@@ -1977,6 +2053,16 @@ defmodule Doppelgang.Triggers do
     )
   end
 
+  # "Whenever a player casts a spell, if it's not their turn": the player the event was by.
+  def condition_holds?(s, %{condition: :not_their_turn, player: p}), do: p != s.active
+
+  # The first counters of any kind put on the creature this turn: those that triggered it.
+  def condition_holds?(s, %{condition: :first_counters_this_turn, subject: id}) do
+    s
+    |> State.this_turn()
+    |> Enum.count(&match?({:counters, ^id, _, n, _} when n > 0, &1)) <= 1
+  end
+
   # "Whenever an Aura you control enters, if you cast it".
   def condition_holds?(s, %{condition: :subject_cast, subject: entered}) do
     object = State.permanent(s, entered) || get_in(s.last_known, [entered, :object])
@@ -2114,6 +2200,13 @@ defmodule Doppelgang.Triggers do
 
       {:x_times, r} ->
         List.duplicate(r, x)
+
+      # 603.3d: "X damage divided ..., where X is the number of lands you control".
+      {:divided, r, {:amount, amount}} ->
+        case Doppelgang.Resolution.amount_for(s, t.controller, source, amount) do
+          n when n > 0 -> [{:divided, r, n}]
+          _ -> []
+        end
 
       r ->
         [Target.with_x(r, x)]

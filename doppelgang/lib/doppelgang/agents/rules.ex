@@ -1109,15 +1109,53 @@ defmodule Doppelgang.Agents.Rules do
           &(&1.controller != view.player and not &1.tapped and Characteristics.creature?(view, &1))
         )
 
+    # Devouring keeps what's needed: five of the lands, all but the cheapest of the rest.
+    lands = Enum.count(view.battlefield, &(&1.controller == view.player and Card.land?(&1.card)))
+
     worth = fn
-      {:keyword, :haste} -> if open?, do: 3.0, else: 0.5
-      {:counter, :p1p1} -> 2.0
-      {_, keyword} when keyword in [:flying, :indestructible, :double_strike] -> 3.0
-      {_, keyword} when keyword in [:lifelink, :deathtouch, :first_strike] -> 2.0
-      _ -> 1.0
+      {:devour, n, id} ->
+        food = object(view.battlefield, id)
+
+        cond do
+          Card.land?(food.card) -> if lands > 5 or n > 2, do: n - 1.0, else: -1.0
+          food.token -> n * 1.0
+          true -> n - 1.0 - Card.mana_value(food.card)
+        end
+
+      {:keyword, :haste} ->
+        if open?, do: 3.0, else: 0.5
+
+      {:counter, :p1p1} ->
+        2.0
+
+      {_, keyword} when keyword in [:flying, :indestructible, :double_strike] ->
+        3.0
+
+      {_, keyword} when keyword in [:lifelink, :deathtouch, :first_strike] ->
+        2.0
+
+      _ ->
+        1.0
     end
 
     Enum.max_by(options, fn {:enter_with, chosen} -> chosen |> Enum.map(worth) |> Enum.sum() end)
+  end
+
+  # 614.12b: an anchor word: the first unless it's about creatures there are none of.
+  defp decide(view, %Decision{kind: :anchor_word, options: options} = decision, _config) do
+    mine =
+      Enum.count(view.battlefield, &(&1.controller == view.player and Card.creature?(&1.card)))
+
+    permanent = object(view.battlefield, decision.context.permanent)
+
+    about_creatures = fn {:anchor, word} ->
+      Enum.any?(permanent.card.statics, fn static ->
+        static.condition == {:source_is, {:chosen, word}} and
+          inspect(static) =~ ~r/creature/
+      end)
+    end
+
+    Enum.max_by(options, &if(about_creatures.(&1) == mine > 1, do: 1, else: 0))
   end
 
   # A card type: the one most of the cards in hand have, else a creature's.

@@ -209,6 +209,9 @@ defmodule Doppelgang.CardSetTest do
 
   test "the sets of late 2025 and early 2026 are Play Boosters of 14 cards" do
     for {code, title, left_out} <- [
+          {:dft, "Aetherdrift", 4},
+          {:eoe, "Edge of Eternities", 7},
+          {:tdm, "Tarkir: Dragonstorm", 3},
           {:tla, "Avatar: The Last Airbender", 14},
           {:spm, "Marvel's Spider-Man", 16},
           {:tmt, "Teenage Mutant Ninja Turtles", 4},
@@ -381,7 +384,9 @@ defmodule Doppelgang.CardSetTest do
                :vintage,
                :peasant,
                :temur,
+               :dft,
                :ecl,
+               :eoe,
                :fdn,
                :fin,
                :fra,
@@ -390,6 +395,7 @@ defmodule Doppelgang.CardSetTest do
                :neo,
                :sos,
                :spm,
+               :tdm,
                :tla,
                :tmt,
                :trk

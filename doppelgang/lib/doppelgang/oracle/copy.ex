@@ -76,6 +76,10 @@ defmodule Doppelgang.Oracle.Copy do
   defp one([{:word, w}, {:pt, p, t} | rest]) when w in @its and is_integer(p),
     do: {:ok, {:pt, p, t}, rest}
 
+  # 205.4b: "it's legendary".
+  defp one([{:word, w}, {:supertype, s} | rest]) when w in @its,
+    do: {:ok, {:add_supertypes, [s]}, rest}
+
   # Any other description in addition to its other types (`Doppelgang.Oracle.Description`): "a
   # legendary 4/4 Human Villain creature", "an artifact".
   defp one([{:word, w} | rest] = tokens) when w in @its do

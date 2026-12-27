@@ -25,9 +25,21 @@ defmodule Doppelgang.Environment do
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
     },
+    dft: %{
+      title: "Aetherdrift",
+      file: Path.expand("../../priv/sets/dft.txt", __DIR__)
+    },
+    eoe: %{
+      title: "Edge of Eternities",
+      file: Path.expand("../../priv/sets/eoe.txt", __DIR__)
+    },
     spm: %{
       title: "Marvel's Spider-Man",
       file: Path.expand("../../priv/sets/spm.txt", __DIR__)
+    },
+    tdm: %{
+      title: "Tarkir: Dragonstorm",
+      file: Path.expand("../../priv/sets/tdm.txt", __DIR__)
     },
     tla: %{
       title: "Avatar: The Last Airbender",

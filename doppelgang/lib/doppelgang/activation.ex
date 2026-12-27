@@ -133,7 +133,8 @@ defmodule Doppelgang.Activation do
   defp x_cost?(cost),
     do:
       :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
-        Casting.x_choice?(cost) or {:discard_x} in cost
+        Casting.x_choice?(cost) or {:discard_x} in cost or
+        Enum.any?(cost, &(&1 == {:life_x} or Casting.x_many?(&1)))
 
   # Whether what it targets depends on X ("X target cards", "mana value X or less").
   defp x_targets?(%{targets: targets}),
@@ -191,12 +192,14 @@ defmodule Doppelgang.Activation do
           {:permanent, id} <- targets,
           o = State.permanent(s, id),
           o != nil,
-          do: n * reduced_by(o, kind)
+          do: n * reduced_by(s, o, kind)
     )
   end
 
-  defp reduced_by(%{id: id}, {:is, that}), do: if(that == id, do: 1, else: 0)
-  defp reduced_by(o, kind), do: Map.get(o.counters, kind, 0)
+  defp reduced_by(_s, %{id: id}, {:is, that}), do: if(that == id, do: 1, else: 0)
+  # "For each color of the creature it targets".
+  defp reduced_by(s, o, :colours), do: length(Characteristics.colours(s, o))
+  defp reduced_by(_s, o, kind), do: Map.get(o.counters, kind, 0)
 
   # "Equip abilities you activate that target ~ cost {2} less": what each such creature of theirs
   # takes off (`{:is, id}`).
@@ -335,10 +338,12 @@ defmodule Doppelgang.Activation do
           not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
             (of == :own_equip and q.id == o.id and Map.get(ability, :equip, false)) or
+            (match?({:exhaust, _}, of) and exhaust?(ability) and on_battlefield?(s, o) and
+               Doppelgang.Target.matches?(s, o, elem(of, 1), p, q.id)) or
             (match?({:power_up, _}, of) and Map.get(ability, :power_up, false) and
                on_battlefield?(s, o) and
                Doppelgang.Target.matches?(s, o, elem(of, 1), p, q.id)) or
-            (is_tuple(of) and elem(of, 0) != :power_up and on_battlefield?(s, o) and
+            (is_tuple(of) and elem(of, 0) not in [:power_up, :exhaust] and on_battlefield?(s, o) and
                Doppelgang.Target.matches?(s, o, of, p, q.id)),
           do: reduction
 
@@ -346,6 +351,9 @@ defmodule Doppelgang.Activation do
       do: ability,
       else: %{ability | cost: Enum.map(ability.cost, &reduced_part(s, p, &1, own, others))}
   end
+
+  defp exhaust?(ability),
+    do: Map.has_key?(ability, :exhaust) and not Map.get(ability, :power_up, false)
 
   defp on_battlefield?(s, o), do: State.permanent(s, o.id) != nil
 
@@ -411,7 +419,10 @@ defmodule Doppelgang.Activation do
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
   defp payable?(_s, _p, o, :tap_self, _except), do: not o.tapped
-  defp payable?(_s, _p, _o, :sacrifice, _except), do: true
+
+  defp payable?(s, _p, o, :sacrifice, _except),
+    do: not Characteristics.has?(s, o, :cant_be_sacrificed)
+
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
   defp payable?(_s, _p, _o, :exert, _except), do: true
@@ -419,6 +430,12 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :bottom_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_hand, _except), do: true
   defp payable?(_s, _p, _o, {:discard_x}, _except), do: true
+  # (X may be 0; "one or more", `x_min`, is seen to as X is chosen.)
+  defp payable?(_s, _p, _o, {kind, _}, _except) when kind in [:tap_x, :sacrifice_many, :exile_x],
+    do: true
+
+  # 119.4: X may be 0.
+  defp payable?(_s, _p, _o, {:life_x}, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
   defp payable?(_s, _p, _o, :return_self, _except), do: true
 
@@ -523,6 +540,13 @@ defmodule Doppelgang.Activation do
           do: State.event(s, {:loyalty_ability, object.id}),
           else: s
       end)
+      # 702.177: known of it for the rest of the turn ("if you've activated an exhaust ability").
+      |> then(
+        &if(object.ability.exhaust,
+          do: State.event(&1, {:exhaust_ability, object.id}),
+          else: &1
+        )
+      )
 
     # 602.2b, 601.2b: the value of X is announced first.
     if x_cost?(ability.cost),
@@ -567,6 +591,8 @@ defmodule Doppelgang.Activation do
         crew:
           Enum.any?(ability.cost, &match?({:crew, _}, &1)) and {:saddle} not in ability.effects,
         uncopyable: Map.get(ability, :uncopyable, false),
+        # 702.177a (a power-up ability is another thing).
+        exhaust: Map.has_key?(ability, :exhaust) and not Map.get(ability, :power_up, false),
         equip: Map.get(ability, :equip, false),
         target_reductions: Map.get(ability, :target_reductions, [])
       }
@@ -603,6 +629,9 @@ defmodule Doppelgang.Activation do
     p = ability.controller
     Doppelgang.Events.apply(s, {:pay_life, p, n})
   end
+
+  defp pay(s, {:life_x}, _source, %{x: 0}), do: s
+  defp pay(s, {:life_x}, source, %{x: n} = ability), do: pay(s, {:life, n}, source, ability)
 
   # 701.17a: to sacrifice a permanent, its controller moves it to its owner's graveyard.
   defp pay(s, :sacrifice, source, ability),

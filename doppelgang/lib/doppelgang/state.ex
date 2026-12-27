@@ -139,6 +139,8 @@ defmodule Doppelgang.State do
             exhausted: [],
             extra_combats: 0,
             extra_main_combats: 0,
+            # How many combat phases follow the second main phase, then the end step (`:now` in them).
+            late_combats: 0,
             main_after: nil,
             resuming: nil,
             resume: nil,
@@ -363,8 +365,14 @@ defmodule Doppelgang.State do
   @doc "The cards of `types` (or `:any`) `player` owns in exile and in their graveyard."
   def exile_and_graveyard_count(s, player, types) do
     %{exile: exile, graveyard: graveyard} = player(s, player)
+    count_owned(exile ++ graveyard, player, types)
+  end
 
-    Enum.count(exile ++ graveyard, fn o ->
+  @doc "How many cards of `types` (`:any`: whatever they are) `player` owns in exile."
+  def exile_count(s, player, types), do: count_owned(player(s, player).exile, player, types)
+
+  defp count_owned(cards, player, types) do
+    Enum.count(cards, fn o ->
       o.owner == player and (types == :any or Enum.any?(types, &(&1 in o.card.types)))
     end)
   end
@@ -806,6 +814,7 @@ defmodule Doppelgang.State do
         chosen_permanent: nil,
         enters_choices: [],
         dealt_combat_damage: false,
+        dealt_damage: false,
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
@@ -839,11 +848,13 @@ defmodule Doppelgang.State do
     s = graveyard_event(s, p, from, to, object)
     s = if to == :library and not object.token, do: event(s, {:into_library, p}), else: s
 
-    # "Whenever one or more cards are put into exile from your library and/or your graveyard."
+    # "Whenever one or more cards are put into exile from your library and/or your graveyard.",
+    # "... from graveyards and/or the battlefield": a token isn't a card (108.2b).
     s =
-      if to == :exile and from in [:library, :graveyard, :hand],
-        do: event(s, {:to_exile, p, from, object.card.name, object.id}),
-        else: s
+      if to == :exile and from in [:library, :graveyard, :hand, :battlefield] and
+           not object.token,
+         do: event(s, {:to_exile, p, from, object.card.name, object.id}),
+         else: s
 
     s = if shuffled?, do: shuffle_library(s, p), else: s
 
@@ -1767,6 +1778,10 @@ defmodule Doppelgang.State do
             Doppelgang.Target.matches?(s, &1, requirement, p))
       )
 
+  # "For each land that entered the battlefield under your control this turn".
+  defp entering_amount({:amount, {:happened_count, events}}, _object, s, p),
+    do: Doppelgang.Triggers.happened(s, events, p, nil)
+
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 
   defp entering_amount({:amount, :mana_spent}, object, _s, _p),
@@ -1942,7 +1957,14 @@ defmodule Doppelgang.State do
   701.17a: `p` sacrifices a permanent: it goes to its owner's graveyard,
   and "whenever you sacrifice a permanent" can see it.
   """
+  # 701.21a: (one that can't be stays.)
   def sacrifice(s, p, %Object{} = object) do
+    if Characteristics.has?(s, object, :cant_be_sacrificed),
+      do: s,
+      else: sacrificed(s, p, object)
+  end
+
+  defp sacrificed(s, p, object) do
     {_, s} = leave_battlefield(s, object, :graveyard)
     event(s, {:sacrifice, p, object.card.name, object.id})
   end

@@ -324,11 +324,30 @@ defmodule Doppelgang.Mana do
     from_auras ++ restricted_by_effects(s, restrictions)
   end
 
-  # And effects from resolution (detain, 701.35a).
-  defp restricted_by_effects(%{effects: effects}, restrictions) do
-    for e <- effects,
-        Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
-        do: e.object
+  # And effects from resolution (detain, 701.35a), and what other permanents say of them
+  # ("Activated abilities of artifacts, creatures, and planeswalkers can't be activated.").
+  defp restricted_by_effects(%{effects: effects} = s, restrictions) do
+    from_effects =
+      for e <- effects,
+          Enum.any?(restrictions, &(&1 in Map.get(e, :keywords, []))),
+          do: e.object
+
+    said? =
+      Enum.any?(s.battlefield, fn o ->
+        Enum.any?(o.card.statics, fn static ->
+          Enum.any?(restrictions, &(&1 in Map.get(static, :keywords, [])))
+        end)
+      end)
+
+    if said?,
+      do:
+        from_effects ++
+          for(
+            o <- s.battlefield,
+            Enum.any?(restrictions, &Characteristics.has?(s, o, &1)),
+            do: o.id
+          ),
+      else: from_effects
   end
 
   @doc """
@@ -704,6 +723,12 @@ defmodule Doppelgang.Mana do
     object = State.permanent(s, id)
     {^index, ability} = List.keyfind(abilities(s, object), index, 0)
     s = s |> used(id, index, ability) |> exhaust(id, ability)
+
+    s =
+      if is_map_key(ability, :exhaust) and not Map.get(ability, :power_up, false),
+        do: State.event(s, {:exhaust_mana, p}),
+        else: s
+
     add = with_rider(ability.add, rider(object, ability))
 
     {s, []} =
@@ -860,10 +885,22 @@ defmodule Doppelgang.Mana do
                  Characteristics.saying(s, :power_up_again),
                  &(&1.controller == o.controller)
                )),
-      else: used > 0
+      else: used > 0 and not refueled?(s, o.controller)
   end
 
   def exhausted?(_s, _o, _ability), do: false
+
+  # "During your turn, as long as you haven't activated an exhaust ability this turn, you may
+  # activate exhaust abilities as though they haven't been activated." (`Card.exhaust_again`)
+  defp refueled?(s, p) do
+    s.active == p and
+      Enum.any?(Characteristics.saying(s, :exhaust_again), &(&1.controller == p)) and
+      not Doppelgang.Condition.holds?(
+        s,
+        {:happened, [{:activate, :you, %{ability: :exhaust}}], 1},
+        p
+      )
+  end
 
   @doc "702.177a: records that an exhaust ability of permanent `id` has been activated."
   def exhaust(s, id, %{exhaust: line}), do: %{s | exhausted: [{id, line} | s.exhausted]}
@@ -932,6 +969,18 @@ defmodule Doppelgang.Mana do
 
         n ->
           Doppelgang.Events.apply(s, {:gain_life, p, n})
+      end
+
+    # "Each opponent gains 1 life."
+    s =
+      case Map.get(ability, :opponents_gain_life) do
+        nil ->
+          s
+
+        n ->
+          for q <- s.order, q != p, reduce: s do
+            s -> Doppelgang.Events.apply(s, {:gain_life, q, n})
+          end
       end
 
     # 105.3: "this creature becomes that color until end of turn".

@@ -251,6 +251,10 @@ defmodule Doppelgang.Rules do
          do: {:card_type, t}
        )}
 
+  # 614.12b: an anchor word.
+  defp as_enters(_s, :anchor, _p, %{card: %{choose_type: {:anchor, words}}}),
+    do: {:anchor_word, for(word <- words, do: {:anchor, word})}
+
   defp as_enters(s, :permanent, p, o) do
     chosen =
       for other <- s.battlefield,
@@ -259,6 +263,17 @@ defmodule Doppelgang.Rules do
           do: {:choose, other.id}
 
     {:choose_permanent, if(chosen == [], do: [:no_choice], else: chosen)}
+  end
+
+  # 702.82: any number of what may be devoured, one at a time (what entered with it isn't there yet).
+  defp as_enters(s, :with, p, %{enters_choices: [%{devour: n, of: of} | _]} = o) do
+    food =
+      for other <- s.battlefield,
+          Target.matches?(s, other, of, p, o.id),
+          not entered_together?(other, o),
+          do: {:enter_with, [{:devour, n, other.id}]}
+
+    {:enter_with, [{:enter_with, []} | food]}
   end
 
   # 122.1: so many different ones.
@@ -543,7 +558,8 @@ defmodule Doppelgang.Rules do
                   fn _kind, a, b -> a + b end
                 ),
               tapped:
-                o.tapped or State.enters_tapped?(s, p, card) or
+                o.tapped or Map.get(choice, :tapped, false) or
+                  State.enters_tapped?(s, p, card) or
                   State.others_enter_tapped?(s, copy),
               pay_life_or_tap: State.pay_life_or_tap(card),
               prepared: card.enters_prepared,
@@ -628,7 +644,7 @@ defmodule Doppelgang.Rules do
 
     s =
       case choice do
-        {:card_type, type} ->
+        {kind, type} when kind in [:card_type, :anchor] ->
           State.update_permanent(s, id, &%{&1 | chosen_type: type})
 
         {:choose, other} ->
@@ -638,7 +654,12 @@ defmodule Doppelgang.Rules do
           State.update_permanent(s, id, &%{&1 | chosen_permanent: :none})
 
         {:enter_with, chosen} ->
-          s = State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
+          # (Another may be devoured until it's none.)
+          s =
+            if match?([{:devour, _, _}], chosen),
+              do: s,
+              else: State.update_permanent(s, id, &%{&1 | enters_choices: tl(&1.enters_choices)})
+
           Enum.reduce(chosen, s, &enter_with(&2, id, &1))
       end
 
@@ -820,8 +841,15 @@ defmodule Doppelgang.Rules do
   # 603.12: "When you do, exile that card": what was copied.
   # 614.1c: a counter is one it enters with (`State.counters_put/4`), not one put on it later;
   # 702.136a: "it gains haste", for as long as it's there.
-  defp enter_with(s, id, {:counter, kind}) do
-    n = State.counters_put(s, State.permanent(s, id), kind, 1)
+  defp enter_with(s, id, {:devour, n, food}) do
+    food = State.permanent(s, food)
+    s |> State.sacrifice(food.controller, food) |> enter_with(id, {:counter, :p1p1, n})
+  end
+
+  defp enter_with(s, id, {:counter, kind}), do: enter_with(s, id, {:counter, kind, 1})
+
+  defp enter_with(s, id, {:counter, kind, n}) do
+    n = State.counters_put(s, State.permanent(s, id), kind, n)
 
     State.update_permanent(
       s,

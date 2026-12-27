@@ -155,6 +155,9 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, {:graveyard_cards, types}),
     do: Doppelgang.State.graveyard_count(game, [o.controller], types)
 
+  defp cda_amount(game, o, {:exile_cards, types}),
+    do: Doppelgang.State.exile_count(game, o.controller, types)
+
   defp cda_amount(game, o, {:exile_and_graveyard_cards, types}),
     do: Doppelgang.State.exile_and_graveyard_count(game, o.controller, types)
 
@@ -171,6 +174,22 @@ defmodule Doppelgang.Characteristics do
   end
 
   # "The number of noncreature, nonland cards in your graveyard".
+  # "... among artifacts you control".
+  defp cda_amount(
+         game,
+         o,
+         {:greatest_mana_value, {:permanent, [{:types, types}, {:controller, :you}]}}
+       ) do
+    changes = type_changes(game)
+
+    for p <- game.battlefield,
+        p.controller == o.controller,
+        kind?(layer4(changes, p), types),
+        reduce: 0 do
+      most -> max(most, Doppelgang.Target.mana_value(game, p))
+    end
+  end
+
   defp cda_amount(game, o, {:graveyard_matching, filters}) do
     Enum.count(game.players[o.controller].graveyard, fn card ->
       Enum.all?(filters, &Doppelgang.Target.card_holds?(card.card, &1))
@@ -828,6 +847,10 @@ defmodule Doppelgang.Characteristics do
     :zero_loyalty_stays,
     :assigns_greater_toughness,
     :assigns_toughness,
+    :stations_toughness,
+    :not_blocked_by_weaker,
+    :cant_be_sacrificed,
+    :crews_by_toughness,
     :attacks_that_player,
     :attacks_despite_defender,
     :cant_be_blocked_by,
@@ -998,6 +1021,26 @@ defmodule Doppelgang.Characteristics do
 
     # "For every seven cards": one for each whole seven.
     n = div(n, Map.get(static, :per_every, 1))
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "Where X is your speed", "your life total".
+  defp per_card(%{per_player: stat} = static, game, a) do
+    n = Map.get(game.players[a.controller], stat) || 0
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "Where X is the greatest mana value among other artifacts you control" (202.3: asked of what
+  # changes types alone, as asking for every effect would ask for this one again).
+  defp per_card(%{per_greatest_value: requirement} = static, game, a) do
+    game = only(game, &changes_types?/1)
+
+    n =
+      for o <- game.battlefield,
+          Doppelgang.Target.matches?(game, o, requirement, a.controller, a.id),
+          reduce: 0,
+          do: (most -> max(most, Doppelgang.Target.mana_value(game, o)))
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
@@ -1558,6 +1601,8 @@ defmodule Doppelgang.Characteristics do
     a.controller == o.controller and
       Enum.all?(filters, fn
         :nontoken -> not o.token
+        # "Vehicle creatures you control": by what's printed, as below.
+        {:subtypes, subtypes} -> Enum.any?(subtypes, &(&1 in o.card.subtypes))
         _ -> false
       end)
   end
@@ -1584,7 +1629,10 @@ defmodule Doppelgang.Characteristics do
 
   defp creature_filter?(_game, a, :another, o), do: a.id != o.id
   # 614.12: the type or colour the source chose as it entered.
-  defp creature_filter?(_game, a, :chosen_type, o), do: a.chosen_type in o.card.subtypes
+  defp creature_filter?(game, a, :chosen_type, o),
+    do:
+      a.chosen_type in o.card.subtypes or a.chosen_type in elem(layer4(type_changes(game), o), 1)
+
   defp creature_filter?(_game, a, :chosen_colour, o), do: a.colour in Card.colours(o.card)
   defp creature_filter?(_game, _a, :tapped, o), do: o.tapped
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
@@ -1697,7 +1745,7 @@ defmodule Doppelgang.Characteristics do
   # What a card may say that's asked about in `saying/2`.
   @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top choose_colour choose_type
               controls_host entering_silent max_hand_size others_enter_choosing
-              others_enter_untapped silent_combat spells_are untapping
+              others_enter_untapped silent_combat cast_limit exhaust_again spells_are untapping
               dying_exiled power_up_again damage_to_counters
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge

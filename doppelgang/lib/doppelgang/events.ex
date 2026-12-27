@@ -156,6 +156,11 @@ defmodule Doppelgang.Events do
       {:subtype, subtype} ->
         subtype in Characteristics.subtypes(s, source)
 
+      # "A creature you control that entered this turn" (a permanent, not a spell).
+      {:matching, requirement} ->
+        State.permanent(s, source.id) != nil and
+          Doppelgang.Target.matches?(s, source, requirement, of.controller, of.id)
+
       # Of the type chosen as this entered.
       :chosen_type ->
         of.chosen_type != nil and of.chosen_type in Characteristics.subtypes(s, source)

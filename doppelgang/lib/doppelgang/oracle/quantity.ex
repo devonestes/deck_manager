@@ -246,6 +246,45 @@ defmodule Doppelgang.Oracle.Quantity do
       when whose in ["permanent's", "creature's", "artifact's"],
       do: {:ok, :cost_sacrificed_mana_value, rest}
 
+  # "The mana value of the sacrificed artifact".
+  def parse([
+        {:word, "the"},
+        {:word, "mana"},
+        {:word, "value"},
+        {:word, "of"},
+        {:word, "the"},
+        {:word, "sacrificed"},
+        {kind, _} | rest
+      ])
+      when kind in [:type, :noun],
+      do: {:ok, :cost_sacrificed_mana_value, rest}
+
+  # 702.179: "your speed".
+  def parse([{:word, "your"}, {:word, "speed"} | rest]), do: {:ok, :speed, rest}
+
+  # 120.1: of the event that triggered the ability.
+  def parse([
+        {:word, "the"},
+        {:word, "amount"},
+        {:word, "of"},
+        {:word, "damage"},
+        {:word, "dealt"} | rest
+      ]),
+      do: {:ok, :event, rest}
+
+  # "The greatest toughness among creatures you control".
+  def parse([
+        {:word, "the"},
+        {:word, "greatest"},
+        {:word, "toughness"},
+        {:word, "among"} | rest
+      ]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:greatest_toughness, requirement}, rest},
+         else: (_ -> :error)
+  end
+
   # The creature sacrificed as an additional cost to cast the spell.
   def parse([
         {:word, "the"},
@@ -631,9 +670,9 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
-  # "Creatures that entered the battlefield under your control this turn".
+  # "Creatures that entered the battlefield under your control this turn", lands.
   def count([
-        creatures,
+        noun,
         {:word, "that"},
         {:word, "entered"},
         {:word, "the"},
@@ -644,8 +683,17 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "this"},
         {:word, "turn"} | rest
       ])
-      when creatures in [{:type, :creature}, {:plural, {:type, :creature}}],
-      do: {:ok, {:happened_count, [{:enters, {:creature, [{:controller, :you}]}, %{}}]}, rest}
+      when elem(noun, 0) == :type or
+             (elem(noun, 0) == :plural and elem(elem(noun, 1), 0) == :type) do
+    {:type, type} = with {:plural, noun} <- noun, do: noun
+
+    requirement =
+      if type == :creature,
+        do: {:creature, [{:controller, :you}]},
+        else: {:permanent, [{:types, [type]}, {:controller, :you}]}
+
+    {:ok, {:happened_count, [{:enters, requirement, %{}}]}, rest}
+  end
 
   # "Card type among spells you've cast this turn", each once.
   def count([
@@ -672,6 +720,18 @@ defmodule Doppelgang.Oracle.Quantity do
   # 509.1: "creature blocking it", the creature that triggered the ability.
   def count([{:type, :creature}, {:word, "blocking"}, {:word, "it"} | rest]),
     do: {:ok, :blocking_subject, rest}
+
+  # "For each card put into a graveyard this way", from anywhere.
+  def count([
+        {:noun, :card},
+        {:word, "put"},
+        {:word, "into"},
+        {:word, "a"},
+        {:word, "graveyard"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, {:this_way, [{:to_graveyard, {:cards, [:any]}, %{}}]}, rest}
 
   # "For each card put into your graveyard this way": from the library, by the spell or ability
   # itself.
@@ -883,6 +943,31 @@ defmodule Doppelgang.Oracle.Quantity do
     {:ok, {:this_way, events}, rest}
   end
 
+  # "Mounts and/or Vehicles that entered the battlefield under your control this turn".
+  def count([
+        {:plural, {:subtype, a}},
+        {:word, "and/or"},
+        {:plural, {:subtype, b}},
+        {:word, "that"},
+        {:word, "entered"},
+        {:word, "the"},
+        {:word, "battlefield"},
+        {:word, "under"},
+        {:word, "your"},
+        {:word, "control"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]) do
+    requirement = {:permanent, [{:subtypes, [a, b]}, {:controller, :you}]}
+    {:ok, {:happened_count, [{:enters, requirement, %{}}]}, rest}
+  end
+
+  # "For each permanent destroyed this way".
+  def count([{:noun, :permanent}, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest]) do
+    {:ok, events} = Trigger.read("a permanent is put into a graveyard from the battlefield")
+    {:ok, {:this_way, events}, rest}
+  end
+
   # "The number of creatures attacking you."
   def count([
         {:plural, {:type, :creature}},
@@ -1083,6 +1168,17 @@ defmodule Doppelgang.Oracle.Quantity do
     with true <- object.adjectives == [] and not object.other,
          {:ok, types} <- card_types(object.nouns),
          do: {:ok, {:exile_and_graveyard_cards, types}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Cards you own in exile".
+  defp counted(%Object{qualifiers: [owner: :you]} = object, [
+         {:word, "in"},
+         {:word, "exile"} | rest
+       ]) do
+    with true <- object.adjectives == [] and not object.other,
+         {:ok, types} <- card_types(object.nouns),
+         do: {:ok, {:exile_cards, types}, rest},
          else: (_ -> :error)
   end
 

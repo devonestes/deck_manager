@@ -554,6 +554,10 @@ defmodule Doppelgang.Oracle.Object do
   defp count([{:word, "up"}, {:word, "to"}, {:word, "that"}, {:word, "many"} | rest]),
     do: {{0, :that_many}, rest}
 
+  # "One, two, or three target creatures".
+  defp count([{:number, 1}, :comma, {:number, 2}, :comma, {:word, "or"}, {:number, 3} | rest]),
+    do: {{1, 3}, rest}
+
   defp count([{:number, a}, {:word, "or"}, {:number, b} | rest])
        when is_integer(a) and is_integer(b) and a < b,
        do: {{a, b}, rest}
@@ -1453,6 +1457,22 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   # "With mana value X", "X or less": the X of the spell or ability (202.3e).
+  # "With no abilities".
+  defp qualifier([{:word, "with"}, {:word, "no"}, {:plural, {:noun, :ability}} | rest]),
+    do: {:no_abilities, rest}
+
+  # "With mana value X plus 1".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:number, :x},
+         {:word, "plus"},
+         {:number, n} | rest
+       ])
+       when is_integer(n),
+       do: {{:mana_value, {:plus, n, :x}}, rest}
+
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, :x} | rest]) do
     case rest do
       [{:word, "or"}, {:word, "less"} | rest] -> {{:max_mana_value, :x}, rest}

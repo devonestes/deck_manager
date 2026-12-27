@@ -343,6 +343,7 @@ defmodule Doppelgang.Combat do
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
       not ring_evades?(game, attacker, blocker) and
+      not too_weak?(game, attacker, blocker, attacking) and
       Enum.all?(blocking, &blocks?(&1, attacking))
   end
 
@@ -398,6 +399,12 @@ defmodule Doppelgang.Combat do
     do: Characteristics.power(game, blocker) > n
 
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
+
+  # "Creatures with power less than ~'s power can't block it."
+  defp too_weak?(game, attacker, blocker, attacking),
+    do:
+      :not_blocked_by_weaker in attacking and
+        Characteristics.power(game, blocker) < Characteristics.power(game, attacker)
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
   # creature each combat".

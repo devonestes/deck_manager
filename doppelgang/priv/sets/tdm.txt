@@ -1,0 +1,836 @@
+booster|play
+variant|252|common=7,foil=1,nonFoilLand=1,rareMythicBoosterfun=1,uncommon=3,wildcard=1
+variant|63|common=7,foil=1,foilLand=1,rareMythicBoosterfun=1,uncommon=3,wildcard=1
+variant|4|common=6,foil=1,nonFoilLand=1,rareMythicBoosterfun=1,specialGuest=1,uncommon=3,wildcard=1
+variant|1|common=6,foil=1,foilLand=1,rareMythicBoosterfun=1,specialGuest=1,uncommon=3,wildcard=1
+sheet|common|plain|false
+card|Abzan Devotee|1
+card|Adorned Crocodile|1
+card|Agent of Kotis|1
+card|Aggressive Negotiations|1
+card|Ainok Wayfarer|1
+card|Alesha's Legacy|1
+card|Arashin Sunshield|1
+card|Bearer of Glory|1
+card|Boulderborn Dragon|1
+card|Caustic Exhale|1
+card|Champion of Dusan|1
+card|Coordinated Maneuver|1
+card|Cruel Truths|1
+card|Delta Bloodflies|1
+card|Devoted Duelist|1
+card|Dirgur Island Dragon|1
+card|Dispelling Exhale|1
+card|Dragon's Prey|1
+card|Dragonback Lancer|1
+card|Dragonstorm Globe|1
+card|Dusyut Earthcarver|1
+card|Embermouth Sentinel|1
+card|Evolving Wilds|1
+card|Feral Deathgorger|1
+card|Fire-Rim Form|1
+card|Focus the Mind|1
+card|Fortress Kin-Guard|1
+card|Gurmag Nightwatch|1
+card|Heritage Reclamation|1
+card|Highspire Bell-Ringer|1
+card|Humbling Elder|1
+card|Iceridge Serpent|1
+card|Jade-Cast Sentinel|1
+card|Jeskai Devotee|1
+card|Kin-Tree Nurturer|1
+card|Krotiq Nestguard|1
+card|Lightfoot Technique|1
+card|Mardu Devotee|1
+card|Meticulous Artisan|1
+card|Molten Exhale|1
+card|Monastery Messenger|1
+card|Narset's Rebuke|1
+card|Nightblade Brigade|1
+card|Osseous Exhale|1
+card|Piercing Exhale|1
+card|Poised Practitioner|1
+card|Rebellious Strike|1
+card|Reigning Victor|1
+card|Reputable Merchant|1
+card|Rescue Leopard|1
+card|Riling Dawnbreaker|1
+card|Ringing Strike Mastery|1
+card|Riverwalk Technique|1
+card|Roamer's Routine|1
+card|Sagu Pummeler|1
+card|Sagu Wildling|1
+card|Salt Road Packbeast|1
+card|Sandskitter Outrider|1
+card|Sarkhan's Resolve|1
+card|Seize Opportunity|1
+card|Shock Brigade|1
+card|Sibsig Appraiser|1
+card|Snakeskin Veil|1
+card|Snowmelt Stag|1
+card|Stormplain Detainment|1
+card|Stormshriek Feral|1
+card|Sultai Devotee|1
+card|Summit Intimidator|1
+card|Tempest Hawk|1
+card|Temur Devotee|1
+card|Temur Tawnyback|1
+card|Trade Route Envoy|1
+card|Twin Bolt|1
+card|Unburied Earthcarver|1
+card|Underfoot Underdogs|1
+card|Undergrowth Leopard|1
+card|Unending Whisper|1
+card|Watcher of the Wayside|1
+card|Wild Ride|1
+card|Wingspan Stride|1
+card|Worthy Cost|1
+sheet|foil|foil|false
+card|Abzan Devotee|1819300
+card|Abzan Monument|834624
+card|Adorned Crocodile|1819300
+card|Aegis Sculptor|834624
+card|Agent of Kotis|1819300
+card|Aggressive Negotiations|1819300
+card|Ainok Wayfarer|1819300
+card|Alchemist's Assistant|834624
+card|Alesha's Legacy|1819300
+card|All-Out Assault|169965
+card|Ambling Stormshell|339930
+card|Anafenza, Unyielding Lineage|339930
+card|Arashin Sunshield|1819300
+card|Armament Dragon|1016064
+card|Attuned Hunter|834624
+card|Auroral Procession|834624
+card|Avenger of the Fallen|339930
+card|Awaken the Honored Dead|339930
+card|Barrensteppe Siege|339930
+card|Bearer of Glory|1819300
+card|Betor, Kin to All|200205
+card|Bewildering Blizzard|834624
+card|Bloomvine Regent|339930
+card|Bone-Cairn Butcher|834624
+card|Boulderborn Dragon|2363620
+card|Breaching Dragonstorm|1016064
+card|Call the Spirit Dragons|169965
+card|Caustic Exhale|1819300
+card|Champion of Dusan|1819300
+card|Channeled Dragonfire|834624
+card|Clarion Conqueror|339930
+card|Constrictor Sage|834624
+card|Coordinated Maneuver|1819300
+card|Cori Mountain Monastery|339930
+card|Cori Mountain Stalwart|834624
+card|Cori-Steel Cutter|339930
+card|Corroding Dragonstorm|1016064
+card|Craterhoof Behemoth|169965
+card|Cruel Truths|1819300
+card|Dalkovan Encampment|339930
+card|Dalkovan Packbeasts|834624
+card|Death Begets Life|169965
+card|Defibrillating Current|834624
+card|Delta Bloodflies|1819300
+card|Descendant of Storms|834624
+card|Desperate Measures|834624
+card|Devoted Duelist|1819300
+card|Dirgur Island Dragon|2363620
+card|Dispelling Exhale|1819300
+card|Disruptive Stormbrood|1016064
+card|Dracogenesis|169965
+card|Dragon Sniper|834624
+card|Dragon's Prey|1819300
+card|Dragonback Assault|169965
+card|Dragonback Lancer|1819300
+card|Dragonbroods' Relic|834624
+card|Dragonclaw Strike|834624
+card|Dragonfire Blade|339930
+card|Dragonologist|339930
+card|Dragonstorm Forecaster|834624
+card|Dragonstorm Globe|1819300
+card|Dusyut Earthcarver|1819300
+card|Duty Beyond Death|834624
+card|Effortless Master|834624
+card|Elspeth, Storm Slayer|169965
+card|Embermouth Sentinel|1819300
+card|Encroaching Dragonstorm|1016064
+card|Equilibrium Adept|834624
+card|Eshki Dragonclaw|339930
+card|Essence Anchor|834624
+card|Evolving Wilds|1819300
+card|Fangkeeper's Familiar|339930
+card|Felothar, Dawn of the Abzan|339930
+card|Feral Deathgorger|2363620
+card|Fire-Rim Form|1819300
+card|Flamehold Grappler|339930
+card|Fleeting Effigy|834624
+card|Focus the Mind|1819300
+card|Formation Breaker|834624
+card|Fortress Kin-Guard|1819300
+card|Fresh Start|834624
+card|Frontier Bivouac|834624
+card|Frontline Rush|834624
+card|Frostcliff Siege|339930
+card|Furious Forebear|834624
+card|Glacial Dragonhunt|834624
+card|Glacierwood Siege|339930
+card|Great Arashin City|339930
+card|Gurmag Nightwatch|1819300
+card|Gurmag Rakshasa|834624
+card|Hardened Tactician|834624
+card|Herd Heirloom|339930
+card|Heritage Reclamation|1819300
+card|Highspire Bell-Ringer|1819300
+card|Hollowmurk Siege|339930
+card|Host of the Hereafter|834624
+card|Humbling Elder|1819300
+card|Hundred-Battle Veteran|834624
+card|Iceridge Serpent|1819300
+card|Inevitable Defeat|339930
+card|Inspirited Vanguard|834624
+card|Iridescent Tiger|834624
+card|Jade-Cast Sentinel|1819300
+card|Jeskai Brushmaster|834624
+card|Jeskai Devotee|1819300
+card|Jeskai Monument|834624
+card|Jeskai Revelation|169965
+card|Jeskai Shrinekeeper|1016064
+card|Karakyk Guardian|1016064
+card|Kheru Goldkeeper|1016064
+card|Kin-Tree Nurturer|1819300
+card|Kin-Tree Severance|834624
+card|Kishla Skimmer|834624
+card|Kishla Trawlers|834624
+card|Kishla Village|339930
+card|Knockout Maneuver|834624
+card|Kotis, the Fangkeeper|339930
+card|Krotiq Nestguard|1819300
+card|Krumar Initiate|834624
+card|Lasyd Prowler|339930
+card|Lie in Wait|834624
+card|Lightfoot Technique|1819300
+card|Lotuslight Dancers|339930
+card|Loxodon Battle Priest|834624
+card|Maelstrom of the Spirit Dragon|339930
+card|Magmatic Hellkite|400410
+card|Mammoth Bellow|834624
+card|Marang River Regent|339930
+card|Mardu Devotee|1819300
+card|Mardu Monument|834624
+card|Mardu Siegebreaker|339930
+card|Marshal of the Lost|834624
+card|Meticulous Artisan|1819300
+card|Mistrise Village|339930
+card|Molten Exhale|1819300
+card|Monastery Messenger|1819300
+card|Mox Jasper|169965
+card|Mystic Monastery|834624
+card|Naga Fleshcrafter|339930
+card|Narset's Rebuke|1819300
+card|Narset, Jeskai Waymaster|339930
+card|Nature's Rhythm|339930
+card|Neriv, Heart of the Storm|200205
+card|New Way Forward|339930
+card|Nightblade Brigade|1819300
+card|Nomad Outpost|834624
+card|Opulent Palace|834624
+card|Osseous Exhale|1819300
+card|Overwhelming Surge|834624
+card|Perennation|169965
+card|Piercing Exhale|1819300
+card|Poised Practitioner|1819300
+card|Purging Stormbrood|1016064
+card|Qarsi Revenant|339930
+card|Rainveil Rejuvenator|834624
+card|Rakshasa's Bargain|834624
+card|Rally the Monastery|834624
+card|Rebellious Strike|1819300
+card|Rediscover the Way|339930
+card|Reigning Victor|1819300
+card|Reputable Merchant|1819300
+card|Rescue Leopard|1819300
+card|Reverberating Summons|834624
+card|Revival of the Ancestors|339930
+card|Riling Dawnbreaker|2363620
+card|Ringing Strike Mastery|1819300
+card|Rite of Renewal|834624
+card|Riverwalk Technique|1819300
+card|Riverwheel Sweep|834624
+card|Roamer's Routine|1819300
+card|Roar of Endless Song|339930
+card|Roiling Dragonstorm|1016064
+card|Rot-Curse Rakshasa|169965
+card|Runescale Stormbrood|1016064
+card|Sage of the Fang|834624
+card|Sage of the Skies|339930
+card|Sagu Pummeler|1819300
+card|Sagu Wildling|2363620
+card|Salt Road Packbeast|1819300
+card|Salt Road Skirmish|834624
+card|Sandskitter Outrider|1819300
+card|Sandsteppe Citadel|834624
+card|Sarkhan's Resolve|1819300
+card|Sarkhan, Dragon Ascendant|339930
+card|Scavenger Regent|339930
+card|Seize Opportunity|1819300
+card|Severance Priest|339930
+card|Shiko, Paragon of the Way|200205
+card|Shock Brigade|1819300
+card|Shocking Sharpshooter|834624
+card|Sibsig Appraiser|1819300
+card|Sidisi, Regent of the Mire|339930
+card|Sinkhole Surveyor|339930
+card|Skirmish Rhino|834624
+card|Smile at Death|169965
+card|Snakeskin Veil|1819300
+card|Snowmelt Stag|1819300
+card|Songcrafter Mage|339930
+card|Sonic Shrieker|1016064
+card|Spectral Denial|834624
+card|Stadium Headliner|339930
+card|Stalwart Successor|834624
+card|Starry-Eyed Skyrider|834624
+card|Static Snare|834624
+card|Stillness in Motion|339930
+card|Stormbeacon Blade|834624
+card|Stormplain Detainment|1819300
+card|Stormscale Scion|169965
+card|Stormshriek Feral|2363620
+card|Strategic Betrayal|834624
+card|Sultai Devotee|1819300
+card|Sultai Monument|834624
+card|Summit Intimidator|1819300
+card|Sunpearl Kirin|834624
+card|Sunset Strikemaster|834624
+card|Surrak, Elusive Hunter|339930
+card|Synchronized Charge|834624
+card|Taigam, Master Opportunist|169965
+card|Teeming Dragonstorm|1016064
+card|Tempest Hawk|1819300
+card|Temur Battlecrier|339930
+card|Temur Devotee|1819300
+card|Temur Monument|834624
+card|Temur Tawnyback|1819300
+card|Tersa Lightshatter|339930
+card|Teval, Arbiter of Virtue|200205
+card|The Sibsig Ceremony|339930
+card|Thunder of Unity|339930
+card|Trade Route Envoy|1819300
+card|Traveling Botanist|834624
+card|Twin Bolt|1819300
+card|Twinmaw Stormbrood|1016064
+card|Ugin, Eye of the Storms|169965
+card|Unburied Earthcarver|1819300
+card|Underfoot Underdogs|1819300
+card|Undergrowth Leopard|1819300
+card|Unending Whisper|1819300
+card|United Battlefront|339930
+card|Unrooted Ancestor|834624
+card|Unsparing Boltcaster|834624
+card|Ureni's Rebuff|834624
+card|Ureni, the Song Unending|200205
+card|Venerated Stormsinger|834624
+card|Veteran Ice Climber|834624
+card|Voice of Victory|339930
+card|Wail of War|834624
+card|War Effort|834624
+card|Warden of the Grove|339930
+card|Watcher of the Wayside|1819300
+card|Wayspeaker Bodyguard|834624
+card|Whirlwing Stormbrood|1016064
+card|Wild Ride|1819300
+card|Windcrag Siege|339930
+card|Wingblade Disciple|834624
+card|Wingspan Stride|1819300
+card|Winternight Stories|339930
+card|Worthy Cost|1819300
+card|Yathan Roadwatcher|339930
+card|Yathan Tombguard|834624
+card|Zurgo's Vanguard|834624
+card|Zurgo, Thunder's Decree|339930
+sheet|foilLand|foil|false
+card|Bloodfell Caves|10
+card|Blossoming Sands|10
+card|Dismal Backwater|10
+card|Forest|3
+card|Island|3
+card|Jungle Hollow|10
+card|Mountain|3
+card|Plains|3
+card|Rugged Highlands|10
+card|Scoured Barrens|10
+card|Swamp|3
+card|Swiftwater Cliffs|10
+card|Thornwood Falls|10
+card|Tranquil Cove|10
+card|Wind-Scarred Crag|10
+sheet|nonFoilLand|plain|false
+card|Bloodfell Caves|10
+card|Blossoming Sands|10
+card|Dismal Backwater|10
+card|Forest|3
+card|Island|3
+card|Jungle Hollow|10
+card|Mountain|3
+card|Plains|3
+card|Rugged Highlands|10
+card|Scoured Barrens|10
+card|Swamp|3
+card|Swiftwater Cliffs|10
+card|Thornwood Falls|10
+card|Tranquil Cove|10
+card|Wind-Scarred Crag|10
+sheet|rareMythicBoosterfun|plain|false
+card|All-Out Assault|167
+card|Ambling Stormshell|334
+card|Anafenza, Unyielding Lineage|334
+card|Avenger of the Fallen|334
+card|Awaken the Honored Dead|334
+card|Barrensteppe Siege|334
+card|Betor, Kin to All|187
+card|Bloomvine Regent|334
+card|Call the Spirit Dragons|167
+card|Clarion Conqueror|334
+card|Cori Mountain Monastery|334
+card|Cori-Steel Cutter|334
+card|Craterhoof Behemoth|167
+card|Dalkovan Encampment|334
+card|Death Begets Life|167
+card|Dracogenesis|167
+card|Dragonback Assault|167
+card|Dragonfire Blade|334
+card|Dragonologist|334
+card|Elspeth, Storm Slayer|167
+card|Eshki Dragonclaw|334
+card|Fangkeeper's Familiar|334
+card|Felothar, Dawn of the Abzan|334
+card|Flamehold Grappler|334
+card|Frostcliff Siege|334
+card|Glacierwood Siege|334
+card|Great Arashin City|334
+card|Herd Heirloom|334
+card|Hollowmurk Siege|334
+card|Inevitable Defeat|334
+card|Jeskai Revelation|167
+card|Kishla Village|334
+card|Kotis, the Fangkeeper|334
+card|Lasyd Prowler|334
+card|Lotuslight Dancers|334
+card|Maelstrom of the Spirit Dragon|334
+card|Magmatic Hellkite|374
+card|Marang River Regent|334
+card|Mardu Siegebreaker|334
+card|Mistrise Village|334
+card|Mox Jasper|167
+card|Naga Fleshcrafter|334
+card|Narset, Jeskai Waymaster|334
+card|Nature's Rhythm|334
+card|Neriv, Heart of the Storm|187
+card|New Way Forward|334
+card|Perennation|167
+card|Qarsi Revenant|334
+card|Rediscover the Way|334
+card|Revival of the Ancestors|334
+card|Roar of Endless Song|334
+card|Rot-Curse Rakshasa|167
+card|Sage of the Skies|334
+card|Sarkhan, Dragon Ascendant|334
+card|Scavenger Regent|334
+card|Severance Priest|334
+card|Shiko, Paragon of the Way|187
+card|Sidisi, Regent of the Mire|334
+card|Sinkhole Surveyor|334
+card|Smile at Death|167
+card|Songcrafter Mage|334
+card|Stadium Headliner|334
+card|Stillness in Motion|334
+card|Stormscale Scion|167
+card|Surrak, Elusive Hunter|334
+card|Taigam, Master Opportunist|167
+card|Temur Battlecrier|334
+card|Tersa Lightshatter|334
+card|Teval, Arbiter of Virtue|187
+card|The Sibsig Ceremony|334
+card|Thunder of Unity|334
+card|Ugin, Eye of the Storms|167
+card|United Battlefront|334
+card|Ureni, the Song Unending|187
+card|Voice of Victory|334
+card|Warden of the Grove|334
+card|Windcrag Siege|334
+card|Winternight Stories|334
+card|Yathan Roadwatcher|334
+card|Zurgo, Thunder's Decree|334
+sheet|specialGuest|plain|false
+card|Arid Mesa|1
+card|Eerie Ultimatum|1
+card|Emergent Ultimatum|1
+card|Genesis Ultimatum|1
+card|Inspired Ultimatum|1
+card|Marsh Flats|1
+card|Misty Rainforest|1
+card|Ruinous Ultimatum|1
+card|Scalding Tarn|1
+card|Verdant Catacombs|1
+sheet|uncommon|plain|false
+card|Abzan Monument|1
+card|Aegis Sculptor|1
+card|Alchemist's Assistant|1
+card|Armament Dragon|1
+card|Attuned Hunter|1
+card|Auroral Procession|1
+card|Bewildering Blizzard|1
+card|Bone-Cairn Butcher|1
+card|Breaching Dragonstorm|1
+card|Channeled Dragonfire|1
+card|Constrictor Sage|1
+card|Cori Mountain Stalwart|1
+card|Corroding Dragonstorm|1
+card|Dalkovan Packbeasts|1
+card|Defibrillating Current|1
+card|Descendant of Storms|1
+card|Desperate Measures|1
+card|Disruptive Stormbrood|1
+card|Dragon Sniper|1
+card|Dragonbroods' Relic|1
+card|Dragonclaw Strike|1
+card|Dragonstorm Forecaster|1
+card|Duty Beyond Death|1
+card|Effortless Master|1
+card|Encroaching Dragonstorm|1
+card|Equilibrium Adept|1
+card|Essence Anchor|1
+card|Fleeting Effigy|1
+card|Formation Breaker|1
+card|Fresh Start|1
+card|Frontier Bivouac|1
+card|Frontline Rush|1
+card|Furious Forebear|1
+card|Glacial Dragonhunt|1
+card|Gurmag Rakshasa|1
+card|Hardened Tactician|1
+card|Host of the Hereafter|1
+card|Hundred-Battle Veteran|1
+card|Inspirited Vanguard|1
+card|Iridescent Tiger|1
+card|Jeskai Brushmaster|1
+card|Jeskai Monument|1
+card|Jeskai Shrinekeeper|1
+card|Karakyk Guardian|1
+card|Kheru Goldkeeper|1
+card|Kin-Tree Severance|1
+card|Kishla Skimmer|1
+card|Kishla Trawlers|1
+card|Knockout Maneuver|1
+card|Krumar Initiate|1
+card|Lie in Wait|1
+card|Loxodon Battle Priest|1
+card|Mammoth Bellow|1
+card|Mardu Monument|1
+card|Marshal of the Lost|1
+card|Mystic Monastery|1
+card|Nomad Outpost|1
+card|Opulent Palace|1
+card|Overwhelming Surge|1
+card|Purging Stormbrood|1
+card|Rainveil Rejuvenator|1
+card|Rakshasa's Bargain|1
+card|Rally the Monastery|1
+card|Reverberating Summons|1
+card|Rite of Renewal|1
+card|Riverwheel Sweep|1
+card|Roiling Dragonstorm|1
+card|Runescale Stormbrood|1
+card|Sage of the Fang|1
+card|Salt Road Skirmish|1
+card|Sandsteppe Citadel|1
+card|Shocking Sharpshooter|1
+card|Skirmish Rhino|1
+card|Sonic Shrieker|1
+card|Spectral Denial|1
+card|Stalwart Successor|1
+card|Starry-Eyed Skyrider|1
+card|Static Snare|1
+card|Stormbeacon Blade|1
+card|Strategic Betrayal|1
+card|Sultai Monument|1
+card|Sunpearl Kirin|1
+card|Sunset Strikemaster|1
+card|Synchronized Charge|1
+card|Teeming Dragonstorm|1
+card|Temur Monument|1
+card|Traveling Botanist|1
+card|Twinmaw Stormbrood|1
+card|Unrooted Ancestor|1
+card|Unsparing Boltcaster|1
+card|Ureni's Rebuff|1
+card|Venerated Stormsinger|1
+card|Veteran Ice Climber|1
+card|Wail of War|1
+card|War Effort|1
+card|Wayspeaker Bodyguard|1
+card|Whirlwing Stormbrood|1
+card|Wingblade Disciple|1
+card|Yathan Tombguard|1
+card|Zurgo's Vanguard|1
+sheet|wildcard|plain|false
+card|Abzan Devotee|287500
+card|Abzan Monument|1086129
+card|Adorned Crocodile|287500
+card|Aegis Sculptor|1086129
+card|Agent of Kotis|287500
+card|Aggressive Negotiations|287500
+card|Ainok Wayfarer|287500
+card|Alchemist's Assistant|1086129
+card|Alesha's Legacy|287500
+card|All-Out Assault|301590
+card|Ambling Stormshell|603180
+card|Anafenza, Unyielding Lineage|603180
+card|Arashin Sunshield|287500
+card|Armament Dragon|1442529
+card|Attuned Hunter|1086129
+card|Auroral Procession|1086129
+card|Avenger of the Fallen|603180
+card|Awaken the Honored Dead|603180
+card|Barrensteppe Siege|603180
+card|Bearer of Glory|287500
+card|Betor, Kin to All|360990
+card|Bewildering Blizzard|1086129
+card|Bloomvine Regent|603180
+card|Bone-Cairn Butcher|1086129
+card|Boulderborn Dragon|1356700
+card|Breaching Dragonstorm|1442529
+card|Call the Spirit Dragons|301590
+card|Caustic Exhale|287500
+card|Champion of Dusan|287500
+card|Channeled Dragonfire|1086129
+card|Clarion Conqueror|603180
+card|Constrictor Sage|1086129
+card|Coordinated Maneuver|287500
+card|Cori Mountain Monastery|603180
+card|Cori Mountain Stalwart|1086129
+card|Cori-Steel Cutter|603180
+card|Corroding Dragonstorm|1442529
+card|Craterhoof Behemoth|301590
+card|Cruel Truths|287500
+card|Dalkovan Encampment|603180
+card|Dalkovan Packbeasts|1086129
+card|Death Begets Life|301590
+card|Defibrillating Current|1086129
+card|Delta Bloodflies|287500
+card|Descendant of Storms|1086129
+card|Desperate Measures|1086129
+card|Devoted Duelist|287500
+card|Dirgur Island Dragon|1356700
+card|Dispelling Exhale|287500
+card|Disruptive Stormbrood|1442529
+card|Dracogenesis|301590
+card|Dragon Sniper|1086129
+card|Dragon's Prey|287500
+card|Dragonback Assault|301590
+card|Dragonback Lancer|287500
+card|Dragonbroods' Relic|1086129
+card|Dragonclaw Strike|1086129
+card|Dragonfire Blade|603180
+card|Dragonologist|603180
+card|Dragonstorm Forecaster|1086129
+card|Dragonstorm Globe|287500
+card|Dusyut Earthcarver|287500
+card|Duty Beyond Death|1086129
+card|Effortless Master|1086129
+card|Elspeth, Storm Slayer|301590
+card|Embermouth Sentinel|287500
+card|Encroaching Dragonstorm|1442529
+card|Equilibrium Adept|1086129
+card|Eshki Dragonclaw|603180
+card|Essence Anchor|1086129
+card|Evolving Wilds|287500
+card|Fangkeeper's Familiar|603180
+card|Felothar, Dawn of the Abzan|603180
+card|Feral Deathgorger|1356700
+card|Fire-Rim Form|287500
+card|Flamehold Grappler|603180
+card|Fleeting Effigy|1086129
+card|Focus the Mind|287500
+card|Formation Breaker|1086129
+card|Fortress Kin-Guard|287500
+card|Fresh Start|1086129
+card|Frontier Bivouac|1086129
+card|Frontline Rush|1086129
+card|Frostcliff Siege|603180
+card|Furious Forebear|1086129
+card|Glacial Dragonhunt|1086129
+card|Glacierwood Siege|603180
+card|Great Arashin City|603180
+card|Gurmag Nightwatch|287500
+card|Gurmag Rakshasa|1086129
+card|Hardened Tactician|1086129
+card|Herd Heirloom|603180
+card|Heritage Reclamation|287500
+card|Highspire Bell-Ringer|287500
+card|Hollowmurk Siege|603180
+card|Host of the Hereafter|1086129
+card|Humbling Elder|287500
+card|Hundred-Battle Veteran|1086129
+card|Iceridge Serpent|287500
+card|Inevitable Defeat|603180
+card|Inspirited Vanguard|1086129
+card|Iridescent Tiger|1086129
+card|Jade-Cast Sentinel|287500
+card|Jeskai Brushmaster|1086129
+card|Jeskai Devotee|287500
+card|Jeskai Monument|1086129
+card|Jeskai Revelation|301590
+card|Jeskai Shrinekeeper|1442529
+card|Karakyk Guardian|1442529
+card|Kheru Goldkeeper|1442529
+card|Kin-Tree Nurturer|287500
+card|Kin-Tree Severance|1086129
+card|Kishla Skimmer|1086129
+card|Kishla Trawlers|1086129
+card|Kishla Village|603180
+card|Knockout Maneuver|1086129
+card|Kotis, the Fangkeeper|603180
+card|Krotiq Nestguard|287500
+card|Krumar Initiate|1086129
+card|Lasyd Prowler|603180
+card|Lie in Wait|1086129
+card|Lightfoot Technique|287500
+card|Lotuslight Dancers|603180
+card|Loxodon Battle Priest|1086129
+card|Maelstrom of the Spirit Dragon|603180
+card|Magmatic Hellkite|721980
+card|Mammoth Bellow|1086129
+card|Marang River Regent|603180
+card|Mardu Devotee|287500
+card|Mardu Monument|1086129
+card|Mardu Siegebreaker|603180
+card|Marshal of the Lost|1086129
+card|Meticulous Artisan|287500
+card|Mistrise Village|603180
+card|Molten Exhale|287500
+card|Monastery Messenger|287500
+card|Mox Jasper|301590
+card|Mystic Monastery|1086129
+card|Naga Fleshcrafter|603180
+card|Narset's Rebuke|287500
+card|Narset, Jeskai Waymaster|603180
+card|Nature's Rhythm|603180
+card|Neriv, Heart of the Storm|360990
+card|New Way Forward|603180
+card|Nightblade Brigade|287500
+card|Nomad Outpost|1086129
+card|Opulent Palace|1086129
+card|Osseous Exhale|287500
+card|Overwhelming Surge|1086129
+card|Perennation|301590
+card|Piercing Exhale|287500
+card|Poised Practitioner|287500
+card|Purging Stormbrood|1442529
+card|Qarsi Revenant|603180
+card|Rainveil Rejuvenator|1086129
+card|Rakshasa's Bargain|1086129
+card|Rally the Monastery|1086129
+card|Rebellious Strike|287500
+card|Rediscover the Way|603180
+card|Reigning Victor|287500
+card|Reputable Merchant|287500
+card|Rescue Leopard|287500
+card|Reverberating Summons|1086129
+card|Revival of the Ancestors|603180
+card|Riling Dawnbreaker|1356700
+card|Ringing Strike Mastery|287500
+card|Rite of Renewal|1086129
+card|Riverwalk Technique|287500
+card|Riverwheel Sweep|1086129
+card|Roamer's Routine|287500
+card|Roar of Endless Song|603180
+card|Roiling Dragonstorm|1442529
+card|Rot-Curse Rakshasa|301590
+card|Runescale Stormbrood|1442529
+card|Sage of the Fang|1086129
+card|Sage of the Skies|603180
+card|Sagu Pummeler|287500
+card|Sagu Wildling|1356700
+card|Salt Road Packbeast|287500
+card|Salt Road Skirmish|1086129
+card|Sandskitter Outrider|287500
+card|Sandsteppe Citadel|1086129
+card|Sarkhan's Resolve|287500
+card|Sarkhan, Dragon Ascendant|603180
+card|Scavenger Regent|603180
+card|Seize Opportunity|287500
+card|Severance Priest|603180
+card|Shiko, Paragon of the Way|360990
+card|Shock Brigade|287500
+card|Shocking Sharpshooter|1086129
+card|Sibsig Appraiser|287500
+card|Sidisi, Regent of the Mire|603180
+card|Sinkhole Surveyor|603180
+card|Skirmish Rhino|1086129
+card|Smile at Death|301590
+card|Snakeskin Veil|287500
+card|Snowmelt Stag|287500
+card|Songcrafter Mage|603180
+card|Sonic Shrieker|1442529
+card|Spectral Denial|1086129
+card|Stadium Headliner|603180
+card|Stalwart Successor|1086129
+card|Starry-Eyed Skyrider|1086129
+card|Static Snare|1086129
+card|Stillness in Motion|603180
+card|Stormbeacon Blade|1086129
+card|Stormplain Detainment|287500
+card|Stormscale Scion|301590
+card|Stormshriek Feral|1356700
+card|Strategic Betrayal|1086129
+card|Sultai Devotee|287500
+card|Sultai Monument|1086129
+card|Summit Intimidator|287500
+card|Sunpearl Kirin|1086129
+card|Sunset Strikemaster|1086129
+card|Surrak, Elusive Hunter|603180
+card|Synchronized Charge|1086129
+card|Taigam, Master Opportunist|301590
+card|Teeming Dragonstorm|1442529
+card|Tempest Hawk|287500
+card|Temur Battlecrier|603180
+card|Temur Devotee|287500
+card|Temur Monument|1086129
+card|Temur Tawnyback|287500
+card|Tersa Lightshatter|603180
+card|Teval, Arbiter of Virtue|360990
+card|The Sibsig Ceremony|603180
+card|Thunder of Unity|603180
+card|Trade Route Envoy|287500
+card|Traveling Botanist|1086129
+card|Twin Bolt|287500
+card|Twinmaw Stormbrood|1442529
+card|Ugin, Eye of the Storms|301590
+card|Unburied Earthcarver|287500
+card|Underfoot Underdogs|287500
+card|Undergrowth Leopard|287500
+card|Unending Whisper|287500
+card|United Battlefront|603180
+card|Unrooted Ancestor|1086129
+card|Unsparing Boltcaster|1086129
+card|Ureni's Rebuff|1086129
+card|Ureni, the Song Unending|360990
+card|Venerated Stormsinger|1086129
+card|Veteran Ice Climber|1086129
+card|Voice of Victory|603180
+card|Wail of War|1086129
+card|War Effort|1086129
+card|Warden of the Grove|603180
+card|Watcher of the Wayside|287500
+card|Wayspeaker Bodyguard|1086129
+card|Whirlwing Stormbrood|1442529
+card|Wild Ride|287500
+card|Windcrag Siege|603180
+card|Wingblade Disciple|1086129
+card|Wingspan Stride|287500
+card|Winternight Stories|603180
+card|Worthy Cost|287500
+card|Yathan Roadwatcher|603180
+card|Yathan Tombguard|1086129
+card|Zurgo's Vanguard|1086129
+card|Zurgo, Thunder's Decree|603180

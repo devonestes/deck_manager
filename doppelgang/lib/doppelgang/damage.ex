@@ -135,13 +135,25 @@ defmodule Doppelgang.Damage do
     end)
   end
 
-  defp dealt_in_combat(s, id, :combat_damage) do
-    if State.permanent(s, id),
-      do: State.update_permanent(s, id, &%{&1 | dealt_combat_damage: true}),
-      else: s
-  end
+  # Whether it has dealt damage, and combat damage, since it entered.
+  defp dealt_in_combat(s, id, kind) do
+    combat? = kind == :combat_damage
 
-  defp dealt_in_combat(s, _id, _kind), do: s
+    case State.permanent(s, id) do
+      %{dealt_damage: true, dealt_combat_damage: before} when before or not combat? ->
+        s
+
+      nil ->
+        s
+
+      _ ->
+        State.update_permanent(
+          s,
+          id,
+          &%{&1 | dealt_damage: true, dealt_combat_damage: &1.dealt_combat_damage or combat?}
+        )
+    end
+  end
 
   # The kind of counters a permanent of the source's controller has them put instead.
   defp counters_instead(s, source, permanent, kind) do

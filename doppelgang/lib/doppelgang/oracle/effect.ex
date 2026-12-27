@@ -426,6 +426,18 @@ defmodule Doppelgang.Oracle.Effect do
     end
   end
 
+  # "Double the power of target creature you control until end of turn".
+  defp effect([
+         {:word, "double"},
+         {:word, "the"},
+         {:word, "power"},
+         {:word, "of"} | rest
+       ]) do
+    with {:ok, object, rest} <- object(rest) do
+      until_end_of_turn(%__MODULE__{verb: :double, object: object, keywords: [:power]}, rest)
+    end
+  end
+
   defp effect([{:word, "double"}, :self, {:word, "'s"}, {:word, "power"} | rest]) do
     with {:ok, object, []} <- object([:self]),
          do:
@@ -1854,6 +1866,10 @@ defmodule Doppelgang.Oracle.Effect do
        do: {:ok, {:ref, :it}, rest}
 
   defp object([{:word, "those"}, {:plural, noun} | rest])
+       when noun in [{:type, :creature}, {:noun, :permanent}],
+       do: {:ok, {:ref, :those}, rest}
+
+  defp object([{:word, "each"}, {:word, "of"}, {:word, "those"}, {:plural, noun} | rest])
        when noun in [{:type, :creature}, {:noun, :permanent}],
        do: {:ok, {:ref, :those}, rest}
 
