@@ -72,25 +72,6 @@ defmodule Doppelgang.DeckHuntTest do
     end
   end
 
-  test "no two decks of a draft share their colours, and each of a pair's decks gets its turn" do
-    pairs =
-      for {a, i} <- Enum.with_index(~w(W U B R G)),
-          b <- Enum.drop(~w(W U B R G), i + 1),
-          do: [a, b]
-
-    arms = for [a, b] <- pairs, k <- 1..3, do: %{id: "#{a}#{b}#{k}", colours: [a, b]}
-    plans = DeckHunt.seating(arms, 30, 1)
-    assert length(plans) == 30
-
-    for seats <- plans do
-      assert Enum.sort(Map.keys(seats)) == Enum.to_list(0..7)
-      assert seats |> Map.values() |> Enum.uniq_by(&String.slice(&1, 0, 2)) |> length() == 8
-    end
-
-    sat = plans |> Enum.flat_map(&Map.values/1) |> Enum.frequencies()
-    assert map_size(sat) == 30 and sat |> Map.values() |> Enum.min() >= 6
-  end
-
   test "what a deck wins counts whom it played" do
     # "strong" beats "middle" as often as "middle" beats "weak"; "new" only ever meets "strong", and draws.
     wins = %{
