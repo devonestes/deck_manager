@@ -506,7 +506,12 @@ defmodule Doppelgang.Rules do
           %{
             o
             | card: card,
-              counters: State.entering_counters(s, copy),
+              counters:
+                Map.merge(
+                  State.entering_counters(s, copy),
+                  if(choice[:same_counters], do: original.counters, else: %{}),
+                  fn _kind, a, b -> a + b end
+                ),
               tapped:
                 o.tapped or State.enters_tapped?(s, p, card) or
                   State.others_enter_tapped?(s, copy),

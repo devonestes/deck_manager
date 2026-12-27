@@ -1580,9 +1580,10 @@ defmodule Doppelgang.Oracle.Effect do
   defp subtyped_token(colours, subtypes, types, rest) do
     with [_ | _] <- types,
          [{:noun, :token} | rest] <- rest,
+         {name, rest} = token_name(rest),
          {:ok, [], quotes, rest} when quotes != nil <- token_with(rest) do
       {:ok,
-       %{
+       Map.merge(name, %{
          power: nil,
          toughness: nil,
          colours: colours,
@@ -1590,7 +1591,7 @@ defmodule Doppelgang.Oracle.Effect do
          types: for({:type, t} <- types, do: t),
          keywords: [],
          quote: quotes
-       }, rest}
+       }), rest}
     else
       _ -> :error
     end

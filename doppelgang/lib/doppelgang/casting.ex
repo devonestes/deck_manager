@@ -57,6 +57,8 @@ defmodule Doppelgang.Casting do
   @other_faces [:adventure, :omen, :split, :back_face]
   @faces [:aftermath | @other_faces]
 
+  # The ways of casting that are flashback, or like it (702.34, 702.180).
+  @flashbacks [:flashback, :granted_flashback, :granted_harmonize]
   @other_card {:cost, :exile, :other_card}
 
   # 702.166a: "sacrifice an artifact, enchantment, or token".
@@ -140,8 +142,15 @@ defmodule Doppelgang.Casting do
   defp top_permission(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
       permanent.controller == p and
-        Enum.find_value(permanent.card.cast_from_top || [], fn {filters, extra} ->
-          if Doppelgang.Target.spell?(object, filters, p), do: {extra}
+        Enum.find_value(permanent.card.cast_from_top || [], fn
+          {filters, extra} ->
+            if Doppelgang.Target.spell?(object, filters, p), do: {extra}
+
+          # Once during each of their turns.
+          {filters, extra, :once} ->
+            if s.active == p and :top not in used(s, permanent) and
+                 Doppelgang.Target.spell?(object, filters, p),
+               do: {extra, permanent.id}
         end)
     end)
   end
@@ -237,6 +246,14 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
 
+    # "You may cast this card from exile."
+    own_from_exile =
+      for object <- State.player(s, p).exile,
+          object.card.cast_from_exile,
+          timely?(s, p, object.card),
+          castable?(s, p, object, :from_exile),
+          do: {:cast_with, object.id, :from_exile}
+
     # A permanent lets its controller cast cards from exile during their turn
     # (`Card.exile_casting`).
     from_exile_permitted =
@@ -321,6 +338,7 @@ defmodule Doppelgang.Casting do
       permitted ++
       from_top ++
       from_exile ++
+      (own_from_exile -- from_exile) ++
       from_exile_permitted ++
       other_ways(s, p) ++ faces ++ backs ++ aftermath ++ prepared
   end
@@ -621,7 +639,8 @@ defmodule Doppelgang.Casting do
 
   defp permits?(%{type: type, max: max}, card),
     do:
-      (type == :any or (type == :permanent and Card.permanent?(card)) or type in card.types) and
+      (type == :any or (type == :permanent and Card.permanent?(card)) or type in card.types or
+         (is_tuple(type) and Enum.all?(elem(type, 1), &(&1 in card.types)))) and
         Card.mana_value(card) <= max
 
   defp graveyard_methods(s, p, %{card: card} = object, retrace) do
@@ -632,7 +651,9 @@ defmodule Doppelgang.Casting do
     mayhem? =
       card.mayhem != nil and Enum.member?(State.this_turn(s), {:discard, p, card.name, object.id})
 
-    if(card.escape, do: [:escape], else: []) ++
+    if(card.beam_up, do: [:beam_up], else: []) ++
+      if(granted_beam(s, p, card), do: [:granted_beam_up], else: []) ++
+      if(card.escape, do: [:escape], else: []) ++
       if(granted_escape(s, p, object), do: [:granted_escape], else: []) ++
       if(mayhem?, do: [:mayhem], else: []) ++
       if(retrace?, do: [:retrace], else: []) ++
@@ -640,6 +661,14 @@ defmodule Doppelgang.Casting do
         kind <- card.from_graveyard_with,
         do: if(kind == :normal, do: :from_graveyard, else: kind)
       )
+  end
+
+  # The permanent of `p`'s that gives instants and sorceries in their graveyard beam me up
+  # (`Card.graveyard_beam`), or nil.
+  defp granted_beam(s, p, card) do
+    if (Card.instant?(card) or Card.sorcery?(card)) and s.active == p and
+         s.step in [:main1, :main2],
+       do: Enum.find(Characteristics.saying(s, :graveyard_beam), &(&1.controller == p))
   end
 
   # What casting `object` with the escape a permanent of `p`'s gives it costs besides its mana
@@ -811,7 +840,7 @@ defmodule Doppelgang.Casting do
   def castable?(_s, _p, %{card: %{mana_cost: []}}, method)
       when method in [:normal, :may_play, :may_cast, :by_effect, :permitted, :library_top] or
              method in [:exile_permission, :retrace, :from_graveyard, :granted_escape] or
-             method in [:granted_flashback, :granted_harmonize],
+             method in [:granted_flashback, :granted_harmonize, :granted_beam_up],
       do: false
 
   # Nor has it a flashback cost, given flashback by an effect.
@@ -954,8 +983,10 @@ defmodule Doppelgang.Casting do
     {basis, _way} = parts(method)
 
     case basis do
-      :library_top -> with({costs} <- top_permission(s, p, object), do: costs)
+      :library_top -> top_permission(s, p, object) |> elem(0)
       :granted_escape -> granted_escape(s, p, object) || []
+      :beam_up -> [{:return_a, beamed()}]
+      :granted_beam_up -> [{:return_a, beamed(granted_beam(s, p, object.card))}]
       # 702.81a: retrace, its mana cost and discarding a land card.
       :retrace -> [{:discard_a, :land}]
       :from_graveyard -> object.card.from_graveyard_costs
@@ -963,6 +994,12 @@ defmodule Doppelgang.Casting do
       :permitted -> permitted_costs(s, p, object)
       _ -> []
     end
+  end
+
+  # What may be beamed up for a spell: a creature its caster controls, but not `except`.
+  defp beamed(except \\ nil) do
+    except = if except, do: [{:not_ids, [except.id]}], else: []
+    {:creature, [{:controller, :you}, {:without, :cant_be_beamed} | except]}
   end
 
   defp permitted_costs(s, p, object) do
@@ -1116,6 +1153,9 @@ defmodule Doppelgang.Casting do
       most -> max(most, Characteristics.toughness(s, o))
     end
   end
+
+  def reduction(s, p, {:different_names, requirement}),
+    do: Condition.different_names(s, requirement, p)
 
   # Domain: the basic land types among the lands they control.
   def reduction(s, p, {:basic_land_types, :you}), do: Characteristics.domain(s, p)
@@ -1359,6 +1399,7 @@ defmodule Doppelgang.Casting do
              :by_effect,
              :exile_permission,
              :granted_escape,
+             :granted_beam_up,
              :retrace
            ],
       do: costs(card, :normal)
@@ -1371,6 +1412,7 @@ defmodule Doppelgang.Casting do
 
   # 702.138a: escape, an alternative cost from the graveyard.
   def costs(card, :escape), do: alternative(card, card.escape)
+  def costs(card, :beam_up), do: alternative(card, card.beam_up)
   def costs(card, :mayhem), do: alternative(card, card.mayhem)
   def costs(card, :foretold), do: {card.foretell, card.additional_costs}
   # 702.35a: madness, an alternative cost from exile.
@@ -2816,12 +2858,15 @@ defmodule Doppelgang.Casting do
       {:permanent, used, key} ->
         permission = State.permanent(s, used).card.graveyard_casting
         gains = Map.get(permission, :gains)
+        counters = Map.get(permission, :counters, %{})
 
         s = use_permission(s, used, key)
         # The spell is the next object there is. (It needn't be on top of the stack once it's
         # started: with nothing to choose or pay, what triggers on it is there already.)
         spell = s.next_id
         s = start_cast(s, p, object, method, permission.max)
+        # 614.1c: with these counters, the permanent it becomes.
+        s = if counters == %{}, do: s, else: State.add_effect(s, spell, %{enters_with: counters})
 
         # What the spell gains, the permanent it becomes has (611.2c).
         if gains, do: gain(s, spell, gains), else: s
@@ -2835,6 +2880,13 @@ defmodule Doppelgang.Casting do
     s
     |> State.update_card(object.id, &%{&1 | pay: pay})
     |> start_cast(p, object, method)
+  end
+
+  defp start_by(s, p, object, method, :library_top) do
+    case top_permission(s, p, %{object | card: cast_as(object.card, method)}) do
+      {_costs, id} -> s |> start_cast(p, object, method) |> use_permission(id, :top)
+      _ -> start_cast(s, p, object, method)
+    end
   end
 
   defp start_by(s, p, object, method, _basis), do: start_cast(s, p, object, method)
@@ -2875,7 +2927,13 @@ defmodule Doppelgang.Casting do
     object = Enum.find(Map.fetch!(State.player(s, owner), zone), &(&1.id == id))
     {spell, s} = State.move(s, owner, zone, id, :stack)
     # Escape is escape, whatever gives it.
-    cast_with = way || if basis == :granted_escape, do: :escape, else: basis
+    cast_with =
+      way ||
+        case basis do
+          :granted_escape -> :escape
+          :granted_beam_up -> :beam_up
+          basis -> basis
+        end
 
     s =
       if zone == :exile and match?({m, _} when m in [:may_play, :may_cast], object.may_cast),
@@ -2905,7 +2963,7 @@ defmodule Doppelgang.Casting do
           spell
           | cast_from: zone,
             cast_with: if(method != :normal, do: cast_with),
-            flashback: basis in [:flashback, :granted_flashback, :granted_harmonize],
+            flashback: basis in [:beam_up, :granted_beam_up | @flashbacks],
             card: %{Card.cast_as(spell.card, way || basis) | painted: s.paint},
             sacrifice_at:
               if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
@@ -2917,7 +2975,7 @@ defmodule Doppelgang.Casting do
     # For card counting: a card cast from somewhere other than the hand.
     s =
       cond do
-        basis in [:flashback, :granted_flashback, :granted_harmonize] ->
+        basis in @flashbacks ->
           State.event(s, {:flashback, p, spell.card.name})
 
         zone != :hand ->
@@ -3023,7 +3081,8 @@ defmodule Doppelgang.Casting do
       end
 
     # Everything has been added to the cost: what's still to be taken off it is now.
-    continue(s, p, id, requirements ++ cost_choices(costs), with_x(mana, 0))
+    shared = if spell.modes == nil and spell.card.spell, do: shared(spell.card.spell.effects), else: []
+    continue(s, p, id, requirements ++ shared ++ cost_choices(costs), with_x(mana, 0))
   end
 
   defp announce(s, p, id, {mana, costs}, [step | rest] = steps) do
@@ -3719,6 +3778,17 @@ defmodule Doppelgang.Casting do
   defp target_meets?(_s, _target, _requirement, _p), do: false
 
   @doc """
+  601.2d: "distribute two +1/+1 counters among one or two target creatures": what's divided among
+  the targets once they're chosen, `[{:share, n}]`, or `[]`.
+  """
+  def shared(effects) do
+    Enum.find_value(effects, [], fn
+      {:put_counters, _kind, {:amount, {:divided, n, _}}, _} -> [{:share, n}]
+      _ -> nil
+    end)
+  end
+
+  @doc """
   Moves casting (or activating, see `Doppelgang.Activation`) on: the next
   target or cost choice, then the mana, then the player receives priority.
   `left` holds target requirements, `:unchosen` (a target of a mode not
@@ -3755,6 +3825,20 @@ defmodule Doppelgang.Casting do
   end
 
   # No target to divide among (X was 0): nothing to choose.
+  def continue(s, p, id, [{:share, n} | rest], cost) do
+    targets = spell(s, id).targets
+
+    if Enum.count(targets, & &1) == length(targets) and length(targets) > 1 do
+      s
+      |> State.update_spell(id, &%{&1 | division: []})
+      |> continue(p, id, [{:divide, n} | rest], cost)
+    else
+      # The one there is gets them all.
+      division = for t <- targets, do: if(t, do: n, else: 0)
+      s |> State.update_spell(id, &%{&1 | division: division}) |> continue(p, id, rest, cost)
+    end
+  end
+
   def continue(s, p, id, [{:any_number, _, 0} | rest], cost), do: continue(s, p, id, rest, cost)
 
   def continue(s, p, id, [:unchosen | rest], cost) do

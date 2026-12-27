@@ -404,7 +404,25 @@ defmodule Doppelgang.Target do
   what's targeting it.
   """
   def permanent?(game, object, requirement, caster, source),
-    do: matches?(game, object, requirement, caster, source) and targetable?(game, object, caster)
+    do:
+      matches?(game, object, requirement, caster, source) and
+        targetable?(game, object, caster) and
+        not source_barred?(game, object, caster, source)
+
+  # "~ can't be the target of abilities from artifact sources your opponents control."
+  defp source_barred?(_game, _object, _caster, nil), do: false
+  defp source_barred?(_game, %{controller: c}, c, _source), do: false
+
+  defp source_barred?(game, object, _caster, source) do
+    case for({:no_abilities_from, type} <- Characteristics.keywords(game, object), do: type) do
+      [] ->
+        false
+
+      types ->
+        source = permanent_of(game, source) || get_in(game.last_known, [source, :object])
+        source != nil and Enum.any?(Characteristics.types(game, source), &(&1 in types))
+    end
+  end
 
   @doc """
   Whether a permanent fits a requirement, targeted or not ("the number of
@@ -646,6 +664,7 @@ defmodule Doppelgang.Target do
   # 715.2: "have an Adventure".
   def card_holds?(card, :adventure), do: match?({:adventure, _}, card.spell_face)
 
+  def card_holds?(card, :modal), do: match?(%{modes: _}, card.spell)
   def card_holds?(card, :historic), do: historic?(card.types, card.supertypes, card.subtypes)
   def card_holds?(card, {:with, keyword}), do: keyword in card.keywords
 
@@ -669,6 +688,7 @@ defmodule Doppelgang.Target do
   # Whose graveyard it's in: `candidates/5` looks only there.
   def card_holds?(_card, {:owner, _whose}), do: true
   def card_holds?(card, {:subtypes, subtypes}), do: Enum.any?(card.subtypes, &(&1 in subtypes))
+  def card_holds?(card, {:subtype, subtype}), do: subtype in card.subtypes
   def card_holds?(card, {:named, name}), do: card.name == name
   # "Other than a basic land card": without one of those qualities at least.
   def card_holds?(card, {:not_all, filters}), do: not Enum.all?(filters, &card_holds?(card, &1))
@@ -1089,6 +1109,11 @@ defmodule Doppelgang.Target do
     source = Enum.find(game.battlefield, &(&1.id == source))
     source == nil or source.chosen_permanent != o.id
   end
+
+  defp holds?(_game, o, {:not_ids, ids}, _caster, _source), do: o.id not in ids
+
+  defp holds?(game, o, {:with_attached, subtype}, _caster, _source),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and subtype in &1.card.subtypes))
 
   defp holds?(_game, o, {:ids, ids}, _caster, _source), do: o.id in ids
 

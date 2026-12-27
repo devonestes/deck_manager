@@ -1853,6 +1853,14 @@ defmodule Doppelgang.State do
         ability = %{source: aura.id, targets: [], effects: effects}
         Doppelgang.Resolution.instead(s, {effects, %{aura | ability: ability}})
 
+      kind = mended_without(s, object) ->
+        s
+        |> update_permanent(
+          object.id,
+          &%{&1 | damage: 0, deathtouched: false, counters: Map.delete(&1.counters, kind)}
+        )
+        |> event({:remove_counters, object.id, kind, Map.fetch!(object.counters, kind)})
+
       # 702.89a: umbra armor, "if enchanted creature would be destroyed, instead remove all
       # damage from it and destroy this Aura".
       umbra != nil ->
@@ -1870,6 +1878,19 @@ defmodule Doppelgang.State do
       true ->
         s |> leave_battlefield(object, :graveyard) |> elem(1)
     end
+  end
+
+  # The kind of counter it loses instead of being destroyed, its damage healed.
+  defp mended_without(s, object) do
+    Enum.find_value(Characteristics.saying(s, :replacements), fn o ->
+      Enum.find_value(o.card.replacements, fn
+        %{event: :destroy, of: what, mended_without: kind} ->
+          if Doppelgang.Target.matches?(s, object, what, o.controller, o.id), do: kind
+
+        _ ->
+          nil
+      end)
+    end)
   end
 
   defp destroyed_instead(s, object) do

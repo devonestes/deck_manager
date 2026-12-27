@@ -36,7 +36,7 @@ defmodule Doppelgang.Events do
   @spec apply(State.t(), event) :: State.t()
   # 119.7: a player who can't gain life doesn't.
   def apply(s, {:gain_life, p, n}) do
-    if State.player_has?(s, p, :cant_gain_life) do
+    if State.player_has?(s, p, :cant_gain_life) or State.player_has?(s, p, :life_locked) do
       s
     else
       n = replace(s, :gain_life, p, n)
@@ -44,12 +44,20 @@ defmodule Doppelgang.Events do
     end
   end
 
+  # 119.7-8: a life total that can't change isn't lost from, nor by damage.
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
-    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({kind, p, n})
+    if State.player_has?(s, p, :life_locked), do: s, else: lose(s, kind, p, n)
   end
 
-  def apply(s, {:damage_life, p, n}),
-    do: State.update_player(s, p, &%{&1 | life: &1.life - n})
+  def apply(s, {:damage_life, p, n}) do
+    if State.player_has?(s, p, :life_locked),
+      do: s,
+      else: State.update_player(s, p, &%{&1 | life: &1.life - n})
+  end
+
+  defp lose(s, kind, p, n) do
+    s |> State.update_player(p, &%{&1 | life: &1.life - n}) |> State.event({kind, p, n})
+  end
 
   @doc """
   `n` after the permanents' replacement effects for `event` happening to player `p`.
@@ -70,7 +78,7 @@ defmodule Doppelgang.Events do
     lasting =
       if event == :damage,
         do: for(%{damage_to: ^p, change: change} <- s.effects, do: change),
-        else: []
+        else: lasting(s, event, opts[:object])
 
     case changes(s, Characteristics.saying(s, :replacements), event, p, opts, lasting) do
       [] ->
@@ -81,6 +89,12 @@ defmodule Doppelgang.Events do
         for {:times, k} <- changes, reduce: plus, do: (acc -> acc * k)
     end
   end
+
+  # "Until end of turn, if one or more counters would be put on a permanent you control, ...".
+  defp lasting(s, :put_counters, %{controller: c}),
+    do: for(%{counters_changed: change, player: ^c} <- s.effects, do: change)
+
+  defp lasting(_s, _event, _object), do: []
 
   defp changes(_s, [], _event, _p, _opts, acc), do: acc
 

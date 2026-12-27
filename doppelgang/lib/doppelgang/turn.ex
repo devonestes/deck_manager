@@ -364,7 +364,7 @@ defmodule Doppelgang.Turn do
 
   # 500.7: extra turns come first, the most recently created before the others.
   defp follow(%State{extra_turns: [p | rest]} = s),
-    do: begin_turn(%{s | extra_turns: rest}, p, true)
+    do: %{s | extra_turns: rest} |> begin_turn(p, true) |> State.event({:extra_turn, p})
 
   defp follow(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
 
@@ -828,7 +828,8 @@ defmodule Doppelgang.Turn do
     losers =
       for p <- s.order,
           player = State.player(s, p),
-          player.life <= 0 or player.drew_from_empty or player.lost or player.poison >= 10,
+          (player.life <= 0 and not State.player_has?(s, p, :lives_at_zero)) or
+            player.drew_from_empty or player.lost or player.poison >= 10,
           not State.player_has?(s, p, :cant_lose),
           do: {p, loss(player)}
 

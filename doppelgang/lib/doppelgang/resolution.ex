@@ -1067,6 +1067,11 @@ defmodule Doppelgang.Resolution do
           |> State.event({:search_to_exile, p, exiled.card.name})
           |> State.event({:exiled_card, p, exiled.id})
 
+        # "Onto the battlefield with seven charge counters on it."
+        {:battlefield_with, counters} ->
+          how = entering(spell, %{counters: counters})
+          s |> State.put_onto_battlefield(p, :library, card, how) |> elem(1)
+
         # It stays in the library until the shuffle.
         :library_top ->
           s
@@ -3356,7 +3361,8 @@ defmodule Doppelgang.Resolution do
     do: perform(s, spell, p, [sacrifice], [{:perform, p, pay} | next])
 
   # "Pay {4} and exile eight cards from your graveyard": both, one after the other.
-  defp perform(s, spell, p, [{:each_chosen, _, _, _} = chosen, {:pay_mana, _} = pay], next),
+  defp perform(s, spell, p, [{kind, _, _, _} = chosen, {:pay_mana, _} = pay], next)
+       when kind in [:each_chosen, :put_chosen],
     do: perform(s, spell, p, [chosen], [{:perform, p, pay} | next])
 
   # "Sacrifices a nonland permanent or discards a card": whichever can be done, the player's
@@ -3431,6 +3437,17 @@ defmodule Doppelgang.Resolution do
     object = %Object{id: nil, card: card, owner: p, controller: p, ability: ability}
     amount(s, object, amount)
   end
+
+  defp life_lost_by({kind, p, n}, you) when kind in [:lose_life, :pay_life] and p != you, do: n
+
+  defp life_lost_by({kind, _name, {:player, p}, n}, you)
+       when kind in [:damage, :combat_damage] and p != you,
+       do: n
+
+  defp life_lost_by(_event, _you), do: 0
+
+  @doc "An amount as the ability on the stack `object` has it now."
+  def ability_amount(s, object, amount), do: amount(s, object, amount)
 
   @doc "What `p` would find an `{:as_cast, amount | condition}` to be now (`Object.as_cast`)."
   def fact(s, p, {:as_cast, {:control, _} = condition}), do: Condition.holds?(s, condition, p)
@@ -3941,6 +3958,26 @@ defmodule Doppelgang.Resolution do
     |> Enum.uniq()
     |> length()
   end
+
+  # 119.3: the life the opponent (with two players) has lost this turn.
+  defp amount(s, spell, :opponent_life_lost) do
+    for event <- State.this_turn(s), reduce: 0 do
+      n -> n + life_lost_by(event, spell.controller)
+    end
+  end
+
+  # 700.2: how many modes were chosen for the spell the ability triggered on.
+  defp amount(s, spell, :modes_chosen) do
+    subject = spell.ability && spell.ability.subject
+    chosen = Enum.find_value(s.stack, &(&1.id == subject && &1.modes))
+    length(chosen || [])
+  end
+
+  defp amount(s, spell, {:different_names, requirement}),
+    do: Condition.different_names(s, requirement, spell.controller, spell)
+
+  defp amount(s, spell, {:creature_types_among, requirement}),
+    do: Condition.creature_types_among(s, requirement, spell.controller, spell)
 
   # 120.4a: the excess of the latest damage this spell or ability dealt to a creature.
   defp amount(s, spell, :returned_this_way),
@@ -4961,6 +4998,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:end_turn}), do: nil
   defp target_index({:owners_control}), do: nil
   defp target_index({:next_enter_with, _requirement, _counters}), do: nil
+  defp target_index({:another_counter, i}), do: i
+  defp target_index({:has_until_next_turn, _flag}), do: :you
+  defp target_index({:counters_changed, _change}), do: :you
+  defp target_index({:attach_token_to_source}), do: :source
   defp target_index({:opponents_cant_cast, _requirement, _until}), do: nil
   defp target_index({:distribute, _kind, _n, _requirement}), do: nil
   defp target_index({:each_token, _effect}), do: nil
@@ -5605,6 +5646,12 @@ defmodule Doppelgang.Resolution do
       )
 
     if o != nil and opts[:gains], do: State.add_effect(s, o.id, opts.gains), else: s
+  end
+
+  # A card targeted in a graveyard.
+  defp apply_effect(s, {:return_card, _, opts}, spell, {:card, id}) do
+    owner = graveyard_owner(s, id)
+    apply_effect(s, {:return_card, :target, opts}, spell, {:card, owner, id})
   end
 
   # Its owner chooses.
@@ -6965,6 +7012,26 @@ defmodule Doppelgang.Resolution do
      State.event(s, {:reveal_until, p, length(misses)})}
   end
 
+  # "Until you reveal two land cards": that many of them.
+  defp apply_effect(s, {:reveal_until, kind, {to, :bottom_random, n}, _who}, spell, {:player, p}) do
+    {revealed, found} =
+      Enum.reduce_while(State.player(s, p).library, {[], []}, fn o, {revealed, found} ->
+        found = if card_kind?(o.card, kind), do: found ++ [o.id], else: found
+        {if(length(found) == n, do: :halt, else: :cont), {[o.id | revealed], found}}
+      end)
+
+    s =
+      for id <- found, reduce: State.event(s, {:reveal_until, p, length(revealed)}) do
+        s ->
+          card = Enum.find(State.player(s, p).library, &(&1.id == id))
+          s = State.event(s, {:reveal, p, card.card.name, :battlefield})
+          how = entering(spell, %{tapped: to == :battlefield_tapped})
+          s |> State.put_onto_battlefield(p, :library, id, how) |> elem(1)
+      end
+
+    {:then, [{:bottom_random, revealed -- found}], s}
+  end
+
   # (Or onto the battlefield, tapped or not.)
   defp apply_effect(s, {:reveal_until, kind, {to, :bottom_random}, _who}, spell, {:player, p}) do
     kind = sharing_type(s, spell, kind)
@@ -7528,6 +7595,12 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # "All permanent cards exiled this way."
+  defp apply_effect(s, {:return_cards, {:this_way, _} = which, how}, spell, nil) do
+    cards = for {:exiled_card, owner, id} <- exiled_cards(s, spell, which), do: {owner, id}
+    apply_effect(s, {:return_cards, cards, how}, spell, nil)
+  end
+
   # The cards (`{owner, id}`) still in exile, to the battlefield under their owners' control.
   defp apply_effect(s, {:return_cards, cards, how}, spell, nil) when is_list(cards) do
     for {owner, id} <- cards,
@@ -8088,6 +8161,30 @@ defmodule Doppelgang.Resolution do
   # 701.16a: the cards looked at are shown to all.
   defp apply_effect(s, {:reveal_looked}, _spell, {:player, p}),
     do: Enum.reduce(them(s, p), s, &State.event(&2, {:reveal, p, [&1.card.name]}))
+
+  # "You have no maximum hand size until your next turn."
+  defp apply_effect(s, {:has_until_next_turn, flag}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{player_flag: flag, player: p, until: {:next_turn, p}})
+
+  # 614.1a: "until end of turn, if one or more counters would be put on a permanent you control,
+  # that many plus one ... instead" (`Doppelgang.Events.replace/5`).
+  defp apply_effect(s, {:counters_changed, change}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{counters_changed: change, player: p})
+
+  # "Choose a counter on it. Put another counter of that kind on it."
+  defp apply_effect(s, {:another_counter, i}, _spell, {:permanent, id}) do
+    case for {kind, n} <- State.permanent(s, id).counters, n > 0, do: kind do
+      [] -> s
+      kinds -> {:then, [{:choose_quality, Enum.sort(kinds), {:put_counters, :chosen, 1, i}}]}
+    end
+  end
+
+  defp apply_effect(s, {:attach_token_to_source}, spell, {:permanent, source}) do
+    case just_created(s, spell) do
+      [id | _] -> s |> State.set_attached(id, source) |> State.event({:attach, id, source})
+      [] -> s
+    end
+  end
 
   defp apply_effect(s, {:has_this_turn, flag}, _spell, {:player, p}),
     do: State.add_effect(s, nil, %{player_flag: flag, player: p})
@@ -8849,8 +8946,15 @@ defmodule Doppelgang.Resolution do
         []
 
       [{_, p, name, _} | _] = events ->
+        # Copies of several targets are created together, whatever their names.
+        several? =
+          Enum.any?(
+            List.wrap(spell.card.spell && Map.get(spell.card.spell, :effects)),
+            &match?({:create_copies, _, {:each_from, _}, _, _}, &1)
+          )
+
         events
-        |> Enum.take_while(&match?({:create_token, ^p, ^name, _}, &1))
+        |> Enum.take_while(&match?({:create_token, ^p, n, _} when n == name or several?, &1))
         |> Enum.map(&elem(&1, 3))
         |> Enum.reverse()
     end
@@ -9117,6 +9221,9 @@ defmodule Doppelgang.Resolution do
       Enum.find_value(changes, {name, card}, fn
         %{become: {:create_tokens, 1, other}, of: type} ->
           type in card.types && {other, Card.token(other)}
+
+        %{become: {:create_tokens, 1, other}} ->
+          {other, Card.token(other)}
 
         _ ->
           nil

@@ -80,6 +80,8 @@ defmodule Doppelgang.Oracle.Object do
     "monocolored" => :monocoloured,
     "historic" => :historic,
     "kicked" => :kicked,
+    # 700.2: with two or more modes to choose among.
+    "modal" => :modal,
     # A copy of its spell face cast for a prepared permanent.
     "prepared" => :prepared
   }
@@ -89,7 +91,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked prepared single_target
+  @spell_qualities ~w(colourless multicoloured monocoloured historic kicked modal prepared single_target
                       permanent chosen_type)a
 
   @typedoc """
@@ -1826,6 +1828,21 @@ defmodule Doppelgang.Oracle.Object do
       [{:type, :creature}, {:noun, :card}]
       when init == [] and filters == [:from_your_graveyard] ->
         {:ok, :creature_card_in_your_graveyard}
+
+      # "Artifact creature card": both.
+      [{:type, type}, {:type, :creature}, {:noun, :card}] when init == [] and graveyard? ->
+        limits = [{:types, [type]} | filters -- [:from_your_graveyard, :from_a_graveyard]]
+
+        cond do
+          yours? ->
+            {:ok, {:card_in_your_graveyard, [:creature], limits}}
+
+          Enum.all?(tl(limits), &graveyard_limit?/1) ->
+            {:ok, {:card_in_a_graveyard, [:creature], limits}}
+
+          true ->
+            :error
+        end
 
       [card_type, {:noun, :card}] when graveyard? ->
         with {:ok, types} <- types(init ++ [[card_type]], true) do

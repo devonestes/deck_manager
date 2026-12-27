@@ -173,6 +173,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # Past tense to present, for events said to have happened.
   @past %{
+    "faced" => "face",
     "died" => "dies",
     "entered" => "enters",
     "left" => "leaves",
@@ -584,6 +585,11 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:counters_reach, _, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
+
+  # "You face a dilemma": as they choose one or more modes for a spell or ability (700.2).
+  defp verb([{:word, w}, {:word, "a"}, {:word, "dilemma"} | rest]) when w in ["face", "faces"],
+    do: {:ok, {:acts, [:dilemma], %{}}, rest}
+
   defp verb([:dealt_combat_damage | rest]), do: {:ok, :dealt_combat_damage, rest}
   defp verb([{:attacks, _} = verb | rest]), do: {:ok, verb, rest}
 

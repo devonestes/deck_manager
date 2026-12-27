@@ -68,6 +68,9 @@ defmodule Doppelgang.Oracle.Quantity do
       opponents' graveyards
     * `{:different_mana_values, requirement}`: how many different mana values
       (202.3) the permanents you control that meet the requirement have
+    * `{:different_names, requirement}`: how many different names (201.2) the permanents that
+      meet the requirement have; `{:creature_types_among, requirement}`: how many creature types
+      (205.3m) there are among them
     * `{:spells_cast_before, types}`: the spells of those types its controller cast
       earlier this turn than the spell that triggered the ability
     * `{:total_power, requirement}`: the total power of the permanents you
@@ -196,6 +199,17 @@ defmodule Doppelgang.Oracle.Quantity do
       do: {:ok, :planeswalker_types, rest}
 
   # 700.5: devotion, the coloured symbols in the mana costs of permanents you control.
+  # Of two colours, each symbol that's either of them counts once (700.5).
+  def parse([
+        {:word, "your"},
+        {:word, "devotion"},
+        {:word, "to"},
+        {:colour, c},
+        {:word, "and"},
+        {:colour, d} | rest
+      ]),
+      do: {:ok, {:devotion, {c, d}}, rest}
+
   def parse([{:word, "your"}, {:word, "devotion"}, {:word, "to"}, {:colour, c} | rest]),
     do: {:ok, {:devotion, c}, rest}
 
@@ -696,6 +710,56 @@ defmodule Doppelgang.Oracle.Quantity do
          {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
            Object.requirement(object),
          do: {:ok, {:different_mana_values, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # "For each dilemma you've faced this turn".
+  def count([
+        {:word, "dilemma"},
+        {:word, "you've"},
+        {:word, "faced"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:happened_count, [{:dilemma, :you, %{}}]}, rest}
+
+  # 700.2: "times you chose a mode for that spell", the one the ability triggered on.
+  def count([
+        {:word, "times"},
+        {:word, "you"},
+        {:word, "chose"},
+        {:word, "a"},
+        {:word, "mode"},
+        {:word, "for"},
+        {:word, "that"},
+        {:noun, :spell} | rest
+      ]),
+      do: {:ok, :modes_chosen, rest}
+
+  # "Creature destroyed this way": by the spell or ability itself.
+  def count([
+        {:type, :creature},
+        {:word, "destroyed"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, {:this_way, [{:dies, :creature, %{}}]}, rest}
+
+  # 201.2: "differently named lands you control", each name once.
+  def count([{:word, "differently"}, {:word, "named"} | rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
+           Object.requirement(object),
+         do: {:ok, {:different_names, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # 205.3m: "creature types among non-Borg creatures you control", each type once.
+  def count([{:type, :creature}, {:word, type}, {:word, "among"} | rest])
+      when type in ["type", "types"] do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, {:creature, _} = requirement} <- Object.requirement(object),
+         do: {:ok, {:creature_types_among, requirement}, rest},
          else: (_ -> :error)
   end
 

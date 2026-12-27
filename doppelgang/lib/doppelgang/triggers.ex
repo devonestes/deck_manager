@@ -232,6 +232,24 @@ defmodule Doppelgang.Triggers do
       elem(event, 0) == :attack and o.controller == a.controller and
         State.permanent(s, a.source) != nil
 
+  defp again?(s, %{card: %{triggers_again: :gain_life}} = o, event, a),
+    do:
+      match?({:gain_life, p, _} when p == o.controller, event) and
+        o.controller == a.controller and State.permanent(s, a.source) != nil
+
+  # (Its own dying, too: it looks back in time as what died does, 603.10a.)
+  defp again?(s, %{card: %{triggers_again: {:dies, what}}} = o, {:dies, _p, _name, id}, a) do
+    with %{object: dead} <- s.last_known[id] do
+      o.controller == a.controller and
+        (State.permanent(s, a.source) != nil or is_map_key(s.last_known, a.source)) and
+        Target.matches?(s, dead, what, o.controller, o.id)
+    else
+      _ -> false
+    end
+  end
+
+  defp again?(_s, %{card: %{triggers_again: {:dies, _}}}, _event, _a), do: false
+
   defp again?(s, %{card: %{triggers_again: {:enters, what}}} = o, {kind, _p, _name, id}, a)
        when kind in @entering do
     entered = State.permanent(s, id)
@@ -1552,6 +1570,10 @@ defmodule Doppelgang.Triggers do
   defp occurrences(_s, {:into_library, p}),
     do: [%{occurrence([:into_library], nil, %{}) | player: p}]
 
+  # 700.2: one or more modes chosen for a spell or ability ("you face a dilemma").
+  defp occurrences(_s, {:modes, p, _id, [_ | _]}),
+    do: [%{occurrence([:dilemma], nil, %{}) | player: p}]
+
   defp occurrences(_s, {:tempted, p}), do: [%{occurrence([:tempted], nil, %{}) | player: p}]
 
   defp occurrences(_s, _event), do: []
@@ -2010,6 +2032,31 @@ defmodule Doppelgang.Triggers do
     end)
   end
 
+  # 700.2d: how few and how many modes are chosen, as the ability is put on the stack.
+  defp modes_wanted(s, object, all) do
+    case Map.get(object.ability, :choose) do
+      {:if, condition, n, m} ->
+        source = State.permanent(s, object.ability.source)
+        if Condition.holds?(s, condition, object.controller, source), do: n, else: m
+
+      choose ->
+        choose
+    end
+    |> case do
+      nil -> {1, 1}
+      n when is_integer(n) -> {n, n}
+      {n, :all} -> {n, all}
+      {n, {:amount, amount}} -> {n, Doppelgang.Resolution.ability_amount(s, object, amount)}
+      {n, m} -> {n, m}
+    end
+  end
+
+  defp combinations(_, 0), do: [[]]
+  defp combinations([], _n), do: []
+
+  defp combinations([i | rest], n),
+    do: for(more <- combinations(rest, n - 1), do: [i | more]) ++ combinations(rest, n)
+
   # 700.2, 603.3c: a modal triggered ability's controller chooses its mode as it's put on
   # the stack, among those whose targets can be chosen (700.2a); with none, it's removed.
   defp choose_modes(s, object, modes, {rest, p} = then) do
@@ -2039,16 +2086,16 @@ defmodule Doppelgang.Triggers do
           do: {:modes, [i]}
 
     # "Choose two": two different ones (or the one there is, 700.2b doesn't let it be: none).
-    options =
-      if Map.get(object.ability, :choose) == 2,
-        do: for({:modes, [i]} <- options, {:modes, [j]} <- options, i < j, do: {:modes, [i, j]}),
-        else: options
+    # "Choose up to one": or none. The most first.
+    singles = for {:modes, [i]} <- options, do: i
+    {least, most} = modes_wanted(s, object, length(modes))
 
-    # "Choose up to one": or none.
     options =
-      if options != [] and Map.get(object.ability, :choose) == {0, 1},
-        do: options ++ [{:modes, []}],
-        else: options
+      for n <- min(most, length(singles))..max(least, 1)//-1,
+          chosen <- combinations(singles, n),
+          do: {:modes, chosen}
+
+    options = if options != [] and least == 0, do: options ++ [{:modes, []}], else: options
 
     cond do
       options == [] ->

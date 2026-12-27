@@ -358,6 +358,7 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
   defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
+  defp payable?(_s, _p, _o, :bottom_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_hand, _except), do: true
   defp payable?(_s, _p, _o, {:discard_x}, _except), do: true
   defp payable?(_s, _p, _o, :exile_self, _except), do: true
@@ -447,6 +448,10 @@ defmodule Doppelgang.Activation do
     s =
       %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
       |> State.event({:activate, p, source.card.name, object.id})
+      # 700.2b: a modal ability's mode is chosen as it's activated (each is an ability here).
+      |> then(
+        &if(Map.get(ability, :modal), do: State.event(&1, {:modes, p, object.id, [0]}), else: &1)
+      )
       |> then(fn s ->
         if object.ability.loyalty,
           do: State.event(s, {:loyalty_ability, object.id}),
@@ -461,7 +466,8 @@ defmodule Doppelgang.Activation do
           s,
           p,
           object.id,
-          Casting.divided_targets(ability.targets) ++ Casting.cost_choices_of(ability.cost),
+          Casting.divided_targets(ability.targets) ++
+            Casting.shared(ability.effects) ++ Casting.cost_choices_of(ability.cost),
           mana
         )
   end
@@ -580,6 +586,11 @@ defmodule Doppelgang.Activation do
     s
     |> State.event({:exile_from_hand, p, card.card.name})
     |> State.update_spell(ability.id, &%{&1 | ability: %{&1.ability | source: card.id}})
+  end
+
+  defp pay(s, :bottom_from_graveyard, source, ability) do
+    {card, s} = State.move(s, ability.controller, :graveyard, source, :library, :bottom)
+    State.event(s, {:put_on_library, ability.controller, card.card.name})
   end
 
   defp pay(s, :exile_from_graveyard, source, ability) do

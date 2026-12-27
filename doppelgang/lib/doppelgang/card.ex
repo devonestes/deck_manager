@@ -512,6 +512,12 @@ defmodule Doppelgang.Card do
     graveyard_abilities: [],
     graveyard_triggers: [],
     flashback: nil,
+    # Its beam me up cost, `[{:mana, cost}]`: it may be cast from the graveyard for that and a
+    # creature its caster returns to its owner's hand, and is exiled then, as with flashback.
+    beam_up: nil,
+    # "Each card in your graveyard has beam me up ... ~ can't be beamed up to cast a spell this
+    # way": instants and sorceries, for their mana costs, during its controller's main phase.
+    graveyard_beam: false,
     aftermath: false,
     enchant: nil,
     static: nil,
@@ -710,6 +716,8 @@ defmodule Doppelgang.Card do
     # The additional costs of casting it from its owner's graveyard that way ("by removing six
     # counters from among creatures you control").
     from_graveyard_costs: [],
+    # "You may cast this card from exile", its owner, for its costs.
+    cast_from_exile: false,
     # "Once during each of your turns, you may cast a permanent spell with mana value 2 or
     # less from your graveyard": `%{type: type, max: mana_value, once: :turn}`, a permission
     # its controller uses once a turn (`Object.permission_used`); "a permanent spell of each
@@ -783,7 +791,9 @@ defmodule Doppelgang.Card do
       |> Path.wildcard()
       |> Enum.sort_by(fn file ->
         name = Path.basename(file)
-        later = Enum.find_index(["neo_", "next_"], &String.starts_with?(name, &1))
+        # (`set_foundations` was there before them.)
+        name = String.replace_prefix(name, "set_foundations", "foundations")
+        later = Enum.find_index(["neo_", "next_", "set_"], &String.starts_with?(name, &1))
         {if(later, do: later + 1, else: 0), file}
       end)
   ]

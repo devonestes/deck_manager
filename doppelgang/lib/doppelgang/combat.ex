@@ -127,10 +127,14 @@ defmodule Doppelgang.Combat do
           not enough_attackers?(s, State.permanent(s, w), declared),
           do: w
 
+    # 506.5, 508.1c: one that can't attack alone is declared after another.
+    alone? = &(declared == [] and has?(s, State.permanent(s, &1), :cant_attack_alone))
+
     options =
       for(
         id <- can_attack(s, p),
         id not in declared,
+        not alone?.(id),
         option <- [{:attack, id} | for(w <- walkers, do: {:attack, id, w})],
         do: option
       ) ++

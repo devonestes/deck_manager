@@ -168,15 +168,52 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, {:count, {:permanent, [{:types, types}, {:controller, :you}]}}),
     do: count_kind(game, types, &(&1.controller == o.controller))
 
+  # "Artifact creatures you control": creatures of one of these types.
+  defp cda_amount(game, o, {:count, {:creature, [{:types, types}, {:controller, :you}]}}) do
+    changes = type_changes(game)
+
+    Enum.count(game.battlefield, fn p ->
+      p.controller == o.controller and
+        (
+          is = layer4(changes, p)
+          kind?(is, :creature) and kind?(is, types)
+        )
+    end)
+  end
+
+  # 201.2: differently named lands, by their own names.
+  defp cda_amount(
+         game,
+         o,
+         {:different_names, {:permanent, [{:types, types}, {:controller, :you}]}}
+       ) do
+    changes = type_changes(game)
+
+    for(
+      p <- game.battlefield,
+      p.controller == o.controller,
+      kind?(layer4(changes, p), types),
+      name = printed_name(p),
+      uniq: true,
+      do: name
+    )
+    |> length()
+  end
+
   @doc "700.5: the mana symbols of `colour` among the mana costs of permanents `player` controls."
   def devotion(game, player, colour) do
     for p <- game.battlefield,
         p.controller == player,
         symbol <- p.card.mana_cost,
-        symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol)),
+        symbol_of?(symbol, colour),
         reduce: 0,
         do: (n -> n + 1)
   end
+
+  defp symbol_of?(symbol, {a, b}), do: symbol_of?(symbol, a) or symbol_of?(symbol, b)
+
+  defp symbol_of?(symbol, colour),
+    do: symbol == colour or (is_tuple(symbol) and colour in Tuple.to_list(symbol))
 
   defp base(effects, printed) do
     Enum.reduce(effects, printed, fn
@@ -864,6 +901,21 @@ defmodule Doppelgang.Characteristics do
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
 
+  # "For each color among other legendary permanents you control", by their own colours.
+  defp per_card(%{per_permanent: {:colours, :other, filter}} = static, game, a) do
+    n =
+      for(
+        o <- game.battlefield,
+        o.controller == a.controller and o.id != a.id and filter?(game, filter, o),
+        colour <- Card.colours(o.card),
+        uniq: true,
+        do: colour
+      )
+      |> length()
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   # "For each other modified creature you control": those of the type that have a filter too.
   defp per_card(%{per_permanent: {type, whose, filter}} = static, game, a) do
     n =
@@ -1356,7 +1408,10 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
   defp creature_filter?(game, _a, {:supertype, s}, o), do: s in supertypes(game, o)
-  defp creature_filter?(_game, _a, {:type, type}, o), do: type in o.card.types
+  # By the types layer 4 makes it: a card an effect made an artifact is one.
+  defp creature_filter?(game, _a, {:type, type}, o),
+    do: type in o.card.types or type in elem(layer4(type_changes(game), o), 0)
+
   # "Creatures you control with flying": its keywords now, printed or gained (613.8). Static
   # abilities that ask this themselves aren't asked, since that would ask this again.
   defp creature_filter?(game, _a, {:with, keyword}, o),
@@ -1403,6 +1458,7 @@ defmodule Doppelgang.Characteristics do
 
   defp filter?(_game, {:supertype, supertype}, o), do: supertype in o.card.supertypes
   defp filter?(game, :modified, o), do: modified?(game, o)
+  defp filter?(_game, :token, o), do: o.token
   defp filter?(game, :equipped, o), do: equipped?(game, o)
 
   @doc """
@@ -1463,7 +1519,7 @@ defmodule Doppelgang.Characteristics do
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_costs
               spells_have spells_uncounterable
-              top_revealed triggers_again uncast_exiled)a
+              top_revealed graveyard_beam triggers_again uncast_exiled)a
   @silent Map.take(%Card{}, @sayings)
 
   @doc """

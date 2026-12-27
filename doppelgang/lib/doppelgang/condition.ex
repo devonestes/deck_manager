@@ -60,7 +60,9 @@ defmodule Doppelgang.Condition do
       nonland permanent left the battlefield this turn", void)
     * `:warped_this_turn` (a spell was cast for its warp cost),
       `:descended_this_turn` (701.58b)
-    * `{:opponent_life_at_most, n}`: an opponent has n or less life
+    * `{:opponent_life_at_most, n}`: an opponent has n or less life; `{:life_at_most, n}`: they do
+    * `:exiled_share_type`: the cards the object exiled all have some card type in common
+    * `:begun_extra_turn`: they have begun an extra turn this game
     * `{:life_above_starting, n}`: their life total is n or more greater than their
       starting life total (103.4; "greater than" is 1 or more)
     * `:life_at_most_half_starting`: their life total is half their starting life total or
@@ -113,6 +115,21 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:lands_at_least, n}, player, _object),
     do: Enum.count(game.battlefield, &(&1.controller == player and Card.land?(&1.card))) >= n
+
+  # Every card the object exiled has one card type at least (none exiled: nothing to differ).
+  def holds?(game, :exiled_share_type, _player, object) do
+    game
+    |> Target.exiled_with(source(object))
+    |> Enum.map(& &1.card.types)
+    |> Enum.reduce(nil, fn
+      types, nil -> types
+      types, shared -> Enum.filter(shared, &(&1 in types))
+    end) != []
+  end
+
+  # An extra turn (500.7) follows one of the same player's.
+  def holds?(game, :begun_extra_turn, player, _object),
+    do: Enum.any?(game.events, &(&1 == {:extra_turn, player}))
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
@@ -413,17 +430,8 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:devotion_at_least, colour, n}, player, _object),
     do: Characteristics.devotion(game, player, colour) >= n
 
-  # 201.2: a permanent with no name shares none.
-  def holds?(game, {:different_names_at_least, n, requirement}, player, object) do
-    game.battlefield
-    |> Enum.filter(
-      &(&1.controller == player and Target.matches?(game, &1, requirement, player, source(object)))
-    )
-    |> Enum.map(&Characteristics.name(game, &1))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.uniq()
-    |> length() >= n
-  end
+  def holds?(game, {:different_names_at_least, n, requirement}, player, object),
+    do: different_names(game, yours(requirement), player, object) >= n
 
   # Pack tactics: the total power of the creatures attacking.
   def holds?(game, {:attacking_power_at_least, n}, player, _object) do
@@ -467,6 +475,8 @@ defmodule Doppelgang.Condition do
   # 122.1f: poison counters an opponent has (corrupted).
   def holds?(game, {:poison_at_least, :opponent, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
+
+  def holds?(game, {:life_at_most, n}, player, _object), do: game.players[player].life <= n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
@@ -675,6 +685,30 @@ defmodule Doppelgang.Condition do
   end
 
   # The permanent whose ability it is: of an ability on the stack, its source.
+  defp yours({kind, filters}), do: {kind, [{:controller, :you} | filters]}
+  defp yours(kind), do: {kind, [{:controller, :you}]}
+
+  @doc "201.2: how many different names the permanents that meet the requirement have."
+  def different_names(game, requirement, player, object \\ nil) do
+    # A permanent with no name shares none.
+    game.battlefield
+    |> Enum.filter(&Target.matches?(game, &1, requirement, player, source(object)))
+    |> Enum.map(&Characteristics.name(game, &1))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> length()
+  end
+
+  @doc "205.3m: how many creature types there are among the permanents that meet the requirement."
+  def creature_types_among(game, requirement, player, object \\ nil) do
+    game.battlefield
+    |> Enum.filter(&Target.matches?(game, &1, requirement, player, source(object)))
+    |> Enum.flat_map(&Characteristics.subtypes(game, &1))
+    |> Enum.uniq()
+    |> Enum.count(&Doppelgang.Oracle.Words.creature_type?/1)
+  end
+
+  # 201.2: a permanent with no name shares none.
   defp source(%{ability: %{source: id}}), do: id
   defp source(%{id: id}), do: id
   defp source(_object), do: nil
