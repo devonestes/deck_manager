@@ -38,6 +38,7 @@ defmodule Doppelgang.DeckImprove do
     Drafter,
     Pod,
     Practice,
+    QuickGames,
     SeenFit,
     StageLoop,
     TrainCycle,
@@ -52,7 +53,7 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (200), `router_pods` (40), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (200), `router_pods` (40), `quick_games` (0: none, `Doppelgang.QuickGames`), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -113,6 +114,7 @@ defmodule Doppelgang.DeckImprove do
       field_pods: sized.(40, 2),
       practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
       check_pods: Keyword.get(opts, :check_pods, sized.(200, 2)),
+      quick_games: Keyword.get(opts, :quick_games, 0),
       router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
       publish: Keyword.get(opts, :publish, true),
       say: Keyword.get(opts, :say, &IO.puts/1),
@@ -162,6 +164,7 @@ defmodule Doppelgang.DeckImprove do
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
 
+    cfg = quick(cfg, pods, turn)
     bots = reindexed(cfg, bots, pods, Map.new(rates, &{&1.id, &1.rate}))
     learned = WholeDeck.learn(cfg, bots, pods, turn)
 
@@ -228,6 +231,31 @@ defmodule Doppelgang.DeckImprove do
 
     state |> note(id, outcome) |> Map.put(:standing, rates)
   end
+
+  # What the cards did in quick games of this turn's decks and of the last few turns' (`Doppelgang.QuickGames`), for the fit
+  # of what they are worth. A stopped turn goes on with those it played.
+  @quick_turns 3
+
+  defp quick(%{quick_games: count} = cfg, pods, turn) when count > 0 do
+    decks = for p <- pods, s <- p.seats, do: {s.id, s.deck}
+    dir = &Path.join([cfg.home, "quick", to_string(&1)])
+    File.rm_rf!(dir.(turn - @quick_turns))
+
+    now =
+      QuickGames.play(cfg.env, decks, count,
+        workers: cfg.workers,
+        seed: turn * 1_000_000,
+        dir: dir.(turn)
+      )
+
+    before =
+      for t <- (turn - @quick_turns + 1)..(turn - 1)//1, g <- QuickGames.saved(dir.(t)), do: g
+
+    say(cfg, "quick games: #{length(now)} of this turn, #{length(before)} of the turns before")
+    Map.put(cfg, :quick_worths, SeenFit.quick(now ++ before))
+  end
+
+  defp quick(cfg, _pods, _turn), do: cfg
 
   # `bots` whose index says what their types drafted in `pods`: only that changed on the disk since they were loaded.
   defp reindexed(cfg, bots, pods, won) do

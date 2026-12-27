@@ -154,6 +154,33 @@ defmodule Doppelgang.SeenFitTest do
     end
   end
 
+  test "what quick games said of cards counts as far as it holds in the proper ones, within their kind",
+       c do
+    model = %{c.model | offsets: Map.merge(c.model.offsets, %{c.strong => 0.0, c.weak => 0.0})}
+    models = %{"a" => model, "b" => model}
+    # Told right of the cards that decide the games, and of one that no proper game showed.
+    kind =
+      &{Card.creature?(Card.get(&1)), Card.instant?(Card.get(&1)) or Card.sorcery?(Card.get(&1))}
+
+    told =
+      Map.new([c.unseen | c.rest], &{&1, 0.0}) |> Map.merge(%{c.strong => 0.5, c.weak => -0.5})
+
+    told = Map.put(told, c.unseen, 0.5)
+    {:ok, now, info} = SeenFit.fit(models, c.train, c.held, quick: told)
+    {:ok, without, plain} = SeenFit.fit(models, c.train, c.held)
+    assert info.quick > 0.2 and plain.quick == 0.0
+    assert info.after < plain.after
+
+    alike = Enum.filter(c.rest, &(kind.(&1) == kind.(c.unseen)))
+
+    beside = fn model ->
+      all = model |> CardModel.predict(Enum.map(alike, &Card.get/1)) |> Nx.to_flat_list()
+      CardModel.value(model, Card.get(c.unseen)) - Enum.sum(all) / length(all)
+    end
+
+    assert beside.(now["a"]) > beside.(without["a"]) + 0.05
+  end
+
   test "beliefs that promised too much are worth less, and the ratings keep their spread", c do
     # Games decided by half of what the cards were believed to be worth, and beliefs far apart.
     strong = Map.new(c.model.offsets, fn {n, _} -> {n, rem(:erlang.phash2(n), 9) / 10 - 0.4} end)

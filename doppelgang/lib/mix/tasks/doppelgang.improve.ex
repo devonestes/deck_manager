@@ -33,6 +33,7 @@ defmodule Mix.Tasks.Doppelgang.Improve do
           only: :string,
           try: :string,
           check_pods: :integer,
+          quick_games: :integer,
           workers: :integer,
           scale: :float,
           dir: :string,
