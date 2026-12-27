@@ -52,7 +52,14 @@ defmodule Doppelgang.Events do
   def apply(s, {:damage_life, p, n}) do
     if State.player_has?(s, p, :life_locked),
       do: s,
-      else: State.update_player(s, p, &%{&1 | life: &1.life - n})
+      else: State.update_player(s, p, &%{&1 | life: damaged(s, p, &1.life, n)})
+  end
+
+  # "Damage that would reduce your life total to less than 1 reduces it to 1 instead."
+  defp damaged(s, p, life, n) do
+    if life - n < 1 and State.player_has?(s, p, :damage_leaves_one),
+      do: min(life, 1),
+      else: life - n
   end
 
   defp lose(s, kind, p, n) do

@@ -57,6 +57,10 @@ defmodule Doppelgang.Damage do
           end
 
         cond do
+          guard = preventable?(s, source, kind) && guard(s, source, target, permanent) ->
+            s = State.event(s, {:prevented, source.card.name, target, amount})
+            {guarded(s, guard, source, amount), done, phantoms}
+
           prevented?(s, source, target, permanent, kind) ->
             {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
 
@@ -119,6 +123,8 @@ defmodule Doppelgang.Damage do
       end)
 
     s = phantoms |> Enum.uniq() |> Enum.reduce(s, &counter_off(&2, &1))
+    {back, s} = Map.get_and_update!(s, :dealt_back, &{&1, []})
+    s = if back == [], do: s, else: deal_all(s, back, :damage)
 
     done
     |> Enum.reverse()
@@ -133,6 +139,51 @@ defmodule Doppelgang.Damage do
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
     end)
+  end
+
+  # 615.7: what's in the way of damage to a player from the source they chose, or from any source an
+  # opponent controls (to their planeswalkers too): the effect (`Resolution`, `guard_from`), or nil.
+  defp guard(s, source, target, permanent) do
+    Enum.find(s.effects, fn
+      %{guard_from: :opponents, player: p} ->
+        source.controller != p and
+          (target == {:player, p} or
+             (permanent != nil and permanent.controller == p and
+                :planeswalker in Characteristics.types(s, permanent)))
+
+      %{guard_from: id, player: p} ->
+        target == {:player, p} and source_id(source) == id
+
+      _ ->
+        false
+    end)
+  end
+
+  # What it does with the damage prevented: deals it back as soon as what's dealt at once is
+  # (`State.dealt_back`), or as a reflexive ability does (603.12).
+  defp guarded(s, %{guard_from: :opponents, by: by}, source, amount) do
+    creature = State.permanent(s, source.id)
+
+    to =
+      if source.ability == nil and creature != nil and Characteristics.creature?(s, creature),
+        do: {:permanent, source.id},
+        else: {:player, source.controller}
+
+    %{s | dealt_back: s.dealt_back ++ [{by, to, amount}]}
+  end
+
+  defp guarded(s, %{by: by, then: then} = guard, source, amount) do
+    s = %{s | effects: List.delete(s.effects, guard)}
+
+    case then do
+      {:at_once, _} ->
+        %{s | dealt_back: s.dealt_back ++ [{by, {:player, source.controller}, amount}]}
+
+      {:reflexive, _} ->
+        effects = [{:damage, amount, {:player, source.controller}}, {:draw, amount, :you}]
+        trigger = %{targets: [], effects: effects}
+        State.event(s, {:reflexive, by.controller, by.id, by.card.name, trigger})
+    end
   end
 
   # Whether it has dealt damage, and combat damage, since it entered.

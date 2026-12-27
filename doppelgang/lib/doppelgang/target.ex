@@ -135,7 +135,7 @@ defmodule Doppelgang.Target do
 
   def candidates(game, :any, caster, casting, card),
     do:
-      for(p <- game.order, player_targetable?(game, p, caster), do: {:player, p}) ++
+      candidates(game, :player, caster, casting, card) ++
         candidates(
           game,
           {:permanent, [{:types, [:creature, :planeswalker]}]},
@@ -144,8 +144,14 @@ defmodule Doppelgang.Target do
           card
         )
 
-  def candidates(game, :player, caster, _casting, _card),
-    do: for(p <- game.order, player_targetable?(game, p, caster), do: {:player, p})
+  def candidates(game, :player, caster, casting, card),
+    do:
+      for(
+        p <- game.order,
+        player_targetable?(game, p, caster),
+        not player_hexproof_from?(game, p, caster, casting, card),
+        do: {:player, p}
+      )
 
   # "Target player who controls more creatures than they do and is their opponent", "they"
   # being the player whose turn it is.
@@ -158,8 +164,13 @@ defmodule Doppelgang.Target do
         do: {:player, p}
       )
 
-  def candidates(game, :opponent, caster, _casting, _card),
-    do: for(p <- game.order, p != caster, player_targetable?(game, p, caster), do: {:player, p})
+  def candidates(game, :opponent, caster, casting, card),
+    do:
+      for(
+        {:player, p} <- candidates(game, :player, caster, casting, card),
+        p != caster,
+        do: {:player, p}
+      )
 
   # "Target spell or ability": anything on the stack but itself (mana abilities never are).
   def candidates(game, :spell_or_ability, _caster, casting, _card),
@@ -591,6 +602,10 @@ defmodule Doppelgang.Target do
           _ -> {:max_mana_value, 0}
         end
 
+      # "The amount of life you gained this turn."
+      {:max_mana_value, :life_gained} ->
+        {:max_mana_value, State.life_gained(game, caster)}
+
       {:mana_value, {:source_counters, kind}} ->
         {:mana_value, source_counters(game, source, kind)}
 
@@ -825,7 +840,9 @@ defmodule Doppelgang.Target do
     do: target in candidates(game, requirement, object.controller, object.id)
 
   def legal?(game, object, _requirement, {:player, p}),
-    do: p in game.order and player_targetable?(game, p, object.controller)
+    do:
+      p in game.order and player_targetable?(game, p, object.controller) and
+        not player_hexproof_from?(game, p, object.controller, object.id, object.card)
 
   def legal?(game, object, {:spell_or_ability, filters}, {:spell, id}) do
     case Enum.find(game.stack, &(&1.id == id)) do
@@ -904,6 +921,20 @@ defmodule Doppelgang.Target do
       (p == by or
          not (Doppelgang.State.player_has?(game, p, :hexproof) or
                 {:player_hexproof, p} in Doppelgang.State.this_turn(game)))
+  end
+
+  # 702.11d-e: "You gain hexproof from blue and from black": not a target of blue or black spells or
+  # abilities (by their source, 113.7) their opponents control.
+  defp player_hexproof_from?(game, p, by, casting, card) do
+    p != by and
+      Enum.any?(game.effects, fn
+        %{player_flag: {:hexproof_from, quality}, player: ^p} ->
+          card = card || card_of(game, casting)
+          card != nil and Characteristics.has_quality?(game, card, quality)
+
+        _ ->
+          false
+      end)
   end
 
   @doc """

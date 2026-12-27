@@ -154,7 +154,13 @@ defmodule Doppelgang.State do
             worths: %{},
             environment: nil,
             # 723.1: who controls a player, `%{player => {by, :turn | :combat}}`.
-            controlled: %{}
+            controlled: %{},
+            # Cards just discarded to the top of a library that may go to the graveyard instead
+            # (`player_has: :discards_to_library_top`), `{player, id}` each.
+            on_top_for_now: [],
+            # Damage prevented that's dealt back once all that's dealt at once is
+            # (`Doppelgang.Damage`), `{source, target, n}` each.
+            dealt_back: []
 
   @type t :: %__MODULE__{}
 
@@ -505,7 +511,11 @@ defmodule Doppelgang.State do
       Enum.any?(
         Characteristics.saying(s, :player_has),
         &(has_by(s, &1, :opponents_cant_win) not in [nil, p])
-      )
+      ) or
+        Enum.any?(s.effects, fn
+          %{player_flag: :opponents_cant_win, player: q} -> q != p
+          _ -> false
+        end)
 
   @doc """
   Who has this by what a permanent says: its controller, or that of what it's attached to, which
@@ -822,7 +832,8 @@ defmodule Doppelgang.State do
       object
       | id: s.next_id,
         card: card,
-        tapped: to == :battlefield and enters_tapped?(s, p, object.card),
+        tapped:
+          to == :battlefield and enters_tapped?(s, p, object.card, (resolves? && object.x) || 0),
         controller: p,
         damage: 0,
         deathtouched: false,
@@ -891,6 +902,7 @@ defmodule Doppelgang.State do
         copied_over: nil,
         prepared: to == :battlefield and card.enters_prepared,
         exile_abilities: [],
+        drawn: nil,
         paired_with: nil,
         suspended: false,
         copy_choice: if(to == :battlefield, do: card.enters_as_copy)
@@ -1340,6 +1352,9 @@ defmodule Doppelgang.State do
     if compare == :at_least, do: count < n, else: count > n
   end
 
+  # (Not cast, X is 0.)
+  def enters_tapped?(_s, _p, %{enters_tapped: {:x_at_most, _}}), do: true
+
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
   def enters_tapped?(_s, _p, %{enters_tapped: {unless, _}})
       when unless in [:unless_pay_life, :unless_behold],
@@ -1351,6 +1366,10 @@ defmodule Doppelgang.State do
     do: not Doppelgang.Condition.holds?(s, condition, p)
 
   def enters_tapped?(_s, _p, card), do: card.enters_tapped
+
+  @doc "The same of what entered with X as `x`: \"If X is 2 or less, it enters tapped.\""
+  def enters_tapped?(_s, _p, %{enters_tapped: {:x_at_most, n}}, x), do: x <= n
+  def enters_tapped?(s, p, card, _x), do: enters_tapped?(s, p, card)
 
   @doc "The life its controller may pay for it not to enter tapped (614.1c), if any."
   def pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
@@ -1435,7 +1454,9 @@ defmodule Doppelgang.State do
         # 702.94a: a card with miracle may be revealed if it's the first its player has drawn
         # this turn (chosen at the next moment the game stops, `Doppelgang.Turn.give_priority/2`),
         # which triggers "you may cast it for its miracle cost".
-        if s.turn > 0 and drawn.card.miracle != nil and
+        s = update_card(s, drawn.id, &%{&1 | drawn: s.turn})
+
+        if s.turn > 0 and Doppelgang.Casting.miracle_cost(s, p, drawn.card) != nil and
              Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
            do: %{s | miracle: {p, drawn.id}},
            else: s
@@ -1928,6 +1949,10 @@ defmodule Doppelgang.State do
       most -> max(most, Doppelgang.Card.mana_value(o.card))
     end
   end
+
+  # "Equal to three minus X".
+  defp entering_amount({:amount, {:less_x, n}}, object, _s, _p),
+    do: max(n - ((object && object.x) || 0), 0)
 
   defp entering_amount({:amount, :x}, object, _s, _p), do: (object && object.x) || 0
 

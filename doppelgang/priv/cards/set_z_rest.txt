@@ -276,3 +276,127 @@ Cosmic Cube {5}
 Artifact
 Ward {2}
 Whenever you attack, look at the top six cards of your library. You may cast a spell from among them with mana value less than or equal to the greatest power among attacking creatures you control without paying its mana cost. Put the rest on the bottom of your library in a random order.
+
+Angel's Grace {W}
+Instant
+Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
+You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead.
+
+Bring to Light {3}{G}{U}
+Sorcery
+Converge — Search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast this spell, exile that card, then shuffle. You may cast that card without paying its mana cost.
+
+Choreographed Sparks {R}{R}
+Instant
+This spell can't be copied.
+Choose one or both —
+• Copy target instant or sorcery spell you control. You may choose new targets for the copy.
+• Copy target creature spell you control. The copy gains haste and "At the beginning of the end step, sacrifice this token."
+
+Crackle with Power {X}{X}{X}{R}{R}
+Sorcery
+Crackle with Power deals five times X damage to each of up to X targets.
+
+Culling Ritual {2}{B}{G}
+Sorcery
+Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way.
+
+Deflecting Palm {R}{W}
+Instant
+The next time a source of your choice would deal damage to you this turn, prevent that damage. If damage is prevented this way, Deflecting Palm deals that much damage to that source's controller.
+
+New Way Forward {2}{U}{R}{W}
+Instant
+The next time a source of your choice would deal damage to you this turn, prevent that damage. When damage is prevented this way, New Way Forward deals that much damage to that source's controller and you draw that many cards.
+
+Comeuppance {3}{W}
+Instant
+Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control. If damage from a creature source is prevented this way, Comeuppance deals that much damage to that creature. If damage from a noncreature source is prevented this way, Comeuppance deals that much damage to the source's controller.
+
+Dina's Guidance {1}{B}{G}
+Instant
+Search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle.
+
+Improvisation Capstone {5}{R}{R}
+Sorcery — Lesson
+Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.
+Paradigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)
+
+Jeska's Will {2}{R}
+Sorcery
+Choose one. If you control a commander as you cast this spell, you may choose both instead.
+• Add {R} for each card in target opponent's hand.
+• Exile the top three cards of your library. You may play them this turn.
+
+Living End
+Sorcery
+Suspend 3—{2}{B}{B}
+Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.
+
+Lorehold, the Historian {3}{R}{W}
+Legendary Creature — Elder Dragon 5/5
+Flying, haste
+Each instant and sorcery card in your hand has miracle {2}. (You may cast a card for its miracle cost when you draw it if it's the first card you drew this turn.)
+At the beginning of each opponent's upkeep, you may discard a card. If you do, draw a card.
+
+Moseo, Vein's New Dean {2}{B}
+Legendary Creature — Bird Skeleton Warlock 2/1
+Flying
+When Moseo enters, create a 1/1 black and green Pest creature token with "Whenever this token attacks, you gain 1 life."
+Infusion — At the beginning of your end step, if you gained life this turn, return up to one target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.
+
+Pox Plague {B}{B}{B}{B}{B}
+Sorcery
+Each player loses half their life, then discards half the cards in their hand, then sacrifices half the permanents they control of their choice. Round down each time.
+
+Ral Zarek, Guest Lecturer {1}{B}{B}
+Legendary Planeswalker — Ral 3
+[+1]: Surveil 2.
+[−1]: Any number of target players each discard a card.
+[−2]: Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+[−7]: Flip five coins. Target opponent skips their next X turns, where X is the number of coins that came up heads.
+
+Return the Favor {R}{R}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.
++ {1} — Change the target of target spell or ability with a single target.
+
+Silverquill, the Disputant {2}{W}{B}
+Legendary Creature — Elder Dragon 4/4
+Flying, vigilance
+Each instant and sorcery spell you cast has casualty 1. (As you cast that spell, you may sacrifice a creature with power 1 or greater. When you do, copy the spell and you may choose new targets for the copy.)
+
+Slumbering Trudge {X}{G}
+Creature — Plant Beast 6/6
+This creature enters with a number of stun counters on it equal to three minus X. If X is 2 or less, it enters tapped. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Smallpox {B}{B}
+Sorcery
+Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
+
+Suspend Aggression {1}{R}{W}
+Instant
+Exile target nonland permanent and the top card of your library. For each of those cards, its owner may play it until the end of their next turn.
+
+Veil of Summer {G}
+Instant
+Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)
+
+Zaffai and the Tempests {5}{U}{R}
+Legendary Creature — Human Bard Sorcerer 5/7
+Once during each of your turns, you may cast an instant or sorcery spell from your hand without paying its mana cost.
+
+Codie, Vociferous Codex {3}
+Legendary Artifact Creature — Book Construct 1/4
+You can't cast permanent spells.
+{4}, {T}: Add {W}{U}{B}{R}{G}. When you next cast a spell this turn, exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other card exiled this way on the bottom of your library in a random order.
+
+Library of Leng {1}
+Artifact
+You have no maximum hand size.
+If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.
+
+Sylvan Library {1}{G}
+Enchantment
+At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.

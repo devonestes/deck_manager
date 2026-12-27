@@ -192,6 +192,8 @@ defmodule Doppelgang.Object do
     suspended: false,
     # The activated abilities a card in exile was given for as long as it stays there.
     exile_abilities: [],
+    # The turn a card in hand was drawn on.
+    drawn: nil,
     # How much of the mana spent to cast it Treasures made.
     treasure_mana: 0,
     # `{turn, used}`: what its permission to cast a spell from the graveyard

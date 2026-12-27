@@ -494,7 +494,7 @@ defmodule Doppelgang.Triggers do
 
   defp triggered(s, {:cast_complete, p, id}) do
     case Enum.find(s.stack, &(&1.id == id)) do
-      %{ability: nil} = spell -> replicate(p, spell) ++ storm(s, p, spell)
+      %{ability: nil} = spell -> copied_for(p, spell) ++ replicate(p, spell) ++ storm(s, p, spell)
       _ -> []
     end
   end
@@ -1963,6 +1963,15 @@ defmodule Doppelgang.Triggers do
 
   # 702.56a: replicate, "when you cast this spell, copy it for each time you paid its
   # replicate cost".
+  # 702.153a, 702.78a: "when you do, copy the spell and you may choose new targets for the copy", each
+  # time it was paid for.
+  defp copied_for(p, spell) do
+    trigger = %{when: :copied_for, targets: [], effects: [{:copy_spell, spell.id, 1}]}
+
+    for _ <- 1..Map.get(spell.paid, :copy_for, 0)//1,
+        do: ability(p, spell.id, spell.card, trigger)
+  end
+
   defp replicate(_p, %{replicated: 0}), do: []
 
   defp replicate(p, spell) do

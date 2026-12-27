@@ -20,7 +20,7 @@ defmodule Doppelgang.Terms do
 
   @means %{
     # A card to hand, now or each turn (the monarch draws at each end step).
-    draws: ~w(draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
+    draws: ~w(keep_drawn draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
     # Looking at cards and choosing among them: the next draws get better, not more.
     selects:
       ~w(milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest reveal_until reveal_top_if
@@ -32,7 +32,7 @@ defmodule Doppelgang.Terms do
     # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
     # exiled, and mills if none does (`Doppelgang.Traits`).
     plays_elsewhere:
-      ~w(may_play_exiled play_exiled cast_among cascade discover cast_card ripple
+      ~w(exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
@@ -40,7 +40,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns:
@@ -68,7 +68,7 @@ defmodule Doppelgang.Terms do
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
     taxes:
-      ~w(player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
+      ~w(skip_turns halve player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
          exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
@@ -125,7 +125,7 @@ defmodule Doppelgang.Terms do
       ~w(per_named_alike per_creature_type per_greatest_value per_happened per_attached per_every per_namesake per_player)a,
     # Chance decides: a coin, a die, a card at random.
     random:
-      ~w(at_random discard_at_random flip_coin roll discard_random exile_random put_random)a,
+      ~w(flip_coins at_random discard_at_random flip_coin roll discard_random exile_random put_random)a,
     # A hand is shown.
     peeks: ~w(reveal_hand behold)a,
     # A graveyard goes back into its library.
@@ -156,7 +156,7 @@ defmodule Doppelgang.Terms do
     steals:
       ~w(search_other gain_control flicker_away take_control exchange_control gain_control_while controls_host)a,
     protected:
-      ~w(prevent_combat_damage damage_to_counters hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
+      ~w(shield_from_chosen shield_from_opponents_sources prevent_combat_damage damage_to_counters hexproof indestructible shroud hexproof_from umbra_armor cant_be_countered protection
          phantom spells_uncounterable next_spell_uncounterable player_protection
          shield_from_opponents prevents no_combat_damage_to takes_your_damage
          grant_while_source no_abilities_from)a,
@@ -171,7 +171,7 @@ defmodule Doppelgang.Terms do
          beam_up bottom_from_graveyard return_source_attached)a,
     # Another, cheaper way to cast or to put it onto the battlefield.
     cheaper:
-      ~w(cast_for ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
+      ~w(ways_given cast_for ninjutsu morph mutate prototype impending miracle suspend foretell plot emerge_a
          begins_on_battlefield compleated)a,
     trick: ~w(share_keywords pump grant regenerate double set_base_power match_power_toughness)a,
     evasive:
@@ -190,7 +190,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -211,7 +211,7 @@ defmodule Doppelgang.Terms do
       ~w(sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
-      ~w(may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
+      ~w(uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
       ~w(next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted

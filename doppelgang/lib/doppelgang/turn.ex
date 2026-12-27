@@ -498,10 +498,30 @@ defmodule Doppelgang.Turn do
       end)
 
     s = %{s | extra_turns: rest}
-    if skipped?, do: follow(s), else: s |> begin_turn(p, true) |> State.event({:extra_turn, p})
+
+    # 500.11: "target opponent skips their next X turns": an extra one, too.
+    skip = Enum.find_index(s.effects, &match?(%{skip_turn: true, player: ^p}, &1))
+    s = if skip, do: %{s | effects: List.delete_at(s.effects, skip)}, else: s
+
+    if skipped? or skip != nil,
+      do: follow(s),
+      else: s |> begin_turn(p, true) |> State.event({:extra_turn, p})
   end
 
-  defp follow(s), do: begin_turn(s, State.next_player(s, s.normal_turn || s.active), false)
+  # 500.11: a turn that's skipped is as though it had been taken.
+  defp follow(s) do
+    p = State.next_player(s, s.normal_turn || s.active)
+
+    case Enum.find_index(s.effects, &match?(%{skip_turn: true, player: ^p}, &1)) do
+      nil ->
+        begin_turn(s, p, false)
+
+      i ->
+        %{s | effects: List.delete_at(s.effects, i), normal_turn: p}
+        |> State.event({:skip_turn, p})
+        |> follow()
+    end
+  end
 
   @doc """
   117.5: state-based actions are checked whenever a player would receive

@@ -111,7 +111,21 @@ defmodule Doppelgang.Casting do
           false
       end)
 
-    by_effect? or prohibited_by_permanent?(s, p, card, x, from) or limited?(s, p, card, x)
+    by_effect? or prohibited_by_permanent?(s, p, card, x, from) or limited?(s, p, card, x) or
+      cant_cast?(s, p, card, x, from)
+  end
+
+  # 101.2: "You can't cast permanent spells." (`player_has: {:cant_cast, filters}`).
+  defp cant_cast?(_s, _p, nil, _x, _from), do: false
+
+  defp cant_cast?(s, p, card, x, from) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      o.controller == p and
+        Enum.any?(o.card.player_has, fn
+          {:cant_cast, filters} -> prohibited_spell?(card, x, {:spell, filters}, from)
+          _ -> false
+        end)
+    end)
   end
 
   # 101.2: "Each player can't cast more than one noncreature spell each turn" (`Card.cast_limit`).
@@ -239,6 +253,20 @@ defmodule Doppelgang.Casting do
           timely?(s, p, object.card),
           castable?(s, p, object, method),
           do: {:cast_with, object.id, method}
+
+    from_graveyard =
+      from_graveyard ++
+        if(Characteristics.saying(s, :ways_given) == [],
+          do: [],
+          else:
+            for(
+              object <- State.player(s, p).graveyard,
+              way <- given_ways(s, p, object, :graveyard),
+              timely_way?(s, p, object.card, way),
+              castable?(s, p, object, way),
+              do: {:cast_with, object.id, way}
+            )
+        )
 
     # A permanent lets its controller cast some spells from the top of their library
     # (`Card.cast_from_top`).
@@ -394,8 +422,11 @@ defmodule Doppelgang.Casting do
     player = State.player(s, p)
 
     granted? =
-      Enum.any?(Characteristics.saying(s, :cast_for), &(&1.controller == p)) or
+      Characteristics.saying(s, :cast_for) != [] or
         Enum.any?(s.effects, &match?(%{next_spell_free: _, player: ^p}, &1))
+
+    granted? =
+      granted? or Enum.any?(Characteristics.saying(s, :ways_given), &(&1.controller == p))
 
     others = fn cards -> Enum.filter(cards, &(granted? or other_way?(&1.card))) end
 
@@ -472,18 +503,58 @@ defmodule Doppelgang.Casting do
   # 118.9: the costs permanents of `p`'s let them cast `object` for (`Card.cast_for`), a way each:
   # `{:cast_for, permanent_id, cost, flash?}`.
   defp granted_ways(s, p, object),
-    do: permanents_ways(s, p, object) ++ next_free_ways(s, p, object)
+    do:
+      permanents_ways(s, p, object) ++
+        next_free_ways(s, p, object) ++ given_ways(s, p, object, :hand)
+
+  # "Artifact cards in your hand have warp {2}{R}", "each creature spell you cast has emerge": the way
+  # `{:given, kind, cost}` (`Card.ways_given`), of a card in that zone.
+  defp given_ways(s, p, %{card: card} = object, zone) do
+    for o <- Characteristics.saying(s, :ways_given),
+        o.controller == p,
+        %{zone: ^zone, kind: kind, cost: cost, during: during} = way <- o.card.ways_given,
+        kind != :miracle,
+        during != :your_turn or s.active == p,
+        during != :declare_blockers or condition?(s, p, :declare_blockers),
+        not Card.land?(card),
+        Enum.all?(way.of, &Target.card_holds?(object.card, &1)),
+        cost = given_cost(card, cost),
+        uniq: true,
+        do: {:given, kind, cost}
+  end
+
+  @doc "702.94a: the miracle cost `card` has in `p`'s hand, its own or one it's given, or nil."
+  def miracle_cost(s, p, card), do: card.miracle || given_miracle(s, p, card)
+
+  defp given_miracle(s, p, card) do
+    Enum.find_value(Characteristics.saying(s, :ways_given), fn o ->
+      Enum.find_value(o.card.ways_given, fn way ->
+        if o.controller == p and way.kind == :miracle and
+             Enum.all?(way.of, &Target.card_holds?(card, &1)),
+           do: for({:mana, mana} <- way.cost, symbol <- mana, do: symbol)
+      end)
+    end)
+  end
+
+  # 118.6: a card with no mana cost can't be cast for it.
+  defp given_cost(%{mana_cost: []}, {:mana_cost, _}), do: nil
+  defp given_cost(card, {:mana_cost, parts}), do: [{:mana, card.mana_cost} | parts]
+  defp given_cost(_card, cost), do: cost
 
   defp permanents_ways(s, p, %{card: card} = object) do
     for o <- Characteristics.saying(s, :cast_for),
-        o.controller == p,
         %{cost: cost, of: filters} = said <- o.card.cast_for,
+        o.controller == p or said[:who] == :everyone,
+        said[:during] != :your_turn or s.active == p,
+        said[:during] != :first_of_their_turn or (s.active == p and none_cast?(s, p)),
         not Card.land?(card),
         said.from == nil or match?({_, zone} when zone == said.from, State.locate(s, object.id)),
         not said.once or :cast_for not in used(s, o),
         Target.spell?(%{object | controller: p}, filters, p),
         do: {:cast_for, o.id, cost, said.flash}
   end
+
+  defp none_cast?(s, p), do: not Enum.any?(State.this_turn(s), &match?({:cast, ^p, _, _}, &1))
 
   # "The next red or green creature spell you cast this turn can be cast without paying its mana
   # cost": `{:cast_for, {:effect, timestamp}, [], false}`, an alternative cost of nothing (118.9).
@@ -511,7 +582,8 @@ defmodule Doppelgang.Casting do
   # is the spell it would be, an Aura with bestow (702.103b).
   defp timely_way?(s, p, card, way),
     do:
-      ((way in [:sneak, :with_flash] or match?({:cast_for, _, _, true}, way)) and
+      ((way in [:sneak, :with_flash] or match?({:cast_for, _, _, true}, way) or
+          match?({:given, :sneak, _}, way)) and
          not only_as_sorcery?(s, p)) or
         timely?(s, p, Card.cast_as(card, way))
 
@@ -911,7 +983,9 @@ defmodule Doppelgang.Casting do
 
   # 702.119a: with some permanent to sacrifice that leaves the reduced cost payable.
   def castable?(s, p, %{card: card} = object, method)
-      when method == :emerge or (is_tuple(method) and elem(method, 1) == :emerge) do
+      when method == :emerge or (is_tuple(method) and elem(method, 1) == :emerge) or
+             (is_tuple(method) and is_tuple(elem(method, 1)) and
+                elem(elem(method, 1), 0) == :given and elem(elem(method, 1), 1) == :emerge) do
     from = with {_, zone} <- State.locate(s, object.id), do: zone
     {mana, costs} = total_cost(s, p, object, method, from, basis_costs(s, p, object, method))
 
@@ -1027,6 +1101,10 @@ defmodule Doppelgang.Casting do
 
     {mana, other} =
       case pay do
+        # 702.94a: the miracle cost a permanent gives cards in hand.
+        _ when basis == :miracle and card.miracle == nil ->
+          {given_miracle(s, p, card), card.additional_costs}
+
         _ when way != nil and way not in @faces ->
           costs(card, way)
 
@@ -1630,6 +1708,7 @@ defmodule Doppelgang.Casting do
     do: {[], card.additional_costs}
 
   def costs(card, {:cast_for, _permanent, cost, _flash}), do: alternative(card, cost)
+  def costs(card, {:given, _kind, cost}), do: alternative(card, cost)
 
   def costs(card, kind) do
     %{cost: cost} = Enum.find(card.alternative_costs, &(&1.kind == kind))
@@ -2334,6 +2413,8 @@ defmodule Doppelgang.Casting do
   defp announcement(s, p, spell, _costs, :kicker) do
     {:kicker, with_targets(s, p, spell, :kick, :no_kick)}
   end
+
+  defp announcement(_s, _p, _spell, _costs, {:copy_for, _}), do: {:copy_for, [:copy, :no_copy]}
 
   # 601.2b: the alternatives (of `additional_either`, or how many times `additional_each` is
   # paid) whose costs could be paid on top.
@@ -3526,9 +3607,9 @@ defmodule Doppelgang.Casting do
     {spell, s} = State.move(s, owner, zone, id, :stack)
     # Escape is escape, whatever gives it.
     cast_with =
-      if(match?({:cast_for, _, _, _}, way), do: :cast_for, else: way) ||
+      cast_as_kind(way) ||
         case basis do
-          {:cast_for, _, _, _} -> :cast_for
+          basis when is_tuple(basis) -> cast_as_kind(basis)
           :granted_escape -> :escape
           :granted_beam_up -> :beam_up
           basis -> basis
@@ -3562,7 +3643,9 @@ defmodule Doppelgang.Casting do
           spell
           | cast_from: zone,
             cast_with: if(method != :normal, do: cast_with),
-            flashback: basis in [:beam_up, :granted_beam_up | @flashbacks],
+            flashback:
+              basis in [:beam_up, :granted_beam_up | @flashbacks] or
+                match?({:given, :flashback, _}, basis),
             card: %{Card.cast_as(spell.card, way || basis) | painted: s.paint},
             sacrifice_at:
               if(spell.card.flash_then_sacrificed and not sorcery_speed?(before, p),
@@ -3605,9 +3688,13 @@ defmodule Doppelgang.Casting do
       spell.id,
       total_cost(s, p, %{spell | pay: object.pay}, method, zone, besides),
       if(method in [:granted_harmonize, :harmonize], do: [:harmonize], else: []) ++
-        steps(spell.card)
+        copy_steps(s, spell) ++ steps(spell.card)
     )
   end
+
+  defp cast_as_kind({:cast_for, _, _, _}), do: :cast_for
+  defp cast_as_kind({:given, kind, _cost}), do: kind
+  defp cast_as_kind(way), do: way
 
   # 702.180a: "you may tap an untapped creature you control": those there are.
   defp harmonizing(s, p), do: for(o <- State.creatures(s, p), not o.tapped, do: o.id)
@@ -3620,6 +3707,34 @@ defmodule Doppelgang.Casting do
     generic = Enum.sum(for k <- mana, is_integer(k), do: k)
     over = if :X in mana and n > generic, do: [{:less, n - generic}], else: []
     {State.tap(s, id), less(mana, n) ++ over}
+  end
+
+  # 702.153a, 702.78a: casualty N and conspire, additional costs its caster may pay for a copy of the
+  # spell (`{:copy_for, keyword}`), a step for each time it has one: its own, or given to it.
+  defp copy_steps(s, spell) do
+    given =
+      for o <- Characteristics.saying(s, :spells_are),
+          o.controller == spell.controller,
+          {filters, keyword} <- o.card.spells_are,
+          Target.spell?(spell, filters, spell.controller, s),
+          do: keyword
+
+    for keyword <- spell.card.keywords ++ given,
+        keyword == :conspire or match?({:casualty, _}, keyword),
+        do: {:copy_for, keyword}
+  end
+
+  defp copy_cost(_s, _spell, {:casualty, n}),
+    do: [{:sacrifice_a, {:creature, [{:controller, :you}, {:min_power, n}]}}]
+
+  # "Tap two untapped creatures you control that share a color with it."
+  defp copy_cost(_s, spell, :conspire) do
+    colours = Card.colours(spell.card)
+
+    List.duplicate(
+      {:tap_a, {:creature, [:untapped, {:controller, :you}, {:colours, colours}]}},
+      2
+    )
   end
 
   # 601.2b: the announcements this card could need, in order.
@@ -3724,6 +3839,14 @@ defmodule Doppelgang.Casting do
 
         :buyback ->
           afford.(card.buyback)
+
+        # (With what's sacrificed or tapped for it, the mana can still be paid.)
+        {:copy_for, keyword} ->
+          mana = with_x(mana, 0)
+          copy_costs = copy_cost(s, spell(s, id), keyword)
+
+          can_pay?(s, p, copy_costs ++ costs, nil, id, delved(s, p, card, mana)) and
+            can_pay?(s, p, copy_costs, nil, id, mana)
 
         :additional ->
           true
@@ -3836,6 +3959,14 @@ defmodule Doppelgang.Casting do
         {:kicker, :kick} ->
           s = s |> State.update_spell(id, &%{&1 | kicked: true}) |> State.event({:kicked, p, id})
           {s, mana ++ card.kicker, costs}
+
+        {{:copy_for, keyword}, :copy} ->
+          s =
+            State.update_spell(s, id, fn spell ->
+              %{spell | paid: Map.update(spell.paid, :copy_for, 1, &(&1 + 1))}
+            end)
+
+          {s, mana, copy_cost(s, spell(s, id), keyword) ++ costs}
 
         {:buyback, :buyback} ->
           {State.update_spell(s, id, &%{&1 | buyback: true}), mana ++ card.buyback, costs}

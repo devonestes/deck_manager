@@ -1057,6 +1057,36 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(%State{pending: {:resolving, _id, {:discarded_to, p, card}, _}}),
+    do: %Decision{
+      player: p,
+      kind: :discarded_to,
+      options: [:library_top, :graveyard],
+      context: %{card: card}
+    }
+
+  # 609.7a: the source chosen for a shield: a permanent, or a spell or what an ability on the stack is
+  # of; what an opponent has coming first.
+  def decision(%State{pending: {:resolving, _id, {:choose_source, p, _then}, _}} = s),
+    do: %Decision{
+      player: p,
+      kind: :choose_source,
+      options: for(id <- sources(s, p), do: {:choose, id})
+    }
+
+  # "For each of those cards, pay 4 life or put the card on top of your library."
+  def decision(%State{pending: {:resolving, _id, {:keep_drawn, p, _n, life, done}, _}} = s) do
+    cards = for o <- drawn_now(s, p), o.id not in done, do: o
+    pay = if State.can_pay_life?(s, p, life), do: for(o <- cards, do: {:pay_for, o.id}), else: []
+
+    %Decision{
+      player: p,
+      kind: :keep_drawn,
+      options: for(o <- Enum.sort_by(cards, & &1.id), do: {:put_back, o.id}) ++ pay,
+      context: %{life: life, cards: cards}
+    }
+  end
+
   # Another player's library searched (701.23): `p` looks through `q`'s.
   def decision(%State{pending: {:resolving, _id, {:search_other, p, q, groups, _to}, _}} = s) do
     found = s |> searchable(q, groups) |> Enum.uniq_by(& &1.card.name)
@@ -1115,6 +1145,55 @@ defmodule Doppelgang.Resolution do
       :fail_to_find ->
         s |> State.shuffle_library(q) |> run(spell, rest)
     end
+  end
+
+  def apply(%State{pending: {:resolving, id, {:discarded_to, p, card}, rest}} = s, choice) do
+    s = %{s | pending: nil}
+
+    s =
+      if choice == :graveyard do
+        {o, s} = State.move(s, p, :library, card, :graveyard)
+        # (It goes there from the hand.)
+        [{:graveyard_card, :enter, ^p, :library, name, new} | earlier] = s.events
+        s = %{s | events: [{:graveyard_card, :enter, p, :hand, name, new} | earlier]}
+        State.update_card(s, o.id, &%{&1 | moved_from: :hand})
+      else
+        s
+      end
+
+    run(s, Enum.find(s.stack, &(&1.id == id)), rest)
+  end
+
+  def apply(%State{pending: {:resolving, id, {:choose_source, p, then}, rest}} = s, {:choose, o}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+
+    %{s | pending: nil}
+    |> State.add_effect(nil, %{guard_from: o, player: p, by: spell, then: then})
+    |> State.event({:choose_source, p, o})
+    |> run(spell, rest)
+  end
+
+  def apply(
+        %State{pending: {:resolving, id, {:keep_drawn, p, n, life, done}, rest}} = s,
+        {choice, card}
+      ) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    s = %{s | pending: nil}
+
+    s =
+      case choice do
+        :pay_for ->
+          Doppelgang.Events.apply(s, {:pay_life, p, life})
+
+        :put_back ->
+          {_, s} = State.move(s, p, :hand, card, :library, :top)
+
+          s
+          |> State.update_player(p, &%{&1 | known_top: &1.known_top + 1})
+          |> State.event({:put_back, p})
+      end
+
+    run(s, spell, [{:keep_drawn, n - 1, life, [card | done]} | rest])
   end
 
   def apply(
@@ -1194,6 +1273,9 @@ defmodule Doppelgang.Resolution do
         :library_top ->
           s
 
+        :hand_or_graveyard ->
+          State.event(s, {:reveal, p, found.card.name})
+
         # "Onto the battlefield attached to ~": one that can't be attached to it stays in the
         # library (303.4i).
         {:battlefield_attached, :source} ->
@@ -1243,6 +1325,11 @@ defmodule Doppelgang.Resolution do
 
       :library_top ->
         s |> State.shuffle_library(p) |> put_on_top(p, card) |> run(spell, rest)
+
+      # (Which of the two makes no difference to the shuffling.)
+      :hand_or_graveyard ->
+        put = {:choose_quality, [:hand, :graveyard], {:found_put, card, :chosen}}
+        s |> State.shuffle_library(p) |> run(spell, [their_search(spell, p, put) | rest])
 
       :cast_free ->
         run(State.shuffle_library(s, p), spell, [{:cast_card, {:card, card}, :free} | rest])
@@ -2925,6 +3012,14 @@ defmodule Doppelgang.Resolution do
         %{^id => %{object: o}} -> o
         _ -> nil
       end
+  end
+
+  # 614.1a: "If an effect causes you to discard a card, discard it, but you may put it on top of your
+  # library instead of into your graveyard": asked before anything else happens (`discard/3`).
+  defp run(%{on_top_for_now: [{p, card} | more]} = s, spell, rest) do
+    choice = {:discarded_to, p, card}
+    s = %{s | on_top_for_now: more}
+    %{s | pending: {:resolving, spell.id, choice, rest}, priority: nil}
   end
 
   # A spell that cast a card as its last act has left the stack already (`{:cast_card, ...}`).
@@ -4935,6 +5030,14 @@ defmodule Doppelgang.Resolution do
       Enum.count(State.player(s, spell.controller).graveyard, &(&1.card.name == spell.card.name))
 
   # X of the spell that triggered the ability.
+  # What left the battlefield as this destroyed it, wherever it went instead (614.1a).
+  defp amount(s, spell, :destroyed_this_way) do
+    Enum.count(
+      this_way(s, spell),
+      &(match?({:dies, _, _, _}, &1) or match?({:leaves, _, _, _, _}, &1))
+    )
+  end
+
   # What was paid for X of the ability's source, as it entered or as it was.
   defp amount(s, spell, :source_x) do
     o = known(s, spell.ability.source)
@@ -5896,6 +5999,17 @@ defmodule Doppelgang.Resolution do
   defp target_index({:become_if, _requirement, _changes, i}), do: i
   defp target_index({:source_chooses, _name}), do: nil
   defp target_index({:next_spell_free, _filters}), do: nil
+  defp target_index({:shield_from_chosen, _then}), do: nil
+  defp target_index({:shield_from_opponents_sources}), do: nil
+  defp target_index({:copy_spell_gaining, i, _gained}), do: i
+  defp target_index({:copy_gains, _gained}), do: nil
+  defp target_index({:halve, _what, who}), do: who
+  defp target_index({:flip_coins, _n}), do: nil
+  defp target_index({:skip_turns, _n, who}), do: who
+  defp target_index({:exile_lesser_to_cast, _filters}), do: :you
+  defp target_index({:keep_drawn, _n, _life}), do: :you
+  defp target_index({:keep_drawn, _n, _life, _done}), do: :you
+  defp target_index({:found_put, _card, _to}), do: :you
   defp target_index({:cease_all, _ids}), do: nil
   defp target_index({:card_copies, _which, _times, _n, _pay}), do: nil
   defp target_index({:exiled_gains, _abilities}), do: nil
@@ -6835,6 +6949,120 @@ defmodule Doppelgang.Resolution do
   # mana cost." (`Doppelgang.Casting`, as a permanent's `cast_for`).
   defp apply_effect(s, {:next_spell_free, filters}, spell, nil),
     do: State.add_effect(s, nil, %{next_spell_free: filters, player: spell.controller})
+
+  # A card found in the library goes there.
+  defp apply_effect(s, {:found_put, card, to}, _spell, {:player, p}) do
+    {o, s} = State.move(s, p, :library, card, to)
+
+    State.event(
+      s,
+      {if(to == :hand, do: :search_to_hand, else: :search_to_graveyard), p, o.card.name}
+    )
+  end
+
+  # 615.7, 609.7: the next damage a source of its controller's choice would deal them this turn is
+  # prevented, and then ... (`Doppelgang.Damage`).
+  defp apply_effect(s, {:shield_from_chosen, then}, spell, nil) do
+    if sources(s, spell.controller) == [],
+      do: s,
+      else: {:choice, {:choose_source, spell.controller, then}}
+  end
+
+  # "Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources
+  # you don't control", and turned back.
+  defp apply_effect(s, {:shield_from_opponents_sources}, spell, nil),
+    do: State.add_effect(s, nil, %{guard_from: :opponents, player: spell.controller, by: spell})
+
+  # 707.10f: what the copy just made has, and the token it becomes.
+  defp apply_effect(s, {:copy_spell_gaining, i, gained}, _spell, target) when target != nil,
+    do: {:then, [{:copy_spell, {:target, i}, 1}, {:copy_gains, gained}], s}
+
+  defp apply_effect(s, {:copy_gains, gained}, spell, nil) do
+    case Enum.find(this_way(s, spell), &match?({:copy, _, _, _}, &1)) do
+      {:copy, _, _, id} -> State.add_effect(s, id, gained)
+      nil -> s
+    end
+  end
+
+  # "Half their life", "half the cards in their hand", "half the permanents they control", rounded down.
+  defp apply_effect(s, {:halve, what, _}, _spell, {:player, p}) do
+    case what do
+      :life ->
+        life = div(max(State.player(s, p).life, 0), 2)
+        if life > 0, do: Doppelgang.Events.apply(s, {:lose_life, p, life}), else: s
+
+      :hand ->
+        case div(length(State.hand(s, p)), 2) do
+          0 -> s
+          n -> {:choice, {:discard, p, {n, n}, :any, 0}}
+        end
+
+      :permanents ->
+        case div(Enum.count(s.battlefield, &(&1.controller == p)), 2) do
+          0 -> s
+          n -> {:then, [{:sacrifice_n, n, :permanent, {:player, p}}]}
+        end
+    end
+  end
+
+  # 705: so many coins; how many came up heads is X from here on.
+  defp apply_effect(s, {:flip_coins, n}, spell, nil) do
+    s = Enum.reduce(1..n//1, s, fn _, s -> apply_effect(s, {:flip_coin}, spell, nil) end)
+    flips = Enum.take(for({:coin_flip, _, flip} <- this_way(s, spell), do: flip), n)
+
+    {:counted,
+     State.update_spell(s, spell.id, &%{&1 | x: Enum.count(flips, fn f -> f == :won end)})}
+  end
+
+  # 500.11: `Doppelgang.Turn`.
+  defp apply_effect(s, {:skip_turns, n, _}, _spell, {:player, p}),
+    do:
+      Enum.reduce(1..n//1, s, fn _, s ->
+        State.add_effect(s, nil, %{skip_turn: true, player: p, until: :triggered})
+      end)
+
+  # "Exile cards from the top of your library until you exile an instant or sorcery card with lesser
+  # mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other
+  # card exiled this way on the bottom of your library in a random order."
+  defp apply_effect(s, {:exile_lesser_to_cast, filters}, spell, {:player, p}) do
+    id = spell.ability.subject
+    than = Enum.find(s.stack, &(&1.id == id)) || known(s, id)
+    n = if than, do: Target.mana_value(s, than), else: 0
+
+    {passed, found} =
+      Enum.split_while(State.player(s, p).library, fn o ->
+        Card.mana_value(o.card) >= n or not Enum.all?(filters, &Target.card_holds?(o.card, &1))
+      end)
+
+    {passed, rng} = shuffled(Enum.map(passed, & &1.id), s.rng)
+
+    s =
+      %{s | rng: rng} |> to_bottom(p, passed) |> State.event({:cascade, p, length(passed)})
+
+    case found do
+      [] ->
+        s
+
+      [card | _] ->
+        {exiled, s} = State.move(s, p, :library, card.id, :exile)
+
+        s
+        |> State.event({:exile_top, p, exiled.card.name})
+        |> State.event({:exiled_card, p, exiled.id})
+        |> State.may_play(p, exiled.id, s.turn, :cast, :free)
+    end
+  end
+
+  defp apply_effect(s, {:keep_drawn, n, life}, spell, player),
+    do: apply_effect(s, {:keep_drawn, n, life, []}, spell, player)
+
+  defp apply_effect(s, {:keep_drawn, 0, _life, _done}, _spell, _player), do: s
+
+  defp apply_effect(s, {:keep_drawn, n, life, done}, _spell, {:player, p}) do
+    if Enum.all?(drawn_now(s, p), &(&1.id in done)),
+      do: s,
+      else: {:choice, {:keep_drawn, p, n, life, done}}
+  end
 
   # 704.5e: a copy of a card that isn't on the stack or the battlefield ceases to exist.
   defp apply_effect(s, {:cease_all, ids}, spell, nil) do
@@ -8102,9 +8330,9 @@ defmodule Doppelgang.Resolution do
   # A Saga's "during any turn you put a lore counter on ~" (`:lore_turns`): this turn and
   # each later one it gets a lore counter.
   # "Its owner may cast it" (`who` `:owner`): the permission is the card's owner's.
-  defp apply_effect(s, {:may_play_exiled, n, until, what, pay, who}, spell, {:player, p}) do
+  defp apply_effect(s, {:may_play_exiled, n, said, what, pay, who}, spell, {:player, p}) do
     until =
-      case until do
+      case said do
         :this_turn -> s.turn
         :next_turn -> State.next_turn_of(s, p)
         :next_end_step -> {:end_step, State.next_end_step_turn(s, p)}
@@ -8127,10 +8355,12 @@ defmodule Doppelgang.Resolution do
               _ -> p
             end,
             id,
-            if(until == :until_another,
-              do: {:until_another, spell.ability.source, id},
-              else: until
-            ),
+            case until do
+              :until_another -> {:until_another, spell.ability.source, id}
+              # "Its owner may play it until the end of their next turn".
+              _ when who == :owner and said == :next_turn -> State.next_turn_of(s, owner)
+              until -> until
+            end,
             case what do
               {:one_of, what} -> {:some_of, 1, what, spell.id}
               {:up_to, n, what} -> {:some_of, n, what, spell.id}
@@ -9165,7 +9395,8 @@ defmodule Doppelgang.Resolution do
   end
 
   # "All permanent cards exiled this way."
-  defp apply_effect(s, {:return_cards, {:this_way, _} = which, how}, spell, nil) do
+  defp apply_effect(s, {:return_cards, {way, _} = which, how}, spell, nil)
+       when way in [:this_way, :this_way_from] do
     cards = for {:exiled_card, owner, id} <- exiled_cards(s, spell, which), do: {owner, id}
     apply_effect(s, {:return_cards, cards, how}, spell, nil)
   end
@@ -10549,25 +10780,7 @@ defmodule Doppelgang.Resolution do
         s
 
       original ->
-        p = spell.controller
-
-        copy = %{
-          original
-          | id: s.next_id,
-            copy: true,
-            controller: p,
-            cast_from: nil,
-            as_cast: %{}
-        }
-
-        s = %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
-        s = State.event(s, {:copy, p, copy.card.name, copy.id})
-        left = [{:copy_spell, id, n - 1}]
-
-        case for({t, i} <- Enum.with_index(copy.targets), t != nil, do: i) do
-          [] -> apply_effect(s, {:copy_spell, id, n - 1}, spell, nil)
-          indices -> {:choice, {:retarget, p, copy.id, indices, left}, s}
-        end
+        copied_spell(s, original, n, spell)
     end
   end
 
@@ -10941,6 +11154,13 @@ defmodule Doppelgang.Resolution do
   # Those this spell or ability exiled as it resolves, or those of a kind among them.
   defp exiled_cards(s, spell, :this_way),
     do: for({owner, id} <- exiled_since(s, spell), do: {:exiled_card, owner, id})
+
+  # Those of them that came from that zone.
+  defp exiled_cards(s, spell, {:this_way_from, zone}) do
+    for {:exiled_card, owner, id} = exiled <- exiled_cards(s, spell, :this_way),
+        Enum.any?(State.player(s, owner).exile, &(&1.id == id and &1.moved_from == zone)),
+        do: exiled
+  end
 
   defp exiled_cards(s, spell, {:this_way, kind}) do
     for {:exiled_card, owner, id} = exiled <- exiled_cards(s, spell, :this_way),
@@ -11859,6 +12079,17 @@ defmodule Doppelgang.Resolution do
             )
         end)
 
+    # "Spells you control can't be countered this turn."
+    protected? =
+      protected? or
+        Enum.any?(
+          s.effects,
+          &match?(
+            %{player_flag: :spells_uncountered, player: p} when p == countered.controller,
+            &1
+          )
+        )
+
     if nothing? or (countered.ability == nil and protected?),
       do: s,
       else: do_counter(s, spell, countered, id, to)
@@ -11927,9 +12158,56 @@ defmodule Doppelgang.Resolution do
 
   defp named_as_target(filter, _spell, _s), do: filter
 
+  # What may be the source of damage to come: what's on the stack, then permanents, `p`'s opponents'
+  # before their own, those attacking first.
+  defp sources(s, p) do
+    on_stack =
+      for o <- s.stack, do: {if(o.ability, do: o.ability.source, else: o.id), o.controller}
+
+    permanents =
+      s.battlefield
+      |> Enum.sort_by(&{&1.id not in s.attackers, not Characteristics.creature?(s, &1), &1.id})
+      |> Enum.map(&{&1.id, &1.controller})
+
+    {theirs, own} = Enum.split_with(on_stack ++ permanents, fn {_, q} -> q != p end)
+    for({id, _} <- theirs ++ own, id != nil, do: id) |> Enum.uniq()
+  end
+
+  # The cards in `p`'s hand drawn this turn.
+  defp drawn_now(s, p), do: for(o <- State.hand(s, p), o.drawn == s.turn, do: o)
+
   # The search goes on by the player who began it ("that player may search their library for ...").
   defp their_search(%{controller: p}, p, search), do: search
   defp their_search(_spell, p, search), do: {:as_player, p, search}
+
+  # "~ can't be copied."
+  defp copied_spell(s, original, n, spell) do
+    if :uncopyable in original.card.keywords and original.ability == nil,
+      do: s,
+      else: do_copy_spell(s, original, n, spell)
+  end
+
+  defp do_copy_spell(s, %{id: id} = original, n, spell) do
+    p = spell.controller
+
+    copy = %{
+      original
+      | id: s.next_id,
+        copy: true,
+        controller: p,
+        cast_from: nil,
+        as_cast: %{}
+    }
+
+    s = %{s | stack: [copy | s.stack], next_id: s.next_id + 1}
+    s = State.event(s, {:copy, p, copy.card.name, copy.id})
+    left = [{:copy_spell, id, n - 1}]
+
+    case for({t, i} <- Enum.with_index(copy.targets), t != nil, do: i) do
+      [] -> apply_effect(s, {:copy_spell, id, n - 1}, spell, nil)
+      indices -> {:choice, {:retarget, p, copy.id, indices, left}, s}
+    end
+  end
 
   # "With mana value X or less": the X of the spell or ability that searches.
   defp search_x(groups, x) when is_list(groups),
@@ -12149,7 +12427,21 @@ defmodule Doppelgang.Resolution do
 
   defp done_discarding(s, id, false, k, rest), do: run_chosen(s, id, k, rest)
 
-  defp discard(s, p, id), do: s |> State.discard(p, id) |> elem(1)
+  defp discard(s, p, id) do
+    card = Enum.find(State.hand(s, p), &(&1.id == id))
+
+    if State.player_has?(s, p, :discards_to_library_top) and
+         State.discarded_to(s, p, card) == :graveyard do
+      {o, s} = State.move(s, p, :hand, id, :library, :top)
+
+      s
+      |> State.update_player(p, &%{&1 | known_top: &1.known_top + 1})
+      |> State.event({:discard, p, o.card.name, o.id})
+      |> Map.update!(:on_top_for_now, &(&1 ++ [{p, o.id}]))
+    else
+      s |> State.discard(p, id) |> elem(1)
+    end
+  end
 
   # A card chosen from the hand goes to the graveyard, or to the bottom of the library.
   defp put_away(s, p, id, {:library_bottom, _}) do

@@ -1797,7 +1797,7 @@ defmodule Doppelgang.Characteristics do
   end
 
   # What a card may say that's asked about in `saying/2`.
-  @sayings ~w(ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top cast_for choose_colour choose_type
+  @sayings ~w(ways_given ability_cost_reductions any_colour_for attackers_barred blockers_barred cast_from_top cast_for choose_colour choose_type
               controls_host entering_silent max_hand_size opponents_hand_size others_enter_choosing
               others_enter_untapped silent_combat cast_limit exhaust_again spells_are untapping
               dying_exiled power_up_again damage_to_counters

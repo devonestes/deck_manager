@@ -613,6 +613,13 @@ defmodule Doppelgang.Card do
     # of: spell filters, from: zone | nil, once: only once each turn, flash: as though it had flash}`
     # each (`Doppelgang.Casting`, the way `{:cast_for, permanent, cost, flash}`).
     cast_for: [],
+    # (Of `cast_for`: `during: :your_turn | :first_of_their_turn`, `who: :everyone` for every player,
+    # and from no zone but `from`.)
+    # Keywords cards of its controller's have by which they're cast another way: `%{of: card filters,
+    # zone: :hand | :graveyard, kind: :warp | :sneak | :web_slinging | :emerge | :flashback | :miracle,
+    # cost: [part] | {:mana_cost, parts}, for its mana cost and these besides, during: nil | :your_turn |
+    # :declare_blockers}` each (`Doppelgang.Casting`, the way `{:given, kind, cost}`).
+    ways_given: [],
     # 613.1b: "You control enchanted creature" (`Doppelgang.State.host_control/1`).
     controls_host: false,
     # 502.3: "Untap all green and/or blue creatures you control during each other player's untap
