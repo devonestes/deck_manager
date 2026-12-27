@@ -1748,6 +1748,15 @@ defmodule Doppelgang.Resolution do
         # its owner's hand or onto the battlefield under `p`'s control.
         {owner, zone} = State.locate(s, card)
 
+        # "Put all land cards revealed this way onto the battlefield tapped and all creature
+        # cards into your hand."
+        to =
+          with :lands_tapped_or_hand <- to do
+            cards = State.player(s, owner).library
+            land? = Enum.any?(cards, &(&1.id == card and Card.land?(&1.card)))
+            if land?, do: :battlefield_tapped, else: :hand_revealed
+          end
+
         case to do
           # On the bottom of the library it was looked at in: no longer one of "them".
           :bottom ->
@@ -3788,7 +3797,11 @@ defmodule Doppelgang.Resolution do
     do: State.colours_spent(spell)
 
   defp amount(s, spell, {:colours_spent, :it}) do
-    id = Map.get(spell.ability || %{}, :subject) || (spell.ability && spell.ability.source)
+    # (Of a spell resolving, itself.)
+    id =
+      if spell.ability,
+        do: Map.get(spell.ability, :subject) || spell.ability.source,
+        else: spell.id
 
     case Enum.find(s.stack, &(&1.id == id)) || State.permanent(s, id) do
       nil -> 0
@@ -4311,6 +4324,41 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp amount(s, spell, {:power_of_two, n}), do: Integer.pow(2, amount(s, spell, n))
+
+  defp amount(s, spell, {:target_hand_cards, i}) do
+    case Enum.at(spell.targets, i) do
+      {:player, p} -> length(State.hand(s, p))
+      _ -> 0
+    end
+  end
+
+  defp amount(s, spell, :namesakes_in_graveyard),
+    do:
+      Enum.count(State.player(s, spell.controller).graveyard, &(&1.card.name == spell.card.name))
+
+  defp amount(s, spell, {:different_names, requirement}) do
+    source = spell.ability && spell.ability.source
+
+    for(
+      o <- s.battlefield,
+      Target.matches?(s, o, requirement, spell.controller, source),
+      uniq: true,
+      do: Characteristics.name(s, o)
+    )
+    |> length()
+  end
+
+  # X of the spell that triggered the ability.
+  defp amount(s, spell, :subject_x) do
+    id = spell.ability && Map.get(spell.ability, :subject)
+
+    case Enum.find(s.stack, &(&1.id == id)) || get_in(s.last_known, [id, :object]) do
+      %{x: x} when is_integer(x) -> x
+      _ -> 0
+    end
+  end
+
   defp amount(s, spell, :source_toughness) do
     source = spell.ability && spell.ability.source
 
@@ -4469,6 +4517,17 @@ defmodule Doppelgang.Resolution do
       true ->
         finish_card(s, spell, to)
     end
+  end
+
+  # Paradigm: a resolved spell is exiled, and the first with its name is remembered. (A copy
+  # ceases to exist.)
+  defp finish_card(s, %{card: %{paradigm: true}} = spell, to) when to == :graveyard do
+    key = {:paradigm, spell.controller, spell.card.name}
+    s = if key in s.events, do: s, else: State.event(s, key)
+
+    if spell.copy,
+      do: finish_card(s, %{spell | card: %{spell.card | paradigm: false}}, to),
+      else: elem(State.move(s, spell.owner, :stack, spell.id, :exile), 1)
   end
 
   defp finish_card(s, spell, to) do
@@ -5253,6 +5312,11 @@ defmodule Doppelgang.Resolution do
   defp target_index({:another_counter_of_each, i}), do: i
   defp target_index({:owner_puts_top_permanent, _i}), do: nil
   defp target_index({:exile_hand, who}), do: who
+  defp target_index({:move_x_counters, _kind, _n, i}), do: i
+  defp target_index({:discard_hand, who, :counted}), do: who
+  defp target_index({:take_discarded, _type, _to}), do: nil
+  defp target_index({:cast_paradigm, _name}), do: nil
+  defp target_index({:cease, _id}), do: nil
   defp target_index({:additional_combat}), do: nil
   defp target_index({:additional_combat, :main}), do: nil
   defp target_index({:change_target_to_source, i}), do: i
@@ -5783,6 +5847,46 @@ defmodule Doppelgang.Resolution do
     |> then(&{:counted, &1})
   end
 
+  # As many as there are, if fewer (122.5).
+  defp apply_effect(s, {:move_x_counters, kind, n, _}, spell, {:permanent, id}) do
+    with %{counters: %{^kind => there}} <- State.permanent(s, spell.ability.source),
+         n when n > 0 <- min(there, n) do
+      s
+      |> Doppelgang.Activation.remove_counters(spell.ability.source, kind, n)
+      |> add_counters(id, kind, n)
+    else
+      _ -> s
+    end
+  end
+
+  # "Up to one land card discarded this way", from whichever graveyard it went to.
+  defp apply_effect(s, {:take_discarded, type, to}, spell, nil) do
+    ids =
+      for {:discard, _p, name, id} <- events_of(s, spell),
+          card_kind?(Card.get_any(name), type),
+          do: id
+
+    ids = for q <- s.order, o <- State.player(s, q).graveyard, o.id in ids, do: o.id
+    if ids == [], do: s, else: {:choice, {:graveyard_take, spell.controller, ids, {{0, 1}, to}}}
+  end
+
+  defp apply_effect(s, {:cease, id}, spell, nil),
+    do:
+      State.update_player(s, spell.controller, fn player ->
+        %{player | exile: Enum.reject(player.exile, &(&1.id == id))}
+      end)
+
+  # Paradigm: a copy of the exiled spell's card, cast from exile without paying its mana cost.
+  # (What isn't cast ceases to exist, 704.5e.)
+  defp apply_effect(s, {:cast_paradigm, name}, spell, nil) do
+    p = spell.controller
+    copy = %Object{id: s.next_id, card: Card.get(name), owner: p, controller: p, copy: true}
+    s = State.update_player(s, p, &%{&1 | exile: [copy | &1.exile]})
+    gone = [{:cease, copy.id}]
+    may = {:may, :you, [{:cast_card, {:card, copy.id}, :free}], [], gone}
+    {:then, [may], %{s | next_id: s.next_id + 1}}
+  end
+
   defp apply_effect(s, {:unpreventable}, spell, nil) do
     %{s | effects: s.effects ++ [%{object: nil, unpreventable: true}]}
     |> State.event({:unpreventable, spell.controller})
@@ -6037,6 +6141,13 @@ defmodule Doppelgang.Resolution do
   # created is taken first, so the new turns go on the front of the list.
   defp apply_effect(s, {:extra_turns, n, _}, _spell, {:player, p}),
     do: %{s | extra_turns: List.duplicate(p, n) ++ s.extra_turns}
+
+  # How many were discarded is X ("then draw that many").
+  defp apply_effect(s, {:discard_hand, who, :counted}, spell, {:player, p}) do
+    n = length(State.hand(s, p))
+    s = apply_effect(s, {:discard_hand, who}, spell, {:player, p})
+    {:counted, State.update_spell(s, spell.id, &%{&1 | x: n - length(State.hand(s, p))})}
+  end
 
   defp apply_effect(s, {:discard_hand, _}, spell, {:player, p}) do
     if shielded?(s, spell, p, :cant_discard_by_opponents),
@@ -8508,6 +8619,13 @@ defmodule Doppelgang.Resolution do
 
   # "Tap X untapped Myr you control", "sacrifice any number of other creatures": the
   # controller chooses which as it resolves (608.2c), then they're acted on.
+  # Another player's choice ("target opponent exiles a creature they control").
+  defp apply_effect(s, {:each_chosen, count, requirement, actions}, spell, {:player, p}) do
+    if choosable(s, spell, p, requirement) == [],
+      do: s,
+      else: {:choice, {:choose_each, p, count, requirement, [], actions}}
+  end
+
   defp apply_effect(s, {:each_chosen, count, requirement, actions}, spell, nil) do
     if choosable(s, spell, spell.controller, requirement) == [],
       do: State.update_spell(s, spell.id, &%{&1 | x: 0}),

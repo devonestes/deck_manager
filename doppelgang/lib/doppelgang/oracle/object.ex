@@ -90,7 +90,7 @@ defmodule Doppelgang.Oracle.Object do
                     max_toughness min_toughness owner
                     with cast_from)a
   @spell_qualities ~w(colourless multicoloured monocoloured historic kicked prepared single_target
-                      permanent chosen_type)a
+                      permanent chosen_type x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -1011,6 +1011,54 @@ defmodule Doppelgang.Oracle.Object do
   # "Each creature that attacked this turn": declared as an attacker, still attacking or not.
   defp qualifier([{:word, "that"}, {:word, "attacked"}, {:word, "this"}, {:word, "turn"} | rest]),
     do: {:attacked_this_turn, rest}
+
+  # 107.3: "a spell with {X} in its mana cost".
+  defp qualifier([
+         {:word, "with"},
+         {:mana, :x},
+         {:word, "in"},
+         {:word, "its"},
+         {:word, "mana"},
+         {:word, "cost"} | rest
+       ]),
+       do: {:x_in_cost, rest}
+
+  # "With power or toughness 4 or greater".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "or"},
+         {:word, "toughness"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "greater"} | rest
+       ])
+       when is_integer(n),
+       do: {{:min_power_or_toughness, n}, rest}
+
+  # Converge: "with mana value less than or equal to the number of colors of mana spent to cast ~".
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "the"},
+         {:word, "number"},
+         {:word, "of"},
+         {:word, colors},
+         {:word, "of"},
+         {:word, "mana"},
+         {:word, "spent"},
+         {:word, "to"},
+         {:word, "cast"},
+         :self | rest
+       ])
+       when colors in ["color", "colors"],
+       do: {{:max_mana_value, :source_colours_spent}, rest}
 
   # "Target creature you control that's attacking alone" (506.5).
   defp qualifier([{:word, "that's"}, {:word, "attacking"}, {:word, "alone"} | rest]),

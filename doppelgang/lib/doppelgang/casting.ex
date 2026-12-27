@@ -848,7 +848,7 @@ defmodule Doppelgang.Casting do
 
     {mana, costs} = total_cost(s, p, %{object | card: card}, method, from, besides)
     # 601.2f: as cheaply as it can be, with a target that makes it cost less.
-    mana = Mana.reduce_generic(mana, cheapest_by_target(s, p, card))
+    mana = taken_off(mana, cheapest_by_target(s, p, card))
 
     # 702.180a: with the best creature there is to tap (which then can't make mana for it).
     {s, mana} =
@@ -984,7 +984,9 @@ defmodule Doppelgang.Casting do
   those permanents say. See `Doppelgang.Card`.
   """
   def reduced(s, p, card, {mana, costs}, from \\ nil) do
-    own = for {n, amount} <- card.cost_reductions, do: n * reduction(s, p, amount)
+    # (Coloured mana it costs less is only ever for its targets, known later.)
+    own =
+      for {n, amount} <- card.cost_reductions, is_integer(n), do: n * reduction(s, p, amount)
 
     # What permanents make spells like this one cost (`Card.spell_costs`), but for its targets
     # (`Doppelgang.TargetCost`).
@@ -2579,7 +2581,7 @@ defmodule Doppelgang.Casting do
   """
   def cost_candidates(s, p, cost, source) do
     {:cost, kind, _} = choice = choice(cost)
-    true = kind in [:sacrifice, :tap, :discard]
+    true = kind in [:sacrifice, :tap, :discard, :exile]
     choosable(s, p, choice, source, nil)
   end
 
@@ -3725,10 +3727,10 @@ defmodule Doppelgang.Casting do
               life = TargetCost.life_at_best(s, p, card, id, rest, targets)
               cost = TargetCost.at_best(s, p, card, id, cost, rest, targets)
               targets = Enum.map(targets, &elem(&1, 1))
-              n = target_reduction(s, p, card, targets)
+              less = target_reduction(s, p, card, targets)
 
               life <= State.player(s, p).life and
-                left_payable?(s, p, card, Mana.reduce_generic(cost, n), kinds)
+                left_payable?(s, p, card, taken_off(cost, less), kinds)
             end)
 
           if payable == [], do: options, else: payable
@@ -3763,7 +3765,7 @@ defmodule Doppelgang.Casting do
   defp reduce_for_targets(s, p, id, cost) do
     case Enum.find(s.stack, &(&1.id == id)) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
-        n = target_reduction(s, p, card, spell.targets)
+        less = target_reduction(s, p, card, spell.targets)
         cost = TargetCost.with_targets(s, p, cost, spell.targets)
         s = State.update_spell(s, id, &%{&1 | target_reduced: true})
 
@@ -3773,7 +3775,7 @@ defmodule Doppelgang.Casting do
             life -> Doppelgang.Events.apply(s, {:pay_life, p, life})
           end
 
-        {s, if(n > 0, do: Mana.reduce_generic(cost, n), else: cost)}
+        {s, taken_off(cost, less)}
 
       %{target_reduced: false, ability: %{target_reductions: [_ | _] = reductions}} = ability ->
         n = Activation.target_reduction(s, reductions, ability.targets)
@@ -3794,8 +3796,15 @@ defmodule Doppelgang.Casting do
             Enum.any?(candidates(s, t, p, nil, card), &target_meets?(s, &1, requirement, p))
           end
         ),
-        reduce: 0,
-        do: (total -> total + n)
+        do: n
+  end
+
+  # Generic mana and coloured symbols off a cost.
+  defp taken_off(cost, []), do: cost
+
+  defp taken_off(cost, reductions) do
+    {generic, symbols} = Enum.split_with(reductions, &is_integer/1)
+    Mana.reduce_generic(cost -- symbols, Enum.sum(generic))
   end
 
   # "Each modified creature you controlled as you cast this spell": as it is once it's cast,
@@ -3812,14 +3821,22 @@ defmodule Doppelgang.Casting do
     end
   end
 
-  # Their total, {n} for each `{n, {:if_targets, requirement}}` that one of the chosen
+  # Each of them, {n} for each `{n, {:if_targets, requirement}}` that one of the chosen
   # `targets` meets.
   defp target_reduction(s, p, card, targets) do
     for {n, {:if_targets, requirement}} <- card.cost_reductions,
         Enum.any?(targets, &target_meets?(s, &1, requirement, p)),
-        reduce: 0,
-        do: (total -> total + n)
+        do: n
   end
+
+  defp target_meets?(s, {:spell, id}, {:spell, filters}, p) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      nil -> false
+      spell -> Target.spell?(spell, filters, p, s)
+    end
+  end
+
+  defp target_meets?(_s, _target, {:spell, _}, _p), do: false
 
   defp target_meets?(s, {:permanent, id}, requirement, p) do
     case State.permanent(s, id) do

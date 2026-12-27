@@ -451,6 +451,16 @@ defmodule Doppelgang.Triggers do
     end
   end
 
+  # Paradigm: "at the beginning of each of your first main phases", for each such spell its
+  # controller has resolved.
+  defp triggered(s, {:step, :main1}) do
+    for {:paradigm, p, name} <- Enum.uniq(s.events), p == s.active do
+      card = Card.get(name)
+      source = Enum.find_value(State.player(s, p).exile, 0, &(&1.card.name == name && &1.id))
+      ability(p, source, card, %{when: :paradigm, targets: [], effects: [{:cast_paradigm, name}]})
+    end
+  end
+
   # 702.88a: rebound, "at the beginning of your next upkeep, you may cast this card from
   # exile without paying its mana cost".
   defp triggered(s, {:step, :upkeep}) do
@@ -1775,7 +1785,7 @@ defmodule Doppelgang.Triggers do
       |> Enum.drop(1)
       |> Enum.count(&match?({:cast, _, _, _}, &1))
 
-    if :storm in keywords and before > 0 do
+    if before > 0 and (:storm in keywords or Characteristics.spell_has?(s, spell, :storm)) do
       trigger = %{when: :storm, targets: [], effects: [{:copy_spell, spell.id, before}]}
       [ability(p, spell.id, spell.card, trigger)]
     else

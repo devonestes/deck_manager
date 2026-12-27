@@ -359,6 +359,8 @@ defmodule Doppelgang.Target do
   # 702.33d: "a kicked spell"; 601.2a: "a spell from your graveyard", the zone it was cast
   # from.
   # (A cost of another name that has the effect of a kicker doesn't make it one.)
+  defp spell_holds?(spell, :x_in_cost, _caster, _game), do: :X in spell.card.mana_cost
+
   defp spell_holds?(spell, :kicked, _caster, _game),
     do: spell.kicked and spell.card.additional_kicks != :teamwork
 
@@ -524,6 +526,11 @@ defmodule Doppelgang.Target do
         n = Enum.count(game.battlefield, &matches?(game, &1, requirement, caster, source))
         {:max_mana_value, n}
 
+      # Converge: the colours of mana spent to cast the source.
+      {:max_mana_value, :source_colours_spent} ->
+        o = Enum.find(game.stack, &(&1.id == source)) || State.permanent(game, source)
+        {:max_mana_value, if(o, do: State.colours_spent(o), else: 5)}
+
       {:max_mana_value, :source_power} ->
         case {source && State.permanent(game, source), game.last_known} do
           {%{} = o, _} -> {:max_mana_value, Characteristics.power(game, o)}
@@ -629,6 +636,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, {:total_mana_value, _n}), do: true
   def card_holds?(card, {:min_mana_value, n}), do: Card.mana_value(card) >= n
   def card_holds?(card, {:mana_value, n}) when is_integer(n), do: Card.mana_value(card) == n
+  def card_holds?(card, :x_in_cost), do: :X in card.mana_cost
   def card_holds?(card, {:subtype, subtype}), do: subtype in card.subtypes
   def card_holds?(card, :even_mana_value), do: rem(Card.mana_value(card), 2) == 0
   def card_holds?(card, :odd_mana_value), do: rem(Card.mana_value(card), 2) == 1
@@ -1081,6 +1089,22 @@ defmodule Doppelgang.Target do
   # "With mana value of the chosen quality" (0 is even).
   defp holds?(game, o, {:mana_value_parity, parity}, _caster, _source),
     do: rem(mana_value(game, o), 2) == if(parity == :odd, do: 1, else: 0)
+
+  defp holds?(game, o, {:min_power_or_toughness, n}, _caster, _source),
+    do:
+      Characteristics.creature?(game, o) and
+        (Characteristics.power(game, o) >= n or Characteristics.toughness(game, o) >= n)
+
+  # The greatest mana value among its controller's permanents of those types.
+  defp holds?(game, o, {:greatest_mana_value, types}, _caster, _source) do
+    value = mana_value(game, o)
+
+    not Enum.any?(
+      game.battlefield,
+      &(&1.controller == o.controller and mana_value(game, &1) > value and
+          Enum.any?(Characteristics.types(game, &1), fn t -> t in types end))
+    )
+  end
 
   # 506.5: attacking alone, the only creature attacking.
   defp holds?(game, o, :attacking_alone, _caster, _source), do: game.attackers == [o.id]

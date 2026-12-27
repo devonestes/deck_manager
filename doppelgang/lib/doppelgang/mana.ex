@@ -664,7 +664,7 @@ defmodule Doppelgang.Mana do
     do: State.player(s, p).life > n or (pool != nil and State.player(s, p).life == n)
 
   defp cost_payable?(s, p, object, cost, _pool)
-       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a],
+       when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a],
        do: Casting.cost_candidates(s, p, cost, object.id) != []
 
   defp cost_payable?(_s, _p, _object, {:mana, _cost}, nil), do: true
@@ -685,7 +685,7 @@ defmodule Doppelgang.Mana do
     {s, []} =
       Enum.reduce(ability.cost, {s, chosen}, fn
         cost, {s, [pick | rest]}
-        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a] ->
+        when is_tuple(cost) and elem(cost, 0) in [:sacrifice_a, :tap_a, :exile_a] ->
           {pay_choice(s, p, cost, pick), rest}
 
         cost, {s, chosen} ->
@@ -848,7 +848,19 @@ defmodule Doppelgang.Mana do
   defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
   defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
 
+  # A card exiled from the graveyard as a cost.
+  defp pay_choice(s, p, {:exile_a, _}, id) do
+    {_, s} = State.move(s, p, :graveyard, id, :exile)
+    s
+  end
+
   defp also(s, p, id, ability) do
+    s =
+      case Map.get(ability, :reflexive) do
+        nil -> s
+        trigger -> State.event(s, {:reflexive, p, id, State.permanent(s, id).card.name, trigger})
+      end
+
     s =
       case Map.get(ability, :damage_self) do
         nil -> s

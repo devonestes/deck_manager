@@ -15,6 +15,10 @@ defmodule Doppelgang.Environment do
       file: Path.expand("../../priv/sets/msh.txt", __DIR__)
     },
     fra: %{title: "Reality Fracture", file: Path.expand("../../priv/sets/fra.txt", __DIR__)},
+    sos: %{
+      title: "Secrets of Strixhaven",
+      file: Path.expand("../../priv/sets/sos.txt", __DIR__)
+    },
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)

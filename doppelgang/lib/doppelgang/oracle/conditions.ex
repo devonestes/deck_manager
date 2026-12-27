@@ -111,6 +111,22 @@ defmodule Doppelgang.Oracle.Conditions do
            # 702.100a: of the creature that triggered the ability.
            {"it has greater power or toughness than ~", :evolve},
            {"one or more +1/+1 counters are moved this way", {:x_at_least, 1}},
+           # (Itself, cast this turn too, and another.)
+           {"you've cast another instant or sorcery spell this turn",
+            {:happened,
+             [{:cast, {:spell, [{:types, [:instant, :sorcery]}, {:controller, :you}]}, %{}}], 2}},
+           {"there is an instant card and a sorcery card in your graveyard",
+            {:all_of,
+             [{:graveyard_at_least, 1, [:instant]}, {:graveyard_at_least, 1, [:sorcery]}]}},
+           {"an opponent controls more creatures than you",
+            {:opponent_controls_more, {:creature, []}}},
+           {"an opponent has more cards in hand than you", :opponent_has_more_cards},
+           {"you gained 2 or more life this turn", {:life_gained_at_least, 2}},
+           {"you have seven or more cards in your hand", {:hand_between, 7, :infinity}},
+           {"you draw one or more cards this way", {:happened_this_way, [{:draw, :you, %{}}], 1}},
+           {"one or more cards were put into exile this turn", :card_exiled_this_turn},
+           {"creatures you control have total toughness 10 or greater",
+            {:total_toughness_at_least, 10}},
            {"~ dealt damage to another creature this turn",
             {:happened, [{:deals_damage, :self, %{to: :creature}}], 1}},
            # 603.10a: of a creature that died, as it last existed.

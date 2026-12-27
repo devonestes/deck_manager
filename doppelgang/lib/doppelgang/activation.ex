@@ -299,7 +299,14 @@ defmodule Doppelgang.Activation do
   defp any_mana(_symbol), do: 1
 
   defp less(s, p, o, ability, changers) do
-    own = for {n, amount} <- Map.get(ability, :cost_reductions, []), do: {n, amount}
+    own =
+      for {n, amount} <- Map.get(ability, :cost_reductions, []) do
+        # "For each page counter on ~".
+        case amount do
+          {:source_counters, kind} -> {n * counters(o, kind), {:if, nil}}
+          amount -> {n, amount}
+        end
+      end
 
     others =
       for q <- changers,

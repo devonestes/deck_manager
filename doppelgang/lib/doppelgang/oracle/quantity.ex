@@ -201,6 +201,11 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
 
+  # "1 plus the number of cards named ~ in your graveyard".
+  def parse([{:number, n}, {:word, "plus"} | rest]) when is_integer(n) do
+    with {:ok, q, rest} <- parse(rest), do: {:ok, {:plus, n, q}, rest}
+  end
+
   def parse([:self, {:word, "'s"}, {:word, "toughness"} | rest]),
     do: {:ok, :source_toughness, rest}
 
@@ -701,6 +706,24 @@ defmodule Doppelgang.Oracle.Quantity do
            Object.requirement(object),
          do: {:ok, {:different_mana_values, requirement}, rest},
          else: (_ -> :error)
+  end
+
+  # "Cards named ~ in your graveyard".
+  def count([
+        {:plural, {:noun, :card}},
+        {:word, "named"},
+        :self,
+        {:word, "in"},
+        {:word, "your"},
+        {:word, "graveyard"} | rest
+      ]),
+      do: {:ok, :namesakes_in_graveyard, rest}
+
+  # "Differently named lands you control".
+  def count([{:word, "differently"}, {:word, "named"} | rest]) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:different_names, requirement}, rest}
   end
 
   # 702.40a: "other spell cast before it this turn", by anyone.

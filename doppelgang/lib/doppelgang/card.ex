@@ -572,6 +572,9 @@ defmodule Doppelgang.Card do
     blockers_barred: [],
     # "Each power-up ability of permanents you control can be activated an additional time."
     power_up_again: false,
+    # Paradigm: exiled as it resolves; copies of it may be cast at each of its caster's first main
+    # phases from then on.
+    paradigm: false,
     # "During combat, players can't cast spells or activate abilities that aren't mana abilities."
     silent_combat: false,
     # 402.2: "Your maximum hand size is five."

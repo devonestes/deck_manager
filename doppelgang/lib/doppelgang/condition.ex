@@ -321,6 +321,48 @@ defmodule Doppelgang.Condition do
             Target.matches?(game, &1, requirement, player, source(object)))
       ) >= n
 
+  def holds?(game, {:opponent_controls_more, requirement}, player, object) do
+    fits =
+      Enum.filter(
+        game.battlefield,
+        &Target.matches?(game, &1, requirement, player, source(object))
+      )
+
+    mine = Enum.count(fits, &(&1.controller == player))
+    length(fits) - mine > mine
+  end
+
+  def holds?(game, :opponent_has_more_cards, player, _object),
+    do:
+      Enum.any?(
+        game.order,
+        &(&1 != player and cards(game.players[&1].hand) > cards(game.players[player].hand))
+      )
+
+  def holds?(game, {:life_gained_at_least, n}, player, _object),
+    do: Doppelgang.State.life_gained(game, player) >= n
+
+  # 406: any card, from anywhere.
+  def holds?(game, :card_exiled_this_turn, _player, _object),
+    do:
+      Enum.any?(this_turn(game), fn
+        {:to_exile, _, _, _} -> true
+        {:leaves, _, _, _, :exile} -> true
+        {:exiled_card, _, _} -> true
+        _ -> false
+      end)
+
+  def holds?(game, {:total_toughness_at_least, n}, player, _object) do
+    total =
+      for o <- game.battlefield,
+          o.controller == player,
+          Characteristics.creature?(game, o),
+          reduce: 0,
+          do: (sum -> sum + Characteristics.toughness(game, o))
+
+    total >= n
+  end
+
   # Permanents they control that have the same name as one another, n or more.
   def holds?(game, {:control_same_name, n, requirement}, player, object) do
     names =
