@@ -242,6 +242,12 @@ defmodule Doppelgang.DeckImproveTest do
     assert text =~ "router" and text =~ "as they were against as they are now"
     # The searched deck's judge learned its games again with the card values found.
     assert text =~ "deck judge with the card values found"
+
+    # The index knows the types there are and has counted their decks (it was the identify stage's of days ago).
+    dirs = Map.new([:draft, :build, :play], &{&1, Path.join([dir, "#{&1}", "champion"])})
+    assert Doppelgang.TypeTable.current?(dirs)
+    index = Doppelgang.TypeTable.read(dirs.draft)
+    assert index.table.k == map_size(index.ids) and index.counts != %{}
     assert [%{kept: kept, id: id}] = state.history
     assert kept in [:old, :all]
 

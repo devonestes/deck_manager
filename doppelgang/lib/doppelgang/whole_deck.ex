@@ -512,8 +512,20 @@ defmodule Doppelgang.WholeDeck do
     drawn
   end
 
-  # Drafts in which nobody is steered show the router how decks come about.
-  defp router(cfg, bots, turn) do
+  @doc "The decks of `pods` drafts in which every seat is steered into another type, nobody playing: `[{id, names}]`."
+  def decks(cfg, bots, pods, base) do
+    pmap(1..pods//1, cfg, bots, fn bots, k ->
+      seats = DeckImprove.seats(bots, base + k)
+      drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
+      drafts = Pod.draft(bots.ctx, base + k, drafters)
+      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
+      for {i, id} <- seats, do: {id, decks[i]}
+    end)
+    |> Enum.concat()
+  end
+
+  @doc "The router after `cfg.router_pods` drafts in which nobody is steered, which show it how decks come about: `{router, note}`. `opts` as for `Doppelgang.DraftRouter.fine_tune/3`."
+  def router(cfg, bots, turn, opts \\ []) do
     nets = bots.drafter.deck_nets
     cards_total = 3 * bots.ctx.pack_size
 
@@ -534,7 +546,7 @@ defmodule Doppelgang.WholeDeck do
       end)
 
     start = nets.router || DraftRouter.load(cfg.env)
-    {router, report} = DraftRouter.fine_tune(start, rows, seed: turn)
+    {router, report} = DraftRouter.fine_tune(start, rows, [seed: turn] ++ opts)
 
     case report do
       %{kept: :new} -> {router, "#{r3(report.old_logloss)} -> #{r3(report.new_logloss)}"}

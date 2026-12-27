@@ -97,7 +97,7 @@ defmodule Doppelgang.TrainCycle do
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
   alias Doppelgang.{DeckBuildLoop, DeckDraftLoop, DeckNets, DeckPlayLoop, DeckSet}
-  alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv}
+  alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv, TypeTable}
 
   @order [:identify, :draft, :build, :play]
   @fixed_hours %{identify: 0.5, draft: 1.0, build: 0.5, play: 2.0}
@@ -123,7 +123,25 @@ defmodule Doppelgang.TrainCycle do
     cfg = with_summary(cfg)
     state = load_state(cfg)
     deadline = cfg.clock.() + round(cfg.hours * 3600)
-    loop(cfg, state, deadline)
+    state = loop(cfg, state, deadline)
+    reindex(cfg)
+    state
+  end
+
+  # While the stages run the index is the identify stage's; afterwards it says what types there are.
+  defp reindex(cfg) do
+    dirs = Map.new([:draft, :build, :play], &{&1, Path.join([cfg.dir, "#{&1}", "champion"])})
+
+    if Enum.all?(dirs, fn {_, dir} -> DeckSet.ids(dir) != [] end) and not TypeTable.current?(dirs) do
+      TypeTable.refresh(cfg.env, dirs)
+
+      if cfg.publish do
+        for stage <- [:draft, :build],
+            do: publish_decks(dirs[stage], TrainEnv.dir(cfg.env, stage))
+
+        publish_decks(dirs.play, Doppelgang.Champion.dir(cfg.env))
+      end
+    end
   end
 
   defp config(env, opts) do
