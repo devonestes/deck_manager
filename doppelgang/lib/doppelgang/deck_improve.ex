@@ -15,6 +15,9 @@ defmodule Doppelgang.DeckImprove do
        decks together are, only those stay that clearly gained. Every third turn the decks are held
        against how they were when last proven better instead, so that small losses can't add up unseen.
 
+  After each practice what the deck types look like is worked out again from the decks they built
+  (`Doppelgang.TypeTable`), and the router, which chooses among them by it, learns from there.
+
   Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
   field), `games/<id>.etf` (a type's search games, which its next search learns from too), `proven.etf` (the decks as last
   proven), `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
@@ -40,6 +43,7 @@ defmodule Doppelgang.DeckImprove do
     TrainCycle,
     TrainEnv,
     Trophy,
+    TypeTable,
     WholeDeck,
     Worth
   }
@@ -158,6 +162,7 @@ defmodule Doppelgang.DeckImprove do
     rates = standing(pods)
     say(cfg, "\n### Turn #{turn}\n\npractice, #{length(pods)} drafts:\n\n#{table(rates, bots)}")
 
+    bots = reindexed(cfg, bots, pods, Map.new(rates, &{&1.id, &1.rate}))
     learned = WholeDeck.learn(cfg, bots, pods, turn)
 
     # What the drafts and games showed, for the next ones to read: only now, as nothing may learn from its own result.
@@ -222,6 +227,27 @@ defmodule Doppelgang.DeckImprove do
     }
 
     state |> note(id, outcome) |> Map.put(:standing, rates)
+  end
+
+  # `bots` whose index says what their types drafted in `pods`: only that changed on the disk since they were loaded.
+  defp reindexed(cfg, bots, pods, won) do
+    decks = for p <- pods, s <- p.seats, do: {s.id, s.deck}
+    if TypeTable.refresh(cfg.env, cfg.dirs, decks, won), do: bots(cfg), else: bots
+  end
+
+  @doc """
+  Has the index in `cfg.dirs` say what the types draft now, without any training: `pods` drafts of steered decks are
+  counted, and the router learns to choose among them. For networks trained before the index was kept up to date
+  (`mix doppelgang.reindex`). Returns what the router made of it.
+  """
+  def reindex(cfg, pods) do
+    TypeTable.refresh(cfg.env, cfg.dirs)
+    drafts = WholeDeck.decks(cfg, bots(cfg), pods, 200_000_000)
+    TypeTable.refresh(cfg.env, cfg.dirs, drafts)
+    # Its old choices were among other types: it has more to learn than in a turn.
+    {router, note} = WholeDeck.router(cfg, bots(cfg), 1, epochs: 6, rate: 0.002)
+    DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), router)
+    note
   end
 
   # What a check says of a deck; one no draft happened to have gained nothing.

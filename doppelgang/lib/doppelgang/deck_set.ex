@@ -21,7 +21,7 @@ defmodule Doppelgang.DeckSet do
 
   alias Doppelgang.Agents.Student
   alias Doppelgang.{Builder, BuildStudent, Card, CardModel, Cube, DeckModel, DeckNets, Drafter}
-  alias Doppelgang.{Environment, HandModel, PickModel, PickTiming, Value}
+  alias Doppelgang.{Environment, HandModel, PickModel, PickTiming, TypeTable, Value}
 
   @networks %{
     draft: [:pick, :card_value, :timing],
@@ -152,6 +152,8 @@ defmodule Doppelgang.DeckSet do
   keep their networks but no deck is sent to them by its colours (`colours: []`). A pair without a
   type gets one (`"wg_pair"`) with copies of the shared networks. Types of three colours or more stay.
 
+  Whatever changed, the index then knows the types there are (`Doppelgang.TypeTable`): the router chooses among those.
+
   `dirs` are the champion folders by stage. Returns `%{added: ids, aside: ids}`, both `[]` when
   every pair had its one deck already.
   """
@@ -176,6 +178,7 @@ defmodule Doppelgang.DeckSet do
       if added != [], do: complete(env, stage, dir, ids: added)
     end
 
+    if not TypeTable.current?(dirs), do: TypeTable.refresh(env, dirs)
     %{added: added, aside: aside}
   end
 
@@ -412,7 +415,13 @@ defmodule Doppelgang.DeckSet do
         end
       end
 
-    {Enum.all?(parts, &elem(&1, 0)), parts |> Enum.flat_map(&elem(&1, 1)) |> Enum.join("\n")}
+    stale =
+      if Enum.any?(parts, &elem(&1, 0)) and not TypeTable.current?(dirs),
+        do: ["#{env}: the index doesn't know today's deck types (mix doppelgang.reindex #{env})"],
+        else: []
+
+    lines = Enum.flat_map(parts, &elem(&1, 1)) ++ stale
+    {Enum.all?(parts, &elem(&1, 0)), Enum.join(lines, "\n")}
   end
 
   # The shared player judges hands too (`Doppelgang.Champion.opts/3` reads the file).

@@ -99,7 +99,10 @@ defmodule Doppelgang.DeckNets do
     table = ArchetypeLean.table(model, card_names)
     colours = colours_of(read(file))
 
-    write(Path.join(base, "index.etf"), %{table: table, ids: ids, labels: names, colours: colours})
+    # The decks counted until now stay counted (`Doppelgang.TypeTable`).
+    index = Map.take(read(Path.join(base, "index.etf")) || %{}, [:counts, :won])
+    index = Map.merge(index, %{table: table, ids: ids, labels: names, colours: colours})
+    write(Path.join(base, "index.etf"), index)
 
     invalidate(base)
     %{table: table, ids: ids, labels: names, events: events}
