@@ -25,7 +25,8 @@ defmodule Doppelgang.DeckImprove do
 
   Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
   field), `games/<id>.etf` (a type's search games, which its next search learns from too), `proven.etf` (the decks as last
-  proven), `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
+  proven), `play/<turn>.etf` (what the play networks learned from in the last turns),
+  `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
   """
 
   alias Doppelgang.{
@@ -52,6 +53,7 @@ defmodule Doppelgang.DeckImprove do
     TrainEnv,
     Trophy,
     TypeTable,
+    Value,
     WholeDeck,
     Worth
   }
@@ -185,7 +187,8 @@ defmodule Doppelgang.DeckImprove do
 
     cfg = quick(cfg, pods, turn)
     bots = reindexed(cfg, bots, pods, Map.new(rates, &{&1.id, &1.rate}))
-    learned = WholeDeck.learn(cfg, bots, pods, turn)
+    learned = WholeDeck.learn(Map.put(cfg, :play_games, play_games(cfg, turn)), bots, pods, turn)
+    keep_play_games(cfg, turn, learned.play_games)
 
     # What the drafts and games showed, for the next ones to read: only now, as nothing may learn from its own result.
     champion = cfg.dirs.draft
@@ -197,6 +200,7 @@ defmodule Doppelgang.DeckImprove do
 
     for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")
     say(cfg, "- router: #{learned.router_note}")
+    say(cfg, "- play networks of all types together: #{learned.play_note}")
 
     id = worst(state, only(rates, bots, cfg.only))
     say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
@@ -234,6 +238,9 @@ defmodule Doppelgang.DeckImprove do
         )
 
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
+
+    # The network of all types plays nothing itself, so nothing is checked: the next turn goes on from it.
+    if learned.play, do: Value.save(learned.play, Path.join(cfg.dirs.play, "value.etf"))
     state = weed(cfg, state, bots, pods)
     if cfg.publish, do: publish(cfg)
 
@@ -258,6 +265,21 @@ defmodule Doppelgang.DeckImprove do
 
     state |> note(id, outcome) |> Map.put(:standing, rates)
   end
+
+  # The games of the turns before that the play networks learn from again (`Doppelgang.PlayFit`), the newest first.
+  @play_turns 3
+
+  defp play_games(cfg, turn) do
+    for t <- (turn - 1)..(turn - @play_turns + 1)//-1, games = read(cfg, play_file(t)), do: games
+  end
+
+  defp keep_play_games(cfg, turn, games) do
+    File.mkdir_p!(Path.join(cfg.home, "play"))
+    write(cfg, play_file(turn), games)
+    File.rm(Path.join(cfg.home, play_file(turn - @play_turns + 1)))
+  end
+
+  defp play_file(turn), do: Path.join("play", "#{turn}.etf")
 
   # What the cards did in quick games of this turn's decks and of the last few turns' (`Doppelgang.QuickGames`), for the fit
   # of what they are worth. A stopped turn goes on with those it played.

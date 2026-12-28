@@ -281,6 +281,11 @@ defmodule Doppelgang.DeckImproveTest do
     {state, text} = turn.()
     assert length(state.history) == 3
     assert text =~ "last proven" and not (text =~ "FAILED")
+
+    # The play networks learn from the last turns' games too, all types together first, and go on from there.
+    assert text =~ "on from the common"
+    kept = Path.join([dir, "improve", "play"]) |> File.ls!() |> Enum.sort()
+    assert kept == ["2.etf", "3.etf"]
     # Quick games of the last turns are kept.
     assert text =~ "quick games: 6 of this turn, 12 of the turns before"
   end

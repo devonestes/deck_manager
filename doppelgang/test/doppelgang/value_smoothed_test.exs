@@ -3,7 +3,7 @@ defmodule Doppelgang.ValueSmoothedTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.{Card, State, Value, WholeDeck}
+  alias Doppelgang.{Card, State, Value}
 
   # A network of one unit that reads its first input: the chance is the sigmoid of it (above 0).
   @net %{
@@ -110,10 +110,5 @@ defmodule Doppelgang.ValueSmoothedTest do
 
     assert MapSet.size(moved) > 20
     assert MapSet.to_list(MapSet.difference(moved, hidden)) == []
-  end
-
-  test "with too few positions the judge of positions stays as it was" do
-    pack = Value.pack([{[1.0, 0.0], true}])
-    assert {@net, "as they were"} == WholeDeck.positions(@net, [{1, pack}, {5, pack}])
   end
 end

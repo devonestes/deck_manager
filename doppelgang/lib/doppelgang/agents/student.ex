@@ -634,9 +634,14 @@ defmodule Doppelgang.Agents.Student do
 
   @doc "The mean log loss of `net` on `rows` (`train/3`)."
   def loss(net, rows) do
+    features = fn
+      x when is_binary(x) -> for <<f::float-32-native <- x>>, do: f
+      x -> x
+    end
+
     losses =
       for row <- rows do
-        p = net |> MLP.predict(elem(row, 1)) |> max(1.0e-4) |> min(1 - 1.0e-4)
+        p = net |> MLP.predict(features.(elem(row, 1))) |> max(1.0e-4) |> min(1 - 1.0e-4)
         v = elem(row, 2)
         -(v * :math.log(p) + (1 - v) * :math.log(1 - p))
       end
@@ -644,10 +649,20 @@ defmodule Doppelgang.Agents.Student do
     Enum.sum(losses) / max(length(losses), 1)
   end
 
-  defp tensors(rows),
-    do:
-      {Nx.tensor(Enum.map(rows, &elem(&1, 1)), type: :f32),
-       Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
+  # Features as a list, or packed as 32-bit floats: many turns' labels take a tenth of the memory so.
+  defp tensors(rows) do
+    x =
+      if is_binary(elem(hd(rows), 1)),
+        do:
+          rows
+          |> Enum.map(&elem(&1, 1))
+          |> IO.iodata_to_binary()
+          |> Nx.from_binary(:f32)
+          |> Nx.reshape({length(rows), :auto}),
+        else: Nx.tensor(Enum.map(rows, &elem(&1, 1)), type: :f32)
+
+    {x, Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
+  end
 
   @doc "Every row in the table, then the table emptied."
   def drain do
