@@ -216,8 +216,8 @@ defmodule Doppelgang.CardModel do
   end
 
   @doc """
-  What `model`'s values were multiplied by since the networks that read its ratings learned to: a belief that proved too
-  strong is worth fewer log-odds, but as good a card beside the others as before. 1.0 for a model never corrected.
+  What `model`'s values are divided by for its ratings (`spread_as/3`): a belief that proved too strong is worth fewer
+  log-odds, but as good a card beside the others as before. 1.0 for a model never corrected.
   """
   def unit(model), do: Map.get(model, :unit, 1.0)
 
@@ -253,9 +253,21 @@ defmodule Doppelgang.CardModel do
     u = u |> Nx.multiply(scale) |> Nx.add(Nx.multiply(by, model.sd))
     params = {w1, b1, Nx.multiply(w2, scale), u, play}
 
-    model
-    |> Map.put(:params, map(params, &Nx.backend_copy(&1, Nx.BinaryBackend)))
-    |> Map.put(:unit, scale * unit(model))
+    %{model | params: map(params, &Nx.backend_copy(&1, Nx.BinaryBackend))}
+  end
+
+  @doc """
+  `model` with ratings (`Doppelgang.DeckNets.ratings/1`) spread as wide over `cards` as those of `before`: the networks that
+  read them learned from ratings of that spread. A fit may say which cards are better and by how much beside the others,
+  not that all differences are larger now: said turn after turn, they would grow without end.
+  """
+  def spread_as(model, before, cards) do
+    wide = fn m -> m |> predict(cards) |> Nx.standard_deviation() |> Nx.to_number() end
+    {now, was} = {wide.(model), wide.(before)}
+
+    if now > 1.0e-6 and was > 1.0e-6,
+      do: Map.put(model, :unit, unit(before) * now / was),
+      else: model
   end
 
   defp flag(true), do: 1.0

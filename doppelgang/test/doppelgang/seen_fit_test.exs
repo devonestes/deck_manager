@@ -211,6 +211,34 @@ defmodule Doppelgang.SeenFitTest do
     assert_in_delta slope(pairs), 0.5, 0.2
   end
 
+  test "turn after turn the ratings stay as far apart as they were, whatever the fits find", c do
+    spread = fn model ->
+      ratings =
+        model
+        |> Doppelgang.DeckNets.ratings()
+        |> Map.take([c.strong, c.weak, c.unseen | c.rest])
+        |> Map.values()
+
+      mean = Enum.sum(ratings) / length(ratings)
+      :math.sqrt(Enum.sum(Enum.map(ratings, &((&1 - mean) ** 2))) / length(ratings))
+    end
+
+    told = Map.new([c.strong, c.weak | c.rest], &{&1, rem(:erlang.phash2(&1), 9) / 20})
+    start = %{"a" => c.model, "b" => c.model}
+
+    {_, units} =
+      Enum.reduce(1..3, {start, []}, fn turn, {models, units} ->
+        games = Enum.drop(c.train ++ c.train, turn * 50) |> Enum.take(720)
+
+        case SeenFit.fit(models, games, c.held, quick: told, margin: -1.0) do
+          {:ok, now, _} -> {now, [spread.(now["a"]) | units]}
+        end
+      end)
+
+    was = spread.(c.model)
+    for x <- units, do: assert_in_delta(x, was, 0.15 * was)
+  end
+
   test "a network times a number with something more for an input is just that, and its ratings the same as before",
        c do
     cards = Enum.map(c.rest, &Card.get/1)
@@ -226,7 +254,8 @@ defmodule Doppelgang.SeenFitTest do
 
     half = CardModel.more(c.model, %{}, 0.5, cards)
     half = %{half | offsets: Map.new(half.offsets, fn {n, x} -> {n, x / 2} end)}
-    assert CardModel.unit(half) == 0.5
+    half = CardModel.spread_as(half, c.model, cards)
+    assert_in_delta CardModel.unit(half), 0.5, 1.0e-4
     before = Doppelgang.DeckNets.ratings(c.model)
     for {n, r} <- Doppelgang.DeckNets.ratings(half), do: assert_in_delta(r, before[n], 1.0e-3)
   end
