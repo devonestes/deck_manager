@@ -507,9 +507,13 @@ defmodule Doppelgang.Synergy do
     end
   end
 
+  # Not all cycles of many cards can be walked, so where the search begins decides which are found: the cards are numbered
+  # here by their names, and not by the order in which they happened to be met (`learn/2`), which no two runs share.
   defp search_loops(heads) do
-    by_id = Map.new(heads, &{elem(&1, 1), &1})
-    ids = Map.keys(by_id)
+    by_id =
+      heads |> Enum.sort_by(&elem(&1, 0)) |> Enum.with_index() |> Map.new(fn {h, i} -> {i, h} end)
+
+    ids = 0..(map_size(by_id) - 1)//1
 
     edges =
       for a <- ids, b <- ids, a < b, reduce: %{} do
@@ -524,7 +528,7 @@ defmodule Doppelgang.Synergy do
           end
       end
 
-    singles = for {id, head} <- by_id, self_loop?(head), do: [id]
+    singles = for id <- ids, self_loop?(by_id[id]), do: [id]
     edges = trim(edges)
 
     # Short cycles first, each length with its own budget of steps: among many cards the long
@@ -532,7 +536,7 @@ defmodule Doppelgang.Synergy do
     cycles =
       for longest <- 2..4,
           budget = :counters.new(1, []),
-          start <- Map.keys(edges),
+          start <- edges |> Map.keys() |> Enum.sort(),
           cycle <- cycles_from(edges, start, start, [start], longest, budget),
           uniq: true,
           do: Enum.sort(cycle)
@@ -576,6 +580,7 @@ defmodule Doppelgang.Synergy do
                   length(other.missing) <= length(loop.missing)))
         end)
     end)
+    |> Enum.map(fn loop -> %{loop | ids: Enum.map(loop.ids, &elem(by_id[&1], 1))} end)
   end
 
   # A card nothing feeds, or that feeds nothing, is on no cycle; nor is one left so by that.
@@ -611,18 +616,24 @@ defmodule Doppelgang.Synergy do
     end
   end
 
+  # `ids` are the search's own numbers; what is kept is kept by the cards'.
   defp loop_of(ids, by_id) do
-    key = {:loop, ids}
+    heads = Enum.map(ids, &Map.fetch!(by_id, &1))
+    known = Enum.map(heads, &elem(&1, 1))
+    key = {:loop, known}
 
-    case :ets.lookup(table(), key) do
-      [{_, loop}] ->
-        loop
+    loop =
+      case :ets.lookup(table(), key) do
+        [{_, loop}] ->
+          loop
 
-      [] ->
-        loop = ids |> Enum.map(&profile_of(Map.fetch!(by_id, &1))) |> loop_among(ids)
-        :ets.insert(@table, {key, loop})
-        loop
-    end
+        [] ->
+          loop = heads |> Enum.map(&profile_of/1) |> loop_among(known)
+          :ets.insert(@table, {key, loop})
+          loop
+      end
+
+    loop && %{loop | ids: ids}
   end
 
   # The cycle these cards' units make, if one runs through them all: the units that feed each
