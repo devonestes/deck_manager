@@ -49,6 +49,9 @@ defmodule Doppelgang.Agents.OutcomeTest do
     Game.run(s, seats, until: over, max_decisions: 2_000).state
   end
 
+  # On through the opponent's turn: what can be cast at any time waits for its end.
+  defp play_two(s, decks, opts \\ []), do: play(s, decks, opts, &(&1.turn > s.turn + 1))
+
   defp cast?(s, p, name), do: name in graveyard(s, p)
 
   test "one creature's power is turned on another: the pair that kills the best it can, together" do
@@ -61,7 +64,7 @@ defmodule Doppelgang.Agents.OutcomeTest do
         {"Forest", 2}
       )
 
-    s = play(s, decks)
+    s = play_two(s, decks)
     assert cast?(s, me, "Bite Down")
     refute on_battlefield?(s, angel)
     assert on_battlefield?(s, small)
@@ -71,7 +74,7 @@ defmodule Doppelgang.Agents.OutcomeTest do
     {s, me, _, _, _, decks} =
       table(["Llanowar Elves"], ["Serra Angel"], ["Bite Down"], {"Forest", 2})
 
-    refute s |> play(decks) |> cast?(me, "Bite Down")
+    refute s |> play_two(decks) |> cast?(me, "Bite Down")
 
     # A sweeper that would cost it more than them.
     {s, me, _, _, _, decks} =
@@ -156,7 +159,7 @@ defmodule Doppelgang.Agents.OutcomeTest do
     {s, me, _, _, _, decks} =
       table(["Colossal Dreadmaw"], ["Serra Angel"], ["Bite Down"], {"Forest", 2})
 
-    refute s |> play(decks, outcome: false) |> cast?(me, "Bite Down")
+    refute s |> play_two(decks, outcome: false) |> cast?(me, "Bite Down")
   end
 
   test "a won game is worth more than anything on the table, and both sides' holdings cancel out" do

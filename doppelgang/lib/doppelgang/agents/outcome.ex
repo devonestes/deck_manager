@@ -9,8 +9,8 @@ defmodule Doppelgang.Agents.Outcome do
 
   So when the agent would otherwise pass, it plays the turn out to its end on one guess of the hidden cards, with each such
   play and without any, and makes the best play if what the players then have (`material/2`) is better for us than without: `play/3`. That is
-  asked in its main phases (before the attack a play has to gain clearly, for it takes the mana of what comes after), and at
-  the end of the opponent's turn, when open mana is about to be lost. A play that gains nothing stays in hand.
+  asked in its main phases (before the attack a play has to gain clearly, for it takes the mana of what comes after), and for what can be
+  done at any time at the end of the opponent's turn, when open mana is about to be lost. A play that gains nothing stays in hand.
 
   The same for how such a spell is made: its modes and targets are those that leave it best off once it has resolved, two targets
   weighed together (`choice/4`).
@@ -113,13 +113,12 @@ defmodule Doppelgang.Agents.Outcome do
   defp unknown?(view, {:cast_with, id, _}, moment), do: spell?(card(view, id), moment)
   defp unknown?(view, {:flashback, id}, moment), do: spell?(card(view, id), moment)
 
-  # Using a creature that then can't block waits for the end of their turn.
+  # What can be used at any time waits for the end of their turn, too.
   defp unknown?(view, {:activate, id, i} = option, moment) do
     with %{} = source <- Enum.find(view.battlefield, &(&1.id == id)),
          %{kind: :activated} = ability <- Enum.at(Characteristics.abilities(view, source), i) do
       not Map.get(ability, :loyalty, false) and Ready.ability(view, option) == nil and
-        (moment in [:their_end, :before_attack] or Map.get(ability, :sorcery, false) or
-           not (:tap in ability.cost and Characteristics.creature?(view, source)))
+        (moment in [:their_end, :before_attack] or Map.get(ability, :sorcery, false))
     else
       _ -> false
     end
@@ -130,9 +129,8 @@ defmodule Doppelgang.Agents.Outcome do
   defp unknown?(_view, _option, _moment), do: false
 
   defp spell?(%{spell: spell, enchant: nil} = card, moment) when spell != nil do
-    if any_time?(card),
-      do: moment == :their_end or (moment == :own_end and Card.role(card) not in @elsewhere),
-      else: moment != :their_end
+    # (With mana for one that can be cast at any time nothing is lost until the opponent's turn ends.)
+    if any_time?(card), do: moment == :their_end, else: moment != :their_end
   end
 
   defp spell?(_card, _moment), do: false
