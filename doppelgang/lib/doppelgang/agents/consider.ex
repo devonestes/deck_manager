@@ -115,6 +115,64 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
+  @doc """
+  The game (`Doppelgang.State`) after each of `lines` (lists of actions), played on by the rules until `over?`, all on one guess of the hidden
+  cards; nil for a line that can't be imagined, `[]` when nothing can. `opts`: options of the players from there on.
+  """
+  def leaves(view, config, lines, over?, opts) do
+    with {s, decks} <- one_guess(view, config) do
+      for line <- lines, do: played_on(act_all(s, line), decks, over?, opts)
+    else
+      _ -> []
+    end
+  end
+
+  @doc """
+  As `leaves/5` for each of `options` of a decision half way through a play, a second decision of its own of kind `sort` that follows
+  at once weighed with it: `[{option, state}]`, at most `most` of them.
+  """
+  def ways(view, config, options, sort, most, over?, opts) do
+    with {s, decks} <- one_guess(view, config) do
+      first = for o <- options, {:ok, s} <- [act_all(s, [o])], do: {o, s}
+      each = max(div(most, max(length(first), 1)), 2)
+
+      lines =
+        for {o, s} <- first, next <- followed(s, view.player, sort, each), do: {o, next}
+
+      for {o, s} <- Enum.take(lines, most), do: {o, played_on({:ok, s}, decks, over?, opts)}
+    else
+      _ -> []
+    end
+  end
+
+  defp followed(s, me, sort, each) do
+    case Doppelgang.decision(s) do
+      %{kind: ^sort, player: ^me, options: [_, _ | _] = options} ->
+        for o <- Enum.take(options, each), {:ok, s} <- [act_all(s, [o])], do: s
+
+      _ ->
+        [s]
+    end
+  end
+
+  defp one_guess(view, config) do
+    me = view.player
+    them = Enum.find(view.order, &(&1 != me))
+    decks = %{me => config.deck, them => config.opponent_deck}
+    rng = :rand.seed_s(:exsss, {view.turn, view.next_id, me + 13})
+
+    with false <- too_big?(view, config), [s] <- guess(view, decks, rng, 1), do: {s, decks}
+  end
+
+  defp played_on({:ok, s}, decks, over?, opts) do
+    case imagined(fn -> play_until(s, decks, over?, @resolve_decisions, [plan: false] ++ opts) end) do
+      %{} = s -> s
+      _ -> nil
+    end
+  end
+
+  defp played_on(_error, _decks, _over?, _opts), do: nil
+
   # The stack is empty and someone has priority: nothing is half cast.
   defp resolved?(s), do: s.stack == [] and Doppelgang.decision(s).kind == :priority
 
@@ -828,7 +886,8 @@ defmodule Doppelgang.Agents.Consider do
          {agent,
           agent.init(
             p,
-            [deck: decks[p], opponent_deck: decks[other], consider: false] ++ forced ++ extra
+            [deck: decks[p], opponent_deck: decks[other], consider: false] ++
+              forced ++ extra ++ [outcome: :late]
           )}}
       end)
 

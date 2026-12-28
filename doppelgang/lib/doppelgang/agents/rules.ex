@@ -103,6 +103,8 @@ defmodule Doppelgang.Agents.Rules do
       (`Doppelgang.Agents.Consider`).
     * With nothing else to do: spells whose worth neither of these can see
       (`Doppelgang.Agents.Leftovers`; `leftovers: false` passes instead).
+    * And whatever none of these rules know: judged by what it leaves at the end of the turn
+      (`Doppelgang.Agents.Outcome`; `outcome: false` passes instead).
   """
 
   @behaviour Doppelgang.Agent
@@ -126,6 +128,7 @@ defmodule Doppelgang.Agents.Rules do
     Imitate,
     Learn,
     Leftovers,
+    Outcome,
     Plan,
     Ready,
     Spells,
@@ -152,6 +155,7 @@ defmodule Doppelgang.Agents.Rules do
       end_step_risk: Keyword.get(opts, :end_step_risk, 1.0),
       spells: Keyword.get(opts, :spells, true),
       leftovers: Keyword.get(opts, :leftovers, true),
+      outcome: Keyword.get(opts, :outcome, true),
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
       consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 30),
@@ -968,6 +972,7 @@ defmodule Doppelgang.Agents.Rules do
     # 702.183: the dearest tier it can pay for does the most.
     (match?(%{choose: :tiered}, card.spell) && List.last(options)) ||
       Tactics.modes(view, spell, options, config) ||
+      Outcome.choice(view, options, config) ||
       Enum.max_by(options, fn {:modes, chosen} ->
         effects = Enum.flat_map(chosen, &Enum.at(card.spell.modes, &1).effects)
         {Card.role(%{card | spell: %{card.spell | effects: effects}}) == role, length(chosen)}
@@ -1739,6 +1744,12 @@ defmodule Doppelgang.Agents.Rules do
   defp divided_damage?(spell),
     do: spell && Enum.any?(Doppelgang.Object.effects(spell), &match?({:damage, :divided, _}, &1))
 
+  # A spell of no known kind, or one that needs two targets, which only make sense together.
+  defp outcome_target(view, %{card: card}, options, config) do
+    if Card.role(card) == :other or length(Card.targets(card)) > 1,
+      do: Outcome.choice(view, options, config)
+  end
+
   defp rules_target(view, spell, options, context, config) do
     cond do
       match?({:any_number, _, _}, context.requirement) ->
@@ -1756,6 +1767,7 @@ defmodule Doppelgang.Agents.Rules do
 
       true ->
         Leftovers.target(view, spell, options, config) ||
+          outcome_target(view, spell, options, config) ||
           Spells.target(view, spell, context.requirement, options) ||
           burn_or_counter_target(view, options, context, config)
     end
@@ -2054,7 +2066,8 @@ defmodule Doppelgang.Agents.Rules do
       graveyard_to_activate(view, options) || special_to_take(view, options) ||
       companion_to_take(view, options) || ready_to_activate(view, options, config) ||
       Consider.play(view, options, paced(view, options, config)) ||
-      (config.leftovers && Leftovers.to_cast(view, options, config)) || :pass
+      (config.leftovers && Leftovers.to_cast(view, options, config)) ||
+      (config.spells && Outcome.play(view, options, config)) || :pass
   end
 
   # 702.122, 702.171: an ability that readies its own permanent for combat (crew, saddle, a land or artifact that

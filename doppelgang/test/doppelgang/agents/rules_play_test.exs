@@ -106,7 +106,7 @@ defmodule Doppelgang.Agents.RulesPlayTest do
       {outburst, s} = give(s, first, "Hordeling Outburst")
       s = s |> main(first) |> pass_until(&(&1.step == :main2))
       opts = [deck: deck_of(s, first), opponent_deck: deck_of(s, second)]
-      assert choice(s, [consider: false] ++ opts) == :pass
+      assert choice(s, [consider: false, outcome: false] ++ opts) == :pass
       assert choice(s, opts) == {:cast, outburst}
     end
 
