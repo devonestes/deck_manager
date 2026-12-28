@@ -553,19 +553,19 @@ defmodule Mix.Tasks.Doppelgang.PlayModel do
   ## Playing
 
   # The result of `a` (a deck, with options) against `b`, as `:win`, `:loss`, `:draw` or
-  # `:crash`; `a` plays first in games where `first` is 0. The first seat plays when it
-  # wins the coin toss and the second draws, so who goes first is not left to the toss.
+  # `:crash`; `a` plays first in games where `first` is 0. The first seat goes
+  # first, whatever the toss.
   defp play(deck_a, opts_a, deck_b, opts_b, seed, first) do
     {decks, agents, me} =
       if first == 0,
-        do: {[deck_a, deck_b], [{Rules, [play_or_draw: :play] ++ opts_a}, {Rules, opts_b}], 0},
-        else: {[deck_b, deck_a], [{Rules, [play_or_draw: :play] ++ opts_b}, {Rules, opts_a}], 1}
+        do: {[deck_a, deck_b], [{Rules, opts_a}, {Rules, opts_b}], 0},
+        else: {[deck_b, deck_a], [{Rules, opts_b}, {Rules, opts_a}], 1}
 
     # A game that never ends (the engine loops inside a decision) is given up after a minute.
     task =
       Task.async(fn ->
         try do
-          Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
+          Game.play(decks, agents, seed: seed, first: 0, max_decisions: 20_000).result
         rescue
           _ -> :crash
         end

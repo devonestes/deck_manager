@@ -172,6 +172,14 @@ defmodule Doppelgang.HandModelTest do
         |> elem(2)
         |> Map.fetch!(0)
 
+    test "goes first in the first seat, whatever the players would choose" do
+      for seed <- 1..12, choice <- [:play, :draw] do
+        both = [[play_or_draw: choice], [play_or_draw: choice]]
+        {state, _, _} = HandPractice.opening([@two_colours, @two_colours], both, seed)
+        assert hd(state.order) == 0
+      end
+    end
+
     test "keeps its rule without a model, and explores only when told to" do
       for seed <- 1..40 do
         for {hand, size, action} <- opening([], seed).offers do

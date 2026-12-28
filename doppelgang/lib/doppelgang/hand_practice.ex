@@ -127,7 +127,7 @@ defmodule Doppelgang.HandPractice do
   def opening([deck_a, deck_b], [opts_a, opts_b], seed) do
     state =
       [deck_a, deck_b]
-      |> Doppelgang.new(seed: seed)
+      |> Doppelgang.new(seed: seed, first: 0)
       |> Doppelgang.Worth.put([{0, [deck: deck_a] ++ opts_a}, {1, [deck: deck_b] ++ opts_b}])
 
     seats =
@@ -137,7 +137,6 @@ defmodule Doppelgang.HandPractice do
           Keyword.merge(opts,
             deck: deck,
             opponent_deck: their,
-            play_or_draw: if(p == 0, do: :play, else: :draw),
             perturb_seed: seed * 4 + p
           )
 
@@ -149,7 +148,6 @@ defmodule Doppelgang.HandPractice do
 
   defp walk(state, seats, opening) do
     case state.pending do
-      {kind, _} when kind == :play_or_draw -> decide(state, seats, opening)
       {:mulligan, _, _} -> decide(state, seats, opening)
       {:bottom, _, _, _} -> decide(state, seats, opening)
       _ -> {state, seats, opening}

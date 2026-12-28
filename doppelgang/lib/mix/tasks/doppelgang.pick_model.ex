@@ -232,6 +232,7 @@ defmodule Mix.Tasks.Doppelgang.PickModel do
           try do
             case Game.play([first, second], [{Rules, []}, {Rules, []}],
                    seed: g,
+                   first: 0,
                    max_decisions: 20_000
                  ).result do
               %{winner: ^network_seat} -> :won

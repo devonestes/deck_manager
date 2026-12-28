@@ -39,6 +39,21 @@ defmodule DoppelgangTest do
     assert count(s, 0, :library) == 60 and count(s, 1, :library) == 60
   end
 
+  test "`first:` settles who begins and leaves the shuffle as it was" do
+    deck = List.duplicate("Forest", 20) ++ List.duplicate("Grizzly Bears", 20)
+
+    for seed <- 1..6, first <- [0, 1] do
+      s = Doppelgang.new([deck, deck], seed: seed, first: first)
+      assert %Decision{kind: :mulligan, player: ^first} = Doppelgang.decision(s)
+      assert hd(s.order) == first
+
+      %{pending: {:play_or_draw, p}} = tossed = Doppelgang.new([deck, deck], seed: seed)
+      {:ok, tossed} = Doppelgang.act(tossed, if(p == first, do: :play, else: :draw))
+
+      for q <- [0, 1], do: assert(s.players[q].hand == tossed.players[q].hand)
+    end
+  end
+
   test "choosing to draw makes the other player start" do
     s = new()
     chooser = Doppelgang.decision(s).player
