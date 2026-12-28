@@ -59,6 +59,13 @@ defmodule Doppelgang.PlayFitTest do
     kept = PlayFit.thin(Value.pack(rows), 3)
     assert kept == Value.pack(for i <- [0, 3, 6], do: Enum.at(rows, i))
     assert %{n: 0} = PlayFit.thin(Value.pack([]), 3)
+
+    # Once: what was thinned when it was played isn't again when it is kept.
+    pack = Value.pack(for i <- 0..8, do: {[i * 1.0, 1.0], true})
+    whole = PlayFit.keep([{7, [{"a", pack}]}], %{})
+    assert %{"a" => %{packs: [{7, %{n: 3} = kept}]}} = whole
+    refute Map.has_key?(kept, :thinned)
+    assert PlayFit.keep([{7, PlayFit.thinned([{"a", pack}])}], %{}) == whole
   end
 
   test "a type with next to no games of its own learns from everybody's, and keeps all else it carries" do

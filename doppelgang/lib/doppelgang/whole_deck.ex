@@ -74,6 +74,8 @@ defmodule Doppelgang.WholeDeck do
           game(bots, {a, seats[a], decks[a]}, {b, seats[b], decks[b]}, seed * 100 + a * 8 + b)
         end
         |> Enum.reject(&is_nil/1)
+        # A draft's positions are 10 MB, and a turn holds all its drafts: what nothing learns from goes at once.
+        |> Enum.map(&%{&1 | positions: PlayFit.thinned(&1.positions)})
 
       lesson(bots, seed, seats, drafts, decks, games)
     end)
@@ -731,23 +733,15 @@ defmodule Doppelgang.WholeDeck do
     }
   end
 
-  @doc "Saves `parts` (`learn/4`) as type `id`'s networks at every stage in the folders `dirs`, how it drafted until now as an earlier version."
+  @doc """
+  Saves `parts` (`learn/4`) as type `id`'s networks at every stage in the folders `dirs`, how it drafted until now as an earlier
+  version; `result` what a check said of them (`compare/5`), nil when there was none yet (`promote/4`).
+  """
   def save(dirs, id, parts, result) do
     for {stage, dir} <- dirs do
       base = DeckNets.dir(dir)
       entry = DeckNets.entry(base, id)
       if stage == :draft, do: DeckNets.remember(base, id, entry)
-
-      meta =
-        Doppelgang.DeckLoop.promoted(
-          Map.merge(%{gen: 0, promotions: []}, entry.meta),
-          "the whole deck",
-          %{
-            mean: 0.5 + result.gain / 2,
-            low: 0.5 + (result.gain - result.half) / 2,
-            pairs: result.pods
-          }
-        )
 
       DeckNets.put_entry(
         base,
@@ -755,11 +749,35 @@ defmodule Doppelgang.WholeDeck do
         entry
         |> Map.take([:params, :value])
         |> Map.merge(parts[stage])
-        |> Map.put(:meta, Map.delete(meta, :tried))
+        |> Map.put(:meta, meta(entry.meta, result))
       )
     end
 
     :ok
+  end
+
+  @doc "Notes with type `id`'s networks, as they are in the folders `dirs`, what a check said of them (`compare/5`)."
+  def promote(dirs, id, result) do
+    for {_, dir} <- dirs do
+      base = DeckNets.dir(dir)
+      was = DeckNets.entry(base, id)
+      entry = was |> Map.take([:params, :value]) |> Map.put(:meta, meta(was.meta, result))
+      DeckNets.put_entry(base, id, entry)
+    end
+
+    :ok
+  end
+
+  defp meta(meta, nil), do: meta && Map.delete(meta, :tried)
+
+  defp meta(meta, result) do
+    Map.merge(%{gen: 0, promotions: []}, meta || %{})
+    |> Doppelgang.DeckLoop.promoted("the whole deck", %{
+      mean: 0.5 + result.gain / 2,
+      low: 0.5 + (result.gain - result.half) / 2,
+      pairs: result.pods
+    })
+    |> Map.delete(:tried)
   end
 
   ## Small things

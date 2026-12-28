@@ -14,7 +14,8 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   Options: `--hours` (3), `--decks` (at most so many turns), `--only` (the search only for these
   colour pairs), `--try` (vehicle: a subtype, trait:removal: a trait. In every second practice draft the decks of `--only` are eager
   for such cards, and what earlier searches found of them is forgotten: for cards the bots have learned to play better
-  since they learned what they are worth), `--check-pods` (200: the drafts that decide whether each deck stays as it is now), `--hunt` (0: never; 5: every five turns it looks for new decks and may add two, `mix doppelgang.hunt`), `--workers` (one for each core), `--scale` (1.0: all the
+  since they learned what they are worth), `--practice-pods` (100: the drafts a turn learns from), `--check-pods` (200: the drafts that decide whether each deck stays as it is now), `--check-every` (1: every so many turns they are played, and always at the end), `--searches` (1: how many decks a turn get a search for their best cards, the worst first), `--worse-by` (1.0: a deck goes back when it is
+  worse by its whole interval; 0.43 when it is by the odds of four to one), `--hunt` (0: never; 5: every five turns it looks for new decks and may add two, `mix doppelgang.hunt`), `--workers` (one for each core), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
   networks as they are), `--also` (a folder of saved drafts, `data/saved_drafts`: those that measured these bots, `Doppelgang.SavedDrafts`,
   which then teach them too, each once). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.
@@ -33,7 +34,11 @@ defmodule Mix.Tasks.Doppelgang.Improve do
           decks: :integer,
           only: :string,
           try: :string,
+          practice_pods: :integer,
           check_pods: :integer,
+          check_every: :integer,
+          searches: :integer,
+          worse_by: :float,
           quick_games: :integer,
           hunt: :integer,
           also: :string,
