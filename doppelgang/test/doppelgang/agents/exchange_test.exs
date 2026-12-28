@@ -143,6 +143,8 @@ defmodule Doppelgang.Agents.ExchangeTest do
     end
 
     @tag :slow
+    # (Some minutes beside a training.)
+    @tag timeout: 1_200_000
     test "declares the attack it chose one creature at a time, in whole games" do
       decks = [Doppelgang.Decks.starter("WG"), Doppelgang.Decks.starter("BR")]
 
