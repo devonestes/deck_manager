@@ -7,13 +7,17 @@ defmodule Doppelgang.DeckImprove do
   Each turn:
 
     1. practice drafts of all decks, the seats being all sorts of people, whose games teach every network of every deck;
-    2. the deck that won least gets more: which cards win in it is found by playing whole decks of its colours against
+    2. the deck that won least (or several, `searches:`) gets more: which cards win in it is found by playing whole decks of its colours against
        a fixed field (`Doppelgang.DeckSearch`), and its deck judge learns the practice games again with what was found.
        It rests a turn or more afterwards, so that others get theirs;
     3. each deck as it is now against as it was, alone among the others as they were, in the same seats of the same
        drafts. A deck stays as it is now, with everything, unless it is clearly worse; then all of it goes back. If all
-       decks together are, only those stay that clearly gained. Every third turn the decks are held
+       decks together are, only those stay that clearly gained. Every third check the decks are held
        against how they were when last proven better instead, so that small losses can't add up unseen.
+
+  The check plays more games than all the rest of a turn. With `check_every:` some turns go without: their decks are kept as
+  they are for the time being, and the next check holds the decks against how they were at the last one, so that a deck
+  that got clearly worse goes back by all those turns. A run ends with a check, and nothing is published without one.
 
   After each practice what the deck types look like is worked out again from the decks they built
   (`Doppelgang.TypeTable`), and the router, which chooses among them by it, learns from there.
@@ -25,7 +29,7 @@ defmodule Doppelgang.DeckImprove do
 
   Everything is in `data/train/<env>/improve/`: `state.etf` (a stopped run goes on where it was), `field.etf` (the fixed
   field), `games/<id>.etf` (a type's search games, which its next search learns from too), `proven.etf` (the decks as last
-  proven), `play/<turn>.etf` (what the play networks learned from in the last turns),
+  proven), `checked.etf` (the decks as last checked, while there are turns since), `play/<turn>.etf` (what the play networks learned from in the last turns),
   `tried/<turn>.etf` (what each turn made, kept or not) and `log.md`.
   """
 
@@ -63,8 +67,8 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (200), `router_pods` (40), `quick_games` (0: none, `Doppelgang.QuickGames`), `also` (a folder of
-  saved drafts to learn from too, `Doppelgang.SavedDrafts`), `hunt` (0: none; 5: a search for new decks every five turns), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (200), `check_every` (1: turns from one check of old against new to the next), `worse_by` (1.0: a deck goes back when it is worse by its whole interval, `back?/3`), `router_pods` (40), `quick_games` (0: none, `Doppelgang.QuickGames`), `also` (a folder of
+  saved drafts to learn from too, `Doppelgang.SavedDrafts`), `hunt` (0: none; 5: a search for new decks every five turns), `search` (0.5, of a whole search's games), `searches` (1: how many decks get one, the worst first), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
@@ -127,6 +131,9 @@ defmodule Doppelgang.DeckImprove do
       field_pods: sized.(40, 2),
       practice_pods: Keyword.get(opts, :practice_pods, sized.(100, 2)),
       check_pods: Keyword.get(opts, :check_pods, sized.(200, 2)),
+      searches: max(Keyword.get(opts, :searches, 1), 1),
+      worse_by: Keyword.get(opts, :worse_by, 1.0),
+      check_every: max(Keyword.get(opts, :check_every, 1), 1),
       quick_games: Keyword.get(opts, :quick_games, 0),
       router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
       hunt: Keyword.get(opts, :hunt, 0),
@@ -138,17 +145,16 @@ defmodule Doppelgang.DeckImprove do
   end
 
   defp loop(cfg, state, deadline, first) do
+    state = if unchecked(cfg, state) >= cfg.check_every, do: checked(cfg, state), else: state
     started = cfg.clock.()
 
     cond do
       started >= deadline or (cfg.decks && state.turn - first >= cfg.decks) ->
-        say(cfg, "stopped after #{state.turn - first} turns")
-        state
+        finish(cfg, state, "stopped after #{state.turn - first} turns")
 
       # A turn that couldn't be finished would only cost its time.
-      state.turn > first and deadline - started < Map.get(state, :seconds, 0) * 0.8 ->
-        say(cfg, "no time for another turn")
-        state
+      state.turn > first and deadline - started < needed(cfg, state) * 0.8 ->
+        finish(cfg, state, "no time for another turn")
 
       true ->
         state = %{state | turn: state.turn + 1}
@@ -156,10 +162,45 @@ defmodule Doppelgang.DeckImprove do
         # (On its own: a turn that breaks afterwards must not have it all done again.)
         state = guarded(cfg, state, fn -> hunt(cfg, state) end)
         state = guarded(cfg, state, fn -> turn(cfg, state) end)
-        state = Map.put(state, :seconds, max(Map.get(state, :seconds, 0), cfg.clock.() - started))
+        state = Map.put(state, :turn_seconds, cfg.clock.() - started)
         write(cfg, "state.etf", state)
         loop(cfg, state, deadline, first)
     end
+  end
+
+  # Games in a practice draft, and in one of the check (`Doppelgang.WholeDeck.compare/5`).
+  @practice_games 28
+  @check_games 50
+
+  @doc """
+  How many seconds another turn needs, with the check that has to come after it: as long as they took the last time; a check
+  there was none of yet as much longer than a turn as it plays more games.
+  """
+  def needed(cfg, state) do
+    turn = Map.get(state, :turn_seconds, 0)
+    more = cfg.check_pods * @check_games / max(cfg.practice_pods * @practice_games, 1)
+    turn + (Map.get(state, :check_seconds) || turn * more)
+  end
+
+  # How many turns there were since the decks were last checked. (A turn that broke may have left some of its own.)
+  defp unchecked(cfg, state) do
+    left? = File.exists?(Path.join(cfg.home, "checked.etf"))
+    max(Map.get(state, :unchecked, 0), if(left?, do: 1, else: 0))
+  end
+
+  # A run doesn't end on decks nobody has held against how they were.
+  defp finish(cfg, state, why) do
+    state = if unchecked(cfg, state) > 0, do: checked(cfg, state), else: state
+    say(cfg, why)
+    state
+  end
+
+  defp checked(cfg, state) do
+    started = cfg.clock.()
+    state = guarded(cfg, state, fn -> check(cfg, state) end)
+    state = Map.put(state, :check_seconds, cfg.clock.() - started)
+    write(cfg, "state.etf", state)
+    state
   end
 
   # Whatever breaks is recorded and costs a turn, not the run.
@@ -215,71 +256,94 @@ defmodule Doppelgang.DeckImprove do
     say(cfg, "- router: #{learned.router_note}")
     say(cfg, "- play networks of all types together: #{learned.play_note}")
 
-    id = worst(state, only(rates, bots, cfg.only))
-    say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
     judges = Map.new(learned.decks, fn {id, parts} -> {id, parts.build.deck_value} end)
-    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, {lessons, judges}, turn))
+    searched = worst(state, only(rates, bots, cfg.only), cfg.searches)
+
+    decks =
+      Enum.reduce(searched, learned.decks, fn id, decks ->
+        say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
+        Map.update!(decks, id, &search(cfg, bots, id, &1, {lessons, judges}, turn))
+      end)
+
     write(cfg, Path.join("tried", "#{turn}.etf"), decks)
-    now = WholeDeck.with_decks(bots, decks, learned.router)
 
-    # Every third turn against the decks as they were last proven.
-    proven = read(cfg, "proven.etf")
-    proven = proven && Map.new(proven, fn {id, parts} -> {id, DeckSet.today(cfg.env, parts)} end)
-    against = if proven != nil and rem(turn, 3) == 0, do: :proven, else: :before
-    was = if against == :proven, do: WholeDeck.with_decks(bots, proven), else: bots
+    # How the decks were when last checked, for the next check: as they are before the first turn since.
+    before = read(cfg, "checked.etf") || %{}
+    parts = &WholeDeck.parts(bots, &1)
+    # (A deck found since then is held against how it was found.)
+    write(cfg, "checked.etf", Map.merge(Map.new(bots.ids, &{&1, parts.(&1)}), before))
 
-    # Other drafts each turn: the same ones again would come to favour what happens to do well in them.
-    result =
-      WholeDeck.compare(cfg, was, now, for_all(bots, cfg.check_pods), 800_000_000 + turn * 1000)
-
-    say(
-      cfg,
-      "\nas they were#{if against == :proven, do: " last proven"} against as they are now:\n\n#{gains(result, bots)}"
-    )
-
-    {back, stay} = Map.split_with(decks, fn {id, _} -> back?(result, id) end)
-
-    for {id, parts} <- stay, r = result.types[id], do: WholeDeck.save(cfg.dirs, id, parts, r)
-
-    if against == :proven,
-      do:
-        for(
-          {id, _} <- back,
-          # (A deck found since then was never proven.)
-          parts = proven[id],
-          do: WholeDeck.save(cfg.dirs, id, parts, seen(result, id))
-        )
-
+    for {id, parts} <- decks, do: WholeDeck.save(cfg.dirs, id, parts, nil)
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
 
     # The network of all types plays nothing itself, so nothing is checked: the next turn goes on from it.
     if learned.play, do: Value.save(learned.play, Path.join(cfg.dirs.play, "value.etf"))
-    state = weed(cfg, state, bots, pods)
-    if cfg.publish, do: publish(cfg)
-
-    better = for {id, r} <- result.types, r.gain - r.half > 0, stay[id], do: id
-    parts = &WholeDeck.parts(bots, &1)
-    proven = proven || Map.new(bots.ids, &{&1, parts.(&1)})
-    write(cfg, "proven.etf", Map.merge(proven, Map.take(decks, better)))
-
-    if back != %{},
-      do:
-        say(cfg, "went back as a whole: #{Enum.map_join(Map.keys(back), ", ", &label(bots, &1))}")
-
-    r = seen(result, id)
-
-    outcome = %{
-      kept: if(stay[id], do: :all, else: :old),
-      gain: r.gain,
-      half: r.half,
-      old: r.old,
-      new: r.new
-    }
 
     state
-    |> note(id, outcome)
-    |> Map.put(:standing, rates)
+    |> Map.merge(%{standing: rates, unchecked: Map.get(state, :unchecked, 0) + 1})
+    # (When the networks last changed, for what saved drafts still say of them.)
     |> Map.update(:ended, [now()], &Enum.take([now() | &1], 100))
+    |> Map.update(:searched, by(searched, turn), &(&1 ++ by(searched, turn)))
+    |> then(&Enum.reduce(searched, &1, fn id, state -> rest(state, id) end))
+    |> then(&weed(cfg, &1, bots, pods))
+  end
+
+  # The decks as they are now against how they were at the last check; those that do clearly worse go back to that.
+  defp check(cfg, state) do
+    turn = state.turn
+    since = unchecked(cfg, state)
+    now = bots(cfg)
+
+    today = fn decks ->
+      Map.new(decks, fn {id, parts} -> {id, DeckSet.today(cfg.env, parts)} end)
+    end
+
+    here = &Map.take(today.(&1 || %{}), now.ids)
+    before = here.(read(cfg, "checked.etf"))
+
+    # Every third check against the decks as they were last proven.
+    proven = read(cfg, "proven.etf")
+    checks = Map.get(state, :checks, turn - 1) + 1
+    against = if proven != nil and rem(checks, 3) == 0, do: :proven, else: :before
+    # (A deck found since then was never proven.)
+    old = if against == :proven, do: Map.merge(before, here.(proven)), else: before
+    was = WholeDeck.with_decks(now, old)
+
+    # Other drafts each turn: the same ones again would come to favour what happens to do well in them.
+    result =
+      WholeDeck.compare(cfg, was, now, for_all(now, cfg.check_pods), 800_000_000 + turn * 1000)
+
+    say(
+      cfg,
+      "\nas they were#{if against == :proven, do: " last proven"} against as they are now" <>
+        "#{if since > 1, do: ", #{since} turns later"}:\n\n#{gains(result, now)}"
+    )
+
+    {back, stay} = Enum.split_with(Map.keys(old), &back?(result, &1, cfg.worse_by))
+    for id <- back, do: WholeDeck.save(cfg.dirs, id, old[id], seen(result, id))
+    for id <- stay, r = result.types[id], do: WholeDeck.promote(cfg.dirs, id, r)
+    File.rm(Path.join(cfg.home, "checked.etf"))
+    if cfg.publish, do: publish(cfg)
+
+    better =
+      for {id, r} <- result.types,
+          r.gain - r.half > 0,
+          id in stay,
+          do: {id, WholeDeck.parts(now, id)}
+
+    write(cfg, "proven.etf", Map.merge(proven || before, Map.new(better)))
+
+    if back != [],
+      do: say(cfg, "went back as a whole: #{Enum.map_join(back, ", ", &label(now, &1))}")
+
+    state
+    |> Map.get(:searched, [])
+    |> Enum.reduce(state, fn {id, turn}, state ->
+      r = seen(result, id)
+      kept = if id in back, do: :old, else: :all
+      note(state, id, %{kept: kept, gain: r.gain, half: r.half, old: r.old, new: r.new}, turn)
+    end)
+    |> Map.merge(%{unchecked: 0, searched: [], checks: checks})
   end
 
   defp now, do: System.os_time(:second)
@@ -410,18 +474,23 @@ defmodule Doppelgang.DeckImprove do
     Map.put(state, :recent, recent)
   end
 
+  # Fewer check drafts than this can't show a deck to be worse.
+  @enough 10
+
   # What a check says of a deck; one no draft happened to have gained nothing.
   defp seen(result, id),
     do: result.types[id] || %{gain: 0.0, half: 1.0, old: nil, new: nil, pods: 0, worse: false}
 
   @doc """
-  Whether deck `id` goes back to how it was after a check (`Doppelgang.WholeDeck.compare/5`): it does clearly worse, or all
-  decks together do, each by too little to be seen, and it isn't one that clearly does better.
+  Whether deck `id` goes back to how it was after a check (`Doppelgang.WholeDeck.compare/5`): it does worse by more than the
+  share `by` of its interval (1.0: clearly worse; 0.43: more likely than not by four to one), or all decks together do
+  clearly, each by too little to be seen, and it isn't one that clearly does better.
   """
-  def back?(result, id) do
+  def back?(result, id, by \\ 1.0) do
     case result.types[id] do
       %{worse: true} -> true
       %{gain: gain, half: half} when gain - half > 0 -> false
+      %{gain: gain, half: half, pods: pods} when pods >= @enough and gain + by * half < 0 -> true
       _ -> result.gain + result.half < 0
     end
   end
@@ -444,13 +513,19 @@ defmodule Doppelgang.DeckImprove do
   end
 
   @doc """
-  The type to work on: the lowest win rate among those that aren't resting. A type rests one turn
+  The `count` types to work on, the worst first: the lowest win rates among those that aren't resting. A type rests one turn
   after a gain and three after none, whether or not its new networks stayed (`state.types`: `%{id => %{rest_until: turn}}`).
   """
-  def worst(state, rates) do
+  def worst(state, rates, count) do
     awake = Enum.reject(rates, &((get_in(state.types, [&1.id, :rest_until]) || 0) >= state.turn))
-    (if(awake == [], do: rates, else: awake) |> Enum.min_by(&{&1.rate, &1.id})).id
+
+    if(awake == [], do: rates, else: awake)
+    |> Enum.sort_by(&{&1.rate, &1.id})
+    |> Enum.take(count)
+    |> Enum.map(& &1.id)
   end
+
+  defp by(ids, turn), do: for(id <- ids, do: {id, turn})
 
   # The types of the colour pairs asked for (all without any).
   defp only(rates, _bots, []), do: rates
@@ -472,23 +547,30 @@ defmodule Doppelgang.DeckImprove do
   defp colour_key(colours) when is_list(colours), do: colours |> Enum.join() |> colour_key()
   defp colour_key(text), do: text |> String.upcase() |> String.graphemes() |> Enum.sort()
 
-  @doc "`state` with the outcome of the search a type had."
-  def note(state, id, outcome) do
+  @doc "`state` with the outcome of the search a type had in `turn`, as the check after it found."
+  def note(state, id, outcome, turn \\ nil) do
+    turn = turn || state.turn
     gained? = outcome.kept == :all and outcome.gain > 0
     was = Map.get(state.types, id, %{turns: 0, gains: 0})
 
     now = %{
       turns: was.turns + 1,
       gains: was.gains + if(gained?, do: 1, else: 0),
-      rest_until: state.turn + if(gained?, do: 1, else: 3)
+      rest_until: turn + if(gained?, do: 1, else: 3)
     }
 
     line =
       outcome
       |> Map.take([:kept, :gain, :half, :old, :new])
-      |> Map.merge(%{id: id, turn: state.turn})
+      |> Map.merge(%{id: id, turn: turn})
 
     %{state | types: Map.put(state.types, id, now), history: state.history ++ [line]}
+  end
+
+  # Until a check says what a search gave, its type rests a turn, as after a gain.
+  defp rest(state, id) do
+    was = Map.get(state.types, id, %{turns: 0, gains: 0})
+    %{state | types: Map.put(state.types, id, Map.put(was, :rest_until, state.turn + 1))}
   end
 
   ## The bots as they are
@@ -663,6 +745,8 @@ defmodule Doppelgang.DeckImprove do
       |> Map.put(:known, known)
       |> Map.put(:offsets, Map.merge(old.cards.offsets, offsets))
       |> Map.put(:bends, Map.merge(Map.get(old.cards, :bends, %{}), Map.get(found, :bends, %{})))
+      # (Its ratings as far apart as before, as after a fit.)
+      |> CardModel.spread_as(old.cards, spells)
 
     # The judge was fitted on the card values of before the search: with others it has to learn its decks again.
     {parts, note} =

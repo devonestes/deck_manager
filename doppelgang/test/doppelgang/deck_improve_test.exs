@@ -10,23 +10,49 @@ defmodule Doppelgang.DeckImproveTest do
     test "the worst deck's, but one that was just worked on rests" do
       rates = [%{id: "a", rate: 0.40}, %{id: "b", rate: 0.45}, %{id: "c", rate: 0.60}]
       state = %{turn: 1, types: %{}, history: []}
-      assert DeckImprove.worst(state, rates) == "a"
+      assert DeckImprove.worst(state, rates, 1) == ["a"]
 
       # A gain: one turn's rest. Nothing gained: three, so one hopeless deck can't take all the time.
       gained = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1})
-      assert DeckImprove.worst(%{gained | turn: 2}, rates) == "b"
-      assert DeckImprove.worst(%{gained | turn: 3}, rates) == "a"
+      assert DeckImprove.worst(%{gained | turn: 2}, rates, 1) == ["b"]
+      assert DeckImprove.worst(%{gained | turn: 3}, rates, 1) == ["a"]
 
       stuck = DeckImprove.note(state, "a", %{kept: :old, gain: 0.0})
-      for turn <- 2..4, do: assert(DeckImprove.worst(%{stuck | turn: turn}, rates) == "b")
-      assert DeckImprove.worst(%{stuck | turn: 5}, rates) == "a"
+      for turn <- 2..4, do: assert(DeckImprove.worst(%{stuck | turn: turn}, rates, 1) == ["b"])
+      assert DeckImprove.worst(%{stuck | turn: 5}, rates, 1) == ["a"]
       assert stuck.types["a"] == %{turns: 1, gains: 0, rest_until: 4}
+    end
+
+    test "several at once, the worst first and none that rests" do
+      rates = [%{id: "c", rate: 0.60}, %{id: "a", rate: 0.40}, %{id: "b", rate: 0.45}]
+      state = %{turn: 2, types: %{"a" => %{rest_until: 2}}, history: []}
+      assert DeckImprove.worst(state, rates, 2) == ["b", "c"]
+      assert DeckImprove.worst(%{state | turn: 3}, rates, 2) == ["a", "b"]
     end
 
     test "somebody's even when all of them rest" do
       state = %{turn: 1, types: %{"a" => %{rest_until: 9}}, history: []}
-      assert DeckImprove.worst(state, [%{id: "a", rate: 0.4}]) == "a"
+      assert DeckImprove.worst(state, [%{id: "a", rate: 0.4}], 2) == ["a"]
     end
+  end
+
+  test "another turn takes as long as the last with the check after it, which plays more games than practice" do
+    cfg = %{practice_pods: 100, check_pods: 200}
+
+    assert_in_delta DeckImprove.needed(cfg, %{turn_seconds: 3000}),
+                    3000 * (1 + 200 * 50 / 2800),
+                    1.0
+
+    assert DeckImprove.needed(cfg, %{turn_seconds: 3000, check_seconds: 5000}) == 8000
+    # What a turn took before checks were apart says nothing.
+    assert DeckImprove.needed(cfg, %{seconds: 9000}) == 0.0
+  end
+
+  test "a search is judged by the check after it, and counts for the turn it was in" do
+    state = %{turn: 6, types: %{}, history: []}
+    noted = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1}, 5)
+    assert noted.types["a"].rest_until == 6
+    assert [%{id: "a", turn: 5}] = noted.history
   end
 
   test "an environment without deck types is told to bootstrap" do
@@ -178,6 +204,21 @@ defmodule Doppelgang.DeckImproveTest do
       assert %{"b" => %{worse: false}} = WholeDeck.verdicts(seats("b", -0.4, 4)).types
     end
 
+    test "by how much worse it has to be can be asked for" do
+      type = %{gain: -0.02, half: 0.04, pods: 40, worse: false}
+
+      result = %{
+        gain: 0.0,
+        half: 0.01,
+        types: %{"a" => type, "few" => %{type | pods: 5}, "up" => %{type | gain: 0.05}}
+      }
+
+      refute DeckImprove.back?(result, "a")
+      assert DeckImprove.back?(result, "a", 0.43)
+      refute DeckImprove.back?(result, "few", 0.43)
+      refute DeckImprove.back?(result, "up", 0.43)
+    end
+
     test "one that stayed without a gain rests like one that gained nothing" do
       state = %{turn: 1, types: %{}, history: []}
       kept = DeckImprove.note(state, "a", %{kept: :all, gain: -0.02})
@@ -213,33 +254,34 @@ defmodule Doppelgang.DeckImproveTest do
 
     lines = :ets.new(:lines, [:public, :bag])
 
-    turn = fn ->
+    turns = fn opts ->
       :ets.delete_all_objects(lines)
 
-      state =
-        DeckImprove.run(env,
-          dir: dir,
-          decks: 1,
-          only: ["UW"],
-          try: "equipment",
-          scale: 0.004,
-          practice_pods: 4,
-          check_pods: 2,
-          router_pods: 1,
-          quick_games: 6,
-          hunt: 2,
-          workers: 4,
-          also: also,
-          publish: false,
-          say: &:ets.insert(lines, {:line, &1})
-        )
+      defaults = [
+        dir: dir,
+        decks: 1,
+        only: ["UW"],
+        try: "equipment",
+        scale: 0.004,
+        practice_pods: 4,
+        check_pods: 2,
+        router_pods: 1,
+        quick_games: 6,
+        hunt: 2,
+        workers: 4,
+        also: also,
+        publish: false,
+        say: &:ets.insert(lines, {:line, &1})
+      ]
+
+      state = DeckImprove.run(env, Keyword.merge(defaults, opts))
 
       text = lines |> :ets.tab2list() |> Enum.map_join("\n", &elem(&1, 1))
       refute text =~ "FAILED"
       {state, text}
     end
 
-    {state, text} = turn.()
+    {state, text} = turns.([])
     # Something is said of every part of every deck.
     for part <- [
           "card values",
@@ -252,7 +294,8 @@ defmodule Doppelgang.DeckImproveTest do
         ],
         do: assert(length(String.split(text, part)) > 10)
 
-    assert text =~ "router" and text =~ "as they were against as they are now"
+    assert text =~ "router"
+    assert text =~ "as they were against as they are now", text
 
     # The saved drafts teach beside the turn's own four, and aren't in the win rates it tells.
     assert text =~ "saved drafts: 2 of the run #{run.base}" and text =~ "of them saved ones"
@@ -289,7 +332,7 @@ defmodule Doppelgang.DeckImproveTest do
     assert File.exists?(Path.join([dir, "improve", "proven.etf"]))
 
     refute text =~ "looking for new decks"
-    {state, text} = turn.()
+    {state, text} = turns.([])
     assert length(state.history) == 2
     # Every second turn here.
     assert text =~ "looking for new decks" and text =~ "Told apart"
@@ -299,7 +342,7 @@ defmodule Doppelgang.DeckImproveTest do
 
     # The third is held against the decks as last proven, from their file.
     :erlang.garbage_collect()
-    {state, text} = turn.()
+    {state, text} = turns.([])
     assert length(state.history) == 3
     assert text =~ "last proven" and not (text =~ "FAILED")
 
@@ -307,6 +350,18 @@ defmodule Doppelgang.DeckImproveTest do
     assert text =~ "on from the common"
     kept = Path.join([dir, "improve", "play"]) |> File.ls!() |> Enum.sort()
     assert kept == ["2.etf", "3.etf"]
+
+    # Two turns with one check after them: against how the decks were before both.
+    :erlang.garbage_collect()
+    {state, text} = turns.(decks: 2, check_every: 2, searches: 2, only: [])
+    assert state.turn == 5 and state.unchecked == 0 and state.checks == 4
+    assert length(String.split(text, "against as they are now")) == 2
+    assert text =~ "as they were against as they are now, 2 turns later"
+    # Two decks a turn had a search, and the check says of all four what became of them.
+    assert Enum.map(Enum.take(state.history, -4), & &1.turn) == [4, 4, 5, 5]
+    assert [a, b, _, _] = Enum.map(Enum.take(state.history, -4), & &1.id)
+    assert a != b
+    refute File.exists?(Path.join([dir, "improve", "checked.etf"]))
     # Quick games of the last turns are kept.
     assert text =~ "quick games: 6 of this turn, 12 of the turns before"
   end

@@ -33,7 +33,7 @@ defmodule Doppelgang.PlayFit do
   def keep(games, labels) do
     packs =
       for {pod, positions} <- games, {id, pack} <- positions, pack.n > 0 do
-        {id, {pod, thin(pack, @every)}}
+        {id, {pod, pack |> thinned() |> Map.delete(:thinned)}}
       end
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
@@ -44,6 +44,11 @@ defmodule Doppelgang.PlayFit do
       {id, %{packs: packs[id] || [], labels: rows}}
     end)
   end
+
+  @doc "The positions of a game's sides that are learned from, `[{type id, pack}]` or one `pack`; those that were thinned before as they are."
+  def thinned(sides) when is_list(sides), do: for({id, pack} <- sides, do: {id, thinned(pack)})
+  def thinned(%{thinned: true} = pack), do: pack
+  def thinned(pack), do: pack |> thin(@every) |> Map.put(:thinned, true)
 
   @doc "Every `k`th position of a side's `pack`, the last of the game (its first row) among them."
   def thin(%{n: n} = pack, _k) when n == 0, do: pack
