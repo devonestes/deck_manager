@@ -9,8 +9,8 @@ defmodule Doppelgang.WholeDeck do
       (`curious/1`): they take and play what they know least about.
     * `learn/4`: from them what each card is worth to each type, by the cards its players saw (`Doppelgang.SeenFit`),
       each type's picks and pick timing (draft), the choice of the deck's cards and
-      the deck judge (build), opening hands, the judge of positions and the ranking of options (play), and the router
-      that says which deck a seat is heading for. Each part goes on from what it was, at the epoch that predicts games it
+      the deck judge (build), opening hands, the judge of positions and the ranking of options (play, from all types' games
+      first and those of the last turns too: `Doppelgang.PlayFit`), and the router that says which deck a seat is heading for. Each part goes on from what it was, at the epoch that predicts games it
       hasn't seen best, so none gets worse at what it does; whether the deck got better is for `compare/4`.
     * `compare/4`: the decks as they were and as they are now, in the same seats of the same drafts among the same other
       people. A deck stays new unless it is clearly worse, and then all of it goes back.
@@ -30,12 +30,12 @@ defmodule Doppelgang.WholeDeck do
     ManaFit,
     Personality,
     PickTiming,
+    PlayFit,
     Pod,
     SeenFit,
     StageLoop,
     TimingLoop,
     Trophy,
-    Value,
     Worth
   }
 
@@ -249,7 +249,7 @@ defmodule Doppelgang.WholeDeck do
     taught =
       Enum.group_by(Student.drain(), fn {{{id, _}, _}, _, _} -> id end, fn {{{_, pod}, piece}, x,
                                                                             v} ->
-        {piece, x, v, held?(pod)}
+        {piece, x, v, pod}
       end)
 
     drafts = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
@@ -289,6 +289,16 @@ defmodule Doppelgang.WholeDeck do
     {hands, hand_notes} = hands(cfg, bots, played, cards)
     judges = judges(judges, cards, mana, blend, played, turn)
 
+    # How a game stands and what a play is worth in it: from everybody's games first, those of the last turns too.
+    new = play_games(pods, taught)
+
+    played_by =
+      PlayFit.learn(
+        Map.new(bots.ids, &{&1, bots.play.entries[&1].value}),
+        bots.shared[:consider_model],
+        [new | Map.get(cfg, :play_games, [])]
+      )
+
     decks =
       Map.new(bots.ids, fn id ->
         {id,
@@ -297,7 +307,7 @@ defmodule Doppelgang.WholeDeck do
            id,
            pods,
            Enum.filter(drafts, &(&1.id == id)),
-           taught[id] || [],
+           {played_by.nets[id], played_by.notes[id]},
            timings[id],
            {cards[id], cards_note},
            {hands[id], hand_notes[id]}
@@ -310,8 +320,20 @@ defmodule Doppelgang.WholeDeck do
       decks: Map.new(decks, fn {id, {parts, _}} -> {id, parts} end),
       notes: Map.new(decks, fn {id, {_, note}} -> {id, note} end),
       router: router,
-      router_note: note
+      router_note: note,
+      # What all types' play networks go on from the next time, and a type found later begins with; and the games to keep.
+      play: played_by.common,
+      play_note: played_by.note,
+      play_games: new
     }
+  end
+
+  @doc "What the play networks learn from in `pods` and the options `taught` in them (`Doppelgang.PlayFit.keep/2`)."
+  def play_games(pods, taught) do
+    PlayFit.keep(
+      for(p <- pods, g <- p.games, g.won != nil, do: {p.seed, g.positions}),
+      taught
+    )
   end
 
   defp deck(
@@ -319,14 +341,13 @@ defmodule Doppelgang.WholeDeck do
          id,
          pods,
          drafts,
-         taught,
+         {value, value_note},
          timing,
          {cards, cards_note},
          {hand, hand_note}
        ) do
     draft = bots.drafter.deck_nets.entries[id]
     build = bots.builder.deck_nets.entries[id]
-    play = bots.play.entries[id]
     games = for p <- pods, g <- p.games, id in g.ids, g.won != nil, do: Map.put(g, :pod, p.seed)
     own = for g <- games, {^id, deck} <- Enum.zip(g.ids, g.decks), do: deck
 
@@ -357,17 +378,10 @@ defmodule Doppelgang.WholeDeck do
     # What it has now seen decks do, it may be asked about.
     judge = Doppelgang.Builder.learned(judge, own)
 
-    {value, value_note} =
-      value(play.value, for(g <- games, {^id, pack} <- g.positions, do: {g.pod, pack}))
-
-    # Judged on games it doesn't learn from, like every other part: a game's many choices all know how it ended.
-    options = Student.train(taught, 200, play.value[:student] || %{})
-    value = Map.put(value, :student, Map.merge(play.value[:student] || %{}, options))
-
     note =
       "#{length(drafts)} drafts, #{length(games)} games, #{length(Enum.uniq(own))} decks; card values #{cards_note}, " <>
         "picks #{pick_note}, building #{student_note}, deck judge #{judge_note}, mana #{mana_note}, hands #{hand_note}, " <>
-        "positions #{value_note}, options #{options_note(play.value[:student] || %{}, options, taught)}"
+        value_note
 
     {%{
        draft: %{card_value: cards, pick: pick, timing: timing},
@@ -445,21 +459,6 @@ defmodule Doppelgang.WholeDeck do
   defp quick_note(%{quick_worths: %{}}, i), do: " (quick games hold #{r3(i.quick)})"
   defp quick_note(_cfg, _i), do: ""
 
-  # What each kind of choice gained on the games held out.
-  defp options_note(old, new, rows) do
-    held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
-
-    moved =
-      for {piece, net} <- Enum.sort_by(new, &elem(&1, 0)),
-          old[piece] != nil and net != old[piece],
-          h = held[piece] do
-        "#{piece} #{r3(Student.loss(old[piece], h))} -> #{r3(Student.loss(net, h))}"
-      end
-
-    "#{length(rows)} labels, " <>
-      if(moved == [], do: "as they were", else: Enum.join(moved, ", "))
-  end
-
   @luck 0.35
 
   @doc "How much better or worse than usual for its type a draft of `drafts` went, -1 to 1: on average 0."
@@ -496,89 +495,6 @@ defmodule Doppelgang.WholeDeck do
       end)
 
     rows
-  end
-
-  defp value(net, packs), do: positions(net, packs)
-
-  # How much of a position's target is what the next position was taught, the rest what the network made of it.
-  @smooth 0.5
-  # How many times the usual penalty the weights of inputs that read hidden cards get.
-  @hidden_times 10
-  # Fits over other draws of the same games, averaged.
-  @fits 5
-
-  @doc """
-  The judge of positions `net` taught by `packs`, `[{practice draft, one player's positions of a game}]`: `{network,
-  note}`, the network as it was unless the new one predicts the results of the drafts held out better.
-
-  A game's result is one bit, shared by all its positions, and a deck has some hundred games a turn for a network
-  of hundreds of inputs: fitted to results alone it either doesn't move or learns the games by heart, and what it
-  makes of a single card in hand is mostly chance. So it is taught smoothed targets (`Doppelgang.Value.smoothed/3`),
-  believes inputs that read hidden cards less (`Doppelgang.Value.hidden_penalty/2`), and is the average of fits over
-  other draws of the same games (`Doppelgang.Value.average/1`). `way: :results` is the way before: one fit to the
-  results.
-  """
-  def positions(net, packs, opts \\ []) do
-    {he, tr} = split(packs)
-    held = Value.join(he)
-    rows = Enum.sum(Enum.map(tr, & &1.n))
-
-    if rows < 100 or held.n < 20 do
-      {net, "as they were"}
-    else
-      kept = Map.take(net, [:names, :picks, :columns, :archetype, :student])
-
-      new =
-        case Keyword.get(opts, :way, :smoothed) do
-          :results ->
-            Value.train(Value.join(tr),
-              model: :mlp,
-              start: net,
-              epochs: 20,
-              rate: 0.0005,
-              validation: held
-            )
-
-          :smoothed ->
-            penalty = Value.hidden_penalty(Value.width(held), @hidden_times)
-
-            for k <- 1..@fits do
-              tr
-              |> again(k)
-              |> Value.smoothed(net, @smooth)
-              |> Value.train(
-                model: :mlp,
-                start: net,
-                epochs: 40,
-                rate: 0.001,
-                validation: held,
-                decay_inputs: penalty,
-                seed: k
-              )
-            end
-            |> Value.average()
-        end
-        |> Map.merge(kept)
-
-      loss = fn n -> Value.evaluate(n, held).log_loss end
-      {before, now} = {loss.(net), loss.(new)}
-      if now < before, do: {new, "#{r3(before)} -> #{r3(now)}"}, else: {net, "as they were"}
-    end
-  end
-
-  # As many of `games` drawn with replacement, the same for the same `k`.
-  defp again(games, k) do
-    all = List.to_tuple(games)
-    n = tuple_size(all)
-    rng = :rand.seed_s(:exsss, {k, n, 17})
-
-    {drawn, _} =
-      Enum.map_reduce(1..n, rng, fn _, rng ->
-        {i, rng} = :rand.uniform_s(n, rng)
-        {elem(all, i - 1), rng}
-      end)
-
-    drawn
   end
 
   @doc "The decks of `pods` drafts in which every seat is steered into another type, nobody playing: `[{id, names}]`."
