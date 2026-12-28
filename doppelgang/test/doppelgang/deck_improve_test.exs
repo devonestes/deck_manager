@@ -342,7 +342,8 @@ defmodule Doppelgang.DeckImproveTest do
 
     result = WholeDeck.compare(cfg, old, new, 5)
     {[{_, wu}], others} = Enum.split_with(result.types, fn {id, _} -> id == "wu_pair" end)
-    assert wu.gain != 0.0
+    # (It may win as many games as before by chance, but not the same ones in every draft.)
+    assert {wu.gain, wu.half} != {0.0, 0.0}
     assert length(others) >= 5
     for {id, r} <- others, do: assert({id, r.gain} == {id, 0.0})
   end
