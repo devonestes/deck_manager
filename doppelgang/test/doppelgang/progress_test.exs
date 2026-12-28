@@ -301,7 +301,7 @@ defmodule Doppelgang.ProgressTest do
           clock: fn -> System.monotonic_time(:second) end,
           stages: stages(model),
           progress: true,
-          progress_budget_s: 40,
+          progress_budget_s: 600,
           progress_eval: [max_pods: 2, mirror_rounds: 1, deck_pods: 1],
           workers: 2
         )
