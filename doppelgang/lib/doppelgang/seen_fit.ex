@@ -15,7 +15,7 @@ defmodule Doppelgang.SeenFit do
 
     * how far the beliefs hold: those of kinds and the corrections of single cards each times a number. Beliefs added up
       over many turns, each with its luck, promise more than they keep. What the other networks read of them
-      (`Doppelgang.DeckNets.ratings/1`) keeps its spread (`Doppelgang.CardModel.unit/1`).
+      (`Doppelgang.DeckNets.ratings/1`) keeps its spread (`Doppelgang.CardModel.spread_as/3`).
     * what being of a sort is worth that few cards are (a planeswalker, a Vehicle), and being scarce: a rare card is seen
       in too few games to show anything alone, all of them together are not. That goes straight into the networks, so a
       card never seen has it too.
@@ -142,10 +142,14 @@ defmodule Doppelgang.SeenFit do
         {xa, offa, ya} = tensors(tr ++ he, layout, worths)
         d = newton(xa, offa, ya, ridge.(pooled, own)) |> Nx.to_flat_list()
 
-        models =
+        learned =
           models
           |> learn_kinds(moved(d, layout, models), seen(tr ++ he))
           |> with_doubt(doubt)
+
+        # The other networks read ratings of the spread they learned from, whatever became of the worths.
+        models =
+          Map.new(learned, fn {t, m} -> {t, CardModel.spread_as(m, models[t], spells(m))} end)
 
         {:ok, models,
          %{
@@ -301,6 +305,8 @@ defmodule Doppelgang.SeenFit do
         |> Enum.zip(model |> CardModel.predict(cards) |> Nx.to_flat_list())
         |> Map.new()
   end
+
+  defp spells(model), do: for(n <- own_names(model), Card.card?(n), do: Card.get(n))
 
   defp own_names(model), do: for({name, _} <- model.offsets, not land?(name), do: name)
 
