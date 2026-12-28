@@ -1234,12 +1234,14 @@ defmodule Doppelgang.Characteristics do
       if o.card.face_down do
         0
       else
-        name = own_name(game, o)
+        names = naming(game)
+        name = name(names, o)
 
+        # (Names first: hardly any match, and what is a creature is the dearer question.)
         Enum.count(
           game.battlefield,
           &(&1.id != o.id and &1.controller == a.controller and not &1.card.face_down and
-              type_creature?(game, &1) and own_name(game, &1) == name)
+              name(names, &1) == name and type_creature?(game, &1))
         )
       end
 
@@ -1248,15 +1250,15 @@ defmodule Doppelgang.Characteristics do
 
   defp per_namesake(static, _game, _a, _o), do: static
 
-  # Its name, asked by a static ability of what names there are: only those that give names are
-  # asked for it, or they would ask each other forever.
-  defp own_name(game, o) do
+  # The game as a static ability sees it that asks for names: only those that give names are asked for them, or they
+  # would ask each other forever.
+  defp naming(game) do
     naming =
       for %{card: %{static: static, statics: statics}} = a <- static_sources(game),
           Enum.any?([static | statics], &(is_map(&1) and is_map_key(&1, :name))),
           do: a
 
-    name(Map.merge(game, %{statics: naming, layered: naming != []}), o)
+    Map.merge(game, %{statics: naming, layered: naming != []})
   end
 
   # 607.2a: "As long as a card exiled with ~ has flying, equipped creature has flying. The same
