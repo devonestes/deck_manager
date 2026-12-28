@@ -135,12 +135,8 @@ defmodule Doppelgang.Trophy do
 
     {decks, agents, me} =
       if first == 0,
-        do:
-          {[deck_a, deck_b],
-           [{module(opts_a), [play_or_draw: :play] ++ opts_a}, {module(opts_b), opts_b}], 0},
-        else:
-          {[deck_b, deck_a],
-           [{module(opts_b), [play_or_draw: :play] ++ opts_b}, {module(opts_a), opts_a}], 1}
+        do: {[deck_a, deck_b], [{module(opts_a), opts_a}, {module(opts_b), opts_b}], 0},
+        else: {[deck_b, deck_a], [{module(opts_b), opts_b}, {module(opts_a), opts_a}], 1}
 
     context = %{
       deck_a: deck_a,
@@ -155,7 +151,7 @@ defmodule Doppelgang.Trophy do
       guard(
         fn ->
           try do
-            Game.play(decks, agents, seed: seed, max_decisions: 20_000).result
+            Game.play(decks, agents, seed: seed, first: 0, max_decisions: 20_000).result
           rescue
             e in Doppelgang.GameGuard.MemoryLimit ->
               CrashLog.record(:memory, e, __STACKTRACE__, context)
@@ -350,7 +346,7 @@ defmodule Doppelgang.Trophy do
         rng = :rand.seed_s(:exsss, {seed, i, 43})
         {a, b} = two(pool, rng)
         user = rem(i, 2)
-        agents = [{Rules, [play_or_draw: :play] ++ agent}, {Rules, agent}]
+        agents = [{Rules, agent}, {Rules, agent}]
         decks = [a.cards, b.cards]
 
         task =
@@ -358,6 +354,7 @@ defmodule Doppelgang.Trophy do
             try do
               Doppelgang.Replay.Trace.play(decks, agents,
                 seed: seed * 10_000_000 + i,
+                first: 0,
                 max_decisions: 20_000,
                 user: user
               )

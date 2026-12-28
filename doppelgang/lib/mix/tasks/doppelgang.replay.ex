@@ -218,13 +218,13 @@ defmodule Mix.Tasks.Doppelgang.Replay do
   defp traced(id, mine, theirs, seed, first, agent) do
     {decks, agents, user} =
       if first == 0,
-        do: {[mine, theirs], [{Rules, [play_or_draw: :play] ++ agent}, {Rules, []}], 0},
-        else: {[theirs, mine], [{Rules, [play_or_draw: :play]}, {Rules, agent}], 1}
+        do: {[mine, theirs], [{Rules, agent}, {Rules, []}], 0},
+        else: {[theirs, mine], [{Rules, []}, {Rules, agent}], 1}
 
     task =
       Task.async(fn ->
         try do
-          Trace.play(decks, agents, seed: seed, max_decisions: 20_000, user: user)
+          Trace.play(decks, agents, seed: seed, first: 0, max_decisions: 20_000, user: user)
         rescue
           _ -> nil
         end
@@ -328,14 +328,17 @@ defmodule Mix.Tasks.Doppelgang.Replay do
   defp mirror(deck, agent, seed, first, seat) do
     agents =
       for s <- [0, 1] do
-        base = if s == seat, do: agent, else: []
-        {Rules, if(s == first, do: [play_or_draw: :play] ++ base, else: base)}
+        {Rules, if(s == seat, do: agent, else: [])}
       end
 
     task =
       Task.async(fn ->
         try do
-          Doppelgang.Game.play([deck, deck], agents, seed: seed, max_decisions: 20_000).result
+          Doppelgang.Game.play([deck, deck], agents,
+            seed: seed,
+            first: first,
+            max_decisions: 20_000
+          ).result
         rescue
           _ -> :crash
         end

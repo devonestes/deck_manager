@@ -56,7 +56,8 @@ defmodule Doppelgang do
   `seed:` makes the game repeatable. `shuffle: false` leaves each library in
   the order given, top card first, for tests and puzzles. A deck may carry a companion
   (`Doppelgang.Companion`), which its player is offered to reveal if the deck meets its
-  condition; `minimum_deck:` is the least a deck may have in this format (default 40, limited).
+  condition; `first:` is the player who goes first, whatever the toss and the players would say (for games that are
+  compared or learned from by who began); `minimum_deck:` is the least a deck may have in this format (default 40, limited).
   """
   @spec new([[String.t()]], keyword) :: State.t()
   def new([_, _] = decks, opts \\ []) do
@@ -70,7 +71,12 @@ defmodule Doppelgang do
         else: s
 
     {coin, rng} = :rand.uniform_s(length(s.order), s.rng)
-    %{s | rng: rng, pending: {:play_or_draw, Enum.at(s.order, coin - 1)}}
+    s = %{s | rng: rng}
+
+    case opts[:first] do
+      nil -> %{s | pending: {:play_or_draw, Enum.at(s.order, coin - 1)}}
+      first -> Rules.apply(%{s | pending: {:play_or_draw, first}}, :play)
+    end
   end
 
   @doc "The decision the game is waiting on, or `nil` once it's over."
