@@ -35,6 +35,8 @@ defmodule Doppelgang.SameArchitectureTest do
       play: Champion.dir(env)
     ]
 
+  # (It reads every deck of every environment: minutes beside other work.)
+  @tag timeout: 1_800_000
   test "the decks of every environment have the same networks of the same shape" do
     shapes =
       for env <- Environment.all(), {stage, dir} <- dirs(env), id <- DeckSet.ids(dir) do
