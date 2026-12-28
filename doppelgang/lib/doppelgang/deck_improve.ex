@@ -47,6 +47,7 @@ defmodule Doppelgang.DeckImprove do
     Practice,
     QuickGames,
     Seating,
+    SavedDrafts,
     SeenFit,
     StageLoop,
     TrainCycle,
@@ -62,13 +63,16 @@ defmodule Doppelgang.DeckImprove do
   Runs turns until `hours` have passed or `decks` turns were done. Options: `dir` (default
   `data/train/<env>`), `hours` (3), `decks`, `only` (colour pairs, `["WU", "UR"]`: only these get the search; all
   decks learn), `workers` (one for each core), `scale` (1.0, of all the numbers of games), `practice_pods` (100),
-  `check_pods` (200), `router_pods` (40), `quick_games` (0: none, `Doppelgang.QuickGames`), `hunt` (0: none; 5: a search for new decks every five turns), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
+  `check_pods` (200), `router_pods` (40), `quick_games` (0: none, `Doppelgang.QuickGames`), `also` (a folder of
+  saved drafts to learn from too, `Doppelgang.SavedDrafts`), `hunt` (0: none; 5: a search for new decks every five turns), `search` (0.5, of a whole search's games), `publish` (true: each improvement goes to the table's folders), `say`, `clock`
   (seconds). Returns the state.
   """
   def run(env, opts \\ []) do
     cfg = config(env, opts)
     File.mkdir_p!(Path.join(cfg.home, "games"))
     Application.put_env(:doppelgang, :crash_dir, Path.join(cfg.home, "crashes"))
+
+    if cfg.also, do: SavedDrafts.check!(cfg.also, env)
 
     for {stage, dir} <- cfg.dirs, DeckSet.ids(dir) == [] do
       raise ArgumentError,
@@ -126,6 +130,7 @@ defmodule Doppelgang.DeckImprove do
       quick_games: Keyword.get(opts, :quick_games, 0),
       router_pods: Keyword.get(opts, :router_pods, sized.(40, 2)),
       hunt: Keyword.get(opts, :hunt, 0),
+      also: Keyword.get(opts, :also),
       publish: Keyword.get(opts, :publish, true),
       say: Keyword.get(opts, :say, &IO.puts/1),
       clock: Keyword.get(opts, :clock, fn -> System.monotonic_time(:second) end)
@@ -187,15 +192,23 @@ defmodule Doppelgang.DeckImprove do
 
     cfg = quick(cfg, pods, turn)
     bots = reindexed(cfg, bots, pods, Map.new(rates, &{&1.id, &1.rate}))
-    learned = WholeDeck.learn(Map.put(cfg, :play_games, play_games(cfg, turn)), bots, pods, turn)
+    saved = saved(cfg, state, bots, length(pods))
+    learning = Map.merge(cfg, %{play_games: play_games(cfg, turn), saved: saved})
+    learned = WholeDeck.learn(learning, bots, pods, turn)
     keep_play_games(cfg, turn, learned.play_games)
+    # From here on these drafts can't measure these bots any more, whatever becomes of the turn.
+    if saved, do: SavedDrafts.mark(saved, cfg.home, turn)
+
+    # What the turn learned from; what it says of win rates is of `pods` alone. (The packs seen in saved drafts are large,
+    # and nothing below reads them.)
+    lessons = pods ++ if(saved, do: Enum.map(saved.pods, &without_picks/1), else: [])
 
     # What the drafts and games showed, for the next ones to read: only now, as nothing may learn from its own result.
     champion = cfg.dirs.draft
 
     cfg.env
     |> CardStats.load(champion)
-    |> CardStats.collect(pods)
+    |> CardStats.collect(lessons)
     |> CardStats.save(cfg.env, champion)
 
     for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")
@@ -205,7 +218,7 @@ defmodule Doppelgang.DeckImprove do
     id = worst(state, only(rates, bots, cfg.only))
     say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
     judges = Map.new(learned.decks, fn {id, parts} -> {id, parts.build.deck_value} end)
-    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, {pods, judges}, turn))
+    decks = Map.update!(learned.decks, id, &search(cfg, bots, id, &1, {lessons, judges}, turn))
     write(cfg, Path.join("tried", "#{turn}.etf"), decks)
     now = WholeDeck.with_decks(bots, decks, learned.router)
 
@@ -263,7 +276,30 @@ defmodule Doppelgang.DeckImprove do
       new: r.new
     }
 
-    state |> note(id, outcome) |> Map.put(:standing, rates)
+    state
+    |> note(id, outcome)
+    |> Map.put(:standing, rates)
+    |> Map.update(:ended, [now()], &Enum.take([now() | &1], 100))
+  end
+
+  defp now, do: System.os_time(:second)
+
+  defp without_picks(pod), do: %{pod | seats: Enum.map(pod.seats, &%{&1 | picks: []})}
+
+  defp saved(%{also: nil}, _state, _bots, _drafts), do: nil
+
+  # The more turns have changed the networks since saved drafts were played, the fewer of them are taken.
+  defp saved(cfg, state, bots, drafts) do
+    saved =
+      SavedDrafts.take(cfg.also, cfg.env,
+        ids: bots.ids,
+        home: cfg.home,
+        drafts: drafts,
+        ended: Map.get(state, :ended, [])
+      )
+
+    say(cfg, "saved drafts: #{saved.note}")
+    saved
   end
 
   # The games of the turns before that the play networks learn from again (`Doppelgang.PlayFit`), the newest first.

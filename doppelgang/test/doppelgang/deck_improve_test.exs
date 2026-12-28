@@ -1,7 +1,8 @@
 defmodule Doppelgang.DeckImproveTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{Card, DeckImprove, DeckSearch, WholeDeck}
+  alias Doppelgang.Agents.Student
+  alias Doppelgang.{Card, DeckImprove, DeckSearch, SavedDrafts, WholeDeck}
 
   @moduletag timeout: 300_000
 
@@ -201,6 +202,15 @@ defmodule Doppelgang.DeckImproveTest do
       File.cp_r!(from, Path.join([dir, "#{stage}", "champion"]))
     end
 
+    # Two drafts saved from an earlier measuring of these bots.
+    bots = DeckImprove.bots(DeckImprove.config(env, dir: dir))
+    also = Path.join(dir, "saved")
+    run = SavedDrafts.start(also, env, Path.join(dir, "out"), drafts: 2, networks_at: 1)
+    cfg = %{workers: 4, home: dir}
+
+    for pod <- WholeDeck.practice(cfg, bots, 2, run.base),
+        do: SavedDrafts.write(run, env, pod, Student.drain(pod.seed))
+
     lines = :ets.new(:lines, [:public, :bag])
 
     turn = fn ->
@@ -219,6 +229,7 @@ defmodule Doppelgang.DeckImproveTest do
           quick_games: 6,
           hunt: 2,
           workers: 4,
+          also: also,
           publish: false,
           say: &:ets.insert(lines, {:line, &1})
         )
@@ -242,6 +253,14 @@ defmodule Doppelgang.DeckImproveTest do
         do: assert(length(String.split(text, part)) > 10)
 
     assert text =~ "router" and text =~ "as they were against as they are now"
+
+    # The saved drafts teach beside the turn's own four, and aren't in the win rates it tells.
+    assert text =~ "saved drafts: 2 of the run #{run.base}" and text =~ "of them saved ones"
+    [_, practiced, _] = String.split(text, ["practice, 4 drafts:", "saved drafts:"])
+
+    seats = for [_, n] <- Regex.scan(~r/\| (\d+) \|$/m, practiced), do: String.to_integer(n)
+    assert Enum.sum(seats) == 32
+
     # The searched deck's judge learned its games again with the card values found.
     assert text =~ "deck judge with the card values found"
 
@@ -275,6 +294,8 @@ defmodule Doppelgang.DeckImproveTest do
     # Every second turn here.
     assert text =~ "looking for new decks" and text =~ "Told apart"
     assert state.hunted == 2
+    # Each is learned from once.
+    assert text =~ "saved drafts: 0 of" and not (text =~ "of them saved ones")
 
     # The third is held against the decks as last proven, from their file.
     :erlang.garbage_collect()

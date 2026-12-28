@@ -16,7 +16,8 @@ defmodule Mix.Tasks.Doppelgang.Improve do
   for such cards, and what earlier searches found of them is forgotten: for cards the bots have learned to play better
   since they learned what they are worth), `--check-pods` (200: the drafts that decide whether each deck stays as it is now), `--hunt` (0: never; 5: every five turns it looks for new decks and may add two, `mix doppelgang.hunt`), `--workers` (one for each core), `--scale` (1.0: all the
   numbers of games times this), `--dir` (default `data/train/<env>`), `--no-publish` (leave the table's
-  networks as they are). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.
+  networks as they are), `--also` (a folder of saved drafts, `data/saved_drafts`: those that measured these bots, `Doppelgang.SavedDrafts`,
+  which then teach them too, each once). `data/train/<env>/improve/log.md` tells what happened; running it again goes on.
   """
 
   use Mix.Task
@@ -35,6 +36,7 @@ defmodule Mix.Tasks.Doppelgang.Improve do
           check_pods: :integer,
           quick_games: :integer,
           hunt: :integer,
+          also: :string,
           workers: :integer,
           scale: :float,
           dir: :string,

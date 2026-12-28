@@ -664,6 +664,13 @@ defmodule Doppelgang.Agents.Student do
     {x, Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
   end
 
+  @doc "The rows of the practice draft `pod` (`teach_as: {type id, pod}`) in the form of `drain/0`, taken out of the table."
+  def drain(pod) do
+    rows = :ets.match_object(@table, {{{:_, pod}, :_}, :_, :_})
+    :ets.match_delete(@table, {{{:_, pod}, :_}, :_, :_})
+    rows
+  end
+
   @doc "Every row in the table, then the table emptied."
   def drain do
     rows = for {piece, f, v} <- :ets.tab2list(@table), do: {piece, f, v}

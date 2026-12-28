@@ -546,28 +546,8 @@ defmodule Doppelgang.Trophy do
           if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0)
         end)
 
-        sent = Map.new(opening, fn {p, o} -> {p, length(o.offers)} end)
-
-        %{
-          winner: winner,
-          shown:
-            for p <- [0, 1], into: %{} do
-              {p, shown(final, snapshots, Enum.at(decks, p), p, opening[p].kept, p == 0)}
-            end,
-          hands:
-            for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
-              {p, %{cards: kept, their_mulligans: max(min(sent[1 - p], sent[p]) - 1, 0)}}
-            end,
-          positions:
-            for p <- [0, 1], into: %{} do
-              rows =
-                if winner,
-                  do: for({s, ^p} <- snapshots, do: {inputs(set, s, p), p == winner}),
-                  else: []
-
-              {p, Value.pack(rows)}
-            end
-        }
+        opening = Map.new(opening, fn {p, o} -> {p, %{kept: o.kept, sent: length(o.offers)}} end)
+        teaches(final, snapshots, decks, opening, set)
       rescue
         e ->
           CrashLog.record(:crash, e, __STACKTRACE__, context)
@@ -583,6 +563,36 @@ defmodule Doppelgang.Trophy do
         CrashLog.record(if(other == :timeout, do: :timeout, else: :crash), nil, [], context)
         nil
     end
+  end
+
+  @doc """
+  What a game that ended as `final` teaches, as `record/4` gives it: `snapshots` are its positions (`moment/3`), `opening` each
+  player's hand as kept (names) and how many hands it was offered, `%{player => %{kept:, sent:}}`.
+  """
+  def teaches(final, snapshots, decks, opening, set) do
+    winner = Doppelgang.result(final).winner
+
+    %{
+      winner: winner,
+      shown:
+        for p <- [0, 1], into: %{} do
+          {p, shown(final, snapshots, Enum.at(decks, p), p, opening[p].kept, p == 0)}
+        end,
+      hands:
+        for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
+          their_mulligans = max(min(opening[1 - p].sent, opening[p].sent) - 1, 0)
+          {p, %{cards: kept, their_mulligans: their_mulligans}}
+        end,
+      positions:
+        for p <- [0, 1], into: %{} do
+          rows =
+            if winner,
+              do: for({s, ^p} <- snapshots, do: {inputs(set, s, p), p == winner}),
+              else: []
+
+          {p, Value.pack(rows)}
+        end
+    }
   end
 
   # What a game showed of a player's cards, hand and plays (`Doppelgang.CardStats.collect/2`): `snapshots` are the
@@ -661,15 +671,23 @@ defmodule Doppelgang.Trophy do
   defp inputs(nil, s, p), do: Value.features(s, p)
   defp inputs(set, s, p), do: Value.inputs(%{archetype: set}, s, p)
 
+  @doc """
+  The positions of a game to learn from so far, `{finished exchanges, [{state, player}]}` (`{0, []}` at first), after `state`,
+  in which a player is to decide: of the positions in which an exchange is finished every `every`th is one.
+  """
+  def moment({n, acc}, state, every) do
+    settled? = state.stack == [] and state.pending == nil and state.priority != nil
+    n = if settled?, do: n + 1, else: n
+    {n, if(settled? and rem(n, every) == 0, do: [{state, 0}, {state, 1} | acc], else: acc)}
+  end
+
   defp walk(state, agents, random, n, rng, acc, every \\ 4) do
     case Doppelgang.decision(state) do
       nil ->
         {state, acc}
 
       decision ->
-        settled? = state.stack == [] and state.pending == nil and state.priority != nil
-        n = if settled?, do: n + 1, else: n
-        acc = if settled? and rem(n, every) == 0, do: [{state, 0}, {state, 1} | acc], else: acc
+        {n, acc} = moment({n, acc}, state, every)
         view = Doppelgang.view(state, decision.player)
         {mod, st} = agents[decision.player]
         {action, st} = mod.choose(view, decision, st)

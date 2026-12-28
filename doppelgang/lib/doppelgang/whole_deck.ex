@@ -75,25 +75,33 @@ defmodule Doppelgang.WholeDeck do
         end
         |> Enum.reject(&is_nil/1)
 
-      points = games |> Enum.flat_map(& &1.points) |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-
-      %{
-        seed: seed,
-        games: for(g <- games, do: Map.drop(g, [:points])),
-        seats:
-          for %{seat: i} = d <- drafts, points[i] != nil do
-            %{
-              id: seats[i],
-              seat: i,
-              rate: mean(points[i]),
-              deck: decks[i],
-              pool: Enum.map(d.picks, & &1.name),
-              rows: DraftLoop.pick_rows(bots.ctx, d),
-              picks: for(%{rows: [_, _ | _]} = p <- d.timing, do: PickTiming.pack(p))
-            }
-          end
-      }
+      lesson(bots, seed, seats, drafts, decks, games)
     end)
+  end
+
+  @doc """
+  What the draft `seed` teaches, a pod of `practice/5`: who sat where (`seats`), the `drafts` and `decks` of the seats and
+  their `games` (`game_lesson/5`).
+  """
+  def lesson(bots, seed, seats, drafts, decks, games) do
+    points = games |> Enum.flat_map(& &1.points) |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    %{
+      seed: seed,
+      games: for(g <- games, do: Map.drop(g, [:points])),
+      seats:
+        for %{seat: i} = d <- drafts, points[i] != nil do
+          %{
+            id: seats[i],
+            seat: i,
+            rate: mean(points[i]),
+            deck: decks[i],
+            pool: Enum.map(d.picks, & &1.name),
+            rows: DraftLoop.pick_rows(bots.ctx, d),
+            picks: for(%{rows: [_, _ | _]} = p <- d.timing, do: PickTiming.pack(p))
+          }
+        end
+    }
   end
 
   # In log-odds: about what lies between a middling card and a very good one.
@@ -205,38 +213,45 @@ defmodule Doppelgang.WholeDeck do
     set = to_string(bots.ctx.name)
 
     case Trophy.record(decks, options, seed, set) do
-      nil ->
-        nil
-
-      %{winner: winner, hands: hands, positions: positions, shown: shown} ->
-        ratings = for {o, deck} <- Enum.zip(options, decks), do: Worth.ratings([deck: deck] ++ o)
-        won = fn p -> if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0) end
-
-        %{
-          seed: seed,
-          decks: decks,
-          ids: Enum.map(sides, &elem(&1, 1)),
-          won: winner,
-          shown: shown,
-          points: for({{seat, _, _}, p} <- Enum.with_index(sides), do: {seat, won.(p)}),
-          hands:
-            for {{_, id, deck}, p} <- Enum.with_index(sides), kept = hands[p] do
-              other = 1 - p
-
-              hand =
-                HandModel.deck(deck,
-                  ratings: Enum.at(ratings, p),
-                  against: Enum.at(decks, other),
-                  against_ratings: Enum.at(ratings, other),
-                  their_mulligans: kept.their_mulligans,
-                  environment: set
-                )
-
-              {id, HandModel.features(hand, kept.cards, p == 0), won.(p)}
-            end,
-          positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
-        }
+      nil -> nil
+      seen -> game_lesson(sides, options, seed, set, seen)
     end
+  end
+
+  @doc """
+  What the game `seed` in environment `set` teaches: its `sides` (`[{seat, type id, deck}]`, the first playing first), their
+  agents' `options` and what was `seen` of it (`Doppelgang.Trophy.record/4`).
+  """
+  def game_lesson(sides, options, seed, set, seen) do
+    %{winner: winner, hands: hands, positions: positions, shown: shown} = seen
+    decks = Enum.map(sides, &elem(&1, 2))
+    ratings = for {o, deck} <- Enum.zip(options, decks), do: Worth.ratings([deck: deck] ++ o)
+    won = fn p -> if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0) end
+
+    %{
+      seed: seed,
+      decks: decks,
+      ids: Enum.map(sides, &elem(&1, 1)),
+      won: winner,
+      shown: shown,
+      points: for({{seat, _, _}, p} <- Enum.with_index(sides), do: {seat, won.(p)}),
+      hands:
+        for {{_, id, deck}, p} <- Enum.with_index(sides), kept = hands[p] do
+          other = 1 - p
+
+          hand =
+            HandModel.deck(deck,
+              ratings: Enum.at(ratings, p),
+              against: Enum.at(decks, other),
+              against_ratings: Enum.at(ratings, other),
+              their_mulligans: kept.their_mulligans,
+              environment: set
+            )
+
+          {id, HandModel.features(hand, kept.cards, p == 0), won.(p)}
+        end,
+      positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
+    }
   end
 
   ## Learning
@@ -244,6 +259,11 @@ defmodule Doppelgang.WholeDeck do
   @doc """
   All parts of all types learned from `pods` (`practice/4`), `free` drafts more for the router. Returns
   `%{decks: %{id => %{draft:, build:, play:}}, router:, notes: %{id => text}}`, for each stage the entry's networks.
+
+  `cfg.saved` (`Doppelgang.SavedDrafts.take/3`) are drafts of the finished bots, played to measure them. There the luck of
+  the draw, the drafts and the positions teach as they do in practice, so card worths, mana, the deck judge, picks, their
+  timing and the play networks learn from them too. Not the builder and the opening hands: those bots build only the deck
+  and keep only the hands they already think best, so these drafts never show what the others would have done.
   """
   def learn(cfg, bots, pods, turn) do
     taught =
@@ -252,13 +272,19 @@ defmodule Doppelgang.WholeDeck do
         {piece, x, v, pod}
       end)
 
-    drafts = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
+    saved = Map.get(cfg, :saved) || %{pods: [], play: nil}
+    own = Enum.flat_map(pods, fn pod -> Enum.map(pod.seats, &Map.put(&1, :pod, pod.seed)) end)
+
+    drafts =
+      own ++
+        for(p <- saved.pods, s <- p.seats, do: Map.merge(s, %{pod: p.seed, saved: true}))
+
     timings = Map.new(bots.ids, &{&1, bots.drafter.deck_nets.entries[&1].timing})
     timings = TimingLoop.learn(timings, drafts, turn)
 
     # What cards are worth, first, to all types at once: every game says something of each side's cards, and what a
     # card did in one deck says something of it in another. The other parts read it.
-    played = for p <- pods, g <- p.games, g.won != nil, do: g
+    played = for p <- pods ++ saved.pods, g <- p.games, g.won != nil, do: g
     {he, tr} = Enum.split_with(played, &held?(div(&1.seed, 100)))
     was = Map.new(bots.ids, &{&1, bots.builder.deck_nets.entries[&1].card_value})
 
@@ -296,7 +322,7 @@ defmodule Doppelgang.WholeDeck do
       PlayFit.learn(
         Map.new(bots.ids, &{&1, bots.play.entries[&1].value}),
         bots.shared[:consider_model],
-        [new | Map.get(cfg, :play_games, [])]
+        [new | Map.get(cfg, :play_games, [])] ++ List.wrap(saved.play)
       )
 
     decks =
@@ -305,7 +331,7 @@ defmodule Doppelgang.WholeDeck do
          deck(
            %{bots: bots, turn: turn, judge: judges[id], mana_note: mana_note},
            id,
-           pods,
+           pods ++ saved.pods,
            Enum.filter(drafts, &(&1.id == id)),
            {played_by.nets[id], played_by.notes[id]},
            timings[id],
@@ -367,6 +393,7 @@ defmodule Doppelgang.WholeDeck do
     # Which of its pool's cards the decks that won played, and those that lost didn't.
     builds =
       for d <- drafts,
+          not saved?(d),
           {x, in?, pod} <- build_rows(d, ratings, bots.ctx.values),
           do: {d.pod, {x, in?, pod, better.(d)}}
 
@@ -379,7 +406,7 @@ defmodule Doppelgang.WholeDeck do
     judge = Doppelgang.Builder.learned(judge, own)
 
     note =
-      "#{length(drafts)} drafts, #{length(games)} games, #{length(Enum.uniq(own))} decks; card values #{cards_note}, " <>
+      "#{length(drafts)} drafts#{saved_note(drafts)}, #{length(games)} games, #{length(Enum.uniq(own))} decks; card values #{cards_note}, " <>
         "picks #{pick_note}, building #{student_note}, deck judge #{judge_note}, mana #{mana_note}, hands #{hand_note}, " <>
         value_note
 
@@ -388,6 +415,15 @@ defmodule Doppelgang.WholeDeck do
        build: %{card_value: cards, student: student, deck_value: judge},
        play: %{card_value: cards, value: value, hand_value: hand}
      }, note}
+  end
+
+  defp saved?(draft), do: Map.get(draft, :saved, false)
+
+  defp saved_note(drafts) do
+    case Enum.count(drafts, &saved?/1) do
+      0 -> ""
+      n -> " (#{n} of them saved ones)"
+    end
   end
 
   # The deck judges fitted on all games, with what mana is worth and how much their word counts beside it
@@ -461,14 +497,17 @@ defmodule Doppelgang.WholeDeck do
 
   @luck 0.35
 
-  @doc "How much better or worse than usual for its type a draft of `drafts` went, -1 to 1: on average 0."
+  @doc """
+  How much better or worse than usual for its type a draft of `drafts` went, -1 to 1: on average 0. What is usual among
+  practice drafts isn't among saved ones, where nobody builds or plays badly on purpose: each kind has its own.
+  """
   def advantage(drafts) do
     usual =
       drafts
-      |> Enum.group_by(& &1.id, & &1.rate)
+      |> Enum.group_by(&{&1.id, saved?(&1)}, & &1.rate)
       |> Map.new(fn {id, rates} -> {id, mean(rates)} end)
 
-    fn d -> ((d.rate - usual[d.id]) / @luck) |> max(-1.0) |> min(1.0) end
+    fn d -> ((d.rate - usual[{d.id, saved?(d)}]) / @luck) |> max(-1.0) |> min(1.0) end
   end
 
   defp part({:ok, net, i}, _old), do: {net, "#{r3(i.before)} -> #{r3(i.after)}"}
