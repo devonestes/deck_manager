@@ -19,6 +19,8 @@ defmodule Doppelgang.SeenFit do
     * what being of a sort is worth that few cards are (a planeswalker, a Vehicle), and being scarce: a rare card is seen
       in too few games to show anything alone, all of them together are not. That goes straight into the networks, so a
       card never seen has it too.
+    * what quick games said of the card (`quick/1`, `Doppelgang.QuickGames`), beside the other cards of its kind, times how far
+      that holds in these games.
     * the card in whatever deck (all types' games teach it) and the card in this type; each pulled towards nothing, by as
       much as predicts games held out best, and the more the more games have already spoken for what is believed of it
       (`known/2`): a well-known card moves little, a new one quickly.
@@ -43,6 +45,9 @@ defmodule Doppelgang.SeenFit do
   # in a hundred games or two a turn, in a handful of decks: it moves by a part of what they say, turn by turn.
   @sort_pull 1000.0
   @belief_pull 10.0
+  @quick_pull 100.0
+  # What being played in quick games counts for beside real ones.
+  @quick_known 40.0
   # What a correction from before games were counted is taken to rest on.
   @legacy 20.0
 
@@ -97,7 +102,8 @@ defmodule Doppelgang.SeenFit do
         (tr ++ he) |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end) |> Enum.uniq()
 
       worths = Map.new(types, &{&1, worth(models[&1], spells)})
-      layout = layout(types, spells, models)
+      quick = around(Keyword.get(opts, :quick) || %{})
+      layout = layout(types, spells, models, quick)
       {x, off, y} = tensors(tr, layout, worths)
       held_out = tensors(he, layout, worths)
 
@@ -149,11 +155,81 @@ defmodule Doppelgang.SeenFit do
            held: length(he),
            pooled: pooled,
            own: own,
-           doubt: doubt
+           doubt: doubt,
+           quick: Enum.at(d, layout.scales + 2)
          }}
       else
         {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
       end
+    end
+  end
+
+  @doc """
+  What each card did in quick games (`Doppelgang.QuickGames`), of the same form as those of `fit/4`: `%{name => log-odds}`, by
+  whatever deck. How far that holds in games played properly is for `fit/4` to find (its option `:quick`).
+  """
+  def quick(games) do
+    rows = for %{won: won} = g <- games, won in [0, 1], do: row(g)
+
+    names =
+      rows
+      |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end)
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    column = names |> Enum.with_index(3) |> Map.new()
+
+    cells =
+      for {r, i} <- Enum.with_index(rows), {j, v} <- quick_cells(r, column), do: {[i, j], v}
+
+    if cells == [] do
+      %{}
+    else
+      f64 = &Nx.tensor(&1, type: :f64)
+
+      x =
+        Nx.indexed_add(
+          Nx.broadcast(f64.(0.0), {length(rows), map_size(column) + 3}),
+          Nx.tensor(Enum.map(cells, &elem(&1, 0))),
+          f64.(Enum.map(cells, &elem(&1, 1)))
+        )
+
+      off = Nx.broadcast(f64.(0.0), {length(rows)})
+      ridge = f64.([1.0e-3, 1.0e-3, 1.0e-3] ++ List.duplicate(@quick_pull, map_size(column)))
+      d = x |> newton(off, f64.(Enum.map(rows, & &1.y)), ridge) |> Nx.to_flat_list()
+      names |> Enum.zip(Enum.drop(d, 3)) |> Map.new()
+    end
+  end
+
+  defp quick_cells(r, column) do
+    lands = Enum.zip_with(r.lands, [1.0, -1.0], &(&1 * &2)) |> Enum.sum()
+    squares = Enum.zip_with(r.lands, [1.0, -1.0], &(&1 * &1 * &2)) |> Enum.sum()
+
+    [{0, 1.0}, {1, lands}, {2, squares}] ++
+      for {side, sign} <- Enum.zip(r.x, [1.0, -1.0]),
+          {name, k} <- side,
+          do: {column[name], sign * k}
+  end
+
+  # Each card beside the average one of its kind. Without a look ahead creatures play themselves, and removal, instants
+  # and planeswalkers don't: quick games tell cards of a kind apart, what a kind is worth the proper games have to say.
+  defp around(worths) do
+    worths
+    |> Enum.filter(fn {n, _} -> Card.card?(n) end)
+    |> Enum.group_by(fn {n, _} -> kind(Card.get(n)) end)
+    |> Enum.flat_map(fn {_, cards} ->
+      mean = Enum.sum(Enum.map(cards, &elem(&1, 1))) / length(cards)
+      for {n, w} <- cards, do: {n, w - mean}
+    end)
+    |> Map.new()
+  end
+
+  defp kind(card) do
+    cond do
+      Card.creature?(card) -> :creature
+      :planeswalker in card.types -> :planeswalker
+      Card.instant?(card) or Card.sorcery?(card) -> :spell
+      true -> :permanent
     end
   end
 
@@ -238,10 +314,10 @@ defmodule Doppelgang.SeenFit do
 
   # The columns: play, each type's level, lands and lands squared, how far what was believed holds (of kinds, of single
   # cards), what sort of permanent a card is (the same for all types), each card anywhere, each card in each type.
-  defp layout(types, spells, models) do
+  defp layout(types, spells, models, quick \\ %{}) do
     level = types |> Enum.with_index(1) |> Map.new()
     scales = length(types) + 3
-    kinds = scales + 2
+    kinds = scales + 3
     cards = for n <- spells, Card.card?(n), do: Card.get(n)
 
     inputs =
@@ -278,6 +354,7 @@ defmodule Doppelgang.SeenFit do
       kinds: kinds,
       spread: spread,
       traits: traits,
+      quick: quick,
       believed: Map.new(types, &{&1, halves(models[&1], spells)}),
       known: known,
       known_anywhere: anywhere,
@@ -331,7 +408,7 @@ defmodule Doppelgang.SeenFit do
       [1.0e-3] ++
         List.duplicate(1.0, map_size(layout.level)) ++
         [1.0e-3, 1.0e-3] ++
-        List.duplicate(if(fitted, do: @belief_pull, else: off), 2) ++
+        List.duplicate(if(fitted, do: @belief_pull, else: off), 3) ++
         List.duplicate(
           if(fitted, do: @sort_pull, else: off),
           length(layout.spread)
@@ -368,7 +445,9 @@ defmodule Doppelgang.SeenFit do
         acc -> Enum.zip_with(acc, t, &(&1 + k * &2))
       end
 
-    [{layout.scales, sum.(0)}, {layout.scales + 1, sum.(1)}] ++
+    quick = Enum.sum(for {n, k} <- x, do: k * Map.get(layout.quick, n, 0.0))
+
+    [{layout.scales, sum.(0)}, {layout.scales + 1, sum.(1)}, {layout.scales + 2, quick}] ++
       Enum.zip(layout.kinds..(layout.kinds + width - 1)//1, traits)
   end
 
@@ -475,6 +554,7 @@ defmodule Doppelgang.SeenFit do
          kinds: hold.(layout.scales),
          corrections: hold.(layout.scales + 1),
          traits: traits,
+         quick: Map.new(layout.quick, fn {n, q} -> {n, q * elem(d, layout.scales + 2)} end),
          cards:
            for name <- own_names(model), i = layout.pooled[name], into: %{} do
              {name, elem(d, i) + if(j = layout.own[{t, name}], do: elem(d, j), else: 0.0)}
@@ -497,7 +577,11 @@ defmodule Doppelgang.SeenFit do
         end)
 
       model = %{CardModel.more(model, m.traits, m.kinds, cards) | offsets: offsets}
-      now = Map.new(worth(model, names), fn {n, v} -> {n, v + Map.get(m.cards, n, 0.0)} end)
+
+      now =
+        Map.new(worth(model, names), fn {n, v} ->
+          {n, v + Map.get(m.cards, n, 0.0) + Map.get(m.quick, n, 0.0)}
+        end)
 
       known =
         Map.new(model.offsets, fn {n, _} ->
@@ -513,7 +597,12 @@ defmodule Doppelgang.SeenFit do
         )
 
       {t,
-       %{model: Map.put(net, :known, known), now: now, kind: worth(%{net | offsets: %{}}, names)}}
+       %{
+         model: Map.put(net, :known, known),
+         now: now,
+         kind: worth(%{net | offsets: %{}}, names),
+         quick: m.quick
+       }}
     end)
   end
 
@@ -523,7 +612,8 @@ defmodule Doppelgang.SeenFit do
     Map.new(learned, fn {t, l} ->
       own =
         Map.new(l.now, fn {n, w} ->
-          share = if doubt, do: l.model.known[n] / (l.model.known[n] + doubt), else: 1.0
+          known = l.model.known[n] + if(Map.has_key?(l.quick, n), do: @quick_known, else: 0.0)
+          share = if doubt, do: known / (known + doubt), else: 1.0
           {n, share * (w - l.kind[n])}
         end)
 

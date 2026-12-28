@@ -216,6 +216,7 @@ defmodule Doppelgang.DeckImproveTest do
           practice_pods: 4,
           check_pods: 2,
           router_pods: 1,
+          quick_games: 6,
           hunt: 2,
           workers: 4,
           publish: false,
@@ -280,6 +281,8 @@ defmodule Doppelgang.DeckImproveTest do
     {state, text} = turn.()
     assert length(state.history) == 3
     assert text =~ "last proven" and not (text =~ "FAILED")
+    # Quick games of the last turns are kept.
+    assert text =~ "quick games: 6 of this turn, 12 of the turns before"
   end
 
   test "what is kept in a file has its numbers in it, not references into the running program" do

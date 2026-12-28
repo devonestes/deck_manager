@@ -263,8 +263,8 @@ defmodule Doppelgang.WholeDeck do
     was = Map.new(bots.ids, &{&1, bots.builder.deck_nets.entries[&1].card_value})
 
     {cards, cards_note} =
-      case SeenFit.fit(was, tr, he) do
-        {:ok, cards, i} -> {cards, "#{r3(i.before)} -> #{r3(i.after)}"}
+      case SeenFit.fit(was, tr, he, quick: Map.get(cfg, :quick_worths)) do
+        {:ok, cards, i} -> {cards, "#{r3(i.before)} -> #{r3(i.after)}#{quick_note(cfg, i)}"}
         {:skip, _} -> {was, "as they were"}
       end
 
@@ -441,6 +441,9 @@ defmodule Doppelgang.WholeDeck do
 
     {HandModel.sent_back(models, sent), Map.new(notes)}
   end
+
+  defp quick_note(%{quick_worths: %{}}, i), do: " (quick games hold #{r3(i.quick)})"
+  defp quick_note(_cfg, _i), do: ""
 
   # What each kind of choice gained on the games held out.
   defp options_note(old, new, rows) do
