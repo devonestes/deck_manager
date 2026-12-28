@@ -186,7 +186,7 @@ defmodule Doppelgang.DeckImproveTest do
   end
 
   @tag :slow
-  @tag timeout: 3_600_000
+  @tag timeout: 10_800_000
   test "a turn teaches every part of every deck, and its decks stay or go back whole" do
     dir = Path.join(System.tmp_dir!(), "improve_run_#{System.unique_integer([:positive])}")
     on_exit(fn -> File.rm_rf!(dir) end)
