@@ -124,10 +124,15 @@ defmodule Doppelgang.Characteristics do
 
   # "Each hone counter on an Equipment grants +1/+0 to equipped creature."
   defp honed(game, %{id: id}) do
-    for %{attached_to: ^id, counters: %{hone: n}, card: card} <- game.battlefield,
-        :equipment in card.subtypes,
-        reduce: 0,
-        do: (sum -> sum + n)
+    honed =
+      answered(game, :honed, nil, fn ->
+        for %{attached_to: at, counters: %{hone: n}, card: card} when at != nil <-
+              game.battlefield,
+            :equipment in card.subtypes,
+            do: {at, n}
+      end)
+
+    for {^id, n} <- honed, reduce: 0, do: (sum -> sum + n)
   end
 
   # 613.4a: a characteristic-defining ability sets power (and toughness) first, in layer
@@ -963,9 +968,14 @@ defmodule Doppelgang.Characteristics do
   # static ability, so there's no need to look; a view or state without it looks.
   def effects_on(%{effects: [], layered: false}, %Object{}), do: []
 
-  def effects_on(%{effects: []} = game, %Object{} = o), do: statics_on(game, o)
+  # (Asked by nearly every other question about a permanent, and a decision asks those over and over of a board that
+  # stays the same.)
+  def effects_on(game, %Object{} = o),
+    do: answered(game, o.id, o, fn -> find_effects_on(game, o) end)
 
-  def effects_on(%{effects: effects} = game, %Object{} = o) do
+  defp find_effects_on(%{effects: []} = game, o), do: statics_on(game, o)
+
+  defp find_effects_on(%{effects: effects} = game, o) do
     resolved = resolved_on(effects, game, o)
 
     case statics_on(game, o) do
@@ -1603,19 +1613,8 @@ defmodule Doppelgang.Characteristics do
       else: %{}
   end
 
-  defp type_changes(game), do: remembered_type_changes(game)
-
-  defp remembered_type_changes(game) do
-    case Process.get(:type_changes) do
-      {^game, value} ->
-        value
-
-      _ ->
-        value = compute_type_changes(game)
-        Process.put(:type_changes, {game, value})
-        value
-    end
-  end
+  defp type_changes(game),
+    do: answered(game, :type_changes, nil, fn -> compute_type_changes(game) end)
 
   defp compute_type_changes(%{effects: effects} = game) do
     resolved = Enum.filter(effects, &changes_types?/1)
@@ -2016,6 +2015,36 @@ defmodule Doppelgang.Characteristics do
   # Whether it says none of these: all at once.
   defp silent?(unquote({:%{}, [], Map.to_list(@silent)})), do: true
   defp silent?(_card), do: false
+
+  # The answer to question `key` (about the object `about`) in this game, kept in the process for the last @games games
+  # asked about: more than one, as a question may ask others of the game without some of its static abilities
+  # (`without_matchers/1`), each in turn with those of the whole game.
+  @games 4
+  @answers {__MODULE__, :answers}
+  defp answered(game, key, about, fun) do
+    games = Process.get(@answers, [])
+
+    case answer(games, game, key) do
+      {^about, value} ->
+        value
+
+      _ ->
+        value = fun.()
+        # (Finding it may have asked, and kept, others.)
+        {answers, others} = answers(Process.get(@answers, []), game, [])
+        answers = Map.put(answers, key, {about, value})
+        Process.put(@answers, [{game, answers} | Enum.take(others, @games - 1)])
+        value
+    end
+  end
+
+  defp answer([{game, answers} | _], game, key), do: Map.get(answers, key)
+  defp answer([_ | rest], game, key), do: answer(rest, game, key)
+  defp answer([], _game, _key), do: nil
+
+  defp answers([{game, answers} | rest], game, seen), do: {answers, Enum.reverse(seen, rest)}
+  defp answers([other | rest], game, seen), do: answers(rest, game, [other | seen])
+  defp answers([], _game, seen), do: {%{}, Enum.reverse(seen)}
 
   # The value for this key, if that's what was asked last; else it's worked out.
   defp remembered(name, key, fun) do

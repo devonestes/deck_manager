@@ -48,12 +48,7 @@ defmodule Doppelgang.Match do
         finished(game, a_seat)
 
       failure ->
-        kind =
-          if failure == :timeout,
-            do: :timeout,
-            else: if(failure == :memory, do: :memory, else: :crash)
-
-        Doppelgang.CrashLog.record(kind, nil, [], %{
+        Doppelgang.CrashLog.stopped(failure, %{
           deck_a: deck_a,
           deck_b: deck_b,
           agents: agents,

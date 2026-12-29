@@ -132,13 +132,7 @@ defmodule Doppelgang.QuickGames do
         nil
 
       other ->
-        CrashLog.record(
-          if(other in [:timeout, :memory], do: other, else: :crash),
-          nil,
-          [],
-          context
-        )
-
+        CrashLog.stopped(other, context)
         nil
     end
   end

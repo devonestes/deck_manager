@@ -12,6 +12,7 @@ defmodule Doppelgang.GameGuard do
   alias Doppelgang.MemoryWatchdog
 
   @poll 1_000
+  @stopped_at {__MODULE__, :stopped_at}
 
   defmodule MemoryLimit do
     defexception message: "game over the memory limit"
@@ -52,6 +53,7 @@ defmodule Doppelgang.GameGuard do
     timeout = Keyword.get(opts, :timeout, timeout_ms())
     parent = self()
     ref = make_ref()
+    Process.delete(@stopped_at)
 
     {pid, mref} =
       spawn_monitor(fn ->
@@ -100,7 +102,13 @@ defmodule Doppelgang.GameGuard do
     end
   end
 
+  @doc "The stack trace of the last `run/2` of this process as it was stopped, `[]` if it wasn't or is gone."
+  def stopped_at, do: Process.get(@stopped_at, [])
+
   defp stop(pid, mref) do
+    with {:current_stacktrace, stacktrace} <- Process.info(pid, :current_stacktrace),
+         do: Process.put(@stopped_at, stacktrace)
+
     Process.exit(pid, :kill)
     Process.demonitor(mref, [:flush])
   end

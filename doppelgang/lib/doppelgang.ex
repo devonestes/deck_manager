@@ -79,14 +79,27 @@ defmodule Doppelgang do
     end
   end
 
+  @decided {__MODULE__, :decided}
+
   @doc "The decision the game is waiting on, or `nil` once it's over."
   @spec decision(State.t()) :: Decision.t() | nil
-  defdelegate decision(state), to: Rules
+  def decision(%State{} = state) do
+    # What it was last asked is kept in the process: every step of a game asks it, then acts on it (`act/2`).
+    case Process.get(@decided) do
+      {^state, decision} ->
+        decision
+
+      _ ->
+        decision = Rules.decision(state)
+        Process.put(@decided, {state, decision})
+        decision
+    end
+  end
 
   @doc "Takes one of the current decision's options. Anything else is refused."
   @spec act(State.t(), Decision.action()) :: {:ok, State.t()} | {:error, term}
   def act(%State{} = state, action) do
-    case Rules.decision(state) do
+    case decision(state) do
       nil ->
         {:error, :game_over}
 
