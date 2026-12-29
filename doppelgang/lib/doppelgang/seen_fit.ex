@@ -21,33 +21,35 @@ defmodule Doppelgang.SeenFit do
       card never seen has it too.
     * what quick games said of the card (`quick/1`, `Doppelgang.QuickGames`), beside the other cards of its kind, times how far
       that holds in these games.
-    * the card in whatever deck (all types' games teach it) and the card in this type; each pulled towards nothing, by as
-      much as predicts games held out best, and the more the more games have already spoken for what is believed of it
-      (`known/2`): a well-known card moves little, a new one quickly.
+    * the card in whatever deck (all types' games teach it) and the card in this type; each pulled towards nothing, the
+      more the more games have already spoken for what is believed of it (`known/2`): a well-known card moves little, a
+      new one quickly. (Of a card seen all the time a belief is right within a point or two, of a scarce one often seven or
+      eight points out.)
+    * a level of each deck: it plays seven games, and what it did in all of them says no more of a card in it than once.
 
   Then each type's network over what cards are learns the new worths (`Doppelgang.CardModel.toward/5`), so that it
-  says of a kind of card what the games said of such cards; and a card's own correction counts by how many games it
-  was seen in (`known`, older turns fading): a card seen little is worth what its kind is, one seen a lot what it
-  showed. By how much is, again, what predicts the held-out games best.
+  says of a kind of card what the games said of such cards; the rest is the card's own correction.
   """
 
   alias Doppelgang.{Card, CardModel}
 
-  @pooled [300.0, 1000.0]
-  @own [1000.0, 3000.0]
-  # Games seen at which a card's own correction counts half, tried in turn; none: the correction counts whole.
-  @doubts [nil, 10.0, 40.0]
-  @margin 0.0005
-  @keep 0.7
-  # What a game a card was seen in before adds to the pull towards what is believed of it.
+  # The pull towards what is believed of a card nobody has seen, and what each game it was seen in before adds to it.
+  @pooled 30.0
   @firm 1.0
+  # The same of what it is worth to one type beside the others.
+  @own 3000.0
+  # The pull of a deck's own level (log-odds) towards its type's.
+  @deck_pull 10.0
+  # The games are divided in so many parts, whole drafts together, each foretold by a fit of the others. A turn's games say
+  # little of whether it was a good fit (two thousand games: give or take 0.002), so only a clearly worse one is refused.
+  @folds 5
+  @worse 0.003
+  @keep 0.7
   # The pulls of what a sort of card is worth, and of how far the beliefs hold (towards: whole). A sort few cards are is seen
   # in a hundred games or two a turn, in a handful of decks: it moves by a part of what they say, turn by turn.
-  @sort_pull 1000.0
-  @belief_pull 10.0
+  @sort_pull 1.0e4
+  @belief_pull 100.0
   @quick_pull 100.0
-  # What being played in quick games counts for beside real ones.
-  @quick_known 40.0
   # What a correction from before games were counted is taken to rest on.
   @legacy 20.0
 
@@ -83,10 +85,11 @@ defmodule Doppelgang.SeenFit do
   end
 
   @doc """
-  The card values `models` (`%{type => Doppelgang.CardModel}`, the type's cards as its `offsets`) after the games `train`,
-  judged on `held`: games are `%{ids: [first, second], decks: [names, names], shown: %{0 => %{seen: %{name => copies}}, 1 =>
-  ...}, won: 0 | 1}` (`Doppelgang.WholeDeck.practice/5`), the first deck playing first. `{:ok, models, %{before:, after:,
-  train:, held:, pooled:, own:, doubt:}}` or `{:skip, why}`. Options: `:min_train` (200), `:min_held` (40), `:margin`.
+  The card values `models` (`%{type => Doppelgang.CardModel}`, the type's cards as its `offsets`) after the games `train`
+  and `held`: `%{ids: [first, second], decks: [names, names], shown: %{0 => %{seen: %{name => copies}}, 1 => ...}, won: 0 | 1}`
+  (`Doppelgang.WholeDeck.practice/5`), the first deck playing first; `seed:`, if there is one, says of which draft.
+  `{:ok, models, %{before:, after:, train:, held:, quick:}}`, the losses those of games foretold from the other drafts', or
+  `{:skip, why}`. Options: `:min_train` (200), `:min_held` (40), `:worse` (by how much foretelling may get worse).
   """
   def fit(models, train, held, opts \\ []) do
     types = models |> Map.keys() |> Enum.sort()
@@ -96,56 +99,19 @@ defmodule Doppelgang.SeenFit do
          length(held) < Keyword.get(opts, :min_held, 40) do
       {:skip, "#{length(train)} training and #{length(held)} held-out games are too few"}
     else
-      {tr, he} = {Enum.map(train, &row/1), Enum.map(held, &row/1)}
-
-      spells =
-        (tr ++ he) |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end) |> Enum.uniq()
-
+      games = train ++ held
+      rows = Enum.map(games, &row/1)
+      spells = rows |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end) |> Enum.uniq()
       worths = Map.new(types, &{&1, worth(models[&1], spells)})
       quick = around(Keyword.get(opts, :quick) || %{})
-      layout = layout(types, spells, models, quick)
-      {x, off, y} = tensors(tr, layout, worths)
-      held_out = tensors(he, layout, worths)
+      layout = types |> layout(spells, models, quick) |> with_decks(rows)
+      data = tensors(rows, layout, worths)
+      [before, after_] = foretold(data, parts(games), [ridge(layout, false), ridge(layout, true)])
 
-      ridge = fn pooled, own -> ridge(layout, pooled, own) end
-      solve = fn r -> newton(x, off, y, r) end
-      none = solve.(ridge.(nil, nil))
-      before = loss(none, held_out)
-
-      {pooled, _} =
-        @pooled
-        |> Enum.map(&{&1, loss(solve.(ridge.(&1, nil)), held_out)})
-        |> Enum.min_by(&elem(&1, 1))
-
-      {own, after_} =
-        [nil | @own]
-        |> Enum.map(&{&1, loss(solve.(ridge.(pooled, &1)), held_out)})
-        |> Enum.min_by(&elem(&1, 1))
-
-      if after_ < before - Keyword.get(opts, :margin, @margin) do
-        # Chosen on the games held out, fitted on all of them: a fifth more to learn from.
-        nuisance = fn d -> Enum.take(d, layout.lands + 2) end
-
-        {doubt, _} =
-          solve.(ridge.(pooled, own))
-          |> Nx.to_flat_list()
-          |> then(fn d ->
-            learned = learn_kinds(models, moved(d, layout, models), seen(tr))
-
-            for doubt <- @doubts do
-              worths = Map.new(with_doubt(learned, doubt), fn {t, m} -> {t, worth(m, spells)} end)
-              {doubt, level_loss(nuisance.(d), layout, tensors(he, layout, worths))}
-            end
-          end)
-          |> Enum.min_by(&elem(&1, 1))
-
-        {xa, offa, ya} = tensors(tr ++ he, layout, worths)
-        d = newton(xa, offa, ya, ridge.(pooled, own)) |> Nx.to_flat_list()
-
-        learned =
-          models
-          |> learn_kinds(moved(d, layout, models), seen(tr ++ he))
-          |> with_doubt(doubt)
+      if after_ < before + Keyword.get(opts, :worse, @worse) do
+        {x, off, y} = data
+        d = newton(x, off, y, ridge(layout, true)) |> Nx.to_flat_list()
+        learned = learn_kinds(models, moved(d, layout, models), seen(rows))
 
         # The other networks read ratings of the spread they learned from, whatever became of the worths.
         models =
@@ -155,17 +121,43 @@ defmodule Doppelgang.SeenFit do
          %{
            before: before,
            after: after_,
-           train: length(tr),
-           held: length(he),
-           pooled: pooled,
-           own: own,
-           doubt: doubt,
+           train: length(train),
+           held: length(held),
            quick: Enum.at(d, layout.scales + 2)
          }}
       else
-        {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
+        {:skip, "loss of games foretold #{r(after_)} is worse than #{r(before)}"}
       end
     end
+  end
+
+  # The places of the games in each of the parts: those of a draft share its decks and stay together.
+  defp parts(games) do
+    games
+    |> Enum.with_index()
+    |> Enum.group_by(
+      fn {g, i} -> rem(:erlang.phash2(if(g[:seed], do: div(g.seed, 100), else: i)), @folds) end,
+      &elem(&1, 1)
+    )
+    |> Map.values()
+    |> Enum.reject(&(length(&1) == length(games)))
+  end
+
+  # For each of `ridges` the loss of all games, each part foretold by a fit of the others.
+  defp foretold({x, off, y}, parts, ridges) do
+    n = Nx.axis_size(x, 0)
+
+    for part <- parts do
+      take = fn rows ->
+        rows = Nx.tensor(rows)
+        {Nx.take(x, rows), Nx.take(off, rows), Nx.take(y, rows)}
+      end
+
+      {ox, ooff, oy} = take.(Enum.to_list(0..(n - 1)) -- part)
+      these = take.(part)
+      for ridge <- ridges, do: length(part) / n * loss(newton(ox, ooff, oy, ridge), these)
+    end
+    |> Enum.zip_with(&Enum.sum/1)
   end
 
   @doc """
@@ -261,7 +253,7 @@ defmodule Doppelgang.SeenFit do
     spells = rows |> Enum.flat_map(fn r -> Enum.flat_map(r.x, &Map.keys/1) end) |> Enum.uniq()
     layout = layout(Enum.sort(Map.keys(models)), spells, models)
     {x, off, y} = tensors(rows, layout, Map.new(models, fn {t, m} -> {t, worth(m, spells)} end))
-    loss(newton(x, off, y, ridge(layout, nil, nil)), {x, off, y})
+    loss(newton(x, off, y, ridge(layout, false)), {x, off, y})
   end
 
   defp usable(games, models) do
@@ -286,6 +278,8 @@ defmodule Doppelgang.SeenFit do
 
     %{
       ids: g.ids,
+      # Whose deck: in a draft every type sits once.
+      of: for(id <- g.ids, do: if(g[:seed], do: {div(g.seed, 100), id})),
       x: Enum.map(sides, &elem(&1, 0)),
       lands: Enum.map(sides, &elem(&1, 1)),
       y: if(g.won == 0, do: 1.0, else: 0.0)
@@ -366,8 +360,17 @@ defmodule Doppelgang.SeenFit do
       known_anywhere: anywhere,
       pooled: pooled,
       own: own,
+      decks: %{},
       columns: first + map_size(pooled) + map_size(own)
     }
+  end
+
+  # Every deck has a level of its own beside its type's: it plays seven games, and what it did in all of them is no more
+  # said of a card in it than once. What a card is worth shows between those games of a deck it was seen in and the others.
+  defp with_decks(layout, rows) do
+    keys = for r <- rows, k <- r.of, k != nil, uniq: true, do: k
+    decks = keys |> Enum.sort() |> Enum.with_index(layout.columns) |> Map.new()
+    %{layout | decks: decks, columns: layout.columns + map_size(decks)}
   end
 
   # Those of them (places in `names`) that differ between spells: `{index, mean, by how much}`. A trait few cards have may be
@@ -399,40 +402,34 @@ defmodule Doppelgang.SeenFit do
     Map.new(kind, fn {n, k} -> {n, {k - mean, Map.get(model.offsets, n, 0.0)}} end)
   end
 
-  defp ridge(layout, pooled, own) do
-    # A parameter that isn't fitted is held at nothing.
-    off = 1.0e9
-    fitted = pooled != nil or own != nil
+  # The pull of each parameter towards nothing; those that say what cards are worth only move when `cards?`.
+  defp ridge(layout, cards?) do
+    pull = fn x -> if cards?, do: x, else: 1.0e9 end
     by_place = fn map -> map |> Enum.sort_by(&elem(&1, 1)) |> Enum.map(&elem(&1, 0)) end
-    # What many games have said of a card already, one turn's games move less.
-    pull = fn
-      nil, _ -> off
-      base, known -> base + @firm * known
-    end
 
     Nx.tensor(
       [1.0e-3] ++
         List.duplicate(1.0, map_size(layout.level)) ++
         [1.0e-3, 1.0e-3] ++
-        List.duplicate(if(fitted, do: @belief_pull, else: off), 3) ++
-        List.duplicate(
-          if(fitted, do: @sort_pull, else: off),
-          length(layout.spread)
-        ) ++
+        List.duplicate(pull.(@belief_pull), 3) ++
+        List.duplicate(pull.(@sort_pull), length(layout.spread)) ++
         for(
           n <- by_place.(layout.pooled),
-          do: pull.(pooled, Map.get(layout.known_anywhere, n, 0.0))
+          do: pull.(@pooled + @firm * Map.get(layout.known_anywhere, n, 0.0))
         ) ++
-        for(k <- by_place.(layout.own), do: pull.(own, layout.known[k])),
+        for(k <- by_place.(layout.own), do: pull.(@own + @firm * layout.known[k])) ++
+        List.duplicate(@deck_pull, map_size(layout.decks)),
       type: :f64
     )
   end
 
   defp entries(rows, layout) do
     for {r, i} <- Enum.with_index(rows),
-        {{id, x, lands}, sign} <- Enum.zip(Enum.zip([r.ids, r.x, r.lands]), [1.0, -1.0]),
+        {{id, x, lands, of}, sign} <-
+          Enum.zip(Enum.zip([r.ids, r.x, r.lands, r.of]), [1.0, -1.0]),
         {column, value} <-
           [{layout.level[id], 1.0}, {layout.lands, lands}, {layout.lands + 1, lands * lands}] ++
+            if(j = layout.decks[of], do: [{j, 1.0}], else: []) ++
             believed(x, layout, id) ++
             Enum.flat_map(x, fn {name, k} ->
               [{layout.pooled[name], k}] ++ if(j = layout.own[{id, name}], do: [{j, k}], else: [])
@@ -602,35 +599,11 @@ defmodule Doppelgang.SeenFit do
           Enum.map(names, &(known[&1] + 1.0))
         )
 
-      {t,
-       %{
-         model: Map.put(net, :known, known),
-         now: now,
-         kind: worth(%{net | offsets: %{}}, names),
-         quick: m.quick
-       }}
+      # A card's own correction is what is left of its worth beside its kind's.
+      kind = worth(%{net | offsets: %{}}, names)
+      own = Map.new(now, fn {n, w} -> {n, w - kind[n]} end)
+      {t, Map.merge(net, %{known: known, offsets: Map.merge(net.offsets, own)})}
     end)
-  end
-
-  # A card's own correction is what is left of its worth beside its kind's, by how much it was seen (all of it without
-  # `doubt`).
-  defp with_doubt(learned, doubt) do
-    Map.new(learned, fn {t, l} ->
-      own =
-        Map.new(l.now, fn {n, w} ->
-          known = l.model.known[n] + if(Map.has_key?(l.quick, n), do: @quick_known, else: 0.0)
-          share = if doubt, do: known / (known + doubt), else: 1.0
-          {n, share * (w - l.kind[n])}
-        end)
-
-      {t, %{l.model | offsets: Map.merge(l.model.offsets, own)}}
-    end)
-  end
-
-  # The loss with the levels and lands as fitted and nothing else moved: only what the cards are believed worth differs.
-  defp level_loss(nuisance, layout, data) do
-    d = nuisance ++ List.duplicate(0.0, layout.columns - length(nuisance))
-    loss(Nx.tensor(d, type: :f64), data)
   end
 
   defp r(x), do: Float.round(x * 1.0, 4)

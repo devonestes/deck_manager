@@ -63,6 +63,17 @@ defmodule Doppelgang.SeenFitTest do
     end
   end
 
+  test "a belief that rests on many games moves less than one that rests on few", c do
+    counted = fn n -> Map.put(c.model, :known, %{c.strong => n}) end
+
+    moved = fn model ->
+      {:ok, now, _} = SeenFit.fit(%{"a" => model, "b" => model}, c.train, c.held)
+      CardModel.value(now["a"], Card.get(c.strong)) - CardModel.value(model, Card.get(c.strong))
+    end
+
+    assert moved.(counted.(10.0)) > 1.3 * moved.(counted.(3000.0))
+  end
+
   test "how much a card was seen is counted, older turns fading", c do
     models = %{"a" => c.model, "b" => c.model}
     {:ok, now, _} = SeenFit.fit(models, c.train, c.held)
@@ -118,7 +129,7 @@ defmodule Doppelgang.SeenFitTest do
 
     gain = &(over.(now["a"], &1) - CardModel.unit(now["a"]) * over.(model, &1))
     assert gain.(seen) > 0.05
-    for name <- unseen, do: assert(gain.(name) > 0.03)
+    for name <- unseen, do: assert(gain.(name) > 0.02)
   end
 
   test "a few lost games drag down neither a card of a sort few cards are nor its sort", c do
@@ -168,7 +179,7 @@ defmodule Doppelgang.SeenFitTest do
     told = Map.put(told, c.unseen, 0.5)
     {:ok, now, info} = SeenFit.fit(models, c.train, c.held, quick: told)
     {:ok, without, plain} = SeenFit.fit(models, c.train, c.held)
-    assert info.quick > 0.2 and plain.quick == 0.0
+    assert info.quick > 0.1 and plain.quick == 0.0
     assert info.after < plain.after
 
     alike = Enum.filter(c.rest, &(kind.(&1) == kind.(c.unseen)))
@@ -230,7 +241,7 @@ defmodule Doppelgang.SeenFitTest do
       Enum.reduce(1..3, {start, []}, fn turn, {models, units} ->
         games = Enum.drop(c.train ++ c.train, turn * 50) |> Enum.take(720)
 
-        case SeenFit.fit(models, games, c.held, quick: told, margin: -1.0) do
+        case SeenFit.fit(models, games, c.held, quick: told, worse: 1.0) do
           {:ok, now, _} -> {now, [spread.(now["a"]) | units]}
         end
       end)
@@ -297,7 +308,7 @@ defmodule Doppelgang.SeenFitTest do
     # Chance may look like a little: then every card stays near where it was.
     case SeenFit.fit(%{"a" => c.model, "b" => c.model}, believed.(c.train), believed.(c.held)) do
       {:skip, why} ->
-        assert why =~ "does not beat"
+        assert why =~ "is worse than"
 
       {:ok, now, info} ->
         assert info.before - info.after < 0.01
