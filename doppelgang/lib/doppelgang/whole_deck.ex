@@ -6,7 +6,8 @@ defmodule Doppelgang.WholeDeck do
     * `practice/4`: drafts in which every seat is steered into another type and is somebody
       (`Doppelgang.Personality`), every deck is built a little differently, and all decks of a pod play each other. One
       set of drafts and games teaches every part of every deck in it. In every second draft the types are curious
-      (`curious/1`): they take and play what they know least about.
+      (`curious/1`): they take and play what they know least about, and in each game some cards of their decks are
+      strangers (`strangers/4`), so that also a card that boosters rarely hold is seen.
     * `learn/4`: from them what each card is worth to each type, by the cards its players saw (`Doppelgang.SeenFit`),
       each type's picks and pick timing (draft), the choice of the deck's cards and
       the deck judge (build), opening hands, the judge of positions and the ranking of options (play, from all types' games
@@ -20,9 +21,11 @@ defmodule Doppelgang.WholeDeck do
     BuildStudent,
     Card,
     CardModel,
+    Companion,
     DeckFit,
     DeckImprove,
     DeckNets,
+    DeckSearch,
     DraftLoop,
     DraftRouter,
     HandModel,
@@ -44,6 +47,8 @@ defmodule Doppelgang.WholeDeck do
   # How a deck is built in practice: each card's worth moved a little, so that builds differ and the better ones show.
   @build_noise 0.6
   @teach 0.03
+  # Spells of a curious deck that are others in each game.
+  @strangers 4
   # Fewer check drafts than this can't show a deck to be worse.
   @enough 10
 
@@ -58,10 +63,10 @@ defmodule Doppelgang.WholeDeck do
     # In every second draft the bots are curious about the cards they have seen little of (and eager for some, if any
     # are): a card that is never played can never show what it is worth.
     wondering = curious(eager || bots)
-    trying = {wondering, noisy(wondering.builder)}
+    trying = {wondering, noisy(wondering.builder), strange(bots.ctx.name, bots)}
 
-    pmap(1..pods, cfg, {{bots, builder}, trying}, fn {usual, trying}, k ->
-      {bots, builder} = if rem(k, 2) == 0, do: trying, else: usual
+    pmap(1..pods, cfg, {{bots, builder, %{}}, trying}, fn {usual, trying}, k ->
+      {bots, builder, strange} = if rem(k, 2) == 0, do: trying, else: usual
       seed = base + k
       seats = DeckImprove.seats(bots, seed)
       drafters = Map.new(seats, fn {i, id} -> {i, DeckImprove.steered(bots, id)} end)
@@ -71,7 +76,12 @@ defmodule Doppelgang.WholeDeck do
 
       games =
         for a <- 0..7, b <- (a + 1)..7//1, seats[a] != seats[b] do
-          game(bots, {a, seats[a], decks[a]}, {b, seats[b], decks[b]}, seed * 100 + a * 8 + b)
+          game = seed * 100 + a * 8 + b
+
+          side =
+            &{&1, seats[&1], strangers(decks[&1], strange[seats[&1]], @strangers, {game, &1})}
+
+          game(bots, side.(a), side.(b), game)
         end
         |> Enum.reject(&is_nil/1)
         # A draft's positions are 10 MB, and a turn holds all its drafts: what nothing learns from goes at once.
@@ -169,6 +179,73 @@ defmodule Doppelgang.WholeDeck do
       end
 
     with_decks(bots, decks)
+  end
+
+  # For each type what could stand in its decks: `[{name, mana value, how little is known of it}]`.
+  defp strange(env, bots) do
+    Map.new(bots.ids, fn id ->
+      cards = parts(bots, id).draft.card_value
+      {spells, _} = DeckSearch.cards(env, bots.play.entries[id].meta[:colours] || [])
+
+      {id,
+       for(
+         c <- spells,
+         do: {c.name, min(Card.mana_value(c), 7), @few / (@few + SeenFit.known(cards, c.name))}
+       )}
+    end)
+  end
+
+  @doc """
+  `deck` (names) with `count` of its spells changed for others of about their cost out of `spells`
+  (`[{name, mana value, weight}]`), each as likely as its weight: the least known cards come most often, whether or not they
+  were in the draft. Practice only, and fixed by `seed`; nil for `spells` changes nothing.
+  """
+  def strangers(deck, nil, _count, _seed), do: deck
+
+  def strangers(deck, spells, count, seed) do
+    # (A companion's condition must stay met.)
+    if Companion.chosen(deck), do: deck, else: changed(deck, spells, count, seed)
+  end
+
+  defp changed(deck, spells, count, seed) do
+    rng = :rand.seed_s(:exsss, :erlang.phash2({:strangers, seed}))
+
+    places =
+      for {n, i} <- Enum.with_index(deck), not Card.land?(Card.get(n)), do: {i, Card.get(n)}
+
+    {keyed, rng} =
+      Enum.map_reduce(places, rng, fn place, rng ->
+        {x, rng} = :rand.uniform_s(rng)
+        {{x, place}, rng}
+      end)
+
+    {deck, _} =
+      keyed
+      |> Enum.sort_by(&elem(&1, 0))
+      |> Enum.take(count)
+      |> Enum.reduce({deck, rng}, fn {_, {i, card}}, {deck, rng} ->
+        cost = min(Card.mana_value(card), 7)
+        near = for {n, c, w} <- spells, abs(c - cost) <= 1, n not in deck, do: {n, w}
+        {name, rng} = weighed(near, rng)
+        {if(name, do: List.replace_at(deck, i, name), else: deck), rng}
+      end)
+
+    deck
+  end
+
+  defp weighed([], rng), do: {nil, rng}
+
+  defp weighed(choices, rng) do
+    {x, rng} = :rand.uniform_s(rng)
+    left = x * Enum.sum(Enum.map(choices, &elem(&1, 1)))
+
+    name =
+      Enum.reduce_while(choices, left, fn {name, w}, left ->
+        if left <= w, do: {:halt, name}, else: {:cont, left - w}
+      end)
+
+    # (What rounding leaves over is the last one's.)
+    {if(is_number(name), do: choices |> List.last() |> elem(0), else: name), rng}
   end
 
   @doc "Whether `card` is of the kind `what`: a subtype (\"vehicle\") or a trait (\"trait:removal\", `Doppelgang.Traits`)."
