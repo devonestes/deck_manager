@@ -7,9 +7,9 @@ defmodule Doppelgang.SavedDrafts do
   were as they are), a file for each draft (`write/4`, so a stopped run has lost nothing) and `learned.jsonl`, which
   training learned from which drafts (`mark/3`).
 
-    * A turn takes at most twice as many as it has practice drafts of its own, and 70% of that for each turn that has
-      changed the networks since (`share/1`, by which everything that counts games of older turns lets them fade). What
-      it leaves is there for the turns after it.
+    * A turn takes at most half as many as it has practice drafts of its own (`times:`; with twice as many it needed over
+      11 GB), and 70% of that for each turn that has changed the networks since (`share/1`, by which everything that
+      counts games of older turns lets them fade). What it leaves is there for the turns after it.
     * No training takes a draft twice: what cards and mana are worth goes on from what earlier games said, and would
       count the same game again as another one.
     * Drafts bots learned from can't measure them any more. So every run has seeds of its own (`start/4`), and seeds
@@ -23,7 +23,7 @@ defmodule Doppelgang.SavedDrafts do
 
   @kind "drafts of our own bots"
   @keep 0.7
-  @times 2
+  @times 0.5
   @picks 3
   # Seeds a run may use, and where they begin: no practice, check or search has any as high.
   @run 10_000
@@ -160,7 +160,7 @@ defmodule Doppelgang.SavedDrafts do
       |> runs(env)
       |> Enum.map_reduce(0, fn {dir, run}, sum ->
         age = Enum.count(opts[:ended], &(&1 > run["networks_at"]))
-        room = max(round(@times * opts[:drafts] * share(age)) - sum, 0)
+        room = max(round(Keyword.get(opts, :times, @times) * opts[:drafts] * share(age)) - sum, 0)
 
         old =
           for m <- marks(dir),
