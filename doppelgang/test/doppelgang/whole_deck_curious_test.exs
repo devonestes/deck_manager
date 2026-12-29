@@ -46,4 +46,18 @@ defmodule Doppelgang.WholeDeckCuriousTest do
     # The bots themselves are as they were.
     assert bots.play.entries["a"].card_value.offsets[never] == 0.0
   end
+
+  test "strangers to a type are the cards of its colours, the less known the likelier", c do
+    [never, much | _] = c.names
+    cards = Map.put(c.cards, :known, %{never => 0.0, much => 90.0})
+    bots = bots(cards) |> put_in([:play, :entries, "a", :meta], %{colours: [:W, :U]})
+    # (An environment's own name, as `Doppelgang.TrainEnv` has it.)
+    ctx = %{name: Doppelgang.TrainEnv.new(:fdn).name}
+
+    strange = WholeDeck.strange(Map.put(bots, :ctx, ctx))["a"]
+    weight = Map.new(strange, fn {name, _, w} -> {name, w} end)
+    assert weight[never] == 1.0
+    assert_in_delta weight[much], 0.1, 1.0e-6
+    refute Map.has_key?(weight, "Llanowar Elves")
+  end
 end

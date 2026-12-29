@@ -28,6 +28,7 @@ defmodule Doppelgang.WholeDeck do
     DeckSearch,
     DraftLoop,
     DraftRouter,
+    Environment,
     HandModel,
     Judgement,
     ManaFit,
@@ -63,7 +64,7 @@ defmodule Doppelgang.WholeDeck do
     # In every second draft the bots are curious about the cards they have seen little of (and eager for some, if any
     # are): a card that is never played can never show what it is worth.
     wondering = curious(eager || bots)
-    trying = {wondering, noisy(wondering.builder), strange(bots.ctx.name, bots)}
+    trying = {wondering, noisy(wondering.builder), strange(bots)}
 
     pmap(1..pods, cfg, {{bots, builder, %{}}, trying}, fn {usual, trying}, k ->
       {bots, builder, strange} = if rem(k, 2) == 0, do: trying, else: usual
@@ -181,8 +182,10 @@ defmodule Doppelgang.WholeDeck do
     with_decks(bots, decks)
   end
 
-  # For each type what could stand in its decks: `[{name, mana value, how little is known of it}]`.
-  defp strange(env, bots) do
+  @doc "For each type of `bots` what could stand in its decks, for `strangers/4`: `[{name, mana value, how little is known of it}]`."
+  def strange(bots) do
+    env = Environment.parse!(to_string(bots.ctx.name))
+
     Map.new(bots.ids, fn id ->
       cards = parts(bots, id).draft.card_value
       {spells, _} = DeckSearch.cards(env, bots.play.entries[id].meta[:colours] || [])
