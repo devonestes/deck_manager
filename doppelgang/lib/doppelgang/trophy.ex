@@ -183,17 +183,9 @@ defmodule Doppelgang.Trophy do
       {:ok, :crash} ->
         :crash
 
-      :memory ->
-        CrashLog.record(:memory, nil, [], context)
-        :crash
-
-      {:exit, reason} ->
-        CrashLog.record(:crash, {:exit, reason}, [], context)
-        :crash
-
-      _ ->
-        CrashLog.record(:timeout, nil, [], context)
-        :timeout
+      stopped ->
+        CrashLog.stopped(stopped, context)
+        if stopped == :timeout, do: :timeout, else: :crash
     end
   end
 
@@ -440,8 +432,7 @@ defmodule Doppelgang.Trophy do
         pack
 
       other ->
-        reason = if other == :timeout, do: :timeout, else: :crash
-        CrashLog.record(reason, nil, [], Map.put(context, :where, {:selfplay, other}))
+        CrashLog.stopped(other, Map.put(context, :where, :selfplay))
         Value.pack([])
     end
   end
@@ -530,6 +521,7 @@ defmodule Doppelgang.Trophy do
       opts_b: List.last(options),
       seed: seed,
       first: 0,
+      set: set,
       where: :record
     }
 
@@ -560,7 +552,7 @@ defmodule Doppelgang.Trophy do
         result
 
       other ->
-        CrashLog.record(if(other == :timeout, do: :timeout, else: :crash), nil, [], context)
+        CrashLog.stopped(other, context)
         nil
     end
   end

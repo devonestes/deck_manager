@@ -128,6 +128,31 @@ defmodule Doppelgang.KeywordsTest do
       refute on_battlefield?(s, bears)
     end
 
+    # A power of 100 divided among five has over four million ways: a game ran out of memory with them.
+    test "a huge creature that many block has the ways that make sense" do
+      {s, first, second} = start()
+      {dreadmaw, s} = put(s, first, "Colossal Dreadmaw", counters: %{p1p1: 94})
+
+      {blockers, s} =
+        Enum.map_reduce(1..5, s, fn _, s -> put(s, second, "Grizzly Bears") end)
+
+      s = s |> to_attacks() |> attack([dreadmaw]) |> block(for b <- blockers, do: {b, dreadmaw})
+      s = pass_until(s, &(&1.pending != nil))
+      ways = options(s)
+      assert length(ways) < 2_000
+
+      for {:assign, split} <- ways do
+        assert split |> Enum.map(&elem(&1, 1)) |> Enum.sum() == 100
+        {_, to_player} = List.keyfind(split, {:player, second}, 0)
+        assert to_player == 0 or Enum.all?(split, fn {_, n} -> n >= 2 end)
+      end
+
+      lethal = for(b <- blockers, do: {b, 2}) ++ [{{:player, second}, 90}]
+      assert {:assign, lethal} in ways
+      s = act!(s, {:assign, lethal})
+      assert Enum.all?(blockers, &(not on_battlefield?(finish_combat(s), &1)))
+    end
+
     test "a trampler whose blocker is gone deals all its damage to the player" do
       {s, _, second, [dreadmaw], [bears]} = board(["Colossal Dreadmaw"], ["Grizzly Bears"])
       s = s |> attack([dreadmaw]) |> block([{bears, dreadmaw}])

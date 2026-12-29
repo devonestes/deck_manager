@@ -666,7 +666,9 @@ defmodule Doppelgang.Combat do
       for {b, a} <- game.blocks, b == blocker.id, a in game.attackers, live?(game, a), do: a
 
     amount = max(damage_amount(game, blocker), 0)
-    for split <- divisions(amount, max(length(attackers), 1)), do: Enum.zip(attackers, split)
+
+    for split <- divisions(amount, max(length(attackers), 1), lethals(game, blocker, attackers)),
+        do: Enum.zip(attackers, split)
   end
 
   defp attacker_assignments(game, attacker, assigned) do
@@ -691,7 +693,8 @@ defmodule Doppelgang.Combat do
         [[]]
 
       defender == nil and trample? ->
-        for split <- divisions(amount, length(blockers)), do: Enum.zip(blockers, split)
+        for split <- divisions(amount, length(blockers), lethals(game, attacker, blockers)),
+            do: Enum.zip(blockers, split)
 
       not blocked? ->
         [[{defender, amount}]]
@@ -704,7 +707,8 @@ defmodule Doppelgang.Combat do
         [[]]
 
       not trample? ->
-        for split <- divisions(amount, length(blockers)), do: Enum.zip(blockers, split)
+        for split <- divisions(amount, length(blockers), lethals(game, attacker, blockers)),
+            do: Enum.zip(blockers, split)
 
       true ->
         trample_assignments(game, attacker, blockers, defender, amount, assigned)
@@ -722,7 +726,7 @@ defmodule Doppelgang.Combat do
         {b, min(lethal_damage(game, attacker, blocker), max(left, 0))}
       end)
 
-    for split <- divisions(amount, length(blockers) + 1),
+    for split <- divisions(amount, length(blockers) + 1, Enum.map(blockers, &lethal[&1])),
         {to_blockers, [to_player]} = Enum.split(split, length(blockers)),
         pairs = Enum.zip(blockers, to_blockers),
         to_player == 0 or Enum.all?(pairs, fn {b, n} -> n >= lethal[b] end),
@@ -751,16 +755,47 @@ defmodule Doppelgang.Combat do
     attacking(s) ++ blockers
   end
 
-  # Every way to split `amount` into `parts` non-negative whole numbers.
-  defp divisions(amount, 1), do: [[amount]]
+  # Every way to split `amount` into `parts` non-negative whole numbers. A creature of power 60 that five others block has
+  # millions of ways, which no player goes through and no memory holds: with more than @most_divisions each part is
+  # nothing, what is lethal to it (`lethals`, for the first parts) or all that's left, and the last takes the rest.
+  @most_divisions 2_000
+  defp divisions(amount, parts, lethals) do
+    if ways(amount, parts) <= @most_divisions,
+      do: all_divisions(amount, parts),
+      else: amount |> sensible(parts, lethals) |> Stream.uniq() |> Enum.take(@most_divisions)
+  end
 
-  defp divisions(amount, parts),
+  defp all_divisions(amount, 1), do: [[amount]]
+
+  defp all_divisions(amount, parts),
     do:
       for(
         first <- amount..0//-1,
-        rest <- divisions(amount - first, parts - 1),
+        rest <- all_divisions(amount - first, parts - 1),
         do: [first | rest]
       )
+
+  defp sensible(amount, 1, _lethals), do: [[amount]]
+
+  defp sensible(amount, parts, lethals) do
+    {lethal, lethals} = List.pop_at(lethals, 0, amount)
+
+    # (Lethal first: with very many blockers only the first ways are kept.)
+    Stream.flat_map(Enum.uniq([min(lethal, amount), amount, 0]), fn first ->
+      Stream.map(sensible(amount - first, parts - 1, lethals), &[first | &1])
+    end)
+  end
+
+  # How many ways there are: (amount + parts - 1) over (parts - 1), as far as it matters.
+  defp ways(amount, parts) do
+    Enum.reduce_while(1..(parts - 1)//1, 1, fn i, n ->
+      n = div(n * (amount + i), i)
+      if n > @most_divisions, do: {:halt, n}, else: {:cont, n}
+    end)
+  end
+
+  defp lethals(game, source, ids),
+    do: for(id <- ids, do: lethal_damage(game, source, permanent(game, id)))
 
   @doc "511.3: as the end of combat step ends, creatures are removed from combat."
   def remove_from_combat(%State{} = s),

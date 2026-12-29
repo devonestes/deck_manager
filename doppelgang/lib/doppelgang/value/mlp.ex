@@ -201,6 +201,13 @@ defmodule Doppelgang.Value.MLP do
 
   defp units([], _, _, _, acc), do: acc
 
+  # (Four at a time, known to be floats, takes a quarter of the time: the sum between them needn't be stored. In the
+  # same order, so it's the same to the last bit.)
+  defp dot([a, b, c, d | ws], [x, y, z, u | xs], acc)
+       when is_float(a) and is_float(b) and is_float(c) and is_float(d) and is_float(x) and
+              is_float(y) and is_float(z) and is_float(u) and is_float(acc),
+       do: dot(ws, xs, acc + a * x + b * y + c * z + d * u)
+
   defp dot([w | ws], [x | xs], acc), do: dot(ws, xs, acc + w * x)
   defp dot([], [], acc), do: acc
 

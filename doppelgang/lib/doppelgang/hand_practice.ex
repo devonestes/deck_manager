@@ -114,8 +114,7 @@ defmodule Doppelgang.HandPractice do
         {:ok, result}
 
       other ->
-        reason = if other in [:timeout, :memory], do: other, else: :crash
-        CrashLog.record(reason, nil, [], context)
+        CrashLog.stopped(other, context)
         :failed
     end
   end
