@@ -590,8 +590,18 @@ defmodule Doppelgang.Characteristics do
     |> Enum.reduce(printed_name(o), &Map.get(&1, :name, &2))
   end
 
-  defp printed_name(%Object{token: true, card: %{name: name}}) when is_binary(name),
-    do: String.replace(name, ~r/ (?:-?\d+\/-?\d+\b.*|with [:{].*|\d{5,})$/, "")
+  # (A static ability may ask for it thousands of times a decision: each name is worked out once a process.)
+  defp printed_name(%Object{token: true, card: %{name: name}}) when is_binary(name) do
+    case Process.get({:token_name, name}) do
+      nil ->
+        printed = String.replace(name, ~r/ (?:-?\d+\/-?\d+\b.*|with [:{].*|\d{5,})$/, "")
+        Process.put({:token_name, name}, printed)
+        printed
+
+      printed ->
+        printed
+    end
+  end
 
   defp printed_name(%Object{card: %{name: name}}), do: name
 
@@ -1234,14 +1244,14 @@ defmodule Doppelgang.Characteristics do
       if o.card.face_down do
         0
       else
-        names = naming(game)
-        name = name(names, o)
+        name_of = names(game)
+        name = name_of.(o)
 
         # (Names first: hardly any match, and what is a creature is the dearer question.)
         Enum.count(
           game.battlefield,
           &(&1.id != o.id and &1.controller == a.controller and not &1.card.face_down and
-              name(names, &1) == name and type_creature?(game, &1))
+              name_of.(&1) == name and type_creature?(game, &1))
         )
       end
 
@@ -1250,16 +1260,23 @@ defmodule Doppelgang.Characteristics do
 
   defp per_namesake(static, _game, _a, _o), do: static
 
-  # The game as a static ability sees it that asks for names: only those that give names are asked for them, or they
-  # would ask each other forever.
-  defp naming(game) do
+  # Names as a static ability sees them that asks for names: only those that give names are asked for them, or they
+  # would ask each other forever. Mostly nothing gives any, and what's printed is the name.
+  defp names(game) do
     naming =
       for %{card: %{static: static, statics: statics}} = a <- static_sources(game),
-          Enum.any?([static | statics], &(is_map(&1) and is_map_key(&1, :name))),
+          Enum.any?([static | statics], &names?/1),
           do: a
 
-    Map.merge(game, %{statics: naming, layered: naming != []})
+    if naming == [] and not Enum.any?(game.effects, &names?/1) do
+      &printed_name/1
+    else
+      named = Map.merge(game, %{statics: naming, layered: naming != []})
+      &name(named, &1)
+    end
   end
+
+  defp names?(effect), do: is_map(effect) and is_map_key(effect, :name)
 
   # 607.2a: "As long as a card exiled with ~ has flying, equipped creature has flying. The same
   # is true for ... hexproof, ... protection": the keywords of those kinds the cards have, any
