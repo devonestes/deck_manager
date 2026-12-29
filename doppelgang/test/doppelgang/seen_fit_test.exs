@@ -165,6 +165,40 @@ defmodule Doppelgang.SeenFitTest do
     end
   end
 
+  test "a card nobody has seen isn't given up for three lost games", c do
+    {spells, _} = DeckSearch.cards(:fdn, [:W, :U])
+    [walker | _] = for(x <- spells, :planeswalker in x.types, do: x.name) |> Enum.sort()
+
+    model =
+      Map.merge(c.model, %{
+        offsets: Map.put(c.model.offsets, walker, 0.0),
+        known: %{walker => 0.0}
+      })
+
+    lost =
+      for {g, k} <- c.train |> Enum.take(3) |> Enum.with_index() do
+        [first | _] = for n <- Map.keys(g.shown[0].seen), n in c.rest, do: n
+        swap = fn n -> if n == first, do: walker, else: n end
+        seen = Map.new(g.shown[0].seen, fn {n, k} -> {swap.(n), k} end)
+
+        %{
+          g
+          | won: 1,
+            shown: %{g.shown | 0 => %{seen: seen}},
+            decks: List.update_at(g.decks, 0, &Enum.map(&1, swap))
+        }
+        |> Map.put(:seed, 100 * k)
+      end
+
+    fit = fn train ->
+      {:ok, now, _} = SeenFit.fit(%{"a" => model, "b" => model}, train, c.held)
+      CardModel.value(now["a"], Card.get(walker))
+    end
+
+    # (About three points of win rate in the games it is seen in.)
+    assert fit.(c.train ++ lost) > fit.(c.train) - 0.05
+  end
+
   test "what quick games said of cards counts as far as it holds in the proper ones, within their kind",
        c do
     model = %{c.model | offsets: Map.merge(c.model.offsets, %{c.strong => 0.0, c.weak => 0.0})}

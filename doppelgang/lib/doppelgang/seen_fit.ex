@@ -34,7 +34,7 @@ defmodule Doppelgang.SeenFit do
   alias Doppelgang.{Card, CardModel}
 
   # The pull towards what is believed of a card nobody has seen, and what each game it was seen in before adds to it.
-  @pooled 30.0
+  @pooled 100.0
   @firm 1.0
   # The same of what it is worth to one type beside the others.
   @own 3000.0
