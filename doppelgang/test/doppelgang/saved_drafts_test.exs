@@ -79,7 +79,7 @@ defmodule Doppelgang.SavedDraftsTest do
       SavedDrafts.take(
         root,
         :neo,
-        Keyword.merge([ids: ["a", "b"], home: "h", drafts: 5, ended: []], opts)
+        Keyword.merge([ids: ["a", "b"], home: "h", drafts: 5, times: 2, ended: []], opts)
       )
 
   test "a saved draft teaches what one of practice does, but for opening hands", c do
