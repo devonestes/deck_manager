@@ -78,8 +78,8 @@ defmodule Doppelgang.OwnNetsTest do
 
       saved = DeckNets.entry(base, "mine")
       assert saved.pick.names == pick.names
-      assert saved.student == student
-      assert Map.drop(saved.deck_value, [:ratings, :environment]) == deck_value
+      assert saved.student == BuildStudent.widen(student)
+      assert Map.drop(saved.deck_value, [:ratings, :environment]) == DeckModel.widen(deck_value)
 
       # An entry saved without them (an old one) has none, and putting it back keeps them.
       DeckNets.put_entry(base, "old", entry())
@@ -394,7 +394,7 @@ defmodule Doppelgang.OwnNetsTest do
         )
 
       diff =
-        Enum.zip(List.flatten(start.w1), List.flatten(tuned.w1))
+        Enum.zip(Doppelgang.Net.list(start.w1), Doppelgang.Net.list(tuned.w1))
         |> Enum.map(fn {a, b} -> abs(a - b) end)
         |> Enum.max()
 
@@ -403,7 +403,7 @@ defmodule Doppelgang.OwnNetsTest do
 
       # The deck value network too: its standardising stays, and it is no worse on the held-out games.
       m = DeckModel.load()
-      k = length(m.mean)
+      k = Doppelgang.Net.width(m)
       rng = :rand.seed_s(:exsss, 3)
 
       {feats, _} =

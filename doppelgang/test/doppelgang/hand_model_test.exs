@@ -301,15 +301,17 @@ defmodule Doppelgang.HandModelTest do
     test "a deck entry keeps its own, which its decks play with", %{dir: dir, model: model} do
       entry = %{params: [perturb: 0.1], meta: %{gen: 0}}
       DeckNets.put_entry(dir, "mine", Map.put(entry, :hand_value, model))
-      assert DeckNets.entry(dir, "mine").hand_value == model
+      assert DeckNets.entry(dir, "mine").hand_value == HandModel.widen(model)
       DeckNets.put_entry(dir, "mine", entry)
       saved = DeckNets.entry(dir, "mine")
-      assert saved.hand_value == model
+      assert saved.hand_value == HandModel.widen(model)
 
       # One type, that every card leans to.
       table = %{k: 1, prior: [1.0], lift: Map.new(@two_colours, &{&1, [0.0]}), fit: %{}}
       nets = &%{table: table, ids: %{0 => "mine"}, labels: %{}, entries: %{"mine" => &1}}
-      assert DeckNets.play_options(nets.(saved), @two_colours)[:hand_model] == model
+
+      assert DeckNets.play_options(nets.(saved), @two_colours)[:hand_model] ==
+               HandModel.widen(model)
 
       DeckNets.put_entry(dir, "mine", Map.put(entry, :hand_value, nil))
       saved = DeckNets.entry(dir, "mine")
@@ -323,7 +325,7 @@ defmodule Doppelgang.HandModelTest do
 
       refute Keyword.has_key?(Champion.opts(:fdn, dir), :hand_model)
       HandModel.save(model, Path.join(dir, "hand_value.etf"))
-      assert Champion.opts(:fdn, dir)[:hand_model] == model
+      assert Champion.opts(:fdn, dir)[:hand_model] == HandModel.widen(model)
     end
   end
 end

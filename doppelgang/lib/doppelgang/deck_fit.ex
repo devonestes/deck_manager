@@ -18,7 +18,8 @@ defmodule Doppelgang.DeckFit do
     DraftLoop,
     HandModel,
     HandPractice,
-    PickModel
+    PickModel,
+    Workers
   }
 
   @margin 0.002
@@ -121,7 +122,7 @@ defmodule Doppelgang.DeckFit do
 
   @doc """
   The student from `start` (nil: fresh) fitted on `train` and `held` rows (`{features, in_deck?,
-  pod}`). Options: `:epochs` (30), `:rate` (0.001 from a start), `:seed`.
+  pod}`). Options: `:epochs` (30), `:seed`.
   """
   def student(start, train, held, opts \\ []) do
     min = if start, do: 60, else: 200
@@ -149,7 +150,7 @@ defmodule Doppelgang.DeckFit do
       new =
         BuildStudent.train(tr, he,
           start: start,
-          rate: if(start, do: 0.001, else: 0.003),
+          rate: if(start, do: 0.0003, else: 0.001),
           epochs: Keyword.get(opts, :epochs, 30),
           seed: Keyword.get(opts, :seed, 1)
         )
@@ -201,7 +202,7 @@ defmodule Doppelgang.DeckFit do
   (`%{ids:, decks:, won: 0 | 1, pod:}`), every deck read by its own type's card values. What makes a deck good is mostly the
   same for all, and a type's own five hundred games a turn are so few that its judge knew less of other games than a
   coin; what sets a type apart is where its network comes from. Held-out pods by pod, kept only if better on them:
-  `%{type => {judge, note}}`. Options: `:epochs`, `:seed`.
+  `%{type => {judge, note}}`. Options: `:epochs`, `:seed`, `:workers` (1: so many at once).
   """
   def deck_values(judges, games, opts \\ []),
     do: carry_on(judges, Map.keys(judges), games, opts)
@@ -237,7 +238,8 @@ defmodule Doppelgang.DeckFit do
 
       {train, held} = {rows.(train), rows.(held)}
 
-      Map.new(ids, fn id ->
+      ids
+      |> Workers.map(Keyword.get(opts, :workers, 1), fn id ->
         judge = judges[id]
 
         new =
@@ -257,6 +259,7 @@ defmodule Doppelgang.DeckFit do
           do: {id, {Map.merge(judge, new), "#{r(before)} -> #{r(now)}"}},
           else: {id, {judge, "as they were"}}
       end)
+      |> Map.new()
     end
   end
 
@@ -388,7 +391,7 @@ defmodule Doppelgang.DeckFit do
     if length(tr) < 60 or length(he) < 8 or length(te) < 8 do
       {:skip, "#{length(tr)} hands are too few"}
     else
-      new = HandModel.fit(tr, he, start: start, rate: 0.0005, epochs: 20)
+      new = HandModel.fit(tr, he, start: start, rate: 0.0003, epochs: 20)
       # The hands the fit chose its epoch by and those it never saw: too few to waste either.
       {before, after_} = {HandModel.log_loss(start, he ++ te), HandModel.log_loss(new, he ++ te)}
 
@@ -405,7 +408,7 @@ defmodule Doppelgang.DeckFit do
 
   def hands(start, train, held) do
     start = HandModel.widen(start)
-    new = HandModel.fit(train, held, start: start, rate: 0.0005, epochs: 20)
+    new = HandModel.fit(train, held, start: start, rate: 0.0003, epochs: 20)
     {before, after_} = {HandModel.log_loss(start, held), HandModel.log_loss(new, held)}
 
     if after_ < before - @card_margin,

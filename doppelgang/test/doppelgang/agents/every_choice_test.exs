@@ -10,10 +10,11 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
   # A network for one kind of choice that likes options by one input.
   defp keen(piece, name, weight) do
     nets = Student.widen(%{})
-    net = nets[piece]
+    net = Doppelgang.Net.unpack(nets[piece])
     at = Enum.find_index(Student.names(), &(&1 == name))
     row = List.replace_at(List.duplicate(0.0, length(Student.names())), at, 1.0)
-    Map.put(nets, piece, %{net | w1: [row | tl(net.w1)], w2: [weight | tl(net.w2)]})
+    net = %{net | w1: [row | tl(net.w1)], w2: [weight | tl(net.w2)]}
+    Map.put(nets, piece, Doppelgang.Net.pack(net))
   end
 
   test "a guess of the hidden cards has the cards a search found under their own ids" do

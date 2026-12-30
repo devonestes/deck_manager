@@ -9,16 +9,28 @@ defmodule Doppelgang.Widen do
   to a network's names reaches all of them.
   """
 
+  alias Doppelgang.Net
+  alias Doppelgang.Value.MLP
+
   @doc """
-  A network kept as lists (`names`, `mean`, `sd`, `w1` a row for each hidden unit, `b1`, `w2` and,
-  if it has one, `u`, weights straight from input to output), reading `names` with at least `units` hidden units.
-  Inputs of its own after the named ones stay behind them.
+  A network (`Doppelgang.Net`, or its numbers as lists), reading `names` with at least `units` hidden units. Inputs of its own
+  after the named ones stay behind them.
   """
   def lists(%{names: old} = model, names, units) do
-    count = length(old)
-    index = old |> Enum.with_index() |> Map.new()
     # What is not among today's names has no place any more; nothing has ever been taken out.
     [] = old -- names
+    model = model |> Net.pack() |> Map.drop([:picks, :columns])
+    model = if old == names, do: model, else: renamed(model, names)
+
+    # An input that never changed in training has no spread to be measured by (`Doppelgang.Value.MLP.least_sd/0`).
+    sd = for x <- Net.list(model.sd), do: if(x > MLP.least_sd(), do: x, else: 1.0)
+    units(%{model | sd: Net.floats(sd)}, units)
+  end
+
+  defp renamed(%{names: old} = model, names) do
+    model = Net.unpack(model)
+    count = length(old)
+    index = old |> Enum.with_index() |> Map.new()
 
     spread = fn row, fill ->
       {named, rest} = Enum.split(row, count)
@@ -26,21 +38,15 @@ defmodule Doppelgang.Widen do
       Enum.map(names, &if(i = index[&1], do: elem(named, i), else: fill)) ++ rest
     end
 
-    least = Doppelgang.Value.MLP.least_sd()
-
     model =
-      model
-      |> Map.merge(%{
+      Map.merge(model, %{
         names: names,
         mean: spread.(model.mean, 0.0),
-        # An input that never changed in training has no spread to be measured by (`Doppelgang.Value.MLP.least_sd/0`).
-        sd: model.sd |> spread.(1.0) |> Enum.map(&if(&1 > least, do: &1, else: 1.0)),
+        sd: spread.(model.sd, 1.0),
         w1: Enum.map(model.w1, &spread.(&1, 0.0))
       })
-      |> Map.drop([:picks, :columns])
 
-    model = if u = model[:u], do: %{model | u: spread.(u, 0.0)}, else: model
-    units(model, units)
+    Net.pack(if u = model[:u], do: %{model | u: spread.(u, 0.0)}, else: model)
   end
 
   @doc """
@@ -50,8 +56,10 @@ defmodule Doppelgang.Widen do
   """
   def names(%{names: names}, _today), do: names
 
-  def names(%{mean: mean}, today) do
-    if length(mean) == length(today) do
+  def names(net, today) do
+    width = Net.width(net)
+
+    if width == length(today) do
       today
     else
       new = MapSet.new(Doppelgang.Traits.since(:named_networks), &to_string/1)
@@ -65,33 +73,21 @@ defmodule Doppelgang.Widen do
       end
 
       before = Enum.reject(today, added?)
-      true = length(before) >= length(mean)
-      Enum.take(before, length(mean))
+      true = length(before) >= width
+      Enum.take(before, width)
     end
   end
 
-  defp normals(rows, k, seed) do
-    rng = :rand.seed_s(:exsss, {k, rows, seed})
+  defp units(model, units) do
+    more = units - Net.units(model)
 
-    {fresh, _} =
-      Enum.map_reduce(1..rows, rng, fn _, rng ->
-        Enum.map_reduce(1..k, rng, fn _, rng ->
-          {x, rng} = :rand.normal_s(rng)
-          {x * :math.sqrt(2 / k), rng}
-        end)
-      end)
-
-    fresh
-  end
-
-  defp units(%{w1: w1} = model, units) when length(w1) >= units, do: model
-
-  defp units(%{w1: w1} = model, units) do
-    more = units - length(w1)
-    k = length(hd(w1))
-    fresh = normals(more, k, 43)
-    zeros = List.duplicate(0.0, more)
-    %{model | w1: w1 ++ fresh, b1: model.b1 ++ zeros, w2: model.w2 ++ zeros}
+    if more <= 0 do
+      model
+    else
+      zeros = :binary.copy(<<0.0::float-32-native>>, more)
+      fresh = Net.spare(more, Net.width(model))
+      %{model | w1: model.w1 <> fresh, b1: model.b1 <> zeros, w2: model.w2 <> zeros}
+    end
   end
 
   @doc """
@@ -100,29 +96,26 @@ defmodule Doppelgang.Widen do
   longer pushes thirty times as hard as one that runs to 1. From input `shares` on the spread has its floor
   (`Doppelgang.Value.MLP.least_share_sd/0`).
   """
-  def settle(%{mean: mean, sd: sd, w1: w1, w2: w2} = model, x, shares \\ nil) do
-    k = length(mean)
-    used = for {row, w} <- Enum.zip(w1, w2), w != 0.0, do: row
-    used = if u = model[:u], do: [u | used], else: used
+  def settle(model, x, shares \\ nil)
 
-    free =
-      if used == [],
-        do: List.duplicate(true, k),
-        else: Enum.zip_with(used, fn column -> Enum.all?(column, &(&1 == 0.0)) end)
+  def settle(model, %Nx.Tensor{} = x, shares), do: settle(model, MLP.moments(x), shares)
 
-    if Enum.any?(free) and Nx.axis_size(x, 1) == k do
-      x = Nx.as_type(x, :f32)
-      means = x |> Nx.mean(axes: [0]) |> Nx.to_flat_list()
-      spreads = x |> Nx.standard_deviation(axes: [0]) |> Nx.to_flat_list()
+  def settle(model, {means, spreads}, shares) do
+    %{mean: mean, sd: sd} = model = Net.pack(model)
+    {means, spreads} = {Net.list(means), Net.list(spreads)}
+    free = free(model)
 
+    if Enum.any?(free) and length(means) == length(free) do
       spreads =
         for {s, i} <- Enum.with_index(spreads) do
-          s = if s > Doppelgang.Value.MLP.least_sd(), do: s, else: 1.0
-          if shares && i >= shares, do: max(s, Doppelgang.Value.MLP.least_share_sd()), else: s
+          s = if s > MLP.least_sd(), do: s, else: 1.0
+          if shares && i >= shares, do: max(s, MLP.least_share_sd()), else: s
         end
 
       pick = fn old, new ->
-        Enum.zip_with([free, old, new], fn [free?, o, n] -> if(free?, do: n, else: o) end)
+        [free, Net.list(old), new]
+        |> Enum.zip_with(fn [free?, o, n] -> if(free?, do: n, else: o) end)
+        |> Net.floats()
       end
 
       %{model | mean: pick.(mean, means), sd: pick.(sd, spreads)}
@@ -131,18 +124,35 @@ defmodule Doppelgang.Widen do
     end
   end
 
-  @doc "A fresh network (as `lists/3` keeps them, `kind: :mlp`) reading `names` with `units` hidden units: whatever it reads, it says 0."
-  def fresh(names, units, seed \\ 1) do
+  # For each input whether no unit that counts reads it, nor the output itself.
+  defp free(model) do
+    k = Net.width(model)
+
+    used =
+      for {w, i} <- Enum.with_index(Net.list(model.w2)), w != 0.0 do
+        model.w1 |> binary_part(4 * k * i, 4 * k) |> Net.list()
+      end
+
+    used = if u = model[:u], do: [Net.list(u) | used], else: used
+
+    Enum.reduce(used, List.duplicate(true, k), fn row, free ->
+      Enum.zip_with(free, row, fn f, x -> f and x == 0.0 end)
+    end)
+  end
+
+  @doc "A fresh network (`Doppelgang.Net`, `kind: :mlp`) reading `names` with `units` hidden units: whatever it reads, it says 0."
+  def fresh(names, units) do
     k = length(names)
+    zeros = :binary.copy(<<0.0::float-32-native>>, units)
 
     %{
       kind: :mlp,
       names: names,
-      mean: List.duplicate(0.0, k),
-      sd: List.duplicate(1.0, k),
-      w1: normals(units, k, seed),
-      b1: List.duplicate(0.0, units),
-      w2: List.duplicate(0.0, units),
+      mean: :binary.copy(<<0.0::float-32-native>>, k),
+      sd: :binary.copy(<<1.0::float-32-native>>, k),
+      w1: Net.spare(units, k),
+      b1: zeros,
+      w2: zeros,
       b2: 0.0
     }
   end

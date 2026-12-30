@@ -1,0 +1,110 @@
+defmodule Doppelgang.Native.Plain do
+  @moduledoc "What `Doppelgang.Native` does, in Elixir, for where its library couldn't be built."
+
+  @doc "As `Doppelgang.Native.run/6`."
+  def run(x, count, {k, h, o}, act, clip, {mean, sd, w1, b1, w2, b2, u}) do
+    fits!(count >= 1 and k >= 1 and h >= 1 and o >= 1)
+    for {b, n} <- [{w1, h * k}, {w2, h * o}], do: fits!(byte_size(b) == 4 * n)
+
+    for {b, n} <- [{mean, k}, {sd, k}, {b1, h}, {b2, o}, {u, k * o}],
+        do: fits!(b == <<>> or byte_size(b) == 4 * n)
+
+    fits!(mean == <<>> == (sd == <<>>))
+
+    inputs =
+      if is_list(x) do
+        fits!(count == 1 and length(x) >= k)
+        [Enum.take(x, k)]
+      else
+        fits!(byte_size(x) == 4 * count * k)
+        rows(x, k)
+      end
+
+    {mean, sd} = {list(mean), list(sd)}
+    units = Enum.zip([rows(w1, k), if(b1 == <<>>, do: zeros(h), else: list(b1)), rows(w2, o)])
+    # (A unit nothing listens to needn't be worked out.)
+    units = Enum.reject(units, fn {_, _, out} -> Enum.all?(out, &(&1 == 0.0)) end)
+    b2 = if b2 == <<>>, do: zeros(o), else: list(b2)
+    straight = if u == <<>>, do: nil, else: rows(u, o)
+
+    Enum.flat_map(inputs, fn x ->
+      z = x |> scaled(mean, sd) |> clipped(clip)
+
+      said =
+        for {row, b, out} <- units, reduce: b2 do
+          sums ->
+            a = activate(act, dot(row, z, b))
+            if a == 0.0, do: sums, else: add(sums, out, a)
+        end
+
+      if straight,
+        do: straight |> Enum.zip(z) |> Enum.reduce(said, fn {r, zi}, s -> add(s, r, zi) end),
+        else: said
+    end)
+  end
+
+  @doc "As `Doppelgang.Native.moments/3`."
+  def moments(rows, half, k) do
+    rows = Enum.flat_map(rows, &rows(full(&1, half), k))
+    fits!(rows != [])
+    n = length(rows)
+    mean = rows |> Enum.zip_with(&(Enum.sum(&1) / n))
+
+    sd =
+      rows
+      |> Enum.zip_with(& &1)
+      |> Enum.zip_with(mean, fn column, m ->
+        :math.sqrt(Enum.sum(for x <- column, do: (x - m) * (x - m)) / n)
+      end)
+
+    {floats(mean), floats(sd)}
+  end
+
+  @doc "As `Doppelgang.Native.score/5`."
+  def score(rows, half, {k, h}, clip, {mean, sd, w1, b1, w2, b2}) do
+    x = rows |> Enum.map(&full(&1, half)) |> IO.iodata_to_binary()
+    fits!(rem(byte_size(x), 4 * k) == 0)
+
+    if x == <<>>,
+      do: <<>>,
+      else:
+        x
+        |> run(div(byte_size(x), 4 * k), {k, h, 1}, 0, clip, {mean, sd, w1, b1, w2, b2, <<>>})
+        |> floats()
+  end
+
+  @doc "As `Doppelgang.Native.half/2`."
+  def half(b, 1), do: for(<<x::float-16-native <- b>>, into: <<>>, do: <<x::float-32-native>>)
+
+  def half(b, 0) do
+    for <<x::float-32-native <- b>>,
+      into: <<>>,
+      do: <<x |> max(-65504.0) |> min(65504.0)::float-16-native>>
+  end
+
+  defp full(b, 0), do: b
+  defp full(b, 1), do: half(b, 1)
+
+  defp rows(b, k), do: for(<<row::binary-size(k * 4) <- b>>, do: list(row))
+  defp list(b), do: for(<<x::float-32-native <- b>>, do: x)
+  defp floats(list), do: for(x <- list, into: <<>>, do: <<x::float-32-native>>)
+  defp zeros(n), do: List.duplicate(0.0, n)
+
+  defp scaled(x, [], []), do: x
+  defp scaled(x, mean, sd), do: Enum.zip_with([x, mean, sd], fn [x, m, s] -> (x - m) / s end)
+
+  defp clipped(z, clip) when clip > 0, do: Enum.map(z, &(&1 |> min(clip) |> max(-clip)))
+  defp clipped(z, _), do: z
+
+  defp activate(1, x), do: :math.tanh(x)
+  defp activate(0, x), do: max(x, 0.0)
+
+  defp add([s | sums], [w | ws], a), do: [s + w * a | add(sums, ws, a)]
+  defp add([], [], _), do: []
+
+  defp dot([w | ws], [x | xs], acc), do: dot(ws, xs, acc + w * x)
+  defp dot([], [], acc), do: acc
+
+  defp fits!(true), do: :ok
+  defp fits!(false), do: raise(ArgumentError, "the weights don't fit the shape")
+end

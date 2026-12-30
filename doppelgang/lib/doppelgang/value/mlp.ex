@@ -1,20 +1,18 @@
 defmodule Doppelgang.Value.MLP do
   @moduledoc """
-  A small neural network for the value model (`Doppelgang.Value`): the
-  position's features, standardised, go through one hidden layer of
-  `hidden:` units (ReLU) to the chance of winning (sigmoid). Unlike the
+  A neural network for the value model (`Doppelgang.Value`) and for everything else that is learned as a chance: the
+  inputs, standardised, go through one hidden layer of `hidden:` units (ReLU) to the chance of winning (sigmoid). Unlike the
   logistic model it can learn how features combine: being far behind on
   board counts for more when the opponent's creatures are untapped, a big
   hand matters more with the mana to cast it.
 
-  Fitted with Nx (compiled by EXLA for the CPU): Adam on shuffled
-  mini-batches, cross-entropy with an L2 penalty on the weights (`decay:`).
-  Rows held back (`validation:`, best whole games, since positions from one
-  game are much alike; else a random tenth) choose the epoch whose weights
-  are kept, so more epochs can't overfit. As with the
-  logistic model, predicting stays plain Elixir (`predict/2`): one position
-  at a time, inside the agents' search.
+  Fitted by Adam on shuffled mini-batches, cross-entropy, the weights shrinking a little at every step (`decay:`); what is judged
+  and kept is the running average of the weights. Rows held back (`validation:`, best whole games, since positions from one
+  game are much alike; else a random tenth) choose when to stop, so more epochs can't overfit. The work is
+  done by `Doppelgang.Native`; without its library by Nx. A network is kept as `Doppelgang.Net` describes.
   """
+
+  alias Doppelgang.{Native, Net}
 
   import Nx.Defn
 
@@ -24,123 +22,198 @@ defmodule Doppelgang.Value.MLP do
   def least_sd, do: @least_sd
 
   @doc """
-  Fits `x` (rows × features) to `y` (rows of 0/1 outcomes or chances).
-  Options: `hidden:` units (default 16), `epochs:` (default 40), `batch:`
-  rows per step (default 512), `rate:` Adam's learning rate (default 0.003),
-  `validation:` `{x, y}` to choose the epoch by (default a random tenth of `x`),
-  `decay:` the L2 penalty (default 1.0e-3; 1.0e-4 overfits within a few
-  epochs), `seed:` for the starting weights
+  Fits `x` (rows × features: a tensor, or `{binaries of rows, 0 | 1}`, of 32-bit or 16-bit floats) to `y` (rows of 0/1
+  outcomes or chances, a tensor or a binary of 32-bit floats).
+  Options: `hidden:` units (default 16), `epochs:` at most (default 40), `batch:`
+  rows per step at most (default 1024; so few that an epoch has fifty steps), `rate:` Adam's learning rate (default 0.001),
+  `validation:` `{x, y}` to choose the stop by (default a random tenth of `x`),
+  `decay:` how fast the weights shrink, in rates a step (default 1.0; of a list the one that foretells the held rows best: the
+  fewer rows, the more helps), `patience:` how many judgements (four an epoch, or every
+  300 steps) without gain it waits before it goes on more slowly, and then stops (default 10), `seed:` for the starting weights
   and the shuffles (default 1), `start:` a fitted model to carry on from (its standardising
-  and weights; `hidden:` is ignored), `log:` a function given `{epoch, train_loss,
-  held_out_loss}` after each epoch.
+  and weights; `hidden:` is ignored), `clip:` how far from 0 a scaled input may be (default 10.0; a start keeps its own).
 
   `shares:` is the number of the first input that is a share (`least_share_sd/0`).
 
-  `decay_inputs:` is how many times the L2 penalty each input's weights into the hidden layer get (a list, one
+  `decay_inputs:` is how many times as fast each input's weights into the hidden layer shrink (a list, one
   number an input; default 1 for all): what an input says is believed less the more its weights cost.
-
-  Returns `%{kind: :mlp, mean, sd, w1, b1, w2, b2}` as lists: `w1` one list
-  of input weights per hidden unit.
   """
   def fit(x, y, opts \\ []) do
-    hidden = Keyword.get(opts, :hidden, 16)
-    epochs = Keyword.get(opts, :epochs, 40)
-    batch = Keyword.get(opts, :batch, 512)
-    rate = Keyword.get(opts, :rate, 0.003)
-    decay = Keyword.get(opts, :decay, 1.0e-3)
-    log = Keyword.get(opts, :log, fn _ -> :ok end)
-    rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 3, 5})
+    seed = Keyword.get(opts, :seed, 1)
+    {rows, half} = rows(x)
+    y = answers(y)
+    n = div(byte_size(y), 4)
+    k = div(rows |> Enum.map(&byte_size/1) |> Enum.sum(), n * if(half == 1, do: 2, else: 4))
 
-    x = Nx.as_type(x, :f32)
-    y = Nx.as_type(y, :f32)
-    start = Keyword.get(opts, :start)
+    {rows, y, held, held_y} =
+      case Keyword.get(opts, :validation) do
+        nil ->
+          apart(rows, y, n, k, half, seed)
 
-    start = start && Doppelgang.Widen.settle(start, x, Keyword.get(opts, :shares))
+        {xv, yv} ->
+          {held, ^half} = rows(xv)
+          {rows, y, held, answers(yv)}
+      end
 
-    {mean, sd} =
-      if start do
-        {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
-      else
-        sd = Nx.standard_deviation(x, axes: [0])
+    n = div(byte_size(y), 4)
+    start = begun(rows, half, k, opts)
+    # (Few rows are gone through in small steps, or a rate that suits the size would get nowhere.)
+    few = n |> div(4) |> min(64) |> max(1)
+    batch = opts |> Keyword.get(:batch, 1024) |> min(max(div(n, 50), few))
+    epoch = max(div(n, batch), 1)
+
+    how = fn decay ->
+      {Keyword.get(opts, :rate, 0.001) * 1.0, decay * 1.0, batch,
+       epoch |> div(4) |> max(5) |> min(300), Keyword.get(opts, :patience, 10), 1,
+       epoch * Keyword.get(opts, :epochs, 40), seed}
+    end
+
+    dear = Net.floats(Keyword.get(opts, :decay_inputs) || [])
+    args = [rows, y, held, held_y, half, {k, Net.units(start)}, Net.clip(start), numbers(start)]
+    decays = opts |> Keyword.get(:decay, 1.0) |> List.wrap()
+
+    decays
+    |> Enum.map(&apply(Native, :fit, args ++ [dear, how.(&1)]))
+    |> Enum.filter(&is_tuple/1)
+    |> Enum.min_by(&elem(&1, 5), fn -> nil end)
+    |> case do
+      {w1, b1, w2, b2, _, _, _, _} ->
+        <<b2::float-32-native>> = b2
+        Net.rounded(%{start | w1: w1, b1: b1, w2: w2, b2: b2})
+
+      # What it learned from can't be learned from: as it was.
+      nil ->
+        if Native.native?(),
+          do: start,
+          else:
+            Net.rounded(nx_fit(start, {rows, y}, {held, held_y}, half, dear, how.(hd(decays))))
+    end
+  end
+
+  defp numbers(net), do: {net.mean, net.sd, net.w1, net.b1, net.w2, Net.floats([net.b2])}
+
+  # What the fit goes on from: `start:`, or random weights and the rows' own means and spreads.
+  defp begun(rows, half, k, opts) do
+    shares = Keyword.get(opts, :shares)
+    moments = fn -> Native.moments(rows, half, k) end
+
+    case Keyword.get(opts, :start) do
+      nil ->
+        {mean, sd} = moments.()
+        hidden = Keyword.get(opts, :hidden, 16)
+        rng = :rand.seed_s(:exsss, {Keyword.get(opts, :seed, 1), 3, 5})
+        {w1, rng} = normals(k * hidden, :math.sqrt(2 / k), rng)
+        {w2, _} = normals(hidden, :math.sqrt(1 / hidden) / 2, rng)
 
         # What was the same in every row has a spread of rounding only: divided by that, the first row that differs
         # would drown everything else.
-        sd = Nx.select(Nx.greater(sd, @least_sd), sd, 1.0)
-        {Nx.mean(x, axes: [0]), floor_shares(sd, Keyword.get(opts, :shares))}
-      end
+        sd = for s <- Net.list(sd), do: if(s > @least_sd, do: s, else: 1.0)
 
-    z = Nx.divide(Nx.subtract(x, mean), sd)
+        %{
+          kind: :mlp,
+          mean: mean,
+          sd: sd |> floor_shares(shares) |> Net.floats(),
+          clip: Keyword.get(opts, :clip, 10.0),
+          w1: w1,
+          b1: Net.floats(List.duplicate(0.0, hidden)),
+          w2: w2,
+          b2: 0.0
+        }
 
-    weigh =
-      case Keyword.get(opts, :decay_inputs) do
-        nil -> Nx.broadcast(Nx.tensor(1.0, type: :f32), {Nx.axis_size(z, 1), 1})
-        list -> list |> Nx.tensor(type: :f32) |> Nx.reshape({:auto, 1})
-      end
+      start ->
+        # What it reads is said by the network itself, so that it can be told from what later ones read.
+        start
+        |> Net.pack()
+        |> Map.take([:names, :mean, :sd, :clip, :w1, :b1, :w2, :b2])
+        |> Map.put(:kind, :mlp)
+        |> Doppelgang.Widen.settle(moments.(), shares)
+    end
+  end
 
-    # Rows to choose the epoch by: those given, or a tenth held back.
-    n = Nx.axis_size(z, 0)
+  @doc "The mean and spread of each column of the tensor `x`, as binaries of floats."
+  def moments(%Nx.Tensor{} = x) do
+    {rows, half} = rows(x)
+    Native.moments(rows, half, Nx.axis_size(x, 1))
+  end
 
-    {zh, yh, zt, yt, train_n, rng} =
-      case Keyword.get(opts, :validation) do
-        {xv, yv} ->
-          zv = Nx.divide(Nx.subtract(Nx.as_type(xv, :f32), mean), sd)
-          {zv, Nx.as_type(yv, :f32), z, y, n, rng}
+  defp rows(%Nx.Tensor{} = x), do: {[x |> Nx.as_type(:f32) |> Nx.to_binary()], 0}
+  defp rows({rows, half}) when half in [0, 1], do: {rows, half}
 
-        nil ->
-          {order, rng} = shuffle(n, rng)
-          {held_idx, train_idx} = Enum.split(order, max(div(n, 10), 1))
+  defp answers(%Nx.Tensor{} = y), do: y |> Nx.as_type(:f32) |> Nx.to_binary()
+  defp answers(y) when is_binary(y), do: y
 
-          {take(z, held_idx), take(y, held_idx), take(z, train_idx), take(y, train_idx),
-           length(train_idx), rng}
-      end
+  # A tenth of the rows held back.
+  defp apart(rows, y, n, k, half, seed) do
+    width = k * if(half == 1, do: 2, else: 4)
+    x = IO.iodata_to_binary(rows)
+    {order, _} = shuffle(n, :rand.seed_s(:exsss, {seed, 7, 11}))
+    {held, taught} = Enum.split(order, max(div(n, 10), 1))
+    taught = if taught == [], do: held, else: taught
+    of = fn b, w, ids -> for i <- ids, into: <<>>, do: binary_part(b, i * w, w) end
+    {[of.(x, width, taught)], of.(y, 4, taught), [of.(x, width, held)], of.(y, 4, held)}
+  end
 
-    {params, rng} =
-      if start,
-        do: {resume(start), rng},
-        else: initial(Nx.axis_size(z, 1), hidden, rng)
+  @doc "What `fit/3` does where there is no library (`Doppelgang.Native.fit/10`), by Nx: the best of its epochs."
+  def nx_fit(
+        start,
+        {rows, y},
+        {held, held_y},
+        half,
+        dear,
+        {rate, decay, batch, _, wait, _, steps, seed}
+      ) do
+    k = Net.width(start)
+    n = div(byte_size(y), 4)
+    {mean, sd} = {tensor(start.mean, {k}), tensor(start.sd, {k})}
 
+    scaled = fn rows ->
+      type = if half == 1, do: :f16, else: :f32
+      x = rows |> IO.iodata_to_binary() |> Nx.from_binary(type) |> Nx.reshape({:auto, k})
+      z = x |> Nx.as_type(:f32) |> Nx.subtract(mean) |> Nx.divide(sd)
+      if Net.clip(start) > 0, do: Nx.clip(z, -Net.clip(start), Net.clip(start)), else: z
+    end
+
+    {z, zh} = {scaled.(rows), scaled.(held)}
+    {y, yh} = {Nx.from_binary(y, :f32), Nx.from_binary(held_y, :f32)}
+    weigh = if dear == <<>>, do: Nx.broadcast(1.0, {k, 1}), else: tensor(dear, {k, 1})
+    params = params(start)
     zeros = map(params, &Nx.multiply(&1, 0.0))
-    first = {params, zeros, zeros, 0, rng, {params, held_loss(params, zh, yh)}}
 
-    {_, _, _, _, _, {best, _}} =
-      Enum.reduce(1..epochs, first, fn epoch, {params, m, v, t, rng, best} ->
-        {idx, rng} = shuffle(train_n, rng)
+    first =
+      {params, zeros, zeros, 0, :rand.seed_s(:exsss, {seed, 3, 7}),
+       {params, held_loss(params, zh, yh)}, 0}
 
-        {params, m, v, t, losses} =
-          idx
-          |> Enum.chunk_every(batch)
-          |> Enum.reduce({params, m, v, t, []}, fn rows, {params, m, v, t, losses} ->
-            rows = Nx.tensor(rows)
-            t = t + 1
+    {_, _, _, _, _, {{w1, b1, w2, b2}, _}, _} =
+      Enum.reduce_while(1..max(div(steps, max(div(n, batch), 1)), 1), first, fn _,
+                                                                                {p, m, v, t, rng,
+                                                                                 best, waited} ->
+        {order, rng} = shuffle(n, rng)
 
-            {params, m, v, loss} =
-              step(params, m, v, Nx.take(zt, rows), Nx.take(yt, rows), t, weigh,
-                rate: rate,
-                decay: decay
-              )
+        {p, m, v, t} =
+          for ids <- Enum.chunk_every(order, batch), reduce: {p, m, v, t} do
+            {p, m, v, t} ->
+              ids = Nx.tensor(ids)
+              opts = [rate: rate, decay: decay]
+              {p, m, v} = step(p, m, v, Nx.take(z, ids), Nx.take(y, ids), t + 1, weigh, opts)
+              {p, m, v, t + 1}
+          end
 
-            {params, m, v, t, [Nx.to_number(loss) | losses]}
-          end)
-
-        held_out = held_loss(params, zh, yh)
-        log.({epoch, Enum.sum(losses) / length(losses), held_out})
-        best = if held_out < elem(best, 1), do: {params, held_out}, else: best
-        {params, m, v, t, rng, best}
+        now = held_loss(p, zh, yh)
+        {best, waited} = if now < elem(best, 1), do: {{p, now}, 0}, else: {best, waited + 1}
+        {if(4 * waited > 2 * wait, do: :halt, else: :cont), {p, m, v, t, rng, best, waited}}
       end)
 
-    {w1, b1, w2, b2} = best
+    f32 = &(&1 |> Nx.as_type(:f32) |> Nx.to_binary())
+    %{start | w1: f32.(Nx.transpose(w1)), b1: f32.(b1), w2: f32.(w2), b2: Nx.to_number(b2)}
+  end
 
-    %{
-      kind: :mlp,
-      mean: Nx.to_flat_list(mean),
-      sd: Nx.to_flat_list(sd),
-      w1: w1 |> Nx.transpose() |> Nx.to_list(),
-      b1: Nx.to_flat_list(b1),
-      w2: Nx.to_flat_list(w2),
-      b2: Nx.to_number(b2)
-    }
-    # What it reads is said by the network itself, so that it can be told from what later ones read.
-    |> Map.merge(Map.take(start || %{}, [:names]))
+  defp tensor(b, shape), do: b |> Nx.from_binary(:f32) |> Nx.reshape(shape)
+
+  defp params(net) do
+    {k, h} = {Net.width(net), Net.units(net)}
+
+    {net.w1 |> tensor({h, k}) |> Nx.transpose(), tensor(net.b1, {h}), tensor(net.w2, {h}),
+     Nx.tensor(net.b2, type: :f32)}
   end
 
   @least_share_sd 0.3
@@ -156,36 +229,23 @@ defmodule Doppelgang.Value.MLP do
   defp floor_shares(sd, nil), do: sd
 
   defp floor_shares(sd, from) do
-    width = Nx.axis_size(sd, 0)
-
-    if from >= width,
-      do: sd,
-      else: Nx.max(sd, Nx.select(Nx.less(Nx.iota({width}), from), 0.0, @least_share_sd))
+    for {s, i} <- Enum.with_index(sd), do: if(i < from, do: s, else: max(s, @least_share_sd))
   end
 
-  @doc "The chance of winning for each row of `x` (a tensor of features), with Nx."
+  @doc "The chance of winning for each row of `x` (a tensor of features)."
   def predict_all(model, x) do
-    z =
-      x
-      |> Nx.as_type(:f32)
-      |> Nx.subtract(Nx.tensor(model.mean, type: :f32))
-      |> Nx.divide(Nx.tensor(model.sd, type: :f32))
-
-    params =
-      {Nx.tensor(model.w1, type: :f32) |> Nx.transpose(), Nx.tensor(model.b1, type: :f32),
-       Nx.tensor(model.w2, type: :f32), Nx.tensor(model.b2, type: :f32)}
-
-    Nx.sigmoid(logits(params, z))
+    {rows, half} = rows(x)
+    model |> Net.score(rows, half) |> Nx.from_binary(:f32) |> Nx.sigmoid()
   end
 
-  @doc "The chance of winning from one position's features (a list), in plain Elixir."
+  @doc "The chance of winning from one position's features (a list)."
+  def predict(%{w1: w1} = model, features) when is_binary(w1),
+    do: model |> Net.says(features) |> sigmoid()
+
+  # A network whose numbers are lists.
   def predict(model, features) do
     z = scaled(features, model.mean, model.sd)
-
-    out =
-      units(model.w1, model.b1, model.w2, z, model.b2)
-
-    sigmoid(out)
+    sigmoid(units(model.w1, model.b1, model.w2, z, model.b2))
   end
 
   # Plain walks: a game asks this some hundred thousand times.
@@ -214,28 +274,14 @@ defmodule Doppelgang.Value.MLP do
   defp sigmoid(z) when z >= 0, do: 1 / (1 + :math.exp(-z))
   defp sigmoid(z), do: :math.exp(z) / (1 + :math.exp(z))
 
-  # He initialisation for the ReLU layer, small weights out.
-  defp initial(k, hidden, rng) do
-    {w1, rng} = normals(k * hidden, :math.sqrt(2 / k), rng)
-    {w2, rng} = normals(hidden, :math.sqrt(1 / hidden), rng)
-
-    params =
-      {Nx.tensor(w1, type: :f32) |> Nx.reshape({k, hidden}),
-       Nx.broadcast(Nx.tensor(0.0), {hidden}), Nx.tensor(w2, type: :f32), Nx.tensor(0.0)}
-
-    {params, rng}
-  end
-
-  defp resume(model) do
-    {Nx.tensor(model.w1, type: :f32) |> Nx.transpose(), Nx.tensor(model.b1, type: :f32),
-     Nx.tensor(model.w2, type: :f32), Nx.tensor(model.b2, type: :f32)}
-  end
-
   defp normals(n, sd, rng) do
-    Enum.map_reduce(1..n, rng, fn _, rng ->
-      {x, rng} = :rand.normal_s(rng)
-      {x * sd, rng}
-    end)
+    {numbers, rng} =
+      Enum.map_reduce(1..n, rng, fn _, rng ->
+        {x, rng} = :rand.normal_s(rng)
+        {<<x * sd::float-32-native>>, rng}
+      end)
+
+    {IO.iodata_to_binary(numbers), rng}
   end
 
   defp shuffle(n, rng) do
@@ -248,37 +294,36 @@ defmodule Doppelgang.Value.MLP do
     {keyed |> Enum.sort() |> Enum.map(&elem(&1, 1)), rng}
   end
 
-  defp take(t, idx), do: Nx.take(t, Nx.tensor(idx))
-
   defp map({a, b, c, d}, f), do: {f.(a), f.(b), f.(c), f.(d)}
 
-  defp held_loss(params, z, y), do: Nx.to_number(loss(params, z, y, 0.0, 1.0))
+  defp held_loss(params, z, y), do: Nx.to_number(loss(params, z, y))
 
   defn logits({w1, b1, w2, b2}, z) do
     hidden = Nx.max(Nx.dot(z, w1) + b1, 0)
     Nx.dot(hidden, w2) + b2
   end
 
-  # Cross-entropy on the logits (computed stably), plus the L2 penalty, each input's weights counted `weigh` times.
-  defn loss(params, z, y, decay, weigh) do
-    {w1, _b1, w2, _b2} = params
+  # Cross-entropy on the logits (computed stably).
+  defn loss(params, z, y) do
     l = logits(params, z)
-    cross = Nx.mean(Nx.max(l, 0) - l * y + Nx.log1p(Nx.exp(-Nx.abs(l))))
-    cross + decay * (Nx.sum(w1 * w1 * weigh) + Nx.sum(w2 * w2))
+    Nx.mean(Nx.max(l, 0) - l * y + Nx.log1p(Nx.exp(-Nx.abs(l))))
   end
 
+  # The weights of each input shrink `weigh` times as fast.
   defn step(params, m, v, z, y, t, weigh, opts \\ []) do
-    opts = keyword!(opts, rate: 0.003, decay: 1.0e-4)
-    {loss, grads} = value_and_grad(params, &loss(&1, z, y, opts[:decay], weigh))
+    opts = keyword!(opts, rate: 0.001, decay: 1.0)
+    {g1, g2, g3, g4} = grad(params, &loss(&1, z, y))
     {p1, p2, p3, p4} = params
-    {g1, g2, g3, g4} = grads
     {m1, m2, m3, m4} = m
     {v1, v2, v3, v4} = v
     {p1, m1, v1} = adam(p1, g1, m1, v1, t, opts[:rate])
     {p2, m2, v2} = adam(p2, g2, m2, v2, t, opts[:rate])
     {p3, m3, v3} = adam(p3, g3, m3, v3, t, opts[:rate])
     {p4, m4, v4} = adam(p4, g4, m4, v4, t, opts[:rate])
-    {{p1, p2, p3, p4}, {m1, m2, m3, m4}, {v1, v2, v3, v4}, loss}
+    by = opts[:rate] * opts[:decay]
+
+    {{p1 * Nx.max(1 - by * weigh, 0.0), p2, p3 * (1 - by), p4}, {m1, m2, m3, m4},
+     {v1, v2, v3, v4}}
   end
 
   defn adam(p, g, m, v, t, rate) do

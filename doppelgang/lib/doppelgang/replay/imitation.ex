@@ -195,7 +195,7 @@ defmodule Doppelgang.Replay.Imitation do
         sample = rows[kind] |> Enum.shuffle() |> Enum.take(max_rows)
         x = sample |> Enum.map(&elem(&1, 0)) |> Nx.tensor(type: :f32)
         y = sample |> Enum.map(&elem(&1, 1)) |> Nx.tensor(type: :f32)
-        fit = MLP.fit(x, y, Keyword.merge([epochs: 12, hidden: 24], opts))
+        fit = MLP.fit(x, y, Keyword.merge([epochs: 12, hidden: 24, rate: 0.003], opts))
         {kind, fit}
       end)
 

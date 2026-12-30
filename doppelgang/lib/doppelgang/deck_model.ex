@@ -363,11 +363,7 @@ defmodule Doppelgang.DeckModel do
 
   @doc "A deck's strength by `model`, from its features."
   def strength_of(model, x) do
-    z = Enum.zip_with([x, model.mean, model.sd], fn [v, m, s] -> (v - m) / s end)
-    linear = dot(model.u, z)
-
-    Enum.zip([model.w1, model.b1, model.w2])
-    |> Enum.reduce(linear, fn {w, b, out}, acc -> acc + out * max(dot(w, z) + b, 0.0) end)
+    model |> Doppelgang.Net.pack() |> Doppelgang.Net.says(x)
   end
 
   @doc "The chance that the first deck beats the second, by strengths, going first or not."
@@ -376,7 +372,6 @@ defmodule Doppelgang.DeckModel do
     sigmoid(a - b + play)
   end
 
-  defp dot(ws, xs), do: Enum.zip_reduce(ws, xs, 0.0, fn w, x, acc -> acc + w * x end)
   defp sigmoid(z) when z >= 0, do: 1 / (1 + :math.exp(-z))
   defp sigmoid(z), do: :math.exp(z) / (1 + :math.exp(z))
 
@@ -405,7 +400,7 @@ defmodule Doppelgang.DeckModel do
 
     {mean, sd} =
       if start do
-        {Nx.tensor(start.mean, type: :f32), Nx.tensor(start.sd, type: :f32)}
+        {tensor(start.mean), tensor(start.sd)}
       else
         {Nx.mean(x, axes: [0]),
          x
@@ -457,17 +452,20 @@ defmodule Doppelgang.DeckModel do
 
     {{w1, b1, w2, u, play}, _} = best
 
-    %{
+    f32 = &(&1 |> Nx.as_type(:f32) |> Nx.to_binary())
+
+    Doppelgang.Net.rounded(%{
       kind: :deck_mlp,
       names: names(),
-      mean: Nx.to_flat_list(mean),
-      sd: Nx.to_flat_list(sd),
-      w1: w1 |> Nx.transpose() |> Nx.to_list(),
-      b1: Nx.to_flat_list(b1),
-      w2: Nx.to_flat_list(w2),
-      u: Nx.to_flat_list(u),
+      mean: f32.(mean),
+      sd: f32.(sd),
+      w1: w1 |> Nx.transpose() |> f32.(),
+      b1: f32.(b1),
+      w2: f32.(w2),
+      b2: 0.0,
+      u: f32.(u),
       play: Nx.to_number(play)
-    }
+    })
   end
 
   @doc "Held-out log loss and accuracy of `model` on `games`, given the decks' features."
@@ -505,9 +503,13 @@ defmodule Doppelgang.DeckModel do
   end
 
   defp resume(m) do
-    {Nx.tensor(m.w1, type: :f32) |> Nx.transpose(), Nx.tensor(m.b1, type: :f32),
-     Nx.tensor(m.w2, type: :f32), Nx.tensor(m.u, type: :f32), Nx.tensor(m.play, type: :f32)}
+    {m.w1
+     |> tensor()
+     |> Nx.reshape({Doppelgang.Net.units(m), Doppelgang.Net.width(m)})
+     |> Nx.transpose(), tensor(m.b1), tensor(m.w2), tensor(m.u), Nx.tensor(m.play, type: :f32)}
   end
+
+  defp tensor(b), do: Nx.from_binary(b, :f32)
 
   defp normals(n, sd, rng) do
     Enum.map_reduce(1..n, rng, fn _, rng ->
@@ -561,22 +563,18 @@ defmodule Doppelgang.DeckModel do
 
   @doc "Saves a model (default `priv/deck_model.etf`)."
   def save(model, path \\ "priv/deck_model.etf"),
-    do: File.write!(path, :erlang.term_to_binary(model, [:compressed]))
-
-  # Hidden units of a deck network.
-  @units 32
+    do: Doppelgang.Net.write(path, model)
 
   @doc "How many hidden units every deck network has."
-  def units, do: @units
+  def units, do: Doppelgang.NetSizes.units(:deck)
 
   @doc "`model` in today's shape, judging every deck as it did (`Doppelgang.Widen`)."
-  def widen(model), do: Doppelgang.Widen.lists(model, names(), @units)
+  def widen(model), do: Doppelgang.Widen.lists(model, names(), units())
 
   @doc "Loads a model (default the project's `priv/deck_model.etf`)."
   def load(path \\ nil) do
     (path || Path.join(:code.priv_dir(:doppelgang), "deck_model.etf"))
     |> to_string()
-    |> File.read!()
-    |> :erlang.binary_to_term()
+    |> Doppelgang.Net.read!()
   end
 end

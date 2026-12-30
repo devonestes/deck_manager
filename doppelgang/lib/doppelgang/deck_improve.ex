@@ -829,14 +829,14 @@ defmodule Doppelgang.DeckImprove do
 
   defp read(cfg, file) do
     path = Path.join(cfg.home, file)
-    if File.exists?(path), do: path |> File.read!() |> :erlang.binary_to_term()
+    if File.exists?(path), do: Doppelgang.Net.read!(path)
   end
 
   # Written beside and moved into place, so a run stopped at any moment leaves a whole file.
   defp write(cfg, file, term) do
     path = Path.join(cfg.home, file)
     File.mkdir_p!(Path.dirname(path))
-    File.write!(path <> ".new", :erlang.term_to_binary(numbers(term), [:compressed]))
+    Doppelgang.Net.write(path <> ".new", numbers(term))
     File.rename!(path <> ".new", path)
   end
 
