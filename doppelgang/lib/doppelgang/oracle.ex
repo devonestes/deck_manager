@@ -14751,12 +14751,15 @@ defmodule Doppelgang.Oracle do
       )
 
   # "{X}, {T}, Sacrifice ~: Add X mana in any combination of colors.": an ability for each X
-  # there may be, the most useful first (605.3a: X is chosen as it's activated).
+  # there may be (605.3a: X is chosen as it's activated), all but the first marked `again` for what
+  # looks at what a card does rather than how often (`Doppelgang.Synergy.Profile`).
   @most_x 20
   defp mana_abilities([{:mana, [:X]} | cost], "X mana in any combination of colors.") do
     for n <- Enum.to_list(1..@most_x) ++ [0] do
       add = if n == 0, do: %{}, else: %{any: n}
-      %{kind: :mana, cost: if(n == 0, do: cost, else: [{:mana, [n]} | cost]), add: add}
+      cost = if n == 0, do: cost, else: [{:mana, [n]} | cost]
+      ability = %{kind: :mana, cost: cost, add: add}
+      if n == 1, do: ability, else: Map.put(ability, :again, true)
     end
   end
 

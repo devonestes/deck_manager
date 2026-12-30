@@ -802,6 +802,8 @@ defmodule Doppelgang.Synergy.Profile do
   ## Activated abilities (602)
 
   defp abilities(acc, abilities, zone, land?) do
+    # (One ability for each X there may be is one ability.)
+    abilities = Enum.reject(abilities, &(is_map(&1) and Map.get(&1, :again, false)))
     {mana, others} = Enum.split_with(abilities, &(is_map(&1) and Map.get(&1, :kind) == :mana))
 
     acc =

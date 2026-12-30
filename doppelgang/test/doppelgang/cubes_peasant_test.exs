@@ -348,6 +348,11 @@ defmodule Doppelgang.CubesPeasantTest do
       assert length(hand(s, me)) == 1
     end
 
+    test "an ability for each X is one to a deck's synergies" do
+      profile = Task.async(fn -> Doppelgang.Synergy.profile("Wizard's Rockets") end)
+      assert %Doppelgang.Synergy.Profile{} = Task.await(profile, 5_000)
+    end
+
     test "for nothing, a card" do
       {s, me, _, _} = ready()
       {[rockets], s} = only(s, me, ["Wizard's Rockets"])
