@@ -547,9 +547,6 @@ defmodule Doppelgang.Value do
   model (`kind: :linear`, fitted to how options change the chance rather
   than to outcomes) gives it directly; only its differences mean much.
   """
-  def predict(%{native: {net, offset}}, features),
-    do: Doppelgang.Value.Native.score(net, features, offset)
-
   def predict(%{kind: :mlp} = model, features), do: Doppelgang.Value.MLP.predict(model, features)
 
   def predict(model, features) do
@@ -567,15 +564,16 @@ defmodule Doppelgang.Value do
   network (`Doppelgang.Value.MLP`, which takes the other options).
   """
   def train(data, opts \\ []) do
-    {x, y} = tensors(data)
-
     case Keyword.get(opts, :model, :logistic) do
+      # (Also a list of packs, or `{packs, targets}`, `targets/3`: nothing is copied.)
       :mlp ->
+        {x, y} = rows(data)
+
         opts =
           case Keyword.get(opts, :validation) do
             nil -> Keyword.delete(opts, :validation)
             [] -> Keyword.delete(opts, :validation)
-            held -> Keyword.put(opts, :validation, tensors(held))
+            held -> Keyword.put(opts, :validation, rows(held))
           end
 
         opts = opts |> Keyword.delete(:model) |> Keyword.put(:shares, length(@names))
@@ -583,6 +581,7 @@ defmodule Doppelgang.Value do
         Map.put(model, :names, @names)
 
       :logistic ->
+        {x, y} = tensors(data)
         lambda = Keyword.get(opts, :lambda, 1.0)
         type = Keyword.get(opts, :type, :f64)
         model = Logistic.fit(x, y, lambda: lambda, type: type)
@@ -610,11 +609,8 @@ defmodule Doppelgang.Value do
     {t, _} = tensors(pack)
     _ = x
 
-    %{
-      pack
-      | x: t |> Nx.slice_along_axis(0, width, axis: 1) |> Nx.as_type(:f32) |> Nx.to_binary(),
-        n: n
-    }
+    x = t |> Nx.slice_along_axis(0, width, axis: 1) |> Nx.as_type(:f32) |> Nx.to_binary()
+    pack |> Map.delete(:half) |> Map.merge(%{x: x, n: n})
   end
 
   @doc "The columns of `pack` as `model` takes them (an older net fitted on fewer of the features), by name."
@@ -622,7 +618,8 @@ defmodule Doppelgang.Value do
 
   def restrict(%{} = pack, model) do
     {t, _} = tensors(pack)
-    %{pack | x: t |> for_model_tensor(model) |> Nx.as_type(:f32) |> Nx.to_binary()}
+    x = t |> for_model_tensor(model) |> Nx.as_type(:f32) |> Nx.to_binary()
+    pack |> Map.delete(:half) |> Map.put(:x, x)
   end
 
   defp for_model_tensor(x, %{names: names} = model) do
@@ -633,14 +630,24 @@ defmodule Doppelgang.Value do
 
   @doc "How many columns a row of the pack has."
   def width(%{n: 0}), do: 0
-  def width(%{x: x, n: n}), do: div(byte_size(x), 4 * n)
+  def width(%{x: x, n: n} = pack), do: div(byte_size(x), bytes(pack) * n)
+
+  @doc "`pack` with its inputs as 16-bit floats: half the room, and networks learn as much from them."
+  def halved(%{half: true} = pack), do: pack
+  def halved(pack), do: Map.merge(pack, %{x: Doppelgang.Native.half_many(pack.x, 0), half: true})
 
   def join(packs) do
-    %{
+    full = Enum.filter(packs, &(&1.n > 0))
+    halves = Enum.count(full, &(half(&1) == 1))
+    # (All alike, or none can be told from another.)
+    true = halves in [0, length(full)]
+    kind = if halves > 0, do: %{half: true}, else: %{}
+
+    Map.merge(kind, %{
       x: IO.iodata_to_binary(Enum.map(packs, & &1.x)),
       y: IO.iodata_to_binary(Enum.map(packs, & &1.y)),
       n: Enum.sum(Enum.map(packs, & &1.n))
-    }
+    })
   end
 
   @doc """
@@ -653,30 +660,43 @@ defmodule Doppelgang.Value do
   def smoothed(packs, model, lambda) do
     packs = Enum.filter(packs, &(&1.n > 0))
     joined = join(packs)
+    if joined.n == 0, do: joined, else: %{joined | y: targets(packs, model, lambda)}
+  end
 
-    if joined.n == 0 do
-      joined
-    else
-      {x, y} = tensors(joined)
-      values = model |> MLP.predict_all(for_model(model, x)) |> Nx.to_flat_list()
-      results = Nx.to_flat_list(y)
+  @doc "The targets of `smoothed/3` alone, for all rows of `packs` one after the other, a binary of floats."
+  def targets(packs, model, lambda) do
+    values =
+      case packs do
+        [%{x: _} = first | _] ->
+          kind = half(first)
 
-      {targets, _} =
-        Enum.flat_map_reduce(packs, {values, results}, fn %{n: n}, {values, results} ->
-          {own, values} = Enum.split(values, n)
-          {[result | _], results} = Enum.split(results, n)
+          if Doppelgang.Net.width(model) == width(first),
+            do: Doppelgang.Net.score(model, Enum.map(packs, & &1.x), kind),
+            else:
+              packs
+              |> join()
+              |> tensors()
+              |> elem(0)
+              |> then(&for_model(model, &1))
+              |> then(&Doppelgang.Net.score(model, [Nx.to_binary(&1)]))
+      end
 
-          {taught, _} =
-            Enum.map_reduce(Enum.zip([nil | own], own), result, fn {later, _}, next ->
-              target = if later == nil, do: result, else: (1 - lambda) * later + lambda * next
-              {target, target}
-            end)
+    {targets, _} =
+      Enum.map_reduce(packs, values, fn %{n: n, y: <<result::float-32-native, _::binary>>},
+                                        values ->
+        <<own::binary-size(n * 4), values::binary>> = values
+        own = for <<z::float-32-native <- own>>, do: sigmoid(z)
 
-          {taught, {values, results}}
-        end)
+        {taught, _} =
+          Enum.map_reduce(Enum.zip([nil | own], own), result, fn {later, _}, next ->
+            target = if later == nil, do: result, else: (1 - lambda) * later + lambda * next
+            {<<target::float-32-native>>, target}
+          end)
 
-      %{joined | y: for(t <- targets, into: <<>>, do: <<t * 1.0::float-32-native>>)}
-    end
+        {taught, values}
+      end)
+
+    IO.iodata_to_binary(targets)
   end
 
   @doc """
@@ -687,20 +707,46 @@ defmodule Doppelgang.Value do
 
   def average([first | _] = models) do
     n = length(models)
-    mean = fn lists -> Enum.zip_with(lists, &(Enum.sum(&1) / n)) end
+    models = Enum.map(models, &Doppelgang.Net.pack/1)
+    k = byte_size(hd(models).w1)
+    true = Enum.all?(models, &(byte_size(&1.w1) == k))
 
-    %{
-      first
-      | w1: models |> Enum.map(& &1.w1) |> Enum.zip_with(mean),
-        b1: mean.(Enum.map(models, & &1.b1)),
-        w2: mean.(Enum.map(models, & &1.w2)),
+    mean = fn key ->
+      [one | rest] = for m <- models, do: Nx.from_binary(m[key], :f32)
+      rest |> Enum.reduce(one, &Nx.add/2) |> Nx.divide(n) |> Nx.as_type(:f32) |> Nx.to_binary()
+    end
+
+    Doppelgang.Net.rounded(%{
+      Doppelgang.Net.pack(first)
+      | w1: mean.(:w1),
+        b1: mean.(:b1),
+        w2: mean.(:w2),
         b2: Enum.sum(Enum.map(models, & &1.b2)) / n
-    }
+    })
   end
 
-  defp tensors(%{x: x, y: y, n: n}) do
-    k = if n == 0, do: 0, else: div(byte_size(x), 4 * n)
-    {Nx.from_binary(x, :f32) |> Nx.reshape({n, k}), Nx.from_binary(y, :f32)}
+  # Rows and answers as `Doppelgang.Value.MLP.fit/3` takes them; several packs need not be put together.
+  defp rows(%{x: x, y: y} = pack), do: {{[x], half(pack)}, y}
+
+  # (Packs taught something else than their results.)
+  defp rows({packs, y}) when is_binary(y), do: {packs |> rows() |> elem(0), y}
+
+  defp rows([%{x: _} = first | _] = packs) do
+    kind = half(first)
+    true = Enum.all?(packs, &(half(&1) == kind))
+    {{Enum.map(packs, & &1.x), kind}, IO.iodata_to_binary(Enum.map(packs, & &1.y))}
+  end
+
+  defp rows(rows), do: tensors(rows)
+
+  defp half(pack), do: if(Map.get(pack, :half, false), do: 1, else: 0)
+  defp bytes(pack), do: 4 - 2 * half(pack)
+
+  defp tensors(%{x: x, y: y, n: n} = pack) do
+    k = if n == 0, do: 0, else: div(byte_size(x), bytes(pack) * n)
+    type = if half(pack) == 1, do: :f16, else: :f32
+    x = x |> Nx.from_binary(type) |> Nx.reshape({n, k}) |> Nx.as_type(:f32)
+    {x, Nx.from_binary(y, :f32)}
   end
 
   defp tensors(rows) when is_list(rows) do
@@ -804,11 +850,8 @@ defmodule Doppelgang.Value do
 
   ## Shape
 
-  # Hidden units of a position network.
-  @units 32
-
   @doc "How many hidden units every position network has."
-  def units, do: @units
+  def units, do: Doppelgang.NetSizes.units(:position)
 
   @doc """
   `model` in today's shape for environment `set`, saying what it said (`Doppelgang.Widen`): it reads
@@ -820,7 +863,7 @@ defmodule Doppelgang.Value do
 
   def widen(%{kind: :mlp} = model, set) do
     types = Doppelgang.Value.Archetype.size(set)
-    model |> Doppelgang.Widen.lists(@names, @units) |> types(types) |> Map.put(:archetype, set)
+    model |> Doppelgang.Widen.lists(@names, units()) |> types(types) |> Map.put(:archetype, set)
   end
 
   def widen(model, _set), do: model
@@ -830,17 +873,18 @@ defmodule Doppelgang.Value do
   defp types(model, k) do
     count = length(@names)
 
-    if length(model.mean) == count + k do
+    if Doppelgang.Net.width(model) == count + k do
       model
     else
+      model = Doppelgang.Net.unpack(model)
       extend = fn row, fill -> Enum.take(row, count) ++ List.duplicate(fill, k) end
 
-      %{
+      Doppelgang.Net.pack(%{
         model
         | mean: extend.(model.mean, 1 / max(k, 1)),
           sd: extend.(model.sd, MLP.least_share_sd()),
           w1: Enum.map(model.w1, &extend.(&1, 0.0))
-      }
+      })
     end
   end
 
@@ -848,8 +892,7 @@ defmodule Doppelgang.Value do
 
   @doc "Saves a model to the project's `priv/value_model.etf` (or `path`)."
   def save(model, path \\ "priv/value_model.etf") do
-    File.mkdir_p!(Path.dirname(path))
-    File.write!(path, :erlang.term_to_binary(model))
+    Doppelgang.Net.write(path, model)
   end
 
   @doc """
@@ -860,16 +903,19 @@ defmodule Doppelgang.Value do
   """
   def load(path \\ nil) do
     ((path && to_string(path)) || Path.join(:code.priv_dir(:doppelgang), "value_model.etf"))
-    |> File.read!()
-    |> :erlang.binary_to_term()
+    |> Doppelgang.Net.read!()
     |> columns()
     |> shares()
   end
 
   # Networks from before `MLP.least_share_sd/0` that read a deck's type (after the features).
   defp shares(%{archetype: _, kind: :mlp, sd: sd} = model) do
-    {features, types} = Enum.split(sd, length(model.names))
-    %{model | sd: features ++ Enum.map(types, &max(&1, MLP.least_share_sd()))}
+    {features, types} = sd |> Doppelgang.Net.list() |> Enum.split(length(model.names))
+
+    %{
+      model
+      | sd: Doppelgang.Net.floats(features ++ Enum.map(types, &max(&1, MLP.least_share_sd())))
+    }
   end
 
   defp shares(model), do: model

@@ -6,27 +6,27 @@ defmodule Doppelgang.SameArchitectureTest do
   """
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{Champion, DeckNets, DeckSet, Environment, TrainEnv, Value}
+  alias Doppelgang.{Champion, DeckNets, DeckSet, Environment, Net, TrainEnv, Value}
 
   # What a network reads and how big it is, not what it learned.
   defp shape(:value, net),
     do:
-      {net.names, length(net.w1), length(net.mean) - Value.Archetype.size(net.archetype),
-       Map.new(net.student, fn {piece, n} -> {piece, {length(n.mean), length(n.w1)}} end)}
+      {net.names, Net.units(net), Net.width(net) - Value.Archetype.size(net.archetype),
+       Map.new(net.student, fn {piece, n} -> {piece, {Net.width(n), Net.units(n)}} end)}
 
-  defp shape(:deck_value, net), do: {net.names, length(net.w1), length(net.mean)}
+  defp shape(:deck_value, net), do: {net.names, Net.units(net), Net.width(net)}
   defp shape(:card_value, net), do: {net.names, Enum.map(Tuple.to_list(net.params), &Nx.shape/1)}
 
   defp shape(:pick, net),
     do: {net.keys, net.params |> Map.delete(:e) |> Map.new(fn {k, t} -> {k, Nx.shape(t)} end)}
 
   # The networks that rank options are part of the position network.
-  defp shape(:student, net), do: {length(net.mean), length(net.w1)}
+  defp shape(:student, net), do: {Net.width(net), Net.units(net)}
 
-  defp shape(:timing, net), do: {net.names, length(net.w1), length(hd(net.w1))}
+  defp shape(:timing, net), do: {net.names, byte_size(net.w1), byte_size(net.w2)}
 
   defp shape(:hand_value, net),
-    do: for(n <- List.wrap(net.nets), do: {length(n.mean), length(n.w1)})
+    do: for(n <- List.wrap(net.nets), do: {Net.width(n), Net.units(n)})
 
   defp dirs(env),
     do: [

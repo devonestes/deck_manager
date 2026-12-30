@@ -22,7 +22,6 @@ defmodule Doppelgang.DeckChoice do
   # The picks a draft is read at: positions next to each other say much the same.
   @picks [0, 1, 2, 3, 5, 7, 9, 11, 14, 18, 22, 28, 34, 40]
   @width DraftRouter.type_features() + DraftRouter.global_features()
-  @units 8
   @rate 0.002
   @epochs 12
   @batch 1024
@@ -179,16 +178,34 @@ defmodule Doppelgang.DeckChoice do
     }
   end
 
+  defp units, do: Doppelgang.NetSizes.units(:deck_choice)
+
+  @doc "`net` with as many hidden units as there are now, saying what it said."
+  def widen(nil), do: nil
+
+  def widen(net) do
+    more = units() - length(net.b)
+    zeros = List.duplicate(0.0, max(more, 0))
+
+    %{
+      net
+      | a: net.a ++ Doppelgang.Net.spare_rows(more, @width, 0.05),
+        b: net.b ++ zeros,
+        w: net.w ++ zeros
+    }
+  end
+
   # Before anything was learned every type is as good; the hidden units start a little apart.
   defp new(x) do
-    {a, _} = 3 |> Nx.Random.key() |> Nx.Random.normal(0.0, 0.05, shape: {@units, @width})
+    units = units()
+    {a, _} = 3 |> Nx.Random.key() |> Nx.Random.normal(0.0, 0.05, shape: {units, @width})
 
     %{
       mean: x |> Nx.mean(axes: [0]) |> Nx.to_list(),
       sd: x |> Nx.standard_deviation(axes: [0]) |> Nx.max(1.0e-3) |> Nx.to_list(),
       a: Nx.to_list(a),
-      b: List.duplicate(0.0, @units),
-      w: List.duplicate(0.0, @units),
+      b: List.duplicate(0.0, units),
+      w: List.duplicate(0.0, units),
       l: List.duplicate(0.0, @width),
       c: 0.0
     }
@@ -235,7 +252,7 @@ defmodule Doppelgang.DeckChoice do
     with true <- File.exists?(file),
          %{mean: mean} = net when length(mean) == @width <-
            file |> File.read!() |> :erlang.binary_to_term() do
-      net
+      widen(net)
     else
       _ -> nil
     end

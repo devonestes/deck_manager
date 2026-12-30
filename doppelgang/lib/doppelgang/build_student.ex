@@ -8,12 +8,11 @@ defmodule Doppelgang.BuildStudent do
   environment. A `Doppelgang.Builder` adds its score, times a weight, to the card's rating.
   """
 
-  alias Doppelgang.{Card, CardModel, Cube, Synergy, Traits}
+  alias Doppelgang.{Card, CardModel, Cube, NetSizes, Synergy, Traits}
   alias Doppelgang.Value.MLP
 
   @colours [:W, :U, :B, :R, :G]
 
-  @units 32
   @first Enum.map(CardModel.names(), & &1) ++
            ~w(worth worth_over_top colour_share rank creatures_in_pool spells_in_pool)
 
@@ -31,13 +30,13 @@ defmodule Doppelgang.BuildStudent do
   def names, do: @names
 
   @doc "A network that likes every card alike, to start from."
-  def fresh, do: Doppelgang.Widen.fresh(@names, @units)
+  def fresh, do: Doppelgang.Widen.fresh(@names, NetSizes.units(:build))
 
   @doc "`model` reading all of `names/0`, saying what it said (`Doppelgang.Widen`)."
   def widen(model) do
     model
     |> Map.put(:names, Doppelgang.Widen.names(model, @names))
-    |> Doppelgang.Widen.lists(@names, @units)
+    |> Doppelgang.Widen.lists(@names, NetSizes.units(:build))
   end
 
   @doc "The rows of the cards of `pool` (cards), in order: `[features]`."
@@ -140,7 +139,7 @@ defmodule Doppelgang.BuildStudent do
     {x, y} = tensor.(examples)
 
     MLP.fit(x, y,
-      hidden: Keyword.get(opts, :hidden, @units),
+      hidden: Keyword.get(opts, :hidden, NetSizes.units(:build)),
       epochs: Keyword.get(opts, :epochs, 30),
       decay: 0.001,
       rate: Keyword.get(opts, :rate, 0.003),

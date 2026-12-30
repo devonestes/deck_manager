@@ -42,13 +42,15 @@ defmodule Doppelgang.Champion do
       |> :erlang.binary_to_term()
       |> skilled()
 
-    value = Doppelgang.Value.load(Path.join(dir, "value.etf"))
+    value = Doppelgang.DeckNets.position(Path.join(dir, "value.etf"))
     nets = if Keyword.get(opts, :decks, true), do: Doppelgang.DeckNets.load(dir)
 
     hands = Path.join(dir, "hand_value.etf")
 
     hand =
-      if File.exists?(hands), do: [hand_model: Doppelgang.HandModel.load(hands)], else: []
+      if File.exists?(hands),
+        do: [hand_model: hands |> Doppelgang.HandModel.load() |> Doppelgang.HandModel.widen()],
+        else: []
 
     Keyword.put(params, :perturb, 0.0) ++
       [consider_model: value] ++ hand ++ if(nets, do: [deck_nets: nets], else: [])

@@ -29,7 +29,7 @@ defmodule Doppelgang.DraftRouter do
   Data from 17lands.com, CC BY 4.0 (the human drafts it is first trained on).
   """
 
-  alias Doppelgang.{ArchetypeLean, Card, Synergy, Traits, Worth}
+  alias Doppelgang.{ArchetypeLean, Card, Net, NetSizes, Synergy, Traits, Worth}
 
   @min_share 0.4
   @floor 0.004
@@ -465,11 +465,20 @@ defmodule Doppelgang.DraftRouter do
   def widen(%{weights: w} = router) do
     pad = fn rows, width -> Enum.map(rows, &(&1 ++ List.duplicate(0.0, width - length(&1)))) end
 
+    # Hidden units it hasn't got yet read at random and say nothing.
+    more = NetSizes.units(:router) - length(w.b1)
+    unclear = NetSizes.units(:router_unclear) - length(w.ub)
+    zeros = &List.duplicate(0.0, max(&1, 0))
+
     weights = %{
       w
-      | wf: pad.(w.wf, @type_features),
-        wg: pad.(w.wg, @global_features),
-        uw: pad.(w.uw, @global_features)
+      | wf: pad.(w.wf, @type_features) ++ Net.spare_rows(more, @type_features, 0.3),
+        wg: pad.(w.wg, @global_features) ++ Net.spare_rows(more, @global_features, 0.3),
+        b1: w.b1 ++ zeros.(more),
+        w2: w.w2 ++ zeros.(more),
+        uw: pad.(w.uw, @global_features) ++ Net.spare_rows(unclear, @global_features, 0.5),
+        ub: w.ub ++ zeros.(unclear),
+        u2: w.u2 ++ zeros.(unclear)
     }
 
     %{router | weights: weights}

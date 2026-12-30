@@ -133,18 +133,39 @@ defmodule Doppelgang.CardModel do
   `model` reading all of `model_names/0`, rating every card as it did (`Doppelgang.Widen`). One that
   never saw a land feature still leaves lands to the heuristic, until it is fitted again.
   """
-  def widen(%{names: @model_names} = model), do: model
+  def widen(%{names: @model_names} = model), do: units(model)
 
   def widen(%{names: names, params: {w1, b1, w2, u, play}} = model) do
     wide = &Doppelgang.Widen.tensor(&1, names, @model_names, &2)
 
-    Map.merge(model, %{
-      names: @model_names,
-      lands: reads_lands?(model),
-      mean: wide.(model.mean, 0.0),
-      sd: wide.(model.sd, 1.0),
-      params: {wide.(w1, 0.0), b1, w2, wide.(u, 0.0), play}
+    units(%{
+      Map.put(model, :lands, reads_lands?(model))
+      | names: @model_names,
+        mean: wide.(model.mean, 0.0),
+        sd: wide.(model.sd, 1.0),
+        params: {wide.(w1, 0.0), b1, w2, wide.(u, 0.0), play}
     })
+  end
+
+  # Hidden units it hasn't got yet read at random and say nothing.
+  defp units(%{params: {w1, b1, w2, u, play}} = model) do
+    {k, have} = Nx.shape(w1)
+    more = Doppelgang.NetSizes.units(:card) - have
+
+    if more <= 0 do
+      model
+    else
+      fresh =
+        more
+        |> Doppelgang.Net.spare(k)
+        |> Nx.from_binary(:f32, backend: Nx.BinaryBackend)
+        |> Nx.reshape({more, k})
+        |> Nx.transpose()
+
+      zeros = Nx.broadcast(Nx.tensor(0.0, type: :f32, backend: Nx.BinaryBackend), {more})
+      join = fn a, b, axis -> Nx.concatenate([binary(a), b], axis: axis) end
+      %{model | params: {join.(w1, fresh, 1), join.(b1, zeros, 0), join.(w2, zeros, 0), u, play}}
+    end
   end
 
   # The land features in `@land_names` order: the colours its mana abilities make, the colours
@@ -508,7 +529,7 @@ defmodule Doppelgang.CardModel do
   name and kind, `deck_offsets`).
   """
   def fit(cards, decks, games, held, opts \\ []) do
-    hidden = Keyword.get(opts, :hidden, 16)
+    hidden = Keyword.get(opts, :hidden, Doppelgang.NetSizes.units(:card))
     steps = Keyword.get(opts, :steps, 600)
     rate = Keyword.get(opts, :rate, 0.01)
     decay = Keyword.get(opts, :decay, 1.0e-3)

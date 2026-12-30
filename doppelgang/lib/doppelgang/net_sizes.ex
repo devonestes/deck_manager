@@ -1,0 +1,41 @@
+defmodule Doppelgang.NetSizes do
+  @moduledoc """
+  How large every learned network is, for every deck of every set and cube: the one place that says so. A network saved
+  smaller is brought to its size without changing what it says (`Doppelgang.Widen`).
+
+  Each is the size that foretold drafts and games it hadn't seen best, or the largest that did as well (`data/big/STATE.md`
+  has the losses).
+  """
+
+  @sizes %{
+    # The judge of positions (`Doppelgang.Value`).
+    position: 512,
+    # The rankers of options (`Doppelgang.Agents.Student`), by kind of choice.
+    priority: 512,
+    target: 128,
+    discard: 512,
+    spell: 128,
+    block: 128,
+    choice: 128,
+    # Opening hands (`Doppelgang.HandModel`), each of its networks.
+    hand: 128,
+    # The deck judge (`Doppelgang.DeckModel`) and the builder's choice of cards (`Doppelgang.BuildStudent`).
+    deck: 128,
+    build: 128,
+    # What cards are worth (`Doppelgang.CardModel`).
+    card: 64,
+    # Picks (`Doppelgang.PickModel`: the inner layers) and their timing (`Doppelgang.PickTiming`).
+    pick: 128,
+    timing: 128,
+    # Which deck a seat is heading for (`Doppelgang.DraftRouter`: its two parts) and would do well to (`Doppelgang.DeckChoice`).
+    router: 48,
+    router_unclear: 24,
+    deck_choice: 48
+  }
+
+  @doc "The hidden units of the network `what`."
+  def units(what), do: Map.fetch!(@sizes, what)
+
+  @doc "All of them, by network."
+  def all, do: @sizes
+end

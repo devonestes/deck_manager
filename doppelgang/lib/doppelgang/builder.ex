@@ -307,7 +307,7 @@ defmodule Doppelgang.Builder do
     value = Path.join(dir, "value.etf")
 
     if builder.student,
-      do: File.write!(student, :erlang.term_to_binary(builder.student)),
+      do: Doppelgang.Net.write(student, builder.student),
       else: File.rm(student)
 
     if builder.value, do: DeckModel.save(builder.value, value), else: File.rm(value)
@@ -326,8 +326,10 @@ defmodule Doppelgang.Builder do
     builder =
       new(params,
         student:
-          if(File.exists?(student), do: student |> File.read!() |> :erlang.binary_to_term()),
-        value: if(File.exists?(value), do: DeckModel.load(value)),
+          if(File.exists?(student),
+            do: student |> Doppelgang.Net.read!() |> Doppelgang.BuildStudent.widen()
+          ),
+        value: if(File.exists?(value), do: value |> DeckModel.load() |> DeckModel.widen()),
         base: base
       )
 

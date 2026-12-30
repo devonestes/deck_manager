@@ -14,7 +14,7 @@ defmodule Doppelgang.Agents.Student do
   student is the fast prior and the search the slow teacher.
   """
 
-  alias Doppelgang.{Card, Characteristics, Synergy, Traits, Worth}
+  alias Doppelgang.{Card, Characteristics, NetSizes, Synergy, Traits, Worth}
   alias Doppelgang.Agents.Ready
   alias Doppelgang.Value.MLP
 
@@ -26,7 +26,6 @@ defmodule Doppelgang.Agents.Student do
   @max_rows 3_000_000
 
   @pieces [:priority, :target, :discard, :spell, :block, :choice]
-  @units 32
   @names ~w(known mine cost power toughness creature spell land other tapped prior pass turn my_life their_life hand
             lands my_creatures their_creatures my_turn late_step) ++
            Enum.map(Traits.names(), &"option: #{&1}") ++
@@ -64,15 +63,15 @@ defmodule Doppelgang.Agents.Student do
   `student` as they were, a missing one that finds all options alike.
   """
   def widen(student) do
-    fresh = Doppelgang.Widen.fresh(@names, @units)
-
     known =
       for {piece, net} <- student || %{}, net != nil, into: %{} do
         named = Map.put(net, :names, Doppelgang.Widen.names(net, @names))
-        {piece, Doppelgang.Widen.lists(named, @names, @units)}
+        {piece, Doppelgang.Widen.lists(named, @names, NetSizes.units(piece))}
       end
 
-    Map.merge(Map.new(@pieces, &{&1, fresh}), known)
+    @pieces
+    |> Map.new(&{&1, Doppelgang.Widen.fresh(@names, NetSizes.units(&1))})
+    |> Map.merge(known)
   end
 
   @doc "The ETS table teacher rows are written to."
@@ -612,14 +611,21 @@ defmodule Doppelgang.Agents.Student do
       validation = if length(held) >= 20, do: [validation: tensors(held)], else: []
 
       opts =
-        if start[piece], do: [start: start[piece], rate: 0.001, epochs: 12], else: [epochs: 25]
+        if start[piece], do: [start: start[piece], rate: 0.0003], else: [rate: 0.001]
 
       net =
         if start[piece] != nil and held != [] and validation == [] do
           start[piece]
         else
           {x, y} = tensors(taught)
-          net = MLP.fit(x, y, [hidden: @units, decay: 0.001] ++ validation ++ opts)
+
+          net =
+            MLP.fit(
+              x,
+              y,
+              [hidden: NetSizes.units(piece), decay: [1.0, 10.0], batch: 512] ++
+                validation ++ opts
+            )
 
           # No better by more than chance could make it: as it was.
           if start[piece] != nil and validation != [] and
@@ -633,17 +639,16 @@ defmodule Doppelgang.Agents.Student do
   end
 
   @doc "The mean log loss of `net` on `rows` (`train/3`)."
+  def loss(_net, []), do: 0.0
+
   def loss(net, rows) do
-    features = fn
-      x when is_binary(x) -> for <<f::float-32-native <- x>>, do: f
-      x -> x
-    end
+    {x, y} = tensors(rows)
+    z = Doppelgang.Net.score(net, [Nx.to_binary(x)])
 
     losses =
-      for row <- rows do
-        p = net |> MLP.predict(features.(elem(row, 1))) |> max(1.0e-4) |> min(1 - 1.0e-4)
-        v = elem(row, 2)
-        -(v * :math.log(p) + (1 - v) * :math.log(1 - p))
+      for {<<z::float-32-native>>, y} <-
+            Enum.zip(for(<<z::binary-4 <- z>>, do: z), Nx.to_flat_list(y)) do
+        max(z, 0.0) - z * y + :math.log(1 + :math.exp(-abs(z)))
       end
 
     Enum.sum(losses) / max(length(losses), 1)

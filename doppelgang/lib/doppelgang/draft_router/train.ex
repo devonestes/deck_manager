@@ -15,8 +15,6 @@ defmodule Doppelgang.DraftRouter.Train do
 
   @f DraftRouter.type_features()
   @g DraftRouter.global_features()
-  @hidden 12
-  @hidden_unclear 6
   @eps 0.02
   @live 0.25
 
@@ -190,16 +188,18 @@ defmodule Doppelgang.DraftRouter.Train do
   end
 
   defp init(seed) do
+    hidden = Doppelgang.NetSizes.units(:router)
+    unclear = Doppelgang.NetSizes.units(:router_unclear)
     key = Nx.Random.key(seed)
 
     {p, _} =
       Enum.reduce(
         [
-          wf: {{@f, @hidden}, 0.3},
-          wg: {{@g, @hidden}, 0.3},
-          w2: {{@hidden}, 0.3},
-          uw: {{@g, @hidden_unclear}, 0.5},
-          u2: {{@hidden_unclear}, 0.5}
+          wf: {{@f, hidden}, 0.3},
+          wg: {{@g, hidden}, 0.3},
+          w2: {{hidden}, 0.3},
+          uw: {{@g, unclear}, 0.5},
+          u2: {{unclear}, 0.5}
         ],
         {%{}, key},
         fn {name, {shape, scale}}, {acc, key} ->
@@ -209,9 +209,9 @@ defmodule Doppelgang.DraftRouter.Train do
       )
 
     Map.merge(p, %{
-      b1: Nx.broadcast(0.0, {@hidden}),
+      b1: Nx.broadcast(0.0, {hidden}),
       b2: Nx.tensor(0.0),
-      ub: Nx.broadcast(0.0, {@hidden_unclear}),
+      ub: Nx.broadcast(0.0, {unclear}),
       u0: Nx.tensor(0.0)
     })
   end

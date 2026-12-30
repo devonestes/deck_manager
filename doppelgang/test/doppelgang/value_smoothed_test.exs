@@ -42,8 +42,8 @@ defmodule Doppelgang.ValueSmoothedTest do
   test "the average of fits is one network of the same size" do
     other = %{@net | w1: [[3.0, 1.0]], b1: [1.0], w2: [0.0], b2: 1.0}
 
-    assert %{kind: :mlp, w1: [[2.0, 0.5]], b1: [0.5], w2: [0.5], b2: 0.5, mean: [0.0, 0.0]} =
-             Value.average([@net, other])
+    assert %{kind: :mlp, w1: [[2.0, 0.5]], b1: [0.5], w2: [0.5], b2: 0.5, mean: [+0.0, +0.0]} =
+             Doppelgang.Net.unpack(Value.average([@net, other]))
 
     assert Value.average([@net]) == @net
   end

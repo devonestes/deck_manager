@@ -394,7 +394,7 @@ defmodule Doppelgang.OwnNetsTest do
         )
 
       diff =
-        Enum.zip(List.flatten(start.w1), List.flatten(tuned.w1))
+        Enum.zip(Doppelgang.Net.list(start.w1), Doppelgang.Net.list(tuned.w1))
         |> Enum.map(fn {a, b} -> abs(a - b) end)
         |> Enum.max()
 

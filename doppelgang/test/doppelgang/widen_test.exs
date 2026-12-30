@@ -1,7 +1,7 @@
 defmodule Doppelgang.WidenTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.{Card, CardModel, DeckModel, Value}
+  alias Doppelgang.{Card, CardModel, DeckModel, Net, Value}
 
   @priv :code.priv_dir(:doppelgang)
 
@@ -19,19 +19,19 @@ defmodule Doppelgang.WidenTest do
 
     wide = Value.widen(old, "pauper")
     assert wide.names == Value.names()
-    assert length(wide.w1) == Value.units()
-    assert length(wide.mean) == length(Value.names()) + Value.Archetype.size("pauper")
+    assert Net.units(wide) == Value.units()
+    assert Net.width(wide) == length(Value.names()) + Value.Archetype.size("pauper")
     assert Value.widen(wide, "pauper") == wide
 
     features = for {_, i} <- Enum.with_index(Value.names()), do: rem(i, 5) * 1.0
     types = List.duplicate(0.3, Value.Archetype.size("pauper"))
     before = Value.predict(old, Enum.take(features, length(names)))
-    assert_in_delta Value.predict(wide, features ++ types), before, 1.0e-9
+    assert_in_delta Value.predict(wide, features ++ types), before, 1.0e-5
   end
 
   test "deck and card networks say the same in today's shape" do
     deck = List.duplicate("Lightning Bolt", 20) ++ List.duplicate("Mountain", 17)
-    model = DeckModel.load()
+    model = Net.unpack(DeckModel.load())
 
     small = %{
       model
@@ -41,8 +41,8 @@ defmodule Doppelgang.WidenTest do
     }
 
     wide = DeckModel.widen(small)
-    assert length(wide.w1) >= DeckModel.units()
-    assert_in_delta DeckModel.strength(wide, deck), DeckModel.strength(small, deck), 1.0e-9
+    assert Net.units(wide) >= DeckModel.units()
+    assert_in_delta DeckModel.strength(wide, deck), DeckModel.strength(small, deck), 1.0e-4
 
     cards = Enum.map(["Lightning Bolt", "Grizzly Bears", "Forest"], &Card.get/1)
     model = CardModel.load(Path.join(@priv, "card_model.etf"))
@@ -58,6 +58,8 @@ defmodule Doppelgang.WidenTest do
         do: assert_in_delta(a, b, 1.0e-5)
   end
 
+  defp rows(b, k), do: for(<<row::binary-size(k * 4) <- b>>, do: Net.list(row))
+
   test "an environment without deck types borrows nobody's" do
     assert Value.Archetype.size("no such place") == 0
   end
@@ -67,11 +69,15 @@ defmodule Doppelgang.WidenTest do
     # Rounding leaves such an input a spread of about 1.0e-7.
     rows = for i <- 1..400, do: [17 / 40, rem(i, 7) / 7]
     won = for i <- 1..400, do: if(rem(i, 7) > 3, do: 1.0, else: 0.0)
-    net = MLP.fit(Nx.tensor(rows, type: :f32), Nx.tensor(won, type: :f32), epochs: 20)
+
+    net =
+      MLP.fit(Nx.tensor(rows, type: :f32), Nx.tensor(won, type: :f32), epochs: 20) |> Net.unpack()
+
     assert Enum.all?(net.sd, &(&1 > 0.01))
     # Networks learned before that are mended when they are brought up to date.
     old = %{net | sd: [1.2e-7, Enum.at(net.sd, 1)]} |> Map.put(:names, ["lands", "x"])
-    assert Doppelgang.Widen.lists(old, ["lands", "x"], 1).sd == [1.0, Enum.at(net.sd, 1)]
+    mended = Doppelgang.Widen.lists(old, ["lands", "x"], 1)
+    assert Net.list(mended.sd) == [1.0, Enum.at(net.sd, 1)]
   end
 
   test "inputs not used yet are measured by the rows learned from, and the network says what it said" do
@@ -82,7 +88,11 @@ defmodule Doppelgang.WidenTest do
     old = MLP.fit(Nx.slice_along_axis(x, 0, 1, axis: 1), Nx.tensor(won, type: :f32), epochs: 5)
     wide = old |> Map.put(:names, ["a"]) |> Doppelgang.Widen.lists(["a", "b"], 24)
     now = Doppelgang.Widen.settle(wide, x)
-    assert hd(now.sd) == hd(wide.sd) and List.last(now.sd) > 5 and List.last(now.mean) > 10
+
+    [{[sd, new], [_, middle]}, {[was, _], _}] =
+      for n <- [now, wide], do: {Net.list(n.sd), Net.list(n.mean)}
+
+    assert sd == was and new > 5 and middle > 10
 
     for row <- Enum.take(rows, 20),
         do: assert_in_delta(MLP.predict(now, row), MLP.predict(wide, row), 1.0e-6)
@@ -91,6 +101,7 @@ defmodule Doppelgang.WidenTest do
   test "a pick timing network keeps each weight with its input when new ones come in between" do
     alias Doppelgang.PickTiming
     net = PickTiming.new()
+    net = %{net | w1: rows(net.w1, length(PickTiming.names()))}
     names = PickTiming.names()
     gone = [:pool_land, :card_removal]
     [_, _] = gone -- gone -- names
@@ -100,7 +111,7 @@ defmodule Doppelgang.WidenTest do
     now = PickTiming.current(old)
     assert now.names == names
 
-    for {was, row} <- Enum.zip(net.w1, now.w1),
+    for {was, row} <- Enum.zip(net.w1, rows(now.w1, length(names))),
         {n, a, b} <- Enum.zip([names, was, row]),
         do: assert(b == if(n in gone, do: 0.0, else: a))
   end
@@ -117,21 +128,27 @@ defmodule Doppelgang.WidenTest do
         ] do
       added = for b <- blocks, t <- new, do: "#{b}: #{t}"
       assert added -- names == []
-      # (The keywords of an option came last, with the later traits.)
-      before = Enum.reject(names, &(&1 in added or String.starts_with?(&1, "option has: ")))
+      # (The keywords of an option came with the later traits.)
+      count =
+        Enum.count(names, &(&1 not in added and not String.starts_with?(&1, "option has: ")))
+
+      before = Widen.names(%{mean: List.duplicate(0.0, count)}, names)
+      assert length(before) == count and before -- names == [] and before -- added == before
 
       full =
-        Widen.fresh(before, 32) |> Map.put(:w2, List.duplicate(1.0, 32)) |> Map.delete(:names)
+        Widen.fresh(before, 32)
+        |> Map.put(:w2, Net.floats(List.duplicate(0.1, 32)))
+        |> Map.delete(:names)
 
       now = widen.(full)
       assert now.names == names
-      assert length(now.mean) == length(names)
+      assert Net.width(now) == length(names)
       x = for n <- before, into: %{}, do: {n, :erlang.phash2(n, 100) / 100}
 
       # Whatever the new inputs are, it says what it said.
       assert_in_delta Doppelgang.Value.MLP.predict(full, Enum.map(before, &x[&1])),
                       Doppelgang.Value.MLP.predict(now, Enum.map(names, &Map.get(x, &1, 0.7))),
-                      1.0e-6
+                      1.0e-5
 
       # And once it does say, that is what counts.
       assert Widen.names(now, names) == names

@@ -397,7 +397,6 @@ defmodule Doppelgang.PlayLoop do
         validation: held,
         hidden: hidden,
         epochs: cfg.epochs,
-        decay: 0.001,
         seed: g
       )
     end
