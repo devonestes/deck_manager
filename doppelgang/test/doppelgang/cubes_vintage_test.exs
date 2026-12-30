@@ -498,4 +498,32 @@ defmodule Doppelgang.CubesVintageTest do
     assert counters(s, adversary.id, :valor) == 2
     assert size(s, adversary.id) == {5, 3}
   end
+
+  describe "the rules agent, asked by the new cards" do
+    alias Doppelgang.Agents.Rules
+
+    defp answer(s, d) do
+      agent = Rules.init(d.player, [])
+      {choice, _} = Rules.choose(Doppelgang.view(s, d.player), d, agent)
+      assert choice in d.options
+      choice
+    end
+
+    test "a creature or player for Comet's damage" do
+      {s, me, them, [comet]} = ready(["Comet, Stellar Pup"])
+      {[bear], s} = put_all(s, them, ["Grizzly Bears"])
+      s = s |> with_counters(comet, :loyalty, 5) |> rolling(4) |> again(me)
+      s = s |> act!({:activate, comet, 0}) |> asked(:damage_one_of)
+      assert answer(s, decision(s)) == at_permanent(bear)
+    end
+
+    test "Esper Sentinel's {X}" do
+      {s, _me, them, _} = ready(["Esper Sentinel"])
+      {_, s} = only(s, them, ["Mountain", "Mountain", "Mountain"])
+      s = next_turn(s, them)
+      {shock, s} = give(s, them, "Shock")
+      s = s |> again(them) |> cast(shock, [{:player, them}]) |> asked(:may)
+      assert answer(s, decision(s)) in [:yes, :no]
+    end
+  end
 end
