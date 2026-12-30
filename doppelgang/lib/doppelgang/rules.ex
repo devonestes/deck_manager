@@ -397,6 +397,9 @@ defmodule Doppelgang.Rules do
 
   defp choices(_s, :parity, _p, _o), do: [:even, :odd]
 
+  # An opponent first.
+  defp choices(s, :player, p, _o), do: Enum.sort_by(s.order, &(&1 == p))
+
   defp choices(_s, {:card_type, but, _look}, _p, _o),
     do:
       ~w(instant sorcery artifact enchantment planeswalker land battle creature)a
@@ -996,6 +999,9 @@ defmodule Doppelgang.Rules do
   def apply(%State{priority: p} = s, {:activate, id, index, chosen}),
     do: s |> Mana.activate(p, id, index, chosen) |> after_mana(p)
 
+  def apply(%State{priority: p} = s, :life_for_mana),
+    do: s |> Mana.life_for_mana(p) |> after_mana(p)
+
   def apply(%State{priority: p} = s, {:activate, id, index}) do
     object = State.permanent(s, id)
 
@@ -1056,6 +1062,7 @@ defmodule Doppelgang.Rules do
     do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
 
   defp chosen_filter({:choose, {:name, _}}, name), do: {:named, name}
+  defp chosen_filter({:choose, :player}, p), do: {:player, p}
   defp chosen_filter({:choose, {:number, _, _}}, n), do: {:mana_value, n}
   defp chosen_filter({:choose, :parity}, :odd), do: :odd_mana_value
   defp chosen_filter({:choose, :parity}, :even), do: :even_mana_value

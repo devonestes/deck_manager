@@ -463,7 +463,42 @@ defmodule Doppelgang.PickModel do
   @doc """
   `model` with today's feature columns (`row/3`), scoring every card as it did: the columns it never read have weight 0.
   """
-  def widen(%{ftab: ftab, params: params} = model) do
+  def widen(model), do: model |> columns() |> units()
+
+  # Hidden units it hasn't got yet read at random and say nothing.
+  defp units(%{params: %{w1: w1, wq1: wq1} = params} = model) do
+    {dim, have} = Nx.shape(w1)
+    more = Doppelgang.NetSizes.units(:pick) - have
+
+    if more <= 0 do
+      model
+    else
+      fresh = fn k ->
+        more
+        |> Doppelgang.Net.spare(k)
+        |> Nx.from_binary(:f32)
+        |> Nx.reshape({more, k})
+        |> Nx.transpose()
+      end
+
+      zeros = fn shape -> Nx.broadcast(Nx.tensor(0.0, type: :f32), shape) end
+      join = fn key, more, axis -> Nx.concatenate([params[key], more], axis: axis) end
+
+      params =
+        Map.merge(params, %{
+          w1: join.(:w1, fresh.(dim), 1),
+          b1: join.(:b1, zeros.({more}), 0),
+          w2: join.(:w2, zeros.({more}), 0),
+          wq1: join.(:wq1, fresh.(Nx.axis_size(wq1, 0)), 1),
+          bq1: join.(:bq1, zeros.({more}), 0),
+          wq2: join.(:wq2, zeros.({more, dim}), 0)
+        })
+
+      %{model | params: params}
+    end
+  end
+
+  defp columns(%{ftab: ftab, params: params} = model) do
     have = Nx.axis_size(ftab, 1)
     want = length(CardModel.names()) + length(model.keys) + 3 + length(Traits.names())
 

@@ -1,0 +1,328 @@
+# The Peasant Cube's cards no set before had.
+
+Alirios, Enraptured {2}{U}
+Legendary Creature — Human 2/3
+Alirios enters tapped.
+Alirios doesn't untap during your untap step if you control a Reflection.
+When Alirios enters, create a 3/2 blue Reflection creature token.
+
+Anep, Vizier of Hazoret {2}{R}
+Legendary Creature — Jackal Warrior 4/2
+Trample
+You may exert Anep as it attacks. When you do, exile the top two cards of your library. Until the end of your next turn, you may play those cards. (An exerted creature won't untap during your next untap step.)
+
+Animal Attendant {1}{G}
+Creature — Human Citizen 2/2
+{T}: Add one mana of any color. If that mana is spent to cast a non-Human creature spell, that creature enters with an additional +1/+1 counter on it.
+
+Armored Scrapgorger {1}{G}
+Creature — Phyrexian Beast 0/3
+This creature gets +3/+0 as long as it has three or more oil counters on it.
+{T}: Add one mana of any color.
+Whenever this creature becomes tapped, exile target card from a graveyard and put an oil counter on this creature.
+
+Arni Slays the Troll {R}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Target creature you control fights up to one target creature you don't control.
+II — Add {R}. Put two +1/+1 counters on up to one target creature you control.
+III — You gain life equal to the greatest power among creatures you control.
+
+Brawn, Amadeus Cho {1}{G/U}
+Legendary Creature — Gamma Scientist Hero 1/1
+When Brawn enters, draw a card.
+Power-up — {4}{G/U}: Put a +1/+1 counter on Brawn for each card in your hand. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Cactusfolk Sureshot {2}{R}{G}
+Creature — Plant Mercenary 4/4
+Reach
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+At the beginning of combat on your turn, other creatures you control with power 4 or greater gain trample and haste until end of turn.
+
+Callous Sell-Sword {1}{B}
+Creature — Human Soldier 2/2
+This creature enters with a +1/+1 counter on it for each creature that died under your control this turn.
+//
+Burn Together {R}
+Sorcery — Adventure
+Target creature you control deals damage equal to its power to any other target. Then sacrifice it.
+
+Case of the Gateway Express {1}{W}
+Enchantment — Case
+When this Case enters, choose target creature you don't control. Each creature you control deals 1 damage to that creature.
+To solve — Three or more creatures attacked this turn. (If unsolved, solve at the beginning of your end step.)
+Solved — Creatures you control get +1/+0.
+
+Clarion Spirit {1}{W}
+Creature — Spirit 2/2
+Whenever you cast your second spell each turn, create a 1/1 white Spirit creature token with flying.
+
+Curse of Disturbance {2}{B}
+Enchantment — Aura Curse
+Enchant player
+Whenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.
+
+Far {1}{U}
+Instant
+Return target creature to its owner's hand.
+Fuse (You may cast one or both halves of this card from your hand.)
+//
+Away {2}{B}
+Instant
+Target player sacrifices a creature of their choice.
+Fuse (You may cast one or both halves of this card from your hand.)
+
+Forgotten Cave
+Land
+This land enters tapped.
+{T}: Add {R}.
+Cycling {R} ({R}, Discard this card: Draw a card.)
+
+Fuss {2}{R/W}
+Instant
+Put a +1/+1 counter on each attacking creature you control.
+//
+Bother {4}{W/U}{W/U}
+Sorcery
+Create three 1/1 colorless Thopter artifact creature tokens with flying. Surveil 2.
+
+Gert and Old Lace, Runaways {2}{R/G}
+Legendary Creature — Human Dinosaur Hero 4/3
+Trample (This creature can deal excess combat damage to the player they're attacking.)
+When Gert and Old Lace enter, you may discard a card. If you do, search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+
+Goliath, Mass Manipulator {1}{G}
+Legendary Creature — Human Scientist Hero 2/2
+Reach (This creature can block creatures with flying.)
+Power-up — {4}{G}: Put two +1/+1 counters on Goliath. Then draw a card for each creature you control with power 4 or greater. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Greedy Freebooter {B}
+Creature — Human Pirate 1/1
+When this creature dies, scry 1 and create a Treasure token. (To scry 1, look at the top card of your library. You may put that card on the bottom. A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Grishnákh, Brash Instigator {2}{R}
+Legendary Creature — Goblin Soldier 1/1
+When Grishnákh enters, amass Orcs 2. When you do, until end of turn, gain control of target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power. Untap that creature. It gains haste until end of turn.
+
+Hidden Stockpile {W}{B}
+Enchantment
+Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, create a 1/1 colorless Servo artifact creature token.
+{1}, Sacrifice a creature: Scry 1.
+
+Hollow Marauder {6}{B}
+Creature — Specter Rogue 4/2
+This spell costs {1} less to cast for each creature card in your graveyard.
+Flying
+When this creature enters, any number of target opponents each discard a card. For each of those opponents who didn't discard a card with mana value 4 or greater, draw a card.
+
+Hopeless Nightmare {B}
+Enchantment
+When this enchantment enters, each opponent discards a card and loses 2 life.
+When this enchantment is put into a graveyard from the battlefield, scry 2.
+{2}{B}: Sacrifice this enchantment.
+
+Insidious Roots {B}{G}
+Enchantment
+Creature tokens you control have "{T}: Add one mana of any color."
+Whenever one or more creature cards leave your graveyard, create a 0/1 green Plant creature token, then put a +1/+1 counter on each Plant you control.
+
+Invasion of Amonkhet {1}{U}{B}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, each player mills three cards, then each opponent discards a card and you draw a card. (To mill three cards, a player puts the top three cards of their library into their graveyard.)
+//
+Lazotep Convert
+Creature — Zombie 4/4
+You may have this creature enter as a copy of any creature card in a graveyard, except it's a 4/4 black Zombie in addition to its other colors and types.
+
+Invasion of Mercadia {1}{R}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, you may discard a card. If you do, draw two cards.
+//
+Kyren Flamewright
+Creature — Goblin Spellshaper 3/3
+{2}{R}, {T}, Discard a card: Create two 1/1 blue and red Elemental creature tokens. Creatures you control get +1/+0 and gain haste until end of turn.
+
+Junkyard Genius {1}{B}{R}
+Creature — Human Artificer 2/2
+When this creature enters, create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
+{1}{B}{R}, Sacrifice another creature or artifact: Until end of turn, other creatures you control get +1/+0 and gain menace and haste.
+
+Lavaspur Boots {1}
+Artifact — Equipment
+Equipped creature gets +1/+0 and has haste and ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+Equip {1}
+
+Marauding Sphinx {3}{U}{U}
+Creature — Sphinx Rogue 3/5
+Flying, vigilance, ward {2}
+Whenever you commit a crime, surveil 2. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Marvel Boy, Noh-Varr {1}{R/W}
+Legendary Creature — Kree Soldier Hero 1/1
+Whenever another creature you control enters and whenever you activate a power-up ability, put a +1/+1 counter on Marvel Boy.
+
+Mobile Homestead {2}
+Artifact — Vehicle 3/3
+This Vehicle has haste as long as you control a Mount.
+Whenever this Vehicle attacks, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Neighborhood Guardian {1}{W}
+Creature — Unicorn 2/2
+Whenever another creature you control with power 2 or less enters, target creature you control gets +1/+1 until end of turn.
+
+Night Clubber {1}{B}{B}
+Creature — Human Warrior 2/2
+When this creature enters, creatures your opponents control get -1/-1 until end of turn.
+Blitz {2}{B} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Norn's Inquisitor {1}{W}
+Creature — Phyrexian Knight 1/1
+When this creature enters, incubate 2. (Create an Incubator token with two +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+Whenever a permanent you control transforms into a Phyrexian, put a +1/+1 counter on it.
+
+Orzhov Enforcer {1}{B}
+Creature — Human Rogue 1/2
+Deathtouch
+Afterlife 1 (When this creature dies, create a 1/1 white and black Spirit creature token with flying.)
+
+Oviya Pashiri, Sage Lifecrafter {G}
+Legendary Creature — Human Artificer 1/2
+{2}{G}, {T}: Create a 1/1 colorless Servo artifact creature token.
+{4}{G}, {T}: Create an X/X colorless Construct artifact creature token, where X is the number of creatures you control.
+
+Path to the World Tree {1}{G}
+Enchantment
+When this enchantment enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+{2}{W}{U}{B}{R}{G}, Sacrifice this enchantment: You gain 2 life and draw two cards. Target opponent loses 2 life. This enchantment deals 2 damage to up to one target creature. You create a 2/2 green Bear creature token.
+
+Prosperous Innkeeper {1}{G}
+Creature — Halfling Citizen 1/1
+When this creature enters, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Whenever another creature you control enters, you gain 1 life.
+
+Pteramander {U}
+Creature — Salamander Drake 1/1
+Flying
+{7}{U}: Adapt 4. This ability costs {1} less to activate for each instant and sorcery card in your graveyard. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)
+
+Push {1}{W/B}
+Sorcery
+Destroy target tapped creature.
+//
+Pull {4}{B/R}{B/R}
+Sorcery
+Put up to two target creature cards from a single graveyard onto the battlefield under your control. They gain haste until end of turn. Sacrifice them at the beginning of the next end step.
+
+Ruin-Lurker Bat {W}
+Creature — Bat 1/1
+Flying, lifelink
+At the beginning of your end step, if you descended this turn, scry 1. (You descended if a permanent card was put into your graveyard from anywhere.)
+
+Ruthless Lawbringer {1}{W}{B}
+Creature — Vampire Assassin 3/2
+When this creature enters, you may sacrifice another creature. When you do, destroy target nonland permanent.
+
+Shi'ar Soldier {1}{U}
+Creature — Shi'ar Soldier 1/3
+Flying
+{U}, {T}: Return another target permanent you control to its owner's hand. Activate only during your turn.
+
+Shrouded Shepherd {1}{W}
+Creature — Spirit Warrior 2/2
+When this creature enters, target creature you control gets +2/+2 until end of turn.
+//
+Cleave Shadows {1}{B}
+Sorcery — Adventure
+Creatures your opponents control get -1/-1 until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Shuri, Vibranium Technologist {2}{W/U}
+Legendary Creature — Human Artificer Hero 2/2
+Vigilance
+When Shuri enters, choose one —
+• Create a 1/1 colorless Robot Hero artifact creature token with flying.
+• Draw a card.
+
+Skyshroud Ambush {1}{G}
+Instant
+Target creature you control fights target creature you don't control. When the creature you control wins the fight, draw a card.
+
+Spinewoods Armadillo {4}{G}{G}
+Creature — Armadillo 7/7
+Reach
+Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
+{1}{G}, Discard this card: Search your library for a basic land card or a Desert card, reveal it, put it into your hand, then shuffle. You gain 3 life.
+
+Steadfast Unicorn {W}
+Creature — Unicorn 1/2
+{3}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn. Activate only during your turn. (Attacking doesn't cause them to tap.)
+
+Stubborn Burrowfiend {1}{G}
+Creature — Badger Beast Mount 2/2
+Whenever this creature becomes saddled for the first time each turn, mill two cards, then this creature gets +X/+X until end of turn, where X is the number of creature cards in your graveyard.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+The Bath Song {3}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Draw two cards, then discard a card.
+III — Shuffle any number of target cards from your graveyard into your library. Add {U}{U}.
+
+The Duke, Rebel Sentry {W}
+Legendary Creature — Human Rebel Ally 0/1
+The Duke enters with a +1/+1 counter on him.
+{T}, Remove a counter from The Duke: Put a +1/+1 counter on another target creature you control. It gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+This Town Ain't Big Enough {4}{U}
+Instant
+This spell costs {3} less to cast if it targets a permanent you control.
+Return up to two target nonland permanents to their owners' hands.
+
+Tibalt, Rakish Instigator {2}{R}
+Legendary Planeswalker — Tibalt 5
+Your opponents can't gain life.
+−2: Create a 1/1 red Devil creature token with "When this token dies, it deals 1 damage to any target."
+
+Torch the Witness {X}{R}
+Sorcery
+Torch the Witness deals twice X damage to target creature. If excess damage was dealt to that creature this way, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Tyvar's Stand {X}{G}
+Instant
+Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn. (It can't be the target of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy it.)
+
+Ultimo, Civilization's End {4}{B}{B}
+Legendary Artifact Creature — Robot Villain 6/5
+Menace (This creature can't be blocked except by two or more creatures.)
+When Ultimo enters, each opponent sacrifices a creature of their choice.
+{2}{B}, Discard this card: Each opponent sacrifices a creature of their choice.
+
+Vengeful Rebel {2}{B}
+Creature — Aetherborn Warrior 3/2
+Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, target creature an opponent controls gets -3/-3 until end of turn.
+
+Victor Timely, Wily Tycoon {4}{U}
+Legendary Creature — Human Artificer Villain 3/4
+When Victor Timely enters, you may cast target artifact, instant, or sorcery card with mana value 4 or less from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.
+
+Watcher of the Spheres {W}{U}
+Creature — Bird Wizard 2/2
+Flying
+Creature spells with flying you cast cost {1} less to cast.
+Whenever another creature you control with flying enters, this creature gets +1/+1 until end of turn.
+
+Wizard's Rockets {1}
+Artifact
+This artifact enters tapped.
+{X}, {T}, Sacrifice this artifact: Add X mana in any combination of colors.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Woodland Acolyte {2}{W}
+Creature — Human Cleric 2/2
+When this creature enters, draw a card.
+//
+Mend the Wilds {G}
+Instant — Adventure
+Put target permanent card from your graveyard on top of your library. (Then exile this card. You may cast the creature later from exile.)

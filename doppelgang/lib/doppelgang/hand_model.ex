@@ -20,7 +20,7 @@ defmodule Doppelgang.HandModel do
   its answer; `fit/2` trains it with Nx and `value/2` evaluates it in plain Elixir.
   """
 
-  alias Doppelgang.{Card, Odds, Synergy, Traits, Worth}
+  alias Doppelgang.{Card, NetSizes, Odds, Synergy, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @turns 1..4
@@ -28,7 +28,6 @@ defmodule Doppelgang.HandModel do
   # Below this many cards a hand is kept whatever it is.
   @floor 4
   @samples 48
-  @units 32
 
   @names ["cards", "on the play"] ++
            Enum.map(0..6, &"#{&1} lands") ++
@@ -626,7 +625,7 @@ defmodule Doppelgang.HandModel do
   @doc """
   Fits a model on `rows` and `held` (`[{features, won}]`, `won` a chance or 0/1), `held` choosing
   the epoch. Options: `:nets` (how many differently seeded networks to average, default 3),
-  `:hidden` (32), `:epochs` (40), `:batch` (512), `:rate`, `:decay`, `:seed`, `:start` (a model to go
+  `:hidden`, `:epochs` (40), `:batch` (512), `:rate`, `:decay`, `:seed`, `:start` (a model to go
   on from; each
   net keeps its own standardising).
   """
@@ -639,11 +638,11 @@ defmodule Doppelgang.HandModel do
     nets =
       for i <- 0..(count - 1) do
         MLP.fit(x, y,
-          hidden: Keyword.get(opts, :hidden, @units),
+          hidden: Keyword.get(opts, :hidden, NetSizes.units(:hand)),
           epochs: Keyword.get(opts, :epochs, 40),
           batch: Keyword.get(opts, :batch, 512),
-          rate: Keyword.get(opts, :rate, 0.002),
-          decay: Keyword.get(opts, :decay, 0.003),
+          rate: Keyword.get(opts, :rate, 0.001),
+          decay: Keyword.get(opts, :decay, [1.0, 10.0]),
           seed: Keyword.get(opts, :seed, 1) + i,
           start: start && Enum.at(start.nets, i),
           validation: validation
@@ -673,8 +672,7 @@ defmodule Doppelgang.HandModel do
 
   @doc "Saves a model."
   def save(model, path) do
-    File.mkdir_p!(Path.dirname(path))
-    File.write!(path, :erlang.term_to_binary(model))
+    Doppelgang.Net.write(path, model)
   end
 
   @doc "`model` reading all of `names/0`, valuing every hand as it did (`Doppelgang.Widen`)."
@@ -683,12 +681,12 @@ defmodule Doppelgang.HandModel do
       for net <- nets do
         net
         |> Map.put(:names, Doppelgang.Widen.names(net, @names))
-        |> Doppelgang.Widen.lists(@names, @units)
+        |> Doppelgang.Widen.lists(@names, NetSizes.units(:hand))
       end
 
     %{model | nets: nets}
   end
 
   @doc "Loads a model saved with `save/2`."
-  def load(path), do: path |> File.read!() |> :erlang.binary_to_term()
+  def load(path), do: Doppelgang.Net.read!(path)
 end

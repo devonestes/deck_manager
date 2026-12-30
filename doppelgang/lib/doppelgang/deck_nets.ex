@@ -31,6 +31,7 @@ defmodule Doppelgang.DeckNets do
   alias Doppelgang.{
     DeckChoice,
     ArchetypeLean,
+    BuildStudent,
     Card,
     CardModel,
     DeckModel,
@@ -41,6 +42,7 @@ defmodule Doppelgang.DeckNets do
     Value
   }
 
+  alias Doppelgang.Agents.Student
   alias Doppelgang.Progress.Identity
 
   @min_share 0.4
@@ -321,17 +323,24 @@ defmodule Doppelgang.DeckNets do
     params = Path.join(folder, "params.etf")
 
     if File.exists?(params) do
-      value = Path.join(folder, "value.etf")
-
+      # (Whatever size they were saved with, they come in today's, saying the same: `Doppelgang.NetSizes`.)
       entry = %{
         params: read(params),
-        value: if(File.exists?(value), do: Value.load(value)),
+        value: optional(folder, "value.etf", &position/1),
         meta: read(Path.join(folder, "meta.etf")) || %{},
-        pick: optional(folder, "pick.etf", &(&1 |> PickModel.load() |> PickModel.ready())),
-        student: optional(folder, "student.etf", &read/1),
-        deck_value: optional(folder, "deck_value.etf", &DeckModel.load/1),
-        card_value: optional(folder, "card_value.etf", &CardModel.load/1),
-        hand_value: optional(folder, "hand_value.etf", &HandModel.load/1),
+        pick:
+          optional(
+            folder,
+            "pick.etf",
+            &(&1 |> PickModel.load() |> PickModel.widen() |> PickModel.ready())
+          ),
+        student: optional(folder, "student.etf", &(&1 |> read() |> BuildStudent.widen())),
+        deck_value:
+          optional(folder, "deck_value.etf", &(&1 |> DeckModel.load() |> DeckModel.widen())),
+        card_value:
+          optional(folder, "card_value.etf", &(&1 |> CardModel.load() |> CardModel.widen())),
+        hand_value:
+          optional(folder, "hand_value.etf", &(&1 |> HandModel.load() |> HandModel.widen())),
         timing: optional(folder, "timing.etf", &PickTiming.load/1),
         versions: versions(folder)
       }
@@ -362,6 +371,18 @@ defmodule Doppelgang.DeckNets do
     # what the land is worth to any deck.
     middle = mean(rated)
     Map.merge(rated, Map.new(lands, &{&1.name, middle + scale * offsets[&1.name]}))
+  end
+
+  @doc "The judge of positions saved in `file` with the rankers of options it carries, in today's size."
+  def position(file) do
+    case Value.load(file) do
+      %{archetype: set} = net when is_binary(set) or is_atom(set) ->
+        net = Value.widen(net, to_string(set))
+        if net[:student], do: Map.update!(net, :student, &Student.widen/1), else: net
+
+      net ->
+        net
+    end
   end
 
   defp environment(%{place: {environment, _}}), do: environment
@@ -1011,11 +1032,10 @@ defmodule Doppelgang.DeckNets do
   ## Files
 
   defp read(file) do
-    if File.exists?(file), do: file |> File.read!() |> :erlang.binary_to_term()
+    if File.exists?(file), do: Doppelgang.Net.read!(file)
   end
 
   defp write(file, term) do
-    File.mkdir_p!(Path.dirname(file))
-    File.write!(file, :erlang.term_to_binary(term))
+    Doppelgang.Net.write(file, term)
   end
 end

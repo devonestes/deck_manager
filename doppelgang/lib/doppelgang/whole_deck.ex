@@ -396,7 +396,7 @@ defmodule Doppelgang.WholeDeck do
         else: "#{mana_note}, too few games to weigh it"
 
     {hands, hand_notes} = hands(cfg, bots, played, cards)
-    judges = judges(judges, cards, mana, blend, played, turn)
+    judges = judges(judges, cards, mana, blend, played, turn, cfg.workers)
 
     # How a game stands and what a play is worth in it: from everybody's games first, those of the last turns too.
     new = play_games(pods, taught)
@@ -405,7 +405,8 @@ defmodule Doppelgang.WholeDeck do
       PlayFit.learn(
         Map.new(bots.ids, &{&1, bots.play.entries[&1].value}),
         bots.shared[:consider_model],
-        [new | Map.get(cfg, :play_games, [])] ++ List.wrap(saved.play)
+        [new | Map.get(cfg, :play_games, [])] ++ List.wrap(saved.play),
+        cfg.workers
       )
 
     decks =
@@ -515,7 +516,7 @@ defmodule Doppelgang.WholeDeck do
 
   # The deck judges fitted on all games, with what mana is worth and how much their word counts beside it
   # (`Doppelgang.Judgement`): `%{type => {judge, note}}`.
-  defp judges(judges, cards, mana, blend, games, turn) do
+  defp judges(judges, cards, mana, blend, games, turn, workers) do
     ratings = Map.new(cards, fn {id, model} -> {id, DeckNets.ratings(model)} end)
 
     judges
@@ -523,7 +524,10 @@ defmodule Doppelgang.WholeDeck do
       judge = Map.merge(judge, %{mana: mana[id], blend: blend})
       {id, Doppelgang.DeckModel.with_ratings(judge, ratings[id])}
     end)
-    |> DeckFit.deck_values(for(g <- games, do: Map.put(g, :pod, div(g.seed, 100))), seed: turn)
+    |> DeckFit.deck_values(for(g <- games, do: Map.put(g, :pod, div(g.seed, 100))),
+      seed: turn,
+      workers: workers
+    )
   end
 
   # How many games after a mulligan are asked what they had imagined one to be worth.
@@ -753,20 +757,23 @@ defmodule Doppelgang.WholeDeck do
   types: %{id => %{old:, new:, gain:, half:, pods:, worse:}}}`.
   """
   def compare(cfg, old, new, pods, base \\ 800_000_000) do
-    rows =
-      pmap(1..pods//1, cfg, {old, new}, fn {old, new}, k ->
-        seed = base + k
-        seats = DeckImprove.seats(old, seed)
-        mine = Enum.filter(0..7, &(rem(&1, 2) == rem(k, 2)))
-        play = &points(old, new, seats, mine, seed, &1, &2)
-        was = play.(nil, mine)
-        for i <- mine, do: %{pod: seed, id: seats[i], old: was[i], new: play.(i, [i])[i]}
-      end)
-      |> Enum.concat()
-
+    rows = compared(cfg, old, new, 1..pods//1, base)
     if rows == [], do: raise("no check draft worked, see #{cfg.home}/crashes")
-
     verdicts(rows)
+  end
+
+  @doc "What `compare/5` plays, for its drafts `range`: `[%{pod:, id:, old:, new:}]`, a measured seat each."
+  def compared(cfg, old, new, range, base \\ 800_000_000) do
+    range
+    |> pmap(cfg, {old, new}, fn {old, new}, k ->
+      seed = base + k
+      seats = DeckImprove.seats(old, seed)
+      mine = Enum.filter(0..7, &(rem(&1, 2) == rem(k, 2)))
+      play = &points(old, new, seats, mine, seed, &1, &2)
+      was = play.(nil, mine)
+      for i <- mine, do: %{pod: seed, id: seats[i], old: was[i], new: play.(i, [i])[i]}
+    end)
+    |> Enum.concat()
   end
 
   # The points of the seats `of` against all others, in the draft where seat `changed` (nobody: nil) is new and the rest

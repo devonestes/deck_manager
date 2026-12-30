@@ -1,0 +1,352 @@
+# The Vintage Cube's cards no set and no cube before had.
+
+Arwen, Mortal Queen {1}{G}{W}
+Legendary Creature — Elf Noble 2/2
+Arwen enters with an indestructible counter on her.
+{1}, Remove an indestructible counter from Arwen: Another target creature gains indestructible until end of turn. Put a +1/+1 counter and a lifelink counter on that creature and a +1/+1 counter and a lifelink counter on Arwen.
+
+Baleful Mastery {3}{B}
+Instant
+You may pay {1}{B} rather than pay this spell's mana cost.
+If the {1}{B} cost was paid, an opponent draws a card.
+Exile target creature or planeswalker.
+
+Bazaar of Baghdad
+Land
+{T}: Draw two cards, then discard three cards.
+
+Bonehoard Dracosaur {3}{R}{R}
+Creature — Dinosaur Dragon 5/5
+Flying, first strike
+At the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.
+
+Bonny Pall, Clearcutter {3}{G}{U}{U}
+Legendary Creature — Giant Scout 6/5
+Reach
+When Bonny Pall enters, create Beau, a legendary blue Ox creature token with "Beau's power and toughness are each equal to the number of lands you control."
+Whenever you attack, draw a card, then you may put a land card from your hand or graveyard onto the battlefield.
+
+Briarbridge Tracker {2}{G}
+Creature — Human Scout 2/3
+Vigilance (Attacking doesn't cause this creature to tap.)
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+As long as you control a token, this creature gets +2/+0.
+
+Caves of Chaos Adventurer {3}{R}
+Creature — Human Barbarian 5/3
+Trample
+When this creature enters, you take the initiative.
+Whenever this creature attacks, exile the top card of your library. If you've completed a dungeon, you may play that card this turn without paying its mana cost. Otherwise, you may play that card this turn.
+
+Channel {G}{G}
+Sorcery
+Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.
+
+Chaos Defiler {3}{B}{R}
+Artifact Creature — Demon Construct 5/4
+Trample
+Battle Cannon — When this creature enters or dies, for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random.
+
+Comet, Stellar Pup {2}{R}{W}
+Legendary Planeswalker — Comet 5
+0: Roll a six-sided die.
+1 or 2 — [+2], then create two 1/1 green Squirrel creature tokens. They gain haste until end of turn.
+3 — [−1], then return a card with mana value 2 or less from your graveyard to your hand.
+4 or 5 — Comet deals damage equal to the number of loyalty counters on him to a creature or player, then [−2].
+6 — [+1], and you may activate Comet's loyalty ability two more times this turn.
+
+Crucible of Worlds {3}
+Artifact
+You may play lands from your graveyard.
+
+Dryad of the Ilysian Grove {2}{G}
+Enchantment Creature — Nymph Dryad 2/4
+You may play an additional land on each of your turns.
+Lands you control are every basic land type in addition to their other types.
+
+Elemental Eruption {4}{R}{R}
+Sorcery
+Create a 4/4 red Dragon Elemental creature token with flying and prowess.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Elspeth, Knight-Errant {2}{W}{W}
+Legendary Planeswalker — Elspeth 4
++1: Create a 1/1 white Soldier creature token.
++1: Target creature gets +3/+3 and gains flying until end of turn.
+−8: You get an emblem with "Artifacts, creatures, enchantments, and lands you control have indestructible."
+
+Esper Sentinel {W}
+Artifact Creature — Human Soldier 1/1
+Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.
+
+Eureka {2}{G}{G}
+Sorcery
+Starting with you, each player may put a permanent card from their hand onto the battlefield. Repeat this process until no one puts a card onto the battlefield.
+
+Exploration {G}
+Enchantment
+You may play an additional land on each of your turns.
+
+Feywild Caretaker {4}{U}
+Creature — Orc Wizard 3/4
+When this creature enters, you take the initiative.
+At the beginning of your end step, if you have the initiative, create a 1/1 blue Faerie Dragon creature token with flying.
+
+Gemstone Mine
+Land
+This land enters with three mining counters on it.
+{T}, Remove a mining counter from this land: Add one mana of any color. If there are no mining counters on this land, sacrifice it.
+
+Glissa Sunslayer {1}{B}{G}
+Legendary Creature — Phyrexian Zombie Elf 3/3
+First strike, deathtouch
+Whenever Glissa Sunslayer deals combat damage to a player, choose one —
+• You draw a card and lose 1 life.
+• Destroy target enchantment.
+• Remove up to three counters from target permanent.
+
+Goldvein Hydra {X}{G}
+Creature — Hydra 0/0
+Vigilance, trample, haste
+This creature enters with X +1/+1 counters on it.
+When this creature dies, create a number of tapped Treasure tokens equal to its power.
+
+Golos, Tireless Pilgrim {5}
+Legendary Artifact Creature — Scout 3/5
+When Golos enters, you may search your library for a land card, put that card onto the battlefield tapped, then shuffle.
+{2}{W}{U}{B}{R}{G}: Exile the top three cards of your library. You may play them this turn without paying their mana costs.
+
+Grave Titan {4}{B}{B}
+Creature — Giant 6/6
+Deathtouch
+Whenever this creature enters or attacks, create two 2/2 black Zombie creature tokens.
+
+Hostile Investigator {3}{B}
+Creature — Ogre Rogue Detective 4/3
+When this creature enters, target opponent discards a card.
+Whenever one or more players discard one or more cards, investigate. This ability triggers only once each turn. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Intrepid Adversary {1}{W}
+Creature — Human Scout 3/1
+Lifelink
+When this creature enters, you may pay {1}{W} any number of times. When you pay this cost one or more times, put that many valor counters on this creature.
+Creatures you control get +1/+1 for each valor counter on this creature.
+
+Kaervek, the Punisher {1}{B}{B}
+Legendary Creature — Human Warlock 3/3
+Whenever you commit a crime, exile up to one target black card from your graveyard and copy it. You may cast the copy. If you do, you lose 2 life. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime. Copies of permanent spells become tokens.)
+
+Kroxa, Titan of Death's Hunger {B}{R}
+Legendary Creature — Elder Giant 6/6
+When Kroxa enters, sacrifice it unless it escaped.
+Whenever Kroxa enters or attacks, each opponent discards a card, then each opponent who didn't discard a nonland card this way loses 3 life.
+Escape—{B}{B}{R}{R}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+
+Leovold, Emissary of Trest {B}{G}{U}
+Legendary Creature — Elf Advisor 3/3
+Each opponent can't draw more than one card each turn.
+Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.
+
+Lim-Dûl's Vault {U}{B}
+Instant
+Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards on the bottom of your library in any order, then look at the top five cards of your library. Then shuffle and put the last cards you looked at this way on top in any order.
+
+Nishoba Brawler {1}{G}
+Creature — Cat Warrior */3
+Trample
+Domain — Nishoba Brawler's power is equal to the number of basic land types among lands you control.
+
+Passageway Seer {3}{B}
+Creature — Tiefling Warlock 2/2
+Lifelink
+When this creature enters, you take the initiative.
+At the beginning of your end step, if you have the initiative, put a +1/+1 counter on this creature.
+
+Phyrexian Revoker {2}
+Artifact Creature — Phyrexian Horror 2/1
+As this creature enters, choose a nonland card name.
+Activated abilities of sources with the chosen name can't be activated.
+
+Rampaging Raptor {2}{R}{R}
+Creature — Dinosaur 4/4
+Trample, haste
+{2}{R}: This creature gets +2/+0 until end of turn.
+Whenever this creature deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls or battle that player protects.
+
+Ramunap Excavator {2}{G}
+Creature — Snake Cleric 2/3
+You may play lands from your graveyard.
+
+Relic of Progenitus {1}
+Artifact
+{T}: Target player exiles a card from their graveyard.
+{1}, Exile this artifact: Exile all graveyards. Draw a card.
+
+Restless Vents
+Land
+This land enters tapped.
+{T}: Add {B} or {R}.
+{1}{B}{R}: Until end of turn, this land becomes a 2/3 black and red Insect creature with menace. It's still a land.
+Whenever this land attacks, you may discard a card. If you do, draw a card.
+
+Rite of Flame {R}
+Sorcery
+Add {R}{R}, then add {R} for each card named Rite of Flame in each graveyard.
+
+Robber of the Rich {1}{R}
+Creature — Human Archer Rogue 2/2
+Reach, haste
+Whenever this creature attacks, if defending player has more cards in hand than you, exile the top card of their library. During any turn you attacked with a Rogue, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.
+
+Samwise the Stouthearted {1}{W}
+Legendary Creature — Halfling Peasant 2/1
+Flash
+When Samwise enters, choose up to one target permanent card in your graveyard that was put there from the battlefield this turn. Return it to your hand. Then the Ring tempts you.
+
+Seasoned Dungeoneer {3}{W}
+Creature — Human Warrior 3/4
+When this creature enters, you take the initiative.
+Whenever you attack, target attacking Cleric, Rogue, Warrior, or Wizard gains protection from creatures until end of turn. It explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on the creature, then put the card back or put it into your graveyard.)
+
+Securitron Squadron {1}{W}
+Artifact Creature — Robot 2/2
+Squad {3} (As an additional cost to cast this spell, you may pay {3} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Vigilance
+Whenever a creature token you control enters, put a +1/+1 counter on it.
+
+Seething Song {2}{R}
+Instant
+Add {R}{R}{R}{R}{R}.
+
+Selvala, Eager Trailblazer {2}{G}{W}
+Legendary Creature — Elf Scout 4/5
+Vigilance
+Whenever you cast a creature spell, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+{T}: Choose a color. Add one mana of that color for each different power among creatures you control.
+
+Seraphic Steed {G}{W}
+Creature — Unicorn Mount 2/2
+First strike, lifelink
+Whenever this creature attacks while saddled, create a 3/3 white Angel creature token with flying.
+Saddle 4 (Tap any number of other creatures you control with total power 4 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Student of Warfare {W}
+Creature — Human Knight 1/1
+Level up {W} ({W}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 2-6
+3/3
+First strike
+LEVEL 7+
+4/4
+Double strike
+
+Summon: Yojimbo {3}{W}
+Enchantment Creature — Saga Samurai 5/5
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I — Exile target artifact, enchantment, or tapped creature an opponent controls.
+II, III — Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures.
+IV — Create X Treasure tokens, where X is the number of opponents who control a creature with power 4 or greater.
+Vigilance
+
+Survival of the Fittest {1}{G}
+Enchantment
+{G}, Discard a creature card: Search your library for a creature card, reveal that card, put it into your hand, then shuffle.
+
+Suspicious Stowaway {1}{U}
+Creature — Human Rogue Werewolf 1/1
+This creature can't be blocked.
+Whenever this creature deals combat damage to a player, draw a card, then discard a card.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Seafaring Werewolf
+Creature — Werewolf 2/1
+This creature can't be blocked.
+Whenever this creature deals combat damage to a player, draw a card.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Sylvan Caryatid {1}{G}
+Creature — Plant 0/3
+Defender, hexproof
+{T}: Add one mana of any color.
+
+Talisman of Conviction {2}
+Artifact
+{T}: Add {C}.
+{T}: Add {R} or {W}. This artifact deals 1 damage to you.
+
+Talisman of Indulgence {2}
+Artifact
+{T}: Add {C}.
+{T}: Add {B} or {R}. This artifact deals 1 damage to you.
+
+Territorial Kavu {R}{G}
+Creature — Kavu */*
+Domain — Territorial Kavu's power and toughness are each equal to the number of basic land types among lands you control.
+Whenever this creature attacks, choose one —
+• Discard a card. If you do, draw a card.
+• Exile up to one target card from a graveyard.
+
+Thalia, Guardian of Thraben {1}{W}
+Legendary Creature — Human Soldier 2/1
+First strike
+Noncreature spells cost {1} more to cast.
+
+Tribal Flames {1}{R}
+Sorcery
+Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.
+
+Trinket Mage {2}{U}
+Creature — Human Wizard 2/2
+When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.
+
+True-Name Nemesis {1}{U}{U}
+Creature — Merfolk Rogue 3/1
+As this creature enters, choose a player.
+This creature has protection from the chosen player.
+
+Ulamog, the Ceaseless Hunger {10}
+Legendary Creature — Eldrazi 10/10
+When you cast this spell, exile two target permanents.
+Indestructible
+Whenever Ulamog attacks, defending player exiles the top twenty cards of their library.
+
+Ulvenwald Oddity {2}{G}{G}
+Creature — Beast 4/4
+Trample, haste
+{5}{G}{G}: Transform this creature.
+//
+Ulvenwald Behemoth
+Creature — Beast Horror 8/8
+Trample, haste
+Other creatures you control get +1/+1 and have trample and haste.
+
+Undermountain Adventurer {3}{G}
+Creature — Giant Warrior 3/4
+Vigilance
+When this creature enters, you take the initiative.
+{T}: Add {G}{G}. If you've completed a dungeon, add six {G} instead.
+
+Unmarked Grave {1}{B}
+Sorcery
+Search your library for a nonlegendary card, put that card into your graveyard, then shuffle.
+
+Vindicate {1}{W}{B}
+Sorcery
+Destroy target permanent.
+
+Virtue of Persistence {5}{B}{B}
+Enchantment
+At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control.
+//
+Locthwain Scorn {1}{B}
+Sorcery — Adventure
+Target creature gets -3/-3 until end of turn. You gain 2 life.
+
+White Plume Adventurer {2}{W}
+Creature — Orc Cleric 3/3
+When this creature enters, you take the initiative.
+At the beginning of each opponent's upkeep, untap a creature you control. If you've completed a dungeon, untap all creatures you control instead.
+
+Wrath of God {2}{W}{W}
+Sorcery
+Destroy all creatures. They can't be regenerated.

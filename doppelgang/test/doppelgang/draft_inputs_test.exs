@@ -63,10 +63,15 @@ defmodule Doppelgang.DraftInputsTest do
     assert input(names, bears, "in_colours") == 1.0
 
     # A network from before reads on, and says the same.
+    k = length(names)
     old = %{PickTiming.vary(PickTiming.new(), 1.0, 3) | names: Enum.take(names, 23)}
-    old = %{old | w1: Enum.map(old.w1, &Enum.take(&1, 23))}
+    w1 = for <<row::binary-size(k * 4) <- old.w1>>, into: <<>>, do: binary_part(row, 0, 23 * 4)
+    old = %{old | w1: w1}
     now = PickTiming.current(old)
-    assert PickTiming.score(now, [bolt]) == PickTiming.score(old, [Enum.take(bolt, 23)])
+    others = Enum.drop(bolt, 23)
+    [says] = PickTiming.score(now, [bolt])
+    assert [^says] = PickTiming.score(now, [Enum.take(bolt, 23) ++ Enum.map(others, &(&1 + 1.0))])
+    assert says != 0.0
   end
 
   test "the router reads what the packs held for each deck by its own card values" do

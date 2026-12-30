@@ -332,7 +332,6 @@ defmodule Mix.Tasks.Doppelgang.Trophy do
         validation: held,
         hidden: 16,
         epochs: ctx.epochs,
-        decay: 0.001,
         seed: seed
       )
 

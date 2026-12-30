@@ -31,7 +31,8 @@ defmodule Doppelgang.Value.MLPTest do
   end
 
   test "the plain Elixir prediction is the network's" do
-    model = Value.train(rows(500, 3), model: :mlp, hidden: 8, epochs: 3)
+    net = Value.train(rows(500, 3), model: :mlp, hidden: 8, epochs: 3)
+    model = Doppelgang.Net.unpack(net)
     [features | _] = for {x, _} <- rows(5, 4), do: x
 
     z =
@@ -44,7 +45,9 @@ defmodule Doppelgang.Value.MLPTest do
        Nx.tensor(model.w2, type: :f32), Nx.tensor(model.b2, type: :f32)}
 
     expected = z |> then(&MLP.logits(params, &1)) |> Nx.sigmoid() |> Nx.to_flat_list() |> hd()
-    assert_in_delta Value.predict(model, features), expected, 1.0e-4
+
+    for m <- [net, model],
+        do: assert_in_delta(Value.predict(m, features), expected, 1.0e-4)
   end
 
   # 100 Ornithopters' first network had seen next to none of most deck types: such a deck moved its
@@ -61,7 +64,7 @@ defmodule Doppelgang.Value.MLPTest do
         {[ahead | rest] ++ [1.0 - rare, rare], ahead > 0}
       end
 
-    model = Value.train(rows, model: :mlp, epochs: 5)
+    model = rows |> Value.train(model: :mlp, epochs: 5) |> Doppelgang.Net.unpack()
     assert model.sd |> Enum.take(-2) |> Enum.all?(&(&1 >= 0.29))
 
     level = List.duplicate(0.0, width)
@@ -73,7 +76,11 @@ defmodule Doppelgang.Value.MLPTest do
     on_exit(fn -> File.rm(file) end)
     old = %{model | sd: Enum.take(model.sd, width) ++ [1.0e-4, 1.0e-4]}
     Value.save(Map.put(old, :archetype, %{}), file)
-    assert Enum.take(Value.load(file).sd, -2) == [0.3, 0.3]
-    assert Enum.take(Value.load(file).sd, width) == Enum.take(model.sd, width)
+
+    for sd <- Enum.take(Doppelgang.Net.list(Value.load(file).sd), -2),
+        do: assert_in_delta(sd, 0.3, 1.0e-6)
+
+    assert Enum.take(Doppelgang.Net.list(Value.load(file).sd), width) ==
+             Enum.take(model.sd, width)
   end
 end

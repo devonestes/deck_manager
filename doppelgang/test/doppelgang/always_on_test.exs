@@ -27,7 +27,7 @@ defmodule Doppelgang.AlwaysOnTest do
     # A student that likes blue cards: the same pool makes another deck.
     names = BuildStudent.names()
     blue = Enum.find_index(names, &(&1 == "U"))
-    fresh = BuildStudent.fresh()
+    fresh = Doppelgang.Net.unpack(BuildStudent.fresh())
     one = List.replace_at(List.duplicate(0.0, length(names)), blue, 1.0)
     keen = %{fresh | w1: [one | tl(fresh.w1)], w2: [6.0 | tl(fresh.w2)]}
 
@@ -88,7 +88,7 @@ defmodule Doppelgang.AlwaysOnTest do
 
     for {_, net} <- Student.widen(%{}) do
       row = Student.features(view, :pass, true)
-      assert length(row) == length(Student.names()) and length(row) == length(net.mean)
+      assert length(row) == length(Student.names()) and length(row) == Doppelgang.Net.width(net)
       assert Enum.all?(row, &is_float/1)
       assert Doppelgang.Value.MLP.predict(net, row) == 0.5
     end

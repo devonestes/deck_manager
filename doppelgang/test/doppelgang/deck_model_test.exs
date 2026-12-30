@@ -58,6 +58,8 @@ defmodule Doppelgang.DeckModelTest do
     features = Map.new(Enum.with_index(rows), fn {r, i} -> {i, r} end)
     assert DeckModel.evaluate(model, features, held).accuracy > 0.85
 
+    model = Doppelgang.Net.unpack(model)
+
     params =
       {Nx.tensor(model.w1) |> Nx.transpose(), Nx.tensor(model.b1), Nx.tensor(model.w2),
        Nx.tensor(model.u), Nx.tensor(model.play)}

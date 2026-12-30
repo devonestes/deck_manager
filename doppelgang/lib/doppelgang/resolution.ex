@@ -429,11 +429,18 @@ defmodule Doppelgang.Resolution do
           context: %{left: max}
         }
 
-      {:exile, :hand} ->
+      {:exile, zone} ->
         %Decision{
           player: p,
-          kind: :exile_from_hand,
+          kind: if(zone == :hand, do: :exile_from_hand, else: :exile_from_graveyard),
           options: for(o <- cards, do: {:exile, o.id}) ++ done
+        }
+
+      {:reveal, :hand} ->
+        %Decision{
+          player: p,
+          kind: :reveal_from_hand,
+          options: for(o <- cards, do: {:reveal, o.id}) ++ done
         }
 
       {action, :hand} when action in [:battlefield, :manifest] ->
@@ -770,6 +777,9 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.54a: a creature they control as their Ring-bearer (the same one again, if they like).
+  def decision(%State{pending: {:resolving, _id, {:choose_room, p, rooms}, _}}),
+    do: %Decision{player: p, kind: :choose_room, options: for(room <- rooms, do: {:room, room})}
+
   def decision(%State{pending: {:resolving, _id, {:ring_bearer, p}, _}} = s) do
     options =
       for o <- s.battlefield,
@@ -1763,6 +1773,11 @@ defmodule Doppelgang.Resolution do
     |> run(spell, rest)
   end
 
+  def apply(%State{pending: {:resolving, id, {:choose_room, p, _}, rest}} = s, {:room, room}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    %{s | pending: nil} |> enter_room(p, room) |> run(spell, rest)
+  end
+
   def apply(
         %State{
           pending: {:resolving, id, {:each_card, [{p, min, max} | queue], what, chosen}, rest}
@@ -2535,6 +2550,9 @@ defmodule Doppelgang.Resolution do
       {:activate, source, i} ->
         Mana.activate(s, p, source, i)
 
+      :life_for_mana ->
+        Mana.life_for_mana(s, p)
+
       {:waterbend, id} ->
         cost = Mana.reduce_generic(cost, 1)
         s = s |> State.tap(id) |> State.event({:tap, id})
@@ -2794,6 +2812,13 @@ defmodule Doppelgang.Resolution do
   # was bargained" (702.166b), and the game's (`Doppelgang.Condition`).
   # The ability of a kicked permanent sees its source's kicker, as it last existed if it
   # has left (608.2h).
+  defp beaten?(_s, nil), do: true
+
+  defp beaten?(s, o) do
+    not Characteristics.has?(s, o, :indestructible) and
+      (o.deathtouched or o.damage >= Characteristics.toughness(s, o))
+  end
+
   defp holds?(s, %{ability: %{source: source}}, :kicked) do
     case known(s, source) do
       %{kicked: kicked} -> kicked
@@ -3069,6 +3094,19 @@ defmodule Doppelgang.Resolution do
   end
 
   # "If they do": something of this kind happened as the spell or ability resolved.
+  defp holds?(s, spell, :put_from_hand_this_way),
+    do: Enum.any?(events_of(s, spell), &match?({:put_from_hand, _, _}, &1))
+
+  # "Wins the fight": the other creature is dealt lethal damage in it, and this one isn't
+  # (704.5g-h, as seen just after the damage).
+  defp holds?(s, spell, {:won_fight, i, j}) do
+    [mine, other] = for k <- [i, j], do: Enum.at(spell.targets, k)
+    beaten? = fn {:permanent, id} -> beaten?(s, State.permanent(s, id)) end
+
+    Enum.any?(events_of(s, spell), &(elem(&1, 0) == :dealt_damage)) and beaten?.(other) and
+      not beaten?.(mine)
+  end
+
   defp holds?(s, spell, {:event_now, kind}),
     do: Enum.any?(events_of(s, spell), &(elem(&1, 0) == kind))
 
@@ -3140,6 +3178,12 @@ defmodule Doppelgang.Resolution do
   # "If at least one creature card was exiled this way".
   defp holds?(s, spell, {:milled_any, kind}),
     do: Enum.any?(milled_cards(s, spell), &card_kind?(&1.card, kind))
+
+  defp holds?(s, spell, {:exiled_any, {:not, type}}) do
+    Enum.any?(exiled_since(s, spell), fn {owner, id} ->
+      Enum.any?(State.player(s, owner).exile, &(&1.id == id and type not in &1.card.types))
+    end)
+  end
 
   defp holds?(s, spell, {:exiled_any, type}) do
     Enum.any?(exiled_since(s, spell), fn {owner, id} ->
@@ -4542,6 +4586,9 @@ defmodule Doppelgang.Resolution do
 
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
   # something, or that much generic mana.
+  defp unless_cost(s, spell, {:for_each, mana, {:amount, n}}),
+    do: times_cost(mana, amount(s, spell, n))
+
   defp unless_cost(s, spell, {:for_each, mana, count}),
     do: times_cost(mana, amount(s, spell, count))
 
@@ -4559,6 +4606,19 @@ defmodule Doppelgang.Resolution do
 
   defp amount(_s, _spell, n) when is_integer(n), do: n
   defp amount(_s, spell, :x), do: spell.x || 0
+
+  defp amount(s, spell, {:this_way, :revealed}),
+    do: s |> events_of(spell) |> Enum.count(&match?({:reveal_in_hand, _, _}, &1))
+
+  # 701.47: the power of the Army the latest amassing put its counters on.
+  defp amount(s, spell, :amassed_power) do
+    with {:amassed, army} <- Enum.find(events_of(s, spell), &match?({:amassed, _}, &1)),
+         %{} = o <- State.permanent(s, army) do
+      Characteristics.power(s, o)
+    else
+      _ -> 0
+    end
+  end
 
   defp amount(s, spell, {:happened_count, events}),
     do: Doppelgang.Triggers.happened(s, events, spell.controller, nil)
@@ -4935,7 +4995,11 @@ defmodule Doppelgang.Resolution do
     Enum.sum(
       for o <- s.battlefield,
           Target.matches?(s, o, requirement, spell.controller, source),
-          do: Map.get(o.counters, kind, 0)
+          do:
+            if(kind == :any,
+              do: Enum.sum(Map.values(o.counters)),
+              else: Map.get(o.counters, kind, 0)
+            )
     )
   end
 
@@ -5339,6 +5403,12 @@ defmodule Doppelgang.Resolution do
     case Enum.at(spell.targets, i) do
       {:player, p} -> length(State.hand(s, p))
       _ -> 0
+    end
+  end
+
+  defp amount(s, spell, :namesakes_in_graveyards) do
+    for {_, player} <- s.players, o <- player.graveyard, reduce: 0 do
+      n -> if o.card.name == spell.card.name, do: n + 1, else: n
     end
   end
 
@@ -6501,8 +6571,18 @@ defmodule Doppelgang.Resolution do
   defp target_index({:sacrifice_half, _round, _requirement, who}), do: who
   defp target_index({:pay_any_life, _effects}), do: :you
   defp target_index({:bites, _requirement, i}), do: i
+  defp target_index({:bites, _requirement, i, _n}), do: i
   defp target_index({:bite_each_other, i}), do: i
   defp target_index({:become_monarch}), do: :you
+  defp target_index({:take_initiative}), do: :you
+  defp target_index({:venture}), do: :you
+  defp target_index({:remove_from_combat, what}), do: what
+  defp target_index({:may_cast_milled}), do: :you
+  defp target_index({:more_loyalty, _n, what}), do: what
+  defp target_index({:damage_creature_or_player, _n}), do: :you
+  defp target_index({:shuffle_under_looked}), do: :you
+  defp target_index({:attack_costs, _n}), do: :you
+  defp target_index({:become_solved, what}), do: what
   defp target_index({:attach_to_token}), do: :source
   defp target_index({:attach_subject, i}), do: i
   defp target_index({:attach_target, i}), do: i
@@ -8325,10 +8405,28 @@ defmodule Doppelgang.Resolution do
 
   # 101.4: each player chooses their cards in turn order (what's chosen from a hand isn't
   # shown), then it happens to all of them at once: `:discard`, or `:battlefield`.
+  # (`who` may be `:you`, or the player who is the target of that index.)
   defp apply_effect(s, {:each_card, who, zone, kinds, {min, max}, action}, spell, nil) do
+    chosen? =
+      case who do
+        :each_player ->
+          fn _ -> true end
+
+        :each_opponent ->
+          &(&1 != spell.controller)
+
+        :you ->
+          &(&1 == spell.controller)
+
+        i when is_integer(i) ->
+          target = Enum.at(spell.targets, i)
+          legal? = target != nil and legal_target?(s, spell, i, target)
+          &(legal? and target == {:player, &1})
+      end
+
     queue =
       for p <- apnap(s),
-          who == :each_player or p != spell.controller,
+          chosen?.(p),
           action != :discard or not shielded?(s, spell, p, :cant_discard_by_opponents),
           do: {p, min, max}
 
@@ -8482,8 +8580,15 @@ defmodule Doppelgang.Resolution do
     do: State.add_effect(s, id, %{keywords: keywords})
 
   defp apply_effect(s, {:grant, keywords, _}, spell, {:permanent, id}) do
+    # 608.2b: whether a target is legal is seen once, before what the spell or ability itself makes
+    # of it ("gains protection from creatures ... . It explores": `Target.legal?/4`).
+    changes =
+      if Enum.any?(keywords, &match?({:protection, _}, &1)),
+        do: %{keywords: keywords, by_spell: spell.id},
+        else: %{keywords: keywords}
+
     s
-    |> State.add_effect(id, %{keywords: keywords})
+    |> State.add_effect(id, changes)
     |> State.event({:grant, spell.card.name, id, keywords})
   end
 
@@ -11116,6 +11221,10 @@ defmodule Doppelgang.Resolution do
     Damage.deal_all(s, dealt, :damage)
   end
 
+  # Or that much damage each.
+  defp apply_effect(s, {:bites, requirement, _, n}, spell, target),
+    do: Damage.deal_all(s, for(o <- every(s, requirement, spell), do: {o, target, n}), :damage)
+
   defp apply_effect(s, {:bite_each_other, _}, _spell, {:permanent, id}) do
     o = State.permanent(s, id)
     n = Characteristics.power(s, o)
@@ -11127,6 +11236,62 @@ defmodule Doppelgang.Resolution do
 
     Damage.deal_all(s, dealt, :damage)
   end
+
+  # 725.1, 725.4: a player who has it already takes it again, too.
+  defp apply_effect(s, {:take_initiative}, _spell, {:player, p}),
+    do: %{s | initiative: p} |> State.event({:initiative, p})
+
+  # 701.49: into the next room of the dungeon, which its player chooses if there are two; from
+  # the last room the dungeon is completed, and another begun.
+  defp apply_effect(s, {:venture}, _spell, {:player, p}) do
+    room = State.player(s, p).dungeon
+    s = if Doppelgang.Dungeon.last?(room), do: State.complete_dungeon(s, p), else: s
+
+    case Doppelgang.Dungeon.onwards(room) do
+      [room] -> enter_room(s, p, room)
+      rooms -> {:choice, {:choose_room, p, rooms}}
+    end
+  end
+
+  # One of the cards just milled, this turn (`Casting.milled/3`).
+  defp apply_effect(s, {:may_cast_milled}, spell, {:player, p}) do
+    ids = for o <- milled_since(s, spell), do: o.id
+    State.add_effect(s, nil, %{milled_cast: ids, player: p})
+  end
+
+  # 506.4.
+  defp apply_effect(s, {:remove_from_combat, _}, _spell, {:permanent, id}),
+    do: State.remove_from_combat(s, id)
+
+  defp apply_effect(s, {:more_loyalty, n, _}, _spell, {:permanent, id}),
+    do: %{s | activated: List.duplicate({:loyalty_more, id}, n) ++ s.activated}
+
+  # Any creature or player, chosen by its controller: opponents and theirs first.
+  defp apply_effect(s, {:damage_creature_or_player, n}, _spell, {:player, p}) do
+    creatures = for o <- Characteristics.creatures(s), do: {o.controller, {:permanent, o.id}}
+    all = for(q <- s.order, do: {q, {:player, q}}) ++ creatures
+    {own, theirs} = Enum.split_with(all, fn {q, _} -> q == p end)
+    {:choice, {:damage_one_of, p, for({_, target} <- theirs ++ own, do: target), n}}
+  end
+
+  # The cards looked at stay on top, the library under them shuffled.
+  defp apply_effect(s, {:shuffle_under_looked}, _spell, {:player, p}) do
+    looked = them(s, p)
+    rest = State.player(s, p).library -- looked
+
+    s
+    |> State.update_player(p, &%{&1 | library: rest})
+    |> State.shuffle_library(p)
+    |> State.update_player(p, &%{&1 | library: looked ++ &1.library, known_top: length(looked)})
+  end
+
+  defp apply_effect(s, {:attack_costs, n}, _spell, {:player, p}) do
+    State.add_effect(s, nil, %{attack_costs: n, player: p, until: {:next_turn, p}})
+  end
+
+  # 702.169b: a Case that's solved stays solved.
+  defp apply_effect(s, {:become_solved, _}, _spell, {:permanent, id}),
+    do: s |> State.update_permanent(id, &%{&1 | solved: true}) |> State.event({:solved, id})
 
   # 724.1, 724.3: a player who becomes the monarch takes it from whoever was.
   defp apply_effect(s, {:become_monarch}, _spell, {:player, p}),
@@ -11775,7 +11940,11 @@ defmodule Doppelgang.Resolution do
 
   # The activated ability of `o` that's resolving, as it's written ("except it has this ability").
   defp resolving_ability(s, o, %{ability: %{effects: effects}}),
-    do: Enum.find(Characteristics.abilities(s, o), &(Map.get(&1, :effects) == effects))
+    do:
+      Enum.find(
+        Characteristics.abilities(s, o) ++ Characteristics.triggers(s, o),
+        &(Map.get(&1, :effects) == effects)
+      )
 
   defp resolving_ability(_s, _o, _spell), do: nil
 
@@ -12417,6 +12586,10 @@ defmodule Doppelgang.Resolution do
     after_ ++ before
   end
 
+  # 309.4c: moving the venture marker into a room triggers its ability (`Doppelgang.Triggers`).
+  defp enter_room(s, p, room),
+    do: s |> State.update_player(p, &%{&1 | dungeon: room}) |> State.event({:room, p, room})
+
   # The next player with a card left to choose (`{player, at least, at most}`) chooses one;
   # once all have, the action is done to all of them at once.
   defp next_card(s, [], {zone, _kinds, action}, chosen), do: act_on_cards(s, zone, action, chosen)
@@ -12443,13 +12616,22 @@ defmodule Doppelgang.Resolution do
 
   defp can_enter?(_s, _p, _o), do: true
 
+  # 701.16a: revealed, and still in hand.
+  defp act_on_cards(s, :hand, :reveal, chosen) do
+    for {p, id} <- chosen, o = Enum.find(State.hand(s, p), &(&1.id == id)), reduce: s do
+      s -> State.event(s, {:reveal_in_hand, p, o.card.name})
+    end
+  end
+
   defp act_on_cards(s, zone, :exile, chosen) do
+    kind = if zone == :hand, do: :exile_from_hand, else: :exile_from_graveyard
+
     for {p, id} <- chosen, reduce: s do
       s ->
         {card, s} = State.move(s, p, zone, id, :exile)
 
         s
-        |> State.event({:exile_from_hand, p, card.card.name})
+        |> State.event({kind, p, card.card.name})
         |> State.event({:exiled_card, p, card.id})
     end
   end
@@ -13438,6 +13620,7 @@ defmodule Doppelgang.Resolution do
   # Its static abilities are effects on what they affect for the rest of the game, ones
   # that apply to later permanents too (`Doppelgang.Characteristics.effects_on/2`).
   # 114.3: it has no characteristics but its abilities, so it's a colourless source.
+  # (Its static abilities say what they affect once: `Characteristics.affects?/4`.)
   defp emblem(s, p, o, triggers, statics) do
     card = o.card.name <> " emblem"
     s = delayed(s, Enum.map(triggers, &Map.put(&1, :until, :game)), p, nil, card)

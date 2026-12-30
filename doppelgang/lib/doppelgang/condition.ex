@@ -27,7 +27,8 @@ defmodule Doppelgang.Condition do
     * `{:hand_exactly, n}`: they have exactly n cards in hand
     * `{:your_turn_at_most, n}`: it's their turn, one of their first n of the game
     * `:first_spell_this_game`: they haven't cast a spell this game
-    * `:monarch`: they're the monarch (724)
+    * `:monarch`: they're the monarch (724); `:initiative`: they have the initiative (725);
+      `:completed_dungeon`: they've completed a dungeon (309.7)
     * `:blessing`: they have the city's blessing (702.131); `{:player_has, flag}`: something else
       for the rest of the game (`:enduring_story`, of storied)
     * `:creature`: the object is a creature
@@ -240,6 +241,10 @@ defmodule Doppelgang.Condition do
     do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
 
   def holds?(game, :monarch, player, _object), do: game.monarch == player
+  def holds?(game, :initiative, player, _object), do: game.initiative == player
+
+  def holds?(game, :completed_dungeon, player, _object),
+    do: game.players[player].dungeons_completed > 0
 
   def holds?(game, {:player_has, flag}, player, _object),
     do: flag in game.players[player].has
@@ -781,6 +786,7 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+  def holds?(_game, {:source_is, :solved}, _player, %Doppelgang.Object{} = o), do: o.solved
 
   # 702.179: how a player's speed compares, none being less than 1.
   def holds?(game, :opponent_is_faster, player, _object) do

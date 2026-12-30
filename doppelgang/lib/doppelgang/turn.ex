@@ -736,7 +736,8 @@ defmodule Doppelgang.Turn do
          {[], s} <- zero_defense(s),
          {[], s} <- detach(s),
          {[], s} <- extra_roles(s),
-         {[], s} <- finish_sagas(s) do
+         {[], s} <- finish_sagas(s),
+         {[], s} <- complete_dungeons(s) do
       s |> remove_tokens() |> annihilate_counters() |> speed() |> ascend() |> check_players()
     else
       # 603.2: what these actions did triggers abilities from the game as it is now.
@@ -824,6 +825,24 @@ defmodule Doppelgang.Turn do
           do: o
 
     {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
+  end
+
+  # 704.5t, 309.6-7: a player in the last room of a dungeon has completed it once no room ability of it that
+  # has triggered is still to leave the stack.
+  defp complete_dungeons(s) do
+    done =
+      for p <- s.order,
+          room = State.player(s, p).dungeon,
+          Doppelgang.Dungeon.last?(room),
+          s.event_count == s.trigger_mark and s.triggered == [],
+          not Enum.any?(
+            s.stack,
+            &(&1.ability != nil and &1.controller == p and
+                &1.card.name == Doppelgang.Dungeon.name())
+          ),
+          do: p
+
+    {done, Enum.reduce(done, s, &State.complete_dungeon(&2, &1))}
   end
 
   # 714.4: a Saga with chapter abilities and as many lore counters as the last's number, that isn't the

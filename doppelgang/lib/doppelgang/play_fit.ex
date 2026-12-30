@@ -14,15 +14,20 @@ defmodule Doppelgang.PlayFit do
   """
 
   alias Doppelgang.Agents.Student
-  alias Doppelgang.{Value, WholeDeck}
+  alias Doppelgang.{Net, Value, WholeDeck, Workers}
 
   @every 3
+  # A new network's learning rate, and one's that goes on from what it knows.
   @rate 0.001
+  @on_rate 0.0003
   @epochs 40
   @smooth 0.5
-  @hidden_times 10
+  # Hidden cards are only guessed at in a game: what the networks read of them is believed less.
+  @hidden_times 5
   # Fits over other draws of a type's own games, averaged; everybody's are enough for one.
   @fits 5
+  # The labels a new network for a kind of choice needs.
+  @enough 400
   # The least a type's games held out must be, in positions, to tell two networks apart by.
   @least 20
 
@@ -33,7 +38,7 @@ defmodule Doppelgang.PlayFit do
   def keep(games, labels) do
     packs =
       for {pod, positions} <- games, {id, pack} <- positions, pack.n > 0 do
-        {id, {pod, pack |> thinned() |> Map.delete(:thinned)}}
+        {id, {pod, pack |> thinned() |> Map.delete(:thinned) |> Value.halved()}}
       end
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
@@ -53,26 +58,29 @@ defmodule Doppelgang.PlayFit do
   @doc "Every `k`th position of a side's `pack`, the last of the game (its first row) among them."
   def thin(%{n: n} = pack, _k) when n == 0, do: pack
 
-  def thin(%{x: x, y: y, n: n}, k) do
+  def thin(%{x: x, y: y, n: n} = pack, k) do
     width = div(byte_size(x), n)
     rows = 0..(n - 1)//k
 
-    %{
+    pack
+    |> Map.take([:half])
+    |> Map.merge(%{
       x: for(i <- rows, into: <<>>, do: binary_part(x, i * width, width)),
       y: for(i <- rows, into: <<>>, do: binary_part(y, i * 4, 4)),
       n: Enum.count(rows)
-    }
+    })
   end
 
   @doc """
   The networks of all types after `turns` (`keep/2`, the newest first): `olds` as they were (`%{id => network}`), `common` that of all
-  types or nil. `%{common:, nets: %{id => network}, notes: %{id => text}, note:}`.
+  types or nil. `workers` fits at once. `%{common:, nets: %{id => network}, notes: %{id => text}, note:}`.
   """
-  def learn(olds, common, turns) do
-    width = olds |> Map.values() |> hd() |> Map.fetch!(:mean) |> length()
+  def learn(olds, common, turns, workers \\ 1) do
+    olds = Map.new(olds, fn {id, net} -> {id, Net.pack(net)} end)
+    width = olds |> Map.values() |> hd() |> Net.width()
     # Games from when the inputs were others say nothing to these networks.
     turns = Enum.map(turns, &of_width(&1, width))
-    common = if common && length(common.mean) == width, do: common
+    common = if common && Net.width(common) == width, do: Net.pack(common)
 
     sides =
       for {turn, age} <- Enum.with_index(turns),
@@ -80,13 +88,14 @@ defmodule Doppelgang.PlayFit do
           p <- packs,
           do: aged(p, age)
 
-    {all, all_note} = everybody(common, sides, olds)
+    {all, all_note} = everybody(common, sides, olds, workers)
 
     labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
-    students = students(common[:student] || %{}, olds, labels)
+    students = students(common[:student] || %{}, olds, labels, workers)
 
     learned =
-      Map.new(olds, fn {id, old} ->
+      olds
+      |> Workers.map(workers, fn {id, old} ->
         own =
           for {turn, age} <- Enum.with_index(turns),
               p <- get_in(turn, [id, :packs]) || [],
@@ -99,11 +108,12 @@ defmodule Doppelgang.PlayFit do
         # What else the old one carries (its place, what it has counted) stays.
         net =
           old
-          |> Map.merge(Map.take(net, [:mean, :sd, :w1, :b1, :w2, :b2, :names]))
+          |> Map.merge(Map.take(net, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names]))
           |> Map.put(:student, options)
 
         {id, {net, "positions #{note}, options #{options_note}"}}
       end)
+      |> Map.new()
 
     %{
       common: all && Map.put(all, :student, students),
@@ -119,7 +129,12 @@ defmodule Doppelgang.PlayFit do
        %{
          t
          | packs:
-             Enum.filter(t.packs, fn {_, p} -> p.n == 0 or byte_size(p.x) == p.n * width * 4 end)
+             for(
+               {pod, p} <- t.packs,
+               p.n > 0,
+               Value.width(p) == width,
+               do: {pod, Value.halved(p)}
+             )
        }}
     end)
   end
@@ -129,7 +144,7 @@ defmodule Doppelgang.PlayFit do
 
   # The network of all types: on from the last turn's, on from the average of the types' own (they come from one network, so
   # what each learned beside it adds up), and new from nothing; the best one on the drafts held out.
-  defp everybody(common, sides, olds) do
+  defp everybody(common, sides, olds, workers) do
     {he, tr} = split(sides)
     held = Value.join(he)
 
@@ -139,11 +154,19 @@ defmodule Doppelgang.PlayFit do
       starts =
         for {what, net} <- [common: common, average: average(olds)], net != nil, do: {what, net}
 
-      on = for {what, net} <- starts, do: {"on from the #{what}", fit(net, tr, held, 1)}
+      # How a game stood later is told by the best network there is; without any, by one that learned the results.
+      teacher =
+        case starts do
+          [] -> fit(nil, nil, tr, held, 1)
+          _ -> starts |> Enum.map(&elem(&1, 1)) |> Enum.min_by(&loss(&1, held))
+        end
 
-      options =
-        for {what, net} <- starts ++ on ++ [{"new", fit(nil, tr, held, 1)}],
-            do: {what, net, loss(net, held)}
+      ways = for({what, net} <- starts, do: {"on from the #{what}", net}) ++ [{"new", nil}]
+
+      fitted =
+        Workers.map(ways, workers, fn {what, net} -> {what, fit(net, teacher, tr, held, 1)} end)
+
+      options = for {what, net} <- starts ++ fitted, do: {what, net, loss(net, held)}
 
       {what, net, _} = Enum.min_by(options, &elem(&1, 2))
       like = Map.take(hd(Map.values(olds)), [:archetype])
@@ -156,13 +179,13 @@ defmodule Doppelgang.PlayFit do
   # Nil when they aren't of one shape.
   defp average(olds) do
     nets = Map.values(olds)
-    shape = &{length(&1.mean), length(&1.w1), Map.get(&1, :names)}
+    shape = &{Net.width(&1), Net.units(&1), Map.get(&1, :names), Net.clip(&1)}
 
     if length(nets) > 1 and nets |> Enum.uniq_by(shape) |> length() == 1,
       do:
         nets
         |> Value.average()
-        |> Map.take([:kind, :mean, :sd, :w1, :b1, :w2, :b2, :names, :archetype])
+        |> Map.take([:kind, :mean, :sd, :clip, :w1, :b1, :w2, :b2, :names, :archetype])
   end
 
   # A type's own: as it was, everybody's, or on from everybody's by its own games.
@@ -175,7 +198,7 @@ defmodule Doppelgang.PlayFit do
     if held.n < @least do
       {all, "everybody's, too few games of its own"}
     else
-      own = if length(tr) < 10, do: all, else: fit(all, tr, held, @fits)
+      own = if length(tr) < 10, do: all, else: fit(all, all, tr, held, @fits)
 
       options =
         for {what, net} <- [before: old, all: all, own: own], do: {what, net, loss(net, held)}
@@ -185,31 +208,28 @@ defmodule Doppelgang.PlayFit do
     end
   end
 
-  defp fit(start, sides, held, fits) do
+  # `start` (nil: a new network) carried on by the games of `sides`, each position taught half the result and half what
+  # `teacher` says of the game a little later (nil: the result alone).
+  defp fit(start, teacher, sides, held, fits) do
     packs = Enum.map(sides, &elem(&1, 1))
 
     base =
       if start,
-        do: [start: Map.take(start, [:mean, :sd, :w1, :b1, :w2, :b2, :names])],
-        else: [hidden: Value.units()]
+        do: [
+          start: Map.take(start, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names]),
+          rate: @on_rate
+        ],
+        else: [hidden: Value.units(), rate: @rate]
 
-    opts =
-      [
-        model: :mlp,
-        epochs: @epochs,
-        rate: @rate,
-        validation: held,
-        decay_inputs: Value.hidden_penalty(Value.width(held), @hidden_times)
-      ] ++ base
+    dear = Value.hidden_penalty(Value.width(held), @hidden_times)
+    opts = [model: :mlp, epochs: @epochs, validation: held, decay_inputs: dear] ++ base
 
-    for k <- 1..fits do
+    1..fits
+    |> Enum.map(fn k ->
       drawn = if fits == 1, do: packs, else: again(packs, k)
-      data = if start, do: Value.smoothed(drawn, start, @smooth), else: Value.join(drawn)
-      net = Value.train(data, [seed: k] ++ opts)
-      # A fit's tensors are only freed when the process that dropped them is swept.
-      :erlang.garbage_collect()
-      net
-    end
+      data = if teacher, do: {drawn, Value.targets(drawn, teacher, @smooth)}, else: drawn
+      Value.train(data, [seed: k] ++ opts)
+    end)
     |> Value.average()
   end
 
@@ -229,16 +249,17 @@ defmodule Doppelgang.PlayFit do
   ## Options
 
   # Everybody's rankers, for each kind of choice on from the last turn's or from the average of the types' own, as for positions.
-  defp students(common, olds, labels) do
+  defp students(common, olds, labels, workers) do
     rows = rows(labels)
     held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
 
-    ways =
-      for start <- [common, averages(olds)],
-          start != %{},
-          do: Map.merge(start, Student.train(rows, 200, start))
+    # A new one from what these turns showed; and on from what there is.
+    starts = for start <- [common, averages(olds)], start != %{}, do: {start, 200}
 
-    ways = if ways == [], do: [Student.train(rows, 200, %{})], else: ways
+    ways =
+      Workers.map(starts ++ [{%{}, @enough}], workers, fn {start, least} ->
+        Map.merge(start, Student.train(rows, least, start))
+      end)
 
     for piece <- ways |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(), into: %{} do
       nets = for way <- ways, net = way[piece], do: net
@@ -253,7 +274,7 @@ defmodule Doppelgang.PlayFit do
 
     for piece <- students |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(),
         nets = for(s <- students, net = s[piece], do: net),
-        nets |> Enum.uniq_by(&{length(&1.mean), length(&1.w1)}) |> length() == 1,
+        nets |> Enum.uniq_by(&{Net.width(&1), Net.units(&1), Net.clip(&1)}) |> length() == 1,
         into: %{},
         do: {piece, Value.average(nets)}
   end

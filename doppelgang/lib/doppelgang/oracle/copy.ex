@@ -154,6 +154,9 @@ defmodule Doppelgang.Oracle.Copy do
   defp one([{:word, "it"}, {:word, "has"}, {:word, "this"}, {:noun, :ability} | rest]),
     do: {:ok, :this_ability, rest}
 
+  # "It has vigilance and this ability".
+  defp one([{:word, "this"}, {:noun, :ability} | rest]), do: {:ok, :this_ability, rest}
+
   defp one([{:word, "it"}, {:word, "isn't"}, {:supertype, s} | rest]),
     do: {:ok, {:not_supertype, s}, rest}
 

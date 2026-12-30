@@ -923,6 +923,17 @@ defmodule Doppelgang.Oracle.Effect do
     until_end_of_turn(effect, rest)
   end
 
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "protection"},
+         {:word, "from"},
+         {:plural, {:type, type}} | rest
+       ])
+       when gain in ["gain", "gains"] and type != :artifact do
+    keywords = [{:protection, {:type, type}}]
+    until_end_of_turn(%__MODULE__{verb: :gain, subject: subject, keywords: keywords}, rest)
+  end
+
   defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
        when gain in ["gain", "gains"] do
     {choices, rest} =
@@ -1696,6 +1707,9 @@ defmodule Doppelgang.Oracle.Effect do
         [{:word, "and"}, :open_ability, {:number, i}, :close_ability | rest] ->
           {:ok, keywords, i, rest}
 
+        [{:word, "and"}, {:word, "prowess"} | rest] ->
+          {:ok, keywords ++ [:prowess], nil, rest}
+
         _ ->
           {:ok, keywords, nil, rest}
       end
@@ -2009,6 +2023,14 @@ defmodule Doppelgang.Oracle.Effect do
          {:ok,
           Enum.reverse(acc) ++ for(c <- [:W, :U, :B, :R, :G], do: {:protection, {:colour, c}}),
           rest}
+
+  # "Protection from creatures".
+  defp keywords(
+         [{:word, "protection"}, {:word, "from"}, {:plural, {:type, type}} | rest],
+         acc
+       )
+       when type != :artifact,
+       do: {:ok, Enum.reverse([{:protection, {:type, type}} | acc]), rest}
 
   defp keywords([{:keyword, k} | rest], acc) do
     case and_more(rest) do

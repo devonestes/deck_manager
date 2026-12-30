@@ -52,6 +52,8 @@ defmodule Doppelgang.Stalemate do
     :pay_energy,
     :get_energy,
     :become_monarch,
+    :take_initiative,
+    :venture,
     :untap,
     :untap_lands,
     :tap,

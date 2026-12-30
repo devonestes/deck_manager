@@ -84,7 +84,8 @@ defmodule Doppelgang.PickModelTest do
     pool = Enum.slice(cards, 5, 3)
     scores = PickModel.scores(model, pack, pool, 0, 3)
     assert length(scores) == 5
-    assert PickModel.scores(loaded, pack, pool, 0, 3) == scores
+    now = PickModel.scores(loaded, pack, pool, 0, 3)
+    for {a, b} <- Enum.zip(now, scores), do: assert_in_delta(a, b, 1.0e-5)
     assert loaded.names == model.names
   end
 

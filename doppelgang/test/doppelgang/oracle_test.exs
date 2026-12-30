@@ -461,8 +461,8 @@ defmodule Doppelgang.OracleTest do
       assert error("Liliana {1}{B}{B}\nLegendary Conspiracy") == "card type conspiracy"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Snorkwump 2/1") == "subtype snorkwump"
-      # A subtype with rules the engine doesn't have yet (721: Cases).
-      assert error("Wizard Case {U}\nEnchantment — Case") == "subtype case"
+      # A subtype with rules the engine doesn't have yet (702.124i: Backgrounds).
+      assert error("Wizard Home {U}\nEnchantment — Background") == "subtype background"
       assert error("Icehide Troll {2}{S}{G}\nSnow Creature — Troll 2/3") == "mana symbol S"
     end
 

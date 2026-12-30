@@ -128,7 +128,7 @@ defmodule Doppelgang.Activation do
          instant_equip?(s, p, ability) or instant_loyalty?(s, p, o, ability)) and
       in_step?(s, Map.get(ability, :step)) and
       not Mana.used_up?(s, o, ability) and
-      not (Map.get(ability, :loyalty, false) and {:loyalty, o.id} in s.activated) and
+      not (Map.get(ability, :loyalty, false) and loyalty_used?(s, o.id)) and
       not Mana.exhausted?(s, o, ability) and
       (not Map.get(ability, :boast, false) or attacked_this_turn?(s, o.id)) and
       Condition.holds?(s, Map.get(ability, :condition), p, o) and
@@ -545,6 +545,13 @@ defmodule Doppelgang.Activation do
         not Characteristics.has?(game, o, :haste) and
         not Doppelgang.State.player_has?(game, o.controller, :abilities_haste)
 
+  # 606.3: once a turn, and as many times more as an effect says.
+  defp loyalty_used?(s, id) do
+    {:loyalty, id} in s.activated and
+      Enum.count(s.activated, &(&1 == {:loyalty, id})) >
+        Enum.count(s.activated, &(&1 == {:loyalty_more, id}))
+  end
+
   @doc "602.2a: the ability goes on the stack; then targets and costs, as for a spell."
   def start(%State{priority: p} = s, id, index) do
     source = State.permanent(s, id)
@@ -659,6 +666,7 @@ defmodule Doppelgang.Activation do
         uncopyable: Map.get(ability, :uncopyable, false),
         # 702.177a (a power-up ability is another thing).
         exhaust: Map.has_key?(ability, :exhaust) and not Map.get(ability, :power_up, false),
+        power_up: Map.get(ability, :power_up, false),
         equip: Map.get(ability, :equip, false),
         target_reductions: Map.get(ability, :target_reductions, [])
       }

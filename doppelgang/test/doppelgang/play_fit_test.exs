@@ -99,7 +99,8 @@ defmodule Doppelgang.PlayFitTest do
   test "without enough games all stay as they were" do
     olds = %{"a" => knows_nothing()}
     got = PlayFit.learn(olds, nil, [PlayFit.keep(games(3, ["a"], 4), %{})])
-    assert got.nets == olds and got.common == nil
+    assert got.nets == Map.new(olds, fn {id, net} -> {id, Doppelgang.Net.pack(net)} end)
+    assert got.common == nil
     assert got.note =~ "too few"
   end
 

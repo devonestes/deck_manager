@@ -16,7 +16,7 @@ defmodule Doppelgang.PickTiming do
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, Cube, PickModel, Synergy, Traits}
+  alias Doppelgang.{Archetypes, Card, Cube, Net, PickModel, Synergy, Traits}
 
   @names ~w(worth cost cheap creature land colourless removal held here seen latest rewarded rewards
             pick pack1 pack2 pack3 progress creatures cheaps removals lands one)a ++
@@ -36,7 +36,6 @@ defmodule Doppelgang.PickTiming do
               taken_at_usually strong_taken_at win_when_drawn win_when_late pick_mattered
               next_copy_worth stuck_usually)a
   @width length(@names)
-  @hidden 24
   @max_pack 15
   @temperature 0.5
 
@@ -45,30 +44,38 @@ defmodule Doppelgang.PickTiming do
 
   @doc "A network that adds nothing yet: its hidden units are drawn from `seed`, their weights are 0."
   def new(seed \\ 1) do
-    rng = :rand.seed_s(:exsss, {seed, 23, 71})
+    units = units()
+    zeros = Net.floats(List.duplicate(0.0, units))
+    %{kind: :pick_timing, names: @names, w1: spread(units, seed), w2: zeros}
+  end
 
-    {w1, _} =
-      Enum.map_reduce(1..@hidden, rng, fn _, rng ->
-        Enum.map_reduce(1..@width, rng, fn _, rng ->
-          {x, rng} = :rand.normal_s(rng)
-          {3.4 / :math.sqrt(@width) * x, rng}
-        end)
-      end)
+  defp units, do: Doppelgang.NetSizes.units(:timing)
 
-    %{kind: :pick_timing, names: @names, w1: w1, w2: List.duplicate(0.0, @hidden)}
+  # Random weights of `more` units, large enough for tanh to bend.
+  @reach 3.4 / :math.sqrt(2)
+  defp spread(more, seed) do
+    more
+    |> Net.spare(@width, seed)
+    |> Net.list()
+    |> Enum.map(&(&1 * @reach))
+    |> Net.floats()
   end
 
   @doc "The network with its output weights moved at random by about `spread`: another way of timing picks."
   def vary(model, spread, seed) do
     rng = :rand.seed_s(:exsss, {seed, 29, 73})
+    model = Net.pack(model)
+    w2 = Net.list(model.w2)
+    # (As far in all as the 24 units it once had were moved.)
+    spread = spread * :math.sqrt(24 / max(length(w2), 24))
 
     {w2, _} =
-      Enum.map_reduce(model.w2, rng, fn w, rng ->
+      Enum.map_reduce(w2, rng, fn w, rng ->
         {x, rng} = :rand.normal_s(rng)
         {w + spread * x, rng}
       end)
 
-    %{model | w2: w2}
+    %{model | w2: Net.floats(w2)}
   end
 
   ## Inputs
@@ -479,13 +486,13 @@ defmodule Doppelgang.PickTiming do
   defp flag(false), do: 0.0
 
   @doc "What `model` adds to each card's value, for the inputs of `rows/5`."
+  def score(_model, []), do: []
+
   def score(model, rows) do
-    for x <- rows do
-      model.w1
-      |> Enum.zip_reduce(model.w2, 0.0, fn w, out, sum ->
-        sum + out * :math.tanh(Enum.zip_reduce(w, x, 0.0, fn a, b, s -> s + a * b end))
-      end)
-    end
+    model = Net.pack(model)
+    units = div(byte_size(model.w2), 4)
+    net = {<<>>, <<>>, model.w1, <<>>, model.w2, <<>>, <<>>}
+    Doppelgang.Native.run(Net.floats(rows), length(rows), {@width, units, 1}, 1, 0.0, net)
   end
 
   @doc "What the types' networks `[{model, p}]` add together to the cards of `rows`, each by its share `p`."
@@ -525,14 +532,20 @@ defmodule Doppelgang.PickTiming do
   @doc """
   `model` moved by the picks of `data` (`data/1`), each as much as its weight says (-1 to 1): towards what a good draft
   took, away from what a bad one did, otherwise staying with what it said before. Options: `:held` (`{data, weights}` that
-  choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.003), `:batch` (512), `:seed`.
+  choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.0005), `:batch` (512), `:seed`.
   """
   def fit(model, data, weights, opts \\ []) do
     n = length(weights)
     epochs = Keyword.get(opts, :epochs, 20)
     batch = min(Keyword.get(opts, :batch, 512), n)
-    rate = Keyword.get(opts, :rate, 0.003)
-    params = %{w1: Nx.tensor(model.w1, type: :f32), w2: Nx.tensor(model.w2, type: :f32)}
+    rate = Keyword.get(opts, :rate, 0.0005)
+    model = Net.pack(model)
+
+    params = %{
+      w1: model.w1 |> Nx.from_binary(:f32) |> Nx.reshape({:auto, @width}),
+      w2: Nx.from_binary(model.w2, :f32)
+    }
+
     start = params
     zeros = Map.new(params, fn {k, p} -> {k, Nx.broadcast(0.0, Nx.shape(p))} end)
     data = weighed(params, data, weights)
@@ -566,7 +579,19 @@ defmodule Doppelgang.PickTiming do
       end
 
     params = if loss == nil, do: last, else: best
-    %{model | w1: Nx.to_list(params.w1), w2: Nx.to_list(params.w2)}
+    Net.rounded(%{model | w1: Nx.to_binary(params.w1), w2: Nx.to_binary(params.w2)})
+  end
+
+  @doc "How far `model` is from saying what `start`, moved by the picks of `data` as `fit/4` moves it, would say: what a fit makes smaller."
+  def miss(model, start, data, weights) do
+    [params, was] =
+      for m <- [model, start] do
+        m = Net.pack(m)
+        w1 = m.w1 |> Nx.from_binary(:f32) |> Nx.reshape({:auto, @width})
+        %{w1: w1, w2: Nx.from_binary(m.w2, :f32)}
+      end
+
+    Nx.to_number(nll(params, weighed(was, data, weights)))
   end
 
   # The picks with what to say of each pack, from what the network says of it now (`PickModel.moved/3`).
@@ -608,27 +633,42 @@ defmodule Doppelgang.PickTiming do
   ## Files
 
   def save(model, path) do
-    File.mkdir_p!(Path.dirname(path))
-    File.write!(path, :erlang.term_to_binary(model, [:compressed]))
+    Net.write(path, model)
   end
 
   @doc "A saved network, reading today's inputs (`current/1`)."
   def load(path) do
-    path |> File.read!() |> :erlang.binary_to_term() |> current()
+    path |> Net.read!() |> current()
   end
 
-  @doc "`model` reading today's inputs (`names/0`), each in its place, those it never read with weight 0."
-  def current(%{names: @names} = model), do: model
+  @doc """
+  `model` in today's shape, saying what it said: reading today's inputs (`names/0`), each in its place, those it never
+  read with weight 0, with as many hidden units as there are now.
+  """
+  def current(%{names: @names} = model) do
+    model = Net.pack(model)
+    more = units() - div(byte_size(model.w2), 4)
+
+    if more <= 0,
+      do: model,
+      else: %{
+        model
+        | w1: model.w1 <> spread(more, 43),
+          w2: model.w2 <> :binary.copy(<<0.0::float-32-native>>, more)
+      }
+  end
 
   def current(%{names: names} = model) do
     [] = names -- @names
     at = names |> Enum.with_index() |> Map.new()
+    k = length(names)
 
     rows =
-      for row <- model.w1, row = List.to_tuple(row) do
+      for <<row::binary-size(k * 4) <- Net.floats(model.w1)>>,
+          row = List.to_tuple(Net.list(row)) do
         for n <- @names, do: if(i = at[n], do: elem(row, i), else: 0.0)
       end
 
-    %{model | names: @names, w1: rows}
+    current(%{model | names: @names, w1: Net.floats(rows)})
   end
 end

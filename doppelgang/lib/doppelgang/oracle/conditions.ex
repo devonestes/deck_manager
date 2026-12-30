@@ -57,6 +57,7 @@ defmodule Doppelgang.Oracle.Conditions do
     "tapped" => :tapped,
     "untapped" => :untapped,
     "saddled" => :saddled,
+    "solved" => :solved,
     "attacking" => :attacking,
     "modified" => :modified,
     "prepared" => :prepared
@@ -74,6 +75,10 @@ defmodule Doppelgang.Oracle.Conditions do
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           {"a land card was milled this way", {:milled_any, :land}},
+           {"a creature card was milled this way", {:milled_any, :creature}},
+           {"you have the initiative", :initiative},
+           {"you've completed a dungeon", :completed_dungeon},
            # 603.4: said of the land whose playing triggered the ability.
            {"it wasn't the first land you played this turn",
             {:happened,
@@ -444,7 +449,9 @@ defmodule Doppelgang.Oracle.Conditions do
     with i when i != nil <- this_turn_at(tokens, 0),
          {:ok, events, negated, n} <- Trigger.happened(Enum.take(tokens, i)),
          # ("You attacked with three or more creatures": counted at once, `clause_of/1`.)
-         false <- n > 1 and match?([{:attacks, _, _}], events) do
+         false <-
+           n > 1 and match?([{:attacks, _, _}], events) and
+             match?({:word, "you" <> _}, hd(tokens)) do
       term = {:happened, events, n}
       {:ok, if(negated, do: {:not, term}, else: term), Enum.drop(tokens, i + 2)}
     else
@@ -970,6 +977,37 @@ defmodule Doppelgang.Oracle.Conditions do
        ]),
        do: {:ok, {:exiled_any, type}, rest}
 
+  # "If you exiled a nonland card this way".
+  defp clause_of([{:word, "you"}, {:word, "exiled"}, {:word, "a"} | rest]) do
+    way = [{:noun, :card}, {:word, "this"}, {:word, "way"}]
+
+    case rest do
+      [{:type, type} | rest] ->
+        if List.starts_with?(rest, way),
+          do: {:ok, {:exiled_any, type}, Enum.drop(rest, 3)},
+          else: :error
+
+      [{:non, {:type, type}} | rest] ->
+        if List.starts_with?(rest, way),
+          do: {:ok, {:exiled_any, {:not, type}}, Enum.drop(rest, 3)},
+          else: :error
+
+      _ ->
+        :error
+    end
+  end
+
+  # 118.9: "if the {1}{B} cost was paid", its alternative cost.
+  defp clause_of([{:word, "the"}, {:mana, _} | rest]) do
+    case Enum.drop_while(rest, &match?({:mana, _}, &1)) do
+      [{:word, "cost"}, {:word, "was"}, {:word, "paid"} | rest] ->
+        {:ok, {:paid, :alternative}, rest}
+
+      _ ->
+        :error
+    end
+  end
+
   # "~ doesn't have defender", "~ is blue": the source as it is.
   defp clause_of([:self, {:word, "doesn't"}, {:word, "have"}, {:keyword, k} | rest]),
     do: {:ok, {:not, {:source_has, k}}, rest}
@@ -1327,6 +1365,21 @@ defmodule Doppelgang.Oracle.Conditions do
          {:word, "turn"} | rest
        ]),
        do: {:ok, {:energy_paid_at_least, n}, rest}
+
+  # "There are fewer than eight cards in your graveyard".
+  defp clause_of([
+         {:word, "there"},
+         {:word, "are"},
+         {:word, "fewer"},
+         {:word, "than"},
+         {:number, n},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "your"},
+         {:word, "graveyard"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:not, {:graveyard_at_least, n, :any}}, rest}
 
   # "A black card was milled this way".
   defp clause_of([

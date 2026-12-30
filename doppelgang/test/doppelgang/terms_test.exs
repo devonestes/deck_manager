@@ -205,8 +205,10 @@ defmodule Doppelgang.TermsTest do
     wide = Widen.lists(saved, names, 2)
     assert wide.names == names
 
-    for row <- wide.w1 do
-      assert Enum.take(row, k) in saved.w1
+    was = for row <- saved.w1, do: Doppelgang.Net.floats(row)
+
+    for row <- Doppelgang.Net.unpack(wide).w1 do
+      assert Doppelgang.Net.floats(Enum.take(row, k)) in was
       assert Enum.drop(row, k) == List.duplicate(0.0, length(@new ++ @newer) + 2)
     end
   end
