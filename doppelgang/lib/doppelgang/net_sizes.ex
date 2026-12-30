@@ -25,7 +25,7 @@ defmodule Doppelgang.NetSizes do
     # What cards are worth (`Doppelgang.CardModel`).
     card: 128,
     # Picks (`Doppelgang.PickModel`: the inner layers) and their timing (`Doppelgang.PickTiming`).
-    pick: 128,
+    pick: 256,
     timing: 128,
     # Which deck a seat is heading for (`Doppelgang.DraftRouter`: its two parts) and would do well to (`Doppelgang.DeckChoice`).
     router: 96,
