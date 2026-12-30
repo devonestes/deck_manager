@@ -150,7 +150,8 @@ defmodule Doppelgang.Oracle.Trigger do
                     :becomes_untapped,
                     :becomes_unattached,
                     :becomes_monstrous,
-                    :transforms
+                    :transforms,
+                    :becomes_saddled
                   ] ++
                   [:put_into_graveyard, :trains, :exiled, :returned_to_hand, :turned_face_up]
 
@@ -197,6 +198,34 @@ defmodule Doppelgang.Oracle.Trigger do
         {:ok,
          [{:attacks, {:creature, [{:controller, :opponent}]}, %{batch: true, attacked: :you}}]}
 
+  # 603.2c: "one or more players discard one or more cards": once, whoever did.
+  def read(
+        [{:number, 1}, {:word, "or"}, {:word, "more"}, {:plural, {:noun, :player}} | verb] =
+          tokens
+      ) do
+    with {:ok, [{:discard, :player, %{batch: true}}] = events} <-
+           read([{:word, "a"}, {:noun, :player} | verb]),
+         do: {:ok, events},
+         else: (_ -> clauses(tokens, []))
+  end
+
+  # "Whenever you or a permanent you control becomes the target of ...": either.
+  def read([
+        {:word, "you"},
+        {:word, "or"},
+        {:word, "a"},
+        {:noun, :permanent},
+        {:word, "you"},
+        {:word, "control"} | verb
+      ]) do
+    yours = [{:word, "a"}, {:noun, :permanent}, {:word, "you"}, {:word, "control"}]
+
+    with {:ok, events} <- read(yours ++ verb),
+         true <- Enum.all?(events, &match?({:becomes_target, _, _}, &1)),
+         do: {:ok, events ++ for({event, _, opts} <- events, do: {event, :you, opts})},
+         else: (_ -> :error)
+  end
+
   # "Whenever a player or permanent becomes the target of ...": either.
   def read([{:word, "a"}, {:noun, :player}, {:word, "or"}, {:noun, :permanent} | verb]) do
     with {:ok, events} <- read([{:word, "a"}, {:noun, :permanent} | verb]),
@@ -210,17 +239,22 @@ defmodule Doppelgang.Oracle.Trigger do
     end
   end
 
-  # "At the beginning of your upkeep and whenever you cast a red spell".
+  # "At the beginning of your upkeep and whenever you cast a red spell", "another creature you
+  # control enters and whenever you activate a power-up ability".
   defp time_and(tokens) do
     with {before, [_, {:word, w} | more]} when w in ["when", "whenever"] <-
            Enum.split_while(tokens, &(&1 != {:word, "and"})),
-         {:ok, event} <- time(before),
+         {:ok, first} <-
+           with({:ok, event} <- time(before), do: {:ok, [event]}) |> or_clauses(before),
          {:ok, events} <- clauses(more, []) do
-      {:ok, [event | events]}
+      {:ok, first ++ events}
     else
       _ -> :error
     end
   end
+
+  defp or_clauses({:ok, _} = read, _tokens), do: read
+  defp or_clauses(:error, tokens), do: clauses(tokens, [])
 
   # Past tense to present, for events said to have happened.
   @past %{
@@ -301,6 +335,14 @@ defmodule Doppelgang.Oracle.Trigger do
   defp at_least([{:number, n}, {:word, "or"}, {:word, "more"}, {:plural, card} | rest], acc)
        when is_integer(n) and card == {:noun, :card},
        do: {n, Enum.reverse(acc, [{:word, "a"}, card | rest])}
+
+  # "Three or more creatures attacked".
+  defp at_least(
+         [{:number, n}, {:word, "or"}, {:word, "more"}, {:plural, {:type, _} = type} | rest],
+         acc
+       )
+       when is_integer(n),
+       do: {n, Enum.reverse(acc, [{:word, "a"}, type | rest])}
 
   defp at_least([{:number, n}, {:word, "or"}, {:word, "more"} | rest], acc) when is_integer(n),
     do: {n, Enum.reverse(acc, [{:word, "a"} | rest])}
@@ -567,6 +609,16 @@ defmodule Doppelgang.Oracle.Trigger do
          {:word, "counter"},
          {:word, "is"},
          {:word, "put"},
+         {:word, "on"},
+         :self | rest
+       ]),
+       do: {:ok, :self, [{:counters_put, nil} | rest]}
+
+  defp subject([
+         {:word, "a"},
+         {:word, "counter"},
+         {:word, "is"},
+         {:word, "put"},
          {:word, "on"} | rest
        ]) do
     with {:ok, %Object{determiner: :a} = object, rest} <- Object.parse(rest),
@@ -776,6 +828,14 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, "transforms"}, {:word, "into"}, :self | rest]),
     do: {:ok, :transforms, rest}
 
+  # "Transforms into a Phyrexian": what it then is.
+  defp verb([{:word, "transforms"}, {:word, "into"} | rest]) do
+    with {:ok, object, rest} <- Object.parse(rest),
+         {:ok, {_, filters} = into} when is_list(filters) <- Object.requirement(object),
+         do: {:ok, {:transforms_into, into}, rest},
+         else: (_ -> :error)
+  end
+
   # 111.1: "you create one or more creature tokens".
   defp verb([{:word, w} | rest]) when w in ["creates", "create"] do
     with {:ok, object, rest} <- Object.parse(rest), do: {:ok, {:creates, object}, rest}
@@ -947,8 +1007,10 @@ defmodule Doppelgang.Oracle.Trigger do
        when is_map_key(@ordinals, ordinal),
        do: {:ok, {:attacks, %{nth: @ordinals[ordinal]}}, rest}
 
-  # 702.122e: "becomes crewed", as a crew ability of it resolves.
-  defp verb([{:word, "becomes"}, {:word, "crewed"} | rest]) do
+  # 702.122e: "becomes crewed", as a crew ability of it resolves; 702.171b: "becomes saddled".
+  defp verb([{:word, "becomes"}, {:word, state} | rest]) when state in ["crewed", "saddled"] do
+    event = if state == "crewed", do: :becomes_crewed, else: :becomes_saddled
+
     case rest do
       [
         {:word, "for"},
@@ -959,10 +1021,10 @@ defmodule Doppelgang.Oracle.Trigger do
         {:word, "turn"} | rest
       ]
       when is_map_key(@ordinals, ordinal) ->
-        {:ok, {:becomes_crewed, %{nth: @ordinals[ordinal]}}, rest}
+        {:ok, {event, %{nth: @ordinals[ordinal]}}, rest}
 
       rest ->
-        {:ok, {:becomes_crewed, %{}}, rest}
+        {:ok, {event, %{}}, rest}
     end
   end
 
@@ -1023,6 +1085,11 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w}, {:word, "a"}, {:word, "ninjutsu"}, {:noun, :ability} | rest])
        when w in ["activates", "activate"],
        do: {:ok, {:acts, [:activate], %{ability: :ninjutsu}}, rest}
+
+  # "Whenever you activate a power-up ability".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "power-up"}, {:noun, :ability} | rest])
+       when w in ["activates", "activate"],
+       do: {:ok, {:acts, [:activate], %{ability: :power_up}}, rest}
 
   # 702.177: "whenever you activate an exhaust ability".
   defp verb([{:word, w}, {:word, "an"}, {:word, "exhaust"}, {:noun, :ability} | rest])
@@ -1612,8 +1679,11 @@ defmodule Doppelgang.Oracle.Trigger do
       {:attacks, how} ->
         {:ok, :attacks, how}
 
-      {:becomes_crewed, how} ->
-        {:ok, :becomes_crewed, how}
+      {state, how} when state in [:becomes_crewed, :becomes_saddled] ->
+        {:ok, state, how}
+
+      {:transforms_into, into} ->
+        {:ok, :transforms, %{into: into}}
 
       {:becomes_attached, object} ->
         becomes_attached(object)

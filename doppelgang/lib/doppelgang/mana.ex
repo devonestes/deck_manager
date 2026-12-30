@@ -18,7 +18,8 @@ defmodule Doppelgang.Mana do
   spent to cast nonartifact spells"), each `{:spell, filters}` or
   `{:ability_of, filters}`, and `then: {filters, keyword}`, what a spell with
   those qualities it's spent on gets ("that spell can't be countered", "it
-  gains haste until end of turn", `Doppelgang.Casting`).
+  gains haste until end of turn", `Doppelgang.Casting`), or `{:enters_with, counters}` for a
+  permanent spell; and `no_generic: true` ("This mana can't be spent to pay generic mana costs").
   """
 
   alias Doppelgang.{Activation, Card, Casting, Characteristics, Condition, State, Target}
@@ -41,6 +42,15 @@ defmodule Doppelgang.Mana do
   def payable_colours(pool, cost) do
     for({key, n} <- pool, n > 0, Enum.any?(cost, &pays?(key, &1)), do: key)
     |> Enum.sort_by(&(not match?({:rider, _, _}, &1)))
+  end
+
+  # "This mana can't be spent to pay generic mana costs."
+  defp pays?({:rider, key, %{no_generic: true}}, symbol) do
+    case symbol do
+      n when is_integer(n) -> false
+      {:hybrid, n, colour} when is_integer(n) -> colour in colours_of(key)
+      _ -> pays?(key, symbol)
+    end
   end
 
   defp pays?(_key, n) when is_integer(n), do: true
@@ -256,12 +266,18 @@ defmodule Doppelgang.Mana do
   defp spend_generic(pool, _n, _needed) when pool == %{}, do: nil
 
   defp spend_generic(pool, n, needed) do
-    {key, _} =
-      Enum.min_by(pool, fn {key, k} ->
-        {base(key) != :C, length(colours_of(key)), Enum.count(needed, &pays?(key, &1)) - k}
-      end)
+    case Enum.filter(pool, fn {key, _} -> pays?(key, 1) end) do
+      [] ->
+        nil
 
-    spend_generic(take(pool, key), n - 1, needed)
+      usable ->
+        {key, _} =
+          Enum.min_by(usable, fn {key, k} ->
+            {base(key) != :C, length(colours_of(key)), Enum.count(needed, &pays?(key, &1)) - k}
+          end)
+
+        spend_generic(take(pool, key), n - 1, needed)
+    end
   end
 
   # One mana of that colour, from what can be the fewest colours.
@@ -346,7 +362,24 @@ defmodule Doppelgang.Mana do
           Enum.any?(restrictions, &(&1 in a.card.static.keywords)),
           do: a.attached_to
 
-    from_auras ++ restricted_by_effects(s, restrictions)
+    from_auras ++ restricted_by_effects(s, restrictions) ++ restricted_by_name(s, restrictions)
+  end
+
+  # "Activated abilities of sources with the chosen name can't be activated", mana abilities among
+  # them (`player_has: {:chosen_abilities, :no_mana}`).
+  defp restricted_by_name(s, restrictions) do
+    names =
+      if :cant_activate in restrictions,
+        do:
+          for(
+            q <- Characteristics.saying(s, :player_has),
+            {:chosen_abilities, :no_mana} <- q.card.player_has,
+            {:named, name} <- [q.chosen_type],
+            do: name
+          ),
+        else: []
+
+    if names == [], do: [], else: for(o <- s.battlefield, o.card.name in names, do: o.id)
   end
 
   # And effects from resolution (detain, 701.35a), and what other permanents say of them
@@ -701,7 +734,11 @@ defmodule Doppelgang.Mana do
 
   defp all_sources(s, p, pool) do
     {by_auras, _, _, _} = attached = attached(s)
-    restricted = by_auras ++ restricted_by_effects(s, [:cant_activate])
+
+    restricted =
+      by_auras ++
+        restricted_by_effects(s, [:cant_activate]) ++ restricted_by_name(s, [:cant_activate])
+
     changed = Characteristics.abilities_changed(s)
 
     for object <- s.battlefield,
@@ -837,6 +874,14 @@ defmodule Doppelgang.Mana do
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
     |> delayed(p, object, ability)
+  end
+
+  @doc "\"Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.\""
+  def life_for_mana(%State{} = s, p) do
+    s
+    |> Doppelgang.Events.apply({:pay_life, p, 1})
+    |> State.update_player(p, &%{&1 | mana: add(&1.mana, %{C: 1})})
+    |> State.event({:add_mana, p, "life", %{C: 1}})
   end
 
   # 603.7c: the delayed triggered ability a mana ability makes ("when you next cast an instant
@@ -1123,7 +1168,8 @@ defmodule Doppelgang.Mana do
   end
 
   @doc """
-  The next steps `p` could take towards paying `cost` (601.2g–h): spending
+  The next steps `p` could take towards paying `cost` (601.2g–h; `:life_for_mana` is paying 1 life for
+  {C}, where something lets them): spending
   a mana from their pool, `{:pay, colour}`, or activating a mana ability,
   `{:activate, permanent_id, index}`. Only steps that leave the rest
   payable are offered: tapping a dual land for the wrong colour could
@@ -1153,7 +1199,14 @@ defmodule Doppelgang.Mana do
           ),
           do: {:activate, source, i}
 
-    pay ++ activate
+    # One of the units life makes (`life_units/2`).
+    life =
+      if {:life, [:C]} in units and
+           payable?(add(pool, %{C: 1}), List.delete(units, {:life, [:C]}), reduce.(cost)),
+         do: [:life_for_mana],
+         else: []
+
+    pay ++ activate ++ life
   end
 
   # The units left once the ability is used: a permanent tapped or sacrificed for it, all its
@@ -1376,7 +1429,20 @@ defmodule Doppelgang.Mana do
     end
   end
 
-  defp compute_units(s, p) do
+  defp compute_units(s, p), do: permanents_units(s, p) ++ life_units(s, p)
+
+  # "You may pay 1 life. If you do, add {C}" (`State.player_has?/3` `:life_for_mana`), as often as
+  # leaves them alive, whatever life their permanents' mana costs.
+  defp life_units(s, p) do
+    if State.player_has?(s, p, :life_for_mana) do
+      costs = for {_, _, ability} <- sources(s, p), do: life_cost(ability)
+      List.duplicate({:life, [:C]}, max(State.player(s, p).life - 1 - Enum.sum(costs), 0))
+    else
+      []
+    end
+  end
+
+  defp permanents_units(s, p) do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
@@ -1414,11 +1480,21 @@ defmodule Doppelgang.Mana do
     {filters, plain} =
       Enum.split_with(abilities, fn a -> Enum.any?(a.cost, &match?({:mana, _}, &1)) end)
 
+    # "{X}, {T}: Add X mana": here only as its first, for {1}.
+    filters = Enum.filter(filters, &(&1.cost == hd(filters).cost))
+
     # Mana with a restriction can't pay for a filter (`payable?/3`).
     mark =
       &if(Enum.any?(plain, fn a -> restricted?(a) end), do: Tuple.append(&1, :only), else: &1)
 
+    # A unit that can't pay generic mana has `:coloured` among its colours (`payable_plain?/3`).
+    coloured? = Enum.any?(plain, &match?(%{rider: %{no_generic: true}}, &1))
     plain = plain_units(id, plain)
+
+    plain =
+      if coloured?,
+        do: for({id, colours} <- plain, do: {id, colours ++ [:coloured]}),
+        else: plain
 
     # A filter ({1}, {T}: Add one mana of any color) makes mana of its colours from
     # mana paid into it: `payable?/3` tries it both ways. Only with one plain unit or
@@ -1440,6 +1516,7 @@ defmodule Doppelgang.Mana do
 
   defp restricted?(%{spend_only: _}), do: true
   defp restricted?(%{rider: %{not_on: _}}), do: true
+  defp restricted?(%{rider: %{no_generic: true}}), do: true
   defp restricted?(_ability), do: false
 
   # 119.4: abilities that cost life, only of as many sources as the life pays for together
@@ -1599,6 +1676,9 @@ defmodule Doppelgang.Mana do
           when is_map_key(rider, :only) or is_map_key(rider, :not_on) ->
             {List.duplicate({:pool, colours, :only}, n) ++ either, pool}
 
+          {{:rider, _, %{no_generic: true}}, colours} ->
+            {List.duplicate({:pool, colours ++ [:coloured]}, n) ++ either, pool}
+
           {_, [colour]} ->
             {either, Map.update(pool, colour, n, &(&1 + n))}
 
@@ -1623,7 +1703,7 @@ defmodule Doppelgang.Mana do
   defp pay_what(cost, colours) do
     cond do
       symbol = Enum.find(cost, &(&1 in colours)) -> List.delete(cost, symbol)
-      Enum.any?(cost, &is_integer/1) -> reduce_generic(cost, 1)
+      :coloured not in colours and Enum.any?(cost, &is_integer/1) -> reduce_generic(cost, 1)
       true -> cost
     end
   end
@@ -1674,7 +1754,10 @@ defmodule Doppelgang.Mana do
       for(
         left <- lefts,
         {_, colours} = unit <- Enum.uniq_by(left, &Enum.sort(elem(&1, 1))),
-        is_integer(symbol) or Enum.any?(colours, &pays?(&1, symbol)),
+        if(is_integer(symbol),
+          do: :coloured not in colours,
+          else: Enum.any?(colours, &pays?(&1, symbol))
+        ),
         do: List.delete(left, unit)
       )
       |> Enum.uniq_by(fn left -> left |> Enum.map(&Enum.sort(elem(&1, 1))) |> Enum.sort() end)
@@ -1701,6 +1784,14 @@ defmodule Doppelgang.Mana do
   defp payable_plain?(pool, units, cost) do
     {coloured, generic} = Enum.split_with(cost, &is_atom/1)
     {fixed, flexible} = Enum.split_with(units, &match?({_, [_]}, &1))
+
+    # What can't pay generic mana pays what it can of the rest first.
+    {only_coloured, flexible} = Enum.split_with(flexible, fn {_, cs} -> :coloured in cs end)
+
+    coloured =
+      Enum.reduce(only_coloured, coloured, fn {_, cs}, left ->
+        List.delete(left, Enum.find(left, &(&1 in cs)))
+      end)
 
     counts =
       Enum.reduce(fixed, pool, fn {_, [c]}, counts -> Map.update(counts, c, 1, &(&1 + 1)) end)

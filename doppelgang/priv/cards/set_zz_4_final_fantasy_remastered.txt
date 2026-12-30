@@ -1,0 +1,211 @@
+# Final Fantasy Remastered's cards no set and no cube before had.
+
+Ardbert, Warrior of Darkness {1}{W}{B}
+Legendary Creature — Spirit Warrior 2/2
+Whenever you cast a white spell, put a +1/+1 counter on each legendary creature you control. They gain vigilance until end of turn.
+Whenever you cast a black spell, put a +1/+1 counter on each legendary creature you control. They gain menace until end of turn.
+
+Auron, Venerated Guardian {3}{W}
+Legendary Creature — Human Spirit Samurai 2/5
+Vigilance
+Shooting Star — Whenever Auron attacks, put a +1/+1 counter on it. When you do, exile target creature defending player controls with power less than Auron's power until Auron leaves the battlefield.
+
+Barret, Avalanche Leader {2}{R}{G}
+Legendary Creature — Human Rebel 4/4
+Reach
+Avalanche! — Whenever an Equipment you control enters, create a 2/2 red Rebel creature token.
+At the beginning of combat on your turn, attach up to one target Equipment you control to target Rebel you control.
+
+Beatrix, Loyal General {4}{W}{W}
+Legendary Creature — Human Soldier 4/4
+Vigilance (Attacking doesn't cause this creature to tap.)
+At the beginning of combat on your turn, you may attach any number of Equipment you control to target creature you control.
+
+Cait Sith, Fortune Teller {3}{R}
+Legendary Artifact Creature — Cat Moogle 3/3
+Lucky Slots — At the beginning of combat on your turn, scry 1, then exile the top card of your library. You may play that card this turn. When you exile a card this way, target creature you control gets +X/+0 until end of turn, where X is that card's mana value.
+
+Cloud, Ex-SOLDIER {2}{R}{G}{W}
+Legendary Creature — Human Soldier Mercenary 4/4
+Haste
+When Cloud enters, attach up to one target Equipment you control to it.
+Whenever Cloud attacks, draw a card for each equipped attacking creature you control. Then if Cloud has power 7 or greater, create two Treasure tokens.
+
+Cloud, Planet's Champion {3}{R}{W}
+Legendary Creature — Human Soldier Mercenary 4/4
+During your turn, as long as Cloud is equipped, it has double strike and indestructible. (This creature deals both first-strike and regular combat damage. Damage and effects that say "destroy" don't destroy this creature.)
+Equip abilities you activate that target Cloud cost {2} less to activate.
+
+Conformer Shuriken {2}
+Legendary Artifact — Equipment
+Equipped creature has "Whenever this creature attacks, tap target creature defending player controls. If that creature has greater power than this creature, put a number of +1/+1 counters on this creature equal to the difference."
+Equip {2}
+
+Deadly Embrace {3}{B}{B}
+Sorcery
+Destroy target creature an opponent controls. Then draw a card for each creature that died this turn.
+
+G'raha Tia, Scion Reborn {W}{U}{B}
+Legendary Creature — Cat Wizard 2/3
+Lifelink
+Throw Wide the Gates — Whenever you cast a noncreature spell, you may pay X life, where X is that spell's mana value. If you do, create a 1/1 colorless Hero creature token and put X +1/+1 counters on it. Do this only once each turn.
+
+Gogo, Mysterious Mime {3}{R}
+Legendary Creature — Wizard 2/2
+At the beginning of combat on your turn, you may have Gogo become a copy of another target creature you control until end of turn, except its name is Gogo, Mysterious Mime. If you do, Gogo and that creature each get +2/+0 and gain haste until end of turn and attack this turn if able.
+
+Hraesvelgr of the First Brood {4}{U}
+Legendary Creature — Elder Dragon 5/5
+Flying, vigilance, ward {2}
+Shiva's Aid — When Hraesvelgr enters and whenever you cast a noncreature spell, target creature gets +1/+0 until end of turn and can't be blocked this turn.
+
+Interceptor, Shadow's Hound {2}{B}{B}
+Legendary Creature — Dog 4/3
+Menace
+Assassins you control have menace.
+Whenever you attack with one or more legendary creatures, you may pay {2}{B}. If you do, return this card from your graveyard to the battlefield tapped and attacking.
+
+Kimahri, Valiant Guardian {2}{G}{U}
+Legendary Creature — Cat Warrior 3/3
+Vigilance
+Ronso Rage — At the beginning of combat on your turn, put a +1/+1 counter on Kimahri and tap target creature an opponent controls. Then you may have Kimahri become a copy of that creature, except its name is Kimahri, Valiant Guardian and it has vigilance and this ability.
+
+Krile Baldesion {W}{U}
+Legendary Creature — Dwarf Wizard 2/1
+Lifelink
+Trace Aether — Whenever you cast a noncreature spell, you may return target creature card with mana value equal to that spell's mana value from your graveyard to your hand. Do this only once each turn.
+
+Lightning, Security Sergeant {2}{R}
+Legendary Creature — Human Soldier 2/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever Lightning deals combat damage to a player, exile the top card of your library. You may play that card for as long as you control Lightning.
+
+Locke, Treasure Hunter {1}{B}{R}
+Legendary Creature — Human Rogue 2/3
+Locke can't be blocked by creatures with greater power.
+Mug — Whenever Locke attacks, each player mills a card. If a land card was milled this way, create a Treasure token. Until end of turn, you may cast a spell from among those cards.
+
+Lulu, Stern Guardian {2}{U}
+Legendary Creature — Human Wizard 2/3
+Whenever an opponent attacks you, choose target creature attacking you. Put a stun counter on that creature.
+{3}{U}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Maester Seymour {2}{G}
+Legendary Creature — Human Elf Cleric 1/3
+At the beginning of combat on your turn, put a number of +1/+1 counters equal to Maester Seymour's power on another target creature you control.
+{3}{G}{G}: Monstrosity X, where X is the number of counters among creatures you control. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
+
+Magitek Scythe {4}
+Artifact — Equipment
+A Test of Your Reflexes! — When this Equipment enters, you may attach it to target creature you control. If you do, that creature gains first strike until end of turn and must be blocked this turn if able.
+Equipped creature gets +2/+1.
+Equip {2}
+
+O'aka, Traveling Merchant {1}{U}
+Legendary Creature — Human Citizen 1/2
+{T}, Remove a counter from a nonland permanent you control: Draw a card.
+
+Observed Stasis {3}{U}
+Enchantment — Aura
+Flash
+Enchant creature an opponent controls
+When this Aura enters, remove enchanted creature from combat. Then draw a card for each tapped creature its controller controls.
+Enchanted creature loses all abilities and can't attack or block.
+
+Protection Magic {1}{W}
+Instant
+Put a shield counter on each of up to three target creatures. (If a creature with a shield counter would be dealt damage or destroyed, remove a shield counter from it instead.)
+
+Red XIII, Proud Warrior {1}{R}{G}
+Legendary Creature — Beast Warrior 3/3
+Vigilance, trample
+Other modified creatures you control have vigilance and trample. (Equipment, Auras you control, and counters are modifications.)
+Cosmo Memory — When Red XIII enters, return target Aura or Equipment card from your graveyard to your hand.
+
+Sephiroth, Planet's Heir {4}{U}{B}
+Legendary Creature — Human Avatar Soldier 4/4
+Vigilance (Attacking doesn't cause this creature to tap.)
+When Sephiroth enters, creatures your opponents control get -2/-2 until end of turn.
+Whenever a creature an opponent controls dies, put a +1/+1 counter on Sephiroth.
+
+Seymour Flux {4}{B}
+Legendary Creature — Spirit Avatar 5/5
+At the beginning of your upkeep, you may pay 1 life. If you do, draw a card and put a +1/+1 counter on Seymour Flux.
+
+Shadow, Mysterious Assassin {2}{B}
+Legendary Creature — Human Assassin 3/3
+Deathtouch
+Throw — Whenever Shadow deals combat damage to a player, you may sacrifice another nonland permanent. If you do, draw two cards and each opponent loses life equal to the mana value of the sacrificed permanent.
+
+Sphere Grid {1}{G}
+Enchantment
+Whenever a creature you control deals combat damage to a player, put a +1/+1 counter on that creature.
+Unlock Ability — Creatures you control with +1/+1 counters on them have reach and trample.
+
+Summon: Good King Mog XII {4}{W}
+Enchantment Creature — Saga Moogle 4/4
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I — Create two 1/2 white Moogle creature tokens with lifelink.
+II, III — Whenever you cast a noncreature spell this turn, create a token that's a copy of a non-Saga token you control.
+IV — Put two +1/+1 counters on each other Moogle you control.
+Flying, lifelink
+
+Summon: Magus Sisters {4}{G}
+Enchantment Creature — Saga Faerie 5/5
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II, III — Choose one at random —
+• Combine Powers! — Put three +1/+1 counters on target creature.
+• Defense! — Put a shield counter on target creature. You gain 3 life.
+• Fight! — This creature fights up to one target creature an opponent controls.
+Haste
+
+Summon: Valefor {4}{U}
+Enchantment Creature — Saga Drake 5/4
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)
+I — Sonic Wings — Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures to their owners' hands.
+II, III, IV — Tap up to one target creature and put a stun counter on it.
+Flying
+
+Summoning Materia {2}{G}
+Artifact — Equipment
+You may look at the top card of your library any time.
+As long as this Equipment is attached to a creature, you may cast creature spells from the top of your library.
+Equipped creature gets +2/+2 and has vigilance and "{T}: Add {G}."
+Equip {2}
+
+Terra, Herald of Hope {R}{W}{B}
+Legendary Creature — Human Wizard Warrior 3/3
+Trance — At the beginning of combat on your turn, mill two cards. Terra gains flying until end of turn.
+Whenever Terra deals combat damage to a player, you may pay {2}. When you do, return target creature card with power 3 or less from your graveyard to the battlefield tapped.
+
+The Warring Triad {3}
+Legendary Artifact Creature — God 5/5
+Flying, trample, haste
+As long as there are fewer than eight cards in your graveyard, The Warring Triad isn't a creature.
+{T}, Mill a card: Target player adds one mana of any color. (Activate only as an instant.)
+
+Tromell, Seymour's Butler {2}{G}
+Legendary Creature — Elf Advisor 2/3
+Each other nontoken creature you control enters with an additional +1/+1 counter on it.
+{1}, {T}: Proliferate X times, where X is the number of nontoken creatures you control that entered this turn. (To proliferate, choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Ultimecia, Temporal Threat {4}{U}{U}
+Legendary Creature — Human Warlock 4/4
+When Ultimecia enters, tap all creatures your opponents control.
+Whenever a creature you control deals combat damage to a player, draw a card.
+
+Wakka, Devoted Guardian {2}{G}{W}
+Legendary Creature — Human Warrior 4/4
+Reach, trample
+Whenever Wakka deals combat damage to a player, destroy up to one target artifact that player controls and put a +1/+1 counter on Wakka.
+Blitzball Captain — At the beginning of your end step, if a counter was put on Wakka this turn, put a +1/+1 counter on each other creature you control.
+
+Yuffie, Materia Hunter {2}{R}
+Legendary Creature — Human Ninja 3/3
+Ninjutsu {1}{R} ({1}{R}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+When Yuffie enters, gain control of target noncreature artifact for as long as you control Yuffie. Then you may attach an Equipment you control to Yuffie.
+
+Yuna, Grand Summoner {1}{G}{W}{U}
+Legendary Creature — Human Cleric 1/5
+Grand Summon — {T}: Add one mana of any color. When you next cast a creature spell this turn, that creature enters with two additional +1/+1 counters on it.
+Whenever another permanent you control is put into a graveyard from the battlefield, if it had one or more counters on it, you may put that number of +1/+1 counters on target creature.

@@ -330,7 +330,7 @@ defmodule Doppelgang.Combat do
           said <- o.card.player_has,
           n = attack_costs(s, o, said),
           do: n
-    )
+    ) + Enum.sum(for %{attack_costs: n, player: q} <- s.effects, q != p, do: n)
   end
 
   defp attack_costs(_s, _o, {:attack_costs, n}), do: n

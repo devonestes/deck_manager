@@ -84,7 +84,7 @@ defmodule Doppelgang.Oracle.Words do
   # don't change the rules (205.3m: creature types, land types other than the basic ones,
   # planeswalker types): a card with a new one reads without adding it here. Those that do
   # have rules of their own are read only once the engine has them: these it hasn't.
-  @unsupported_subtypes ~w(attraction contraption fortification case
+  @unsupported_subtypes ~w(attraction contraption fortification
                            background)a
 
   @vocabulary for {word, atom, plural, kind} <- Doppelgang.Oracle.Vocabulary.subtypes(),

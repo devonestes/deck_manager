@@ -519,7 +519,7 @@ defmodule Doppelgang.Casting do
   defp ways(s, p, %{card: card} = object, basis) do
     costs =
       if for_mana_cost?(s, p, object, basis),
-        do: alternative_ways(s, p, card) ++ granted_ways(s, p, object),
+        do: (alternative_ways(s, p, card) -- [:fuse]) ++ granted_ways(s, p, object),
         else: []
 
     for way <- costs ++ faces(card), do: {basis, way}
@@ -801,7 +801,22 @@ defmodule Doppelgang.Casting do
   put there from libraries this turn" (`Card.player_has` `:plays_milled`): those cards, in any graveyard,
   with the permanent of `p`'s that lets them and hasn't yet this turn for this `use` (`:land`, `:spell`).
   """
-  def milled(s, p, use) do
+  def milled(s, p, use), do: milled_by(s, p, use) ++ milled_for_one(s, p, use)
+
+  # "Until end of turn, you may cast a spell from among those cards", of cards an effect milled
+  # (`%{milled_cast: ids, player: p}`): one, and the effect is gone.
+  defp milled_for_one(s, p, :spell) do
+    for %{milled_cast: ids, player: ^p, timestamp: at} <- s.effects,
+        {_, player} <- s.players,
+        o <- player.graveyard,
+        o.id in ids,
+        not Card.land?(o.card),
+        do: {o, {:effect, at}}
+  end
+
+  defp milled_for_one(_s, _p, _use), do: []
+
+  defp milled_by(s, p, use) do
     with true <- s.active == p,
          by when by != nil <-
            Enum.find(Characteristics.saying(s, :player_has), fn o ->
@@ -817,6 +832,12 @@ defmodule Doppelgang.Casting do
   end
 
   @doc "Notes that a permission of permanent `id` (`milled/3`) was used this turn."
+  def milled_used(s, {:effect, at}, _use),
+    do: %{
+      s
+      | effects: Enum.reject(s.effects, &(is_map_key(&1, :milled_cast) and &1.timestamp == at))
+    }
+
   def milled_used(s, id, use), do: use_permission(s, id, {:milled, use})
 
   # "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying
@@ -4155,6 +4176,9 @@ defmodule Doppelgang.Casting do
   def apply(%State{pending: {:foretelling, p, _, _, _}} = s, {:activate, source, i}),
     do: Mana.activate(s, p, source, i)
 
+  def apply(%State{pending: {:foretelling, p, _, _, _}} = s, :life_for_mana),
+    do: Mana.life_for_mana(s, p)
+
   # 702.143a: the card is exiled face down, and may be cast on a later turn for its
   # foretell cost. (Face down, only its owner should know what it is; the engine shows it
   # to everyone.)
@@ -4787,7 +4811,13 @@ defmodule Doppelgang.Casting do
     |> State.update_player(p, &%{&1 | mana: pool})
     |> State.update_spell(id, &%{&1 | spent: Map.update(&1.spent, spent, 1, fn n -> n + 1 end)})
     # 106.6: what the mana gives the spell ("that spell can't be countered").
-    |> then(&if(given, do: State.add_effect(&1, id, %{keywords: [given]}), else: &1))
+    |> then(
+      &case given do
+        nil -> &1
+        {:enters_with, counters} -> State.add_effect(&1, id, %{enters_with: counters})
+        keyword -> State.add_effect(&1, id, %{keywords: [keyword]})
+      end
+    )
     |> State.event({:pay, p, colour})
     |> continue(p, id, [], cost)
   end

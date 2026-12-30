@@ -328,6 +328,15 @@ defmodule DoppelgangWeb.Labels do
       :exile_from_hand ->
         "Exile which card from your hand?"
 
+      :exile_from_graveyard ->
+        "Exile which card from your graveyard?"
+
+      :reveal_from_hand ->
+        "Reveal which cards from your hand?"
+
+      :choose_room ->
+        "The Undercity: which room next?"
+
       :vote ->
         "Vote"
 
@@ -518,6 +527,9 @@ defmodule DoppelgangWeb.Labels do
       {:phyrexian, _} = symbol ->
         {"Pay 2 life for #{mana_symbol(symbol)}", nil}
 
+      :life_for_mana ->
+        {"Pay 1 life for {C}", nil}
+
       {:attack, id} ->
         {"Attack with #{n.(id)}", id}
 
@@ -608,6 +620,12 @@ defmodule DoppelgangWeb.Labels do
 
       {:keep, id} ->
         {"Keep #{n.(id)}", id}
+
+      {:reveal, id} ->
+        {"Reveal #{n.(id)}", id}
+
+      {:room, room} ->
+        {room, nil}
 
       {:ring_bearer, id} ->
         {"#{n.(id)} as Ring-bearer", id}

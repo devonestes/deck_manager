@@ -1,0 +1,16 @@
+# The Temur Cube's cards no set before had. (Karn Liberated is left out: it restarts the game.)
+
+Invasion of Tarkir {1}{R}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards revealed this way. (X can be 0.)
+//
+Defiant Thundermaw
+Creature — Dragon 4/4
+Flying, trample
+Whenever a Dragon you control attacks, it deals 2 damage to any target.
+
+Jegantha, the Wellspring {4}{R/G}
+Legendary Creature — Elemental Elk 5/5
+Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
+{T}: Add {W}{U}{B}{R}{G}. This mana can't be spent to pay generic mana costs.

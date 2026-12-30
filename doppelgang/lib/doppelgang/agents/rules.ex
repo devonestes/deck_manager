@@ -934,17 +934,22 @@ defmodule Doppelgang.Agents.Rules do
     if useful?, do: :exert, else: :decline
   end
 
-  # "That player or a planeswalker they control": a planeswalker the damage takes all of, unless
-  # it's the player it kills.
+  # "That player or a planeswalker they control", "a creature or player": a permanent of theirs the
+  # damage takes all of, unless it's the player it kills.
   defp decide(view, %Decision{kind: :damage_one_of, options: options, context: %{damage: n}}, _) do
-    [{:target, {:player, q}} = player | walkers] = options
+    [{:target, {:player, q}} = player | others] = options
 
-    walker =
-      Enum.find(walkers, fn {:target, {:permanent, id}} ->
-        Map.get(object(view.battlefield, id).counters, :loyalty, 0) <= n
+    taken =
+      Enum.find(others, fn
+        {:target, {:permanent, id}} ->
+          o = object(view.battlefield, id)
+          o.controller != view.player and left(view, o) <= n
+
+        _ ->
+          false
       end)
 
-    if walker != nil and view.players[q].life > n, do: walker, else: player
+    if taken != nil and view.players[q].life > n, do: taken, else: player
   end
 
   # Counters off a permanent, a kind at a time: the ones that help it off the opponent's, the ones
@@ -2411,14 +2416,23 @@ defmodule Doppelgang.Agents.Rules do
   defp unless_cost_size(cost) when is_list(cost),
     do: Enum.sum(for x <- cost, do: if(is_integer(x), do: x, else: 1))
 
+  defp unless_cost_size({:for_each, mana, n}) when is_integer(n), do: length(mana) * n
   defp unless_cost_size(_cost), do: 2
+
+  # What it takes to be rid of a planeswalker (its loyalty) or a creature.
+  defp left(view, o) do
+    if Characteristics.creature?(view, o),
+      do: Characteristics.toughness(view, o) - o.damage,
+      else: Map.get(o.counters, :loyalty, 0)
+  end
 
   defp spare_mana?(view, cost) do
     cheapest =
       for(o <- view.hand, not Card.land?(o.card), do: Card.mana_value(o.card))
       |> Enum.min(fn -> 0 end)
 
-    mana_open(view, view.player) - length(cost) >= cheapest
+    size = if is_list(cost), do: length(cost), else: unless_cost_size(cost)
+    mana_open(view, view.player) - size >= cheapest
   end
 
   # Mana a player could still make: their pool and their untapped mana sources.

@@ -1255,6 +1255,27 @@ defmodule Doppelgang.Oracle.Object do
        when is_integer(n) and b in ["less", "greater"],
        do: {{if(b == "less", do: :max_power, else: :min_power), n}, rest}
 
+  # "Planeswalker or battle your opponents have": they control the one, protect the other.
+  defp qualifier([{:word, "your"}, {:plural, {:noun, :opponent}}, {:word, "have"} | rest]),
+    do: {:held_by_opponent, rest}
+
+  # "With power less than or equal to the amassed Army's power": an amount worked out as the ability
+  # triggers (`{:now, amount}`), before its target is chosen.
+  defp qualifier([
+         {:word, "with"},
+         {:word, "power"},
+         {:word, "less"},
+         {:word, "than"},
+         {:word, "or"},
+         {:word, "equal"},
+         {:word, "to"} | amount
+       ]) do
+    case Doppelgang.Oracle.Quantity.parse(amount) do
+      {:ok, {:now, _} = q, rest} -> {{:max_power, {:amount, q}}, rest}
+      _ -> nil
+    end
+  end
+
   # "With power or toughness 2 or less": either is.
   defp qualifier([
          {:word, "with"},
@@ -1353,6 +1374,24 @@ defmodule Doppelgang.Oracle.Object do
       end
     end
   end
+
+  # "With mana value equal to that spell's mana value": the spell the ability triggered for's
+  # (`Doppelgang.Triggers`).
+  defp qualifier([
+         {:word, "with"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "equal"},
+         {:word, "to"},
+         {:word, "that"},
+         {:word, "spell's"},
+         {:word, "mana"},
+         {:word, "value"} | rest
+       ]),
+       do: {:mana_value_of_subject, rest}
+
+  # "Target creature attacking you": the player, not a planeswalker of theirs.
+  defp qualifier([{:word, "attacking"}, {:word, "you"} | rest]), do: {:attacking_you, rest}
 
   # "With mana value 3 or less", "4 or greater", "2".
   defp qualifier([{:word, "with"}, {:word, "mana"}, {:word, "value"}, {:number, n} | rest])

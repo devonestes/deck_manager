@@ -459,10 +459,30 @@ defmodule Doppelgang.Triggers do
   # 724.2: "Whenever a creature deals combat damage to the monarch, its controller becomes
   # the monarch."
   defp triggered(s, {:combat_damage_to_player, p, _id, player, _amount}) do
-    if s.monarch == player and p != player,
-      do: [monarch(p, %{when: :monarch, targets: [], effects: [{:become_monarch}]})],
-      else: []
+    monarch =
+      if s.monarch == player and p != player,
+        do: [monarch(p, %{when: :monarch, targets: [], effects: [{:become_monarch}]})],
+        else: []
+
+    # 725.2: "Whenever one or more creatures a player controls deal combat damage to the player
+    # who has the initiative, the controller of those creatures takes the initiative."
+    initiative =
+      if s.initiative == player and p != player do
+        trigger = %{when: :initiative, targets: [], effects: [{:take_initiative}]}
+        [Map.put(initiative(p, trigger), :once, {:initiative, p})]
+      else
+        []
+      end
+
+    monarch ++ initiative
   end
+
+  # 725.2: "Whenever a player takes the initiative, that player ventures into Undercity."
+  defp triggered(_s, {:initiative, p}), do: [venture(p)]
+
+  # 309.4c: a room's ability triggers as the player moves their venture marker into it.
+  defp triggered(_s, {:room, p, room}),
+    do: [ability(p, nil, %Card{name: Doppelgang.Dungeon.name()}, Card.room_ability(room))]
 
   # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
   # 702.152a: "sacrifice it at the beginning of the next end step" for a blitzed one;
@@ -544,6 +564,10 @@ defmodule Doppelgang.Triggers do
   # 702.88a: rebound, "at the beginning of your next upkeep, you may cast this card from
   # exile without paying its mana cost".
   defp triggered(s, {:step, :upkeep}) do
+    # 725.2: "At the beginning of the upkeep of the player who has the initiative, that player
+    # ventures into Undercity."
+    initiative = if s.initiative == s.active, do: [venture(s.active)], else: []
+
     rebound =
       for %{may_cast: {:rebound, _}} = o <- State.player(s, s.active).exile do
         ability(s.active, o.id, o.card, %{when: :rebound, targets: [], effects: [{:rebound}]})
@@ -568,7 +592,7 @@ defmodule Doppelgang.Triggers do
         ability(s.active, o.id, o.card, %{when: :suspend, targets: [], effects: [{:suspend_tick}]})
       end
 
-    echo ++ rebound ++ suspended
+    echo ++ rebound ++ suspended ++ initiative
   end
 
   # A reflexive ability is about what the ability that made it was about; "when you discard
@@ -667,8 +691,14 @@ defmodule Doppelgang.Triggers do
   def happened_to(s, whens, player, source, events),
     do: for(o <- occurred(s, whens, player, source, events), do: o.object)
 
-  defp count_happened(s, whens, player, source, events),
-    do: length(occurred(s, whens, player, source, events))
+  # "Three or more creatures attacked this turn": each creature once, however often it did.
+  defp count_happened(s, whens, player, source, events) do
+    occurred = occurred(s, whens, player, source, events)
+
+    if Enum.all?(whens, &match?({:attacks, _, _}, &1)),
+      do: occurred |> Enum.uniq_by(& &1.id) |> length(),
+      else: length(occurred)
+  end
 
   defp occurred(s, whens, player, source, events) do
     # A player's view of the game (`Doppelgang.View`) as well as the game itself.
@@ -881,6 +911,8 @@ defmodule Doppelgang.Triggers do
       own_power?(s, opts, occurrence, l) and
       card_fits?(opts, occurrence.info) and
       (not Map.get(opts, :not_owned, false) or occurrence.object.owner != occurrence.player) and
+      (not is_map_key(opts, :into) or
+         Target.matches?(s, occurrence.object, opts.into, l.controller, l.id)) and
       greatest_power?(s, opts, occurrence) and
       (not Map.get(opts, :by_enchanted, false) or l.attached_to == {:player, occurrence.player}) and
       not excepted?(s, opts, occurrence) and
@@ -1160,6 +1192,10 @@ defmodule Doppelgang.Triggers do
   defp card?(_kind, nil), do: false
   defp card?({:not, type}, name), do: not card?(type, name)
   defp card?({:none_of, types}, name), do: not Enum.any?(types, &card?(&1, name))
+
+  defp card?({:min_mana_value, n}, name),
+    do: Card.known?(name) and Card.mana_value(Card.get_any(name)) >= n
+
   defp card?(type, name), do: Card.known?(name) and type in Card.get_any(name).types
 
   # "Enters from your graveyard": the zone it came from, and whose.
@@ -1493,6 +1529,12 @@ defmodule Doppelgang.Triggers do
     for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_crewed], o, %{nth: nth})
   end
 
+  # 702.171b: a Mount becomes saddled as a saddle ability of it resolves.
+  defp occurrences(s, {:saddled, id} = event) do
+    nth = s |> State.this_turn() |> Enum.count(&(&1 == event))
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_saddled], o, %{nth: nth})
+  end
+
   defp occurrences(s, {:becomes_untapped, id}) do
     case permanent_or_known(s, id) do
       nil -> []
@@ -1529,6 +1571,9 @@ defmodule Doppelgang.Triggers do
 
         %{ability: %{exhaust: true}} ->
           %{ability: :exhaust, stacked: true}
+
+        %{ability: %{power_up: true}} ->
+          %{ability: :power_up}
 
         %{ability: %{effects: effects}} ->
           %{ability: if({:ninjutsu} in effects, do: :ninjutsu)}
@@ -1597,7 +1642,14 @@ defmodule Doppelgang.Triggers do
               o = Enum.find(s.stack, &(&1.id == target and &1.ability == nil)),
               do: occurrence([:becomes_target], o, %{by: :spell, player: p, spell: true})
 
-        [%{occurrence([:cast], spell, info) | player: p} | targeted ++ spells]
+        # 115.1: a player becomes the target of a spell, too.
+        players =
+          for {:player, target} <- Enum.uniq(targets) do
+            info = %{by: :spell, player: p, once: {:target, id}}
+            %{occurrence([:becomes_target], nil, info) | player: target}
+          end
+
+        [%{occurrence([:cast], spell, info) | player: p} | targeted ++ spells ++ players]
 
       _ ->
         []
@@ -2147,6 +2199,12 @@ defmodule Doppelgang.Triggers do
     |> Enum.count(&match?({:pay, ^p, _}, &1))
   end
 
+  # 725.2: nor have those of the initiative.
+  defp initiative(p, trigger), do: ability(p, nil, %Card{name: "The Initiative"}, trigger)
+
+  defp venture(p),
+    do: initiative(p, %{when: :venture, targets: [], effects: [{:venture}]})
+
   # 724.2: the monarch's triggered abilities have no source object.
   defp monarch(p, trigger), do: ability(p, nil, %Card{name: "The Monarch"}, trigger)
 
@@ -2428,14 +2486,21 @@ defmodule Doppelgang.Triggers do
   # "With lesser mana value", "other than that creature": than, or than being, the object the ability
   # triggered for.
   defp about_subject(targets, s, t) do
-    if mentions?(targets, [:lesser_than_subject, :not_subject]) do
+    if mentions?(targets, [:lesser_than_subject, :not_subject, :mana_value_of_subject]) do
       id = Map.get(t, :subject)
-      o = State.permanent(s, id) || get_in(s.last_known, [id, :object])
+
+      o =
+        State.permanent(s, id) || Enum.find(s.stack, &(&1.id == id)) ||
+          get_in(s.last_known, [id, :object])
+
       value = if o, do: Target.mana_value(s, o), else: 0
 
       than = fn
         _, :lesser_than_subject ->
           {:max_mana_value, value - 1}
+
+        _, :mana_value_of_subject ->
+          {:mana_value, value}
 
         _, :not_subject ->
           {:not_ids, [id]}

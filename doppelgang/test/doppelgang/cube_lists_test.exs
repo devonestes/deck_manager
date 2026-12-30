@@ -35,17 +35,16 @@ defmodule Doppelgang.CubeListsTest do
     assert {:ok, :temur} = Cube.parse("temur")
   end
 
-  # Left out of its drafts until the engine plays them: a battle, a companion that makes mana
-  # for costs only, a planeswalker that restarts the game.
-  test "the Temur Cube is drafted without the three cards the engine can't play yet" do
+  # Left out of its drafts until the engine plays it: a planeswalker that restarts the game.
+  test "the Temur Cube is drafted without the card the engine can't play yet" do
     playable = MapSet.new(Cube.cards(:temur), & &1.name)
 
     assert Enum.reject(Cube.names(:temur), &(&1 in playable)) ==
-             ["Invasion of Tarkir", "Jegantha, the Wellspring", "Karn Liberated"]
+             ["Karn Liberated"]
 
-    assert Environment.ready(:temur) == {447, 450}
+    assert Environment.ready(:temur) == {449, 450}
     assert Environment.kind(:temur) == :cube
-    assert length(Environment.source(:temur)) == 447
+    assert length(Environment.source(:temur)) == 449
   end
 
   test "a cube still being added has its playable cards, as many as listed, before any repeat" do

@@ -758,6 +758,8 @@ defmodule Doppelgang.Characteristics do
     has_any_quality?(game, source, qualities) or
       (:opponents in qualities and match?(%Object{}, source) and
          source.controller != object.controller) or
+      (:chosen_player in qualities and match?(%Object{}, source) and
+         object.chosen_type == {:player, source.controller}) or
       (:spells in qualities and spell?(game, source)) or
       (:cast_this_turn in qualities and cast_this_turn?(game, source)) or
       (:coloured_spells in qualities and spell?(game, source) and
@@ -847,7 +849,7 @@ defmodule Doppelgang.Characteristics do
        do: false
 
   # Who controls the source, which isn't a characteristic of it: `protected_from?/3`.
-  defp quality?(:opponents, _colours, _types), do: false
+  defp quality?(kind, _colours, _types) when kind in [:opponents, :chosen_player], do: false
   # 702.16j: protection from everything.
   defp quality?(:everything, _colours, _types), do: true
   defp quality?({:type, type}, _colours, types), do: type in types
@@ -1508,6 +1510,13 @@ defmodule Doppelgang.Characteristics do
   defp abilities_of(static, _game, _a), do: static
 
   # 114.4: an emblem's static ability affects what its player controls, now or later.
+  # (What such an emblem gives isn't seen in what it's given to, as `affects?/4` has it of permanents.)
+  defp emblem_affects?(game, %{emblem: %{controller: p, affects: {:matching, _} = affects}}, o) do
+    matching? = &match?(%{emblem: %{affects: {:matching, _}}}, &1)
+    game = %{game | effects: Enum.reject(game.effects, matching?)}
+    affects?(game, %{controller: p, id: nil}, affects, o)
+  end
+
   defp emblem_affects?(game, %{emblem: %{controller: p, affects: affects}}, o),
     do: affects?(game, %{id: nil, controller: p, attached_to: nil}, affects, o)
 

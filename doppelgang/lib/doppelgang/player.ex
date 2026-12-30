@@ -54,6 +54,9 @@ defmodule Doppelgang.Player do
     # 122.1f: poison counters; 704.5c: a player with ten or more loses.
     poison: 0,
     speed: nil,
+    # 309: the room of the dungeon they're in, and how many they've completed (`Doppelgang.Dungeon`).
+    dungeon: nil,
+    dungeons_completed: 0,
     speed_turn: nil,
     ring: 0,
     ring_bearer: nil,
