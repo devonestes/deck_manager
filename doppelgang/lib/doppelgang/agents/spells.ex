@@ -1151,10 +1151,21 @@ defmodule Doppelgang.Agents.Spells do
     card.spell.effects
     |> boosting()
     |> Enum.reduce({0, 0, []}, fn
-      {:pump, p, t, _}, {pp, tt, k} when is_integer(p) and is_integer(t) -> {pp + p, tt + t, k}
-      {:grant, keywords, _}, {p, t, k} -> {p, t, k ++ keywords}
-      {:put_counters, :p1p1, n, _}, {p, t, k} -> {p + n, t + n, k}
-      _, acc -> acc
+      {:pump, p, t, _}, {pp, tt, k} when is_integer(p) and is_integer(t) ->
+        {pp + p, tt + t, k}
+
+      {:grant, keywords, _}, {p, t, k} ->
+        {p, t, k ++ keywords}
+
+      {:put_counters, :p1p1, n, _}, {p, t, k} when is_integer(n) ->
+        {p + n, t + n, k}
+
+      # Divided among creatures as we like: all on this one.
+      {:put_counters, :p1p1, {:amount, {:divided, n, 0}}, _}, {p, t, k} when is_integer(n) ->
+        {p + n, t + n, k}
+
+      _, acc ->
+        acc
     end)
   end
 
