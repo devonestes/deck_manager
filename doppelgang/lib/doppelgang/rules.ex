@@ -1118,6 +1118,9 @@ defmodule Doppelgang.Rules do
 
   defp after_resolution(s), do: s
 
+  @doc "103.2b on: a game whose starting player is known and whose libraries are shuffled, up to its first decision."
+  def open(%State{} = s), do: reveal_companions(s, s.order)
+
   # 103.2b, 702.139a: in turn order, each player with a card outside the game whose companion
   # condition their starting deck (now their library) meets may reveal one.
   defp reveal_companions(s, [p | rest]) do
@@ -1162,6 +1165,10 @@ defmodule Doppelgang.Rules do
       do: opening_hands(s, rest),
       else: %{s | pending: {:opening_hand, [p | rest]}}
   end
+
+  # 727.5: what the effect that restarted the game does after that comes just before the first turn.
+  defp opening_hands(%State{restarted: %{}} = s, []),
+    do: %{s | pending: nil} |> Resolution.continue() |> after_resolution()
 
   defp opening_hands(s, []), do: Turn.begin_turn(%{s | pending: nil}, hd(s.order))
 

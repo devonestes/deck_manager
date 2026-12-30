@@ -241,7 +241,8 @@ defmodule Doppelgang.Turn do
   # 103.8a: in a two-player game the player who plays first skips the draw step of their first
   # turn: nothing happens at its beginning either.
   # 500.10: "Skip your draw step."
-  defp skipped?(s, :draw), do: s.turn == 1 or State.player_has?(s, s.active, :no_draw_step)
+  defp skipped?(s, :draw),
+    do: s.turn == s.began + 1 or State.player_has?(s, s.active, :no_draw_step)
 
   # 500.11, 506.1: a turn whose combat phases are skipped has none of their steps.
   defp skipped?(s, step)
@@ -699,6 +700,10 @@ defmodule Doppelgang.Turn do
       do: %{s | pending: {:reveal_miracle, owner, id, p}, priority: nil},
       else: give_priority(s, p)
   end
+
+  # 727.5: nobody has priority before the first turn of a game that was restarted.
+  defp after_choices(%State{restarted: %{}} = s, _p),
+    do: begin_turn(%{s | restarted: nil}, hd(s.order))
 
   defp after_choices(s, p) do
     s =

@@ -73,7 +73,7 @@ defmodule Doppelgang.Terms do
       ~w(player_cant_activate skip_turns halve player_cant_attack player_cant_cast opponents_hand_size exposed spells_cost_more cast_limit reduce_speed blockers_barred no_power_up_next_turn opponents_cant_cast opponents_cast_as_sorcery owner_cant_cast_namesakes
          attackers_barred cant_be_attacked max_attackers max_blockers others_enter_tapped split_second
          uncast_exiled graveyard_exiled dying_exiled exile_instead_of_graveyard exile_dying
-         exile_graveyard loses_abilities loses_keywords cant_have end_turn silent_combat entering_silent
+         exile_graveyard loses_abilities loses_keywords cant_have end_turn restart_game silent_combat entering_silent
          cant_turn_face_up nobody_casts)a,
     # What the card costs you for having it.
     drawback:

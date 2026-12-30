@@ -106,6 +106,8 @@ defmodule Doppelgang.Determinize do
       minimum_deck: Map.get(view, :minimum_deck, 40),
       worths: Map.get(view, :worths, %{}),
       environment: Map.get(view, :environment),
+      began: Map.get(view, :began, 0),
+      restarted: Map.get(view, :restarted),
       most_turns: Map.get(view, :most_turns, 120)
     }
 
