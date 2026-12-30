@@ -28,7 +28,7 @@ defmodule Doppelgang.CardSet do
   (MTGJSON lists a prepare card by its spell face) holds the whole card.
   """
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, CardName}
 
   defstruct [
     :id,
@@ -74,6 +74,7 @@ defmodule Doppelgang.CardSet do
           {if(List.last(flags) == "true", do: put_in(acc.balanced[name], %{}), else: acc), name}
 
         ["card", name, weight | identity] ->
+          name = CardName.resolve(name)
           acc = update_in(acc.sheets[sheet], &(&1 ++ [{name, String.to_integer(weight)}]))
 
           {if(acc.balanced[sheet],

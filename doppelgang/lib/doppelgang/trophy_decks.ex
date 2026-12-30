@@ -8,6 +8,8 @@ defmodule Doppelgang.TrophyDecks do
   `count card` lines.
   """
 
+  alias Doppelgang.CardName
+
   @doc "The file holding `set`'s trophy decks."
   def path(set), do: Path.join([:code.priv_dir(:doppelgang), "trophy_decks", "#{set}.txt"])
 
@@ -45,7 +47,7 @@ defmodule Doppelgang.TrophyDecks do
 
       line, [{name, cards} | rest] ->
         [count, card] = String.split(line, " ", parts: 2)
-        [{name, cards ++ List.duplicate(card, String.to_integer(count))} | rest]
+        [{name, cards ++ List.duplicate(CardName.resolve(card), String.to_integer(count))} | rest]
     end)
     |> Enum.reverse()
   end
