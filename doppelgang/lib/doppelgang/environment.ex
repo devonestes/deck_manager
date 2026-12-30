@@ -89,6 +89,9 @@ defmodule Doppelgang.Environment do
     end
   end
 
+  @doc "The other versions of an environment's list (`Cube.other_versions/1`); a set has none."
+  def other_versions(env), do: Cube.other_versions(env)
+
   @doc "The environment named `name` (a string): `{:ok, env}` or `:error`."
   def parse(name) when is_binary(name) do
     case Enum.find(all(), &(Atom.to_string(&1) == name)) do

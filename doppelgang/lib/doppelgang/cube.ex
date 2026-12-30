@@ -1,13 +1,14 @@
 defmodule Doppelgang.Cube do
   @moduledoc """
   The pauper cube (`priv/cube.txt`; a cube's list has the copies of a card and its name on
-  each line, `1 Lightning Bolt` or `100 Ornithopter`), and what
+  each line, `1 Lightning Bolt` or `100 Ornithopter`, or as deck sites export it,
+  `Doppelgang.CardName.line/1`), and what
   drafting and deck building need to know about a card: whether it's played
   as a land or a creature, the colours it commits a drafter to, and the
   colours of mana it helps a deck find.
   """
 
-  alias Doppelgang.Card
+  alias Doppelgang.{Card, CardName}
 
   # The cubes to draft: the pauper cube, and others in `priv/cubes/` whose cards are still
   # being added to the engine (`cards/1` leaves out those it can't play yet).
@@ -16,19 +17,32 @@ defmodule Doppelgang.Cube do
     on_a_stick: Path.expand("../../priv/cubes/on_a_stick.txt", __DIR__),
     ornithopters: Path.expand("../../priv/cubes/ornithopters.txt", __DIR__),
     vintage: Path.expand("../../priv/cubes/vintage.txt", __DIR__),
+    vintage_august: Path.expand("../../priv/cubes/vintage_august.txt", __DIR__),
     peasant: Path.expand("../../priv/cubes/peasant.txt", __DIR__),
-    temur: Path.expand("../../priv/cubes/temur.txt", __DIR__)
+    peasant_december: Path.expand("../../priv/cubes/peasant_december.txt", __DIR__),
+    temur: Path.expand("../../priv/cubes/temur.txt", __DIR__),
+    final_fantasy_remastered:
+      Path.expand("../../priv/cubes/final_fantasy_remastered.txt", __DIR__),
+    duskmourn_remastered: Path.expand("../../priv/cubes/duskmourn_remastered.txt", __DIR__)
   ]
   @cube_names %{
     pauper: "the pauper cube",
     on_a_stick: "On a Stick",
     ornithopters: "100 Ornithopters",
     vintage: "Vintage Cube",
+    vintage_august: "Vintage Cube (list of 15 August)",
     peasant: "Peasant Cube",
-    temur: "The Temur Cube"
+    peasant_december: "Peasant Cube (list of 6 December)",
+    temur: "The Temur Cube",
+    final_fantasy_remastered: "Final Fantasy Remastered",
+    duskmourn_remastered: "Duskmourn Remastered"
   }
 
-  @lists Map.new(@cube_files, fn {cube, file} ->
+  # Lists of the same cube from different times: each is an environment of its own.
+  @versions [[:vintage, :vintage_august], [:peasant, :peasant_december]]
+
+  # `{copies, card's name, printed name}` for each line (`Doppelgang.CardName.line/1`).
+  @lines Map.new(@cube_files, fn {cube, file} ->
            @external_resource file
 
            {cube,
@@ -36,16 +50,25 @@ defmodule Doppelgang.Cube do
             |> File.read!()
             |> String.split("\n", trim: true)
             |> Enum.reject(&String.starts_with?(&1, "#"))
-            |> Enum.flat_map(fn line ->
-              case Integer.parse(line) do
-                {n, " " <> name} when n > 0 ->
-                  List.duplicate(name, n)
+            |> Enum.map(fn line ->
+              case CardName.line(line) do
+                {_, _, _} = read ->
+                  read
 
-                _ ->
+                :error ->
                   raise "#{file}: #{inspect(line)} needs a number of copies, such as \"1 #{line}\""
               end
             end)}
          end)
+
+  @lists Map.new(@lines, fn {cube, lines} ->
+           {cube, Enum.flat_map(lines, fn {n, name, _} -> List.duplicate(name, n) end)}
+         end)
+
+  @printed Map.new(@lines, fn {cube, lines} ->
+             {cube,
+              for({_, name, printed} <- lines, printed != name, into: %{}, do: {name, printed})}
+           end)
 
   @names @lists.pauper
 
@@ -57,6 +80,14 @@ defmodule Doppelgang.Cube do
 
   @doc "A cube's name to show a player."
   def title(cube), do: Map.fetch!(@cube_names, cube)
+
+  @doc "The other lists of the same cube, each an environment of its own; `[]` for most."
+  def other_versions(cube) do
+    for versions <- @versions, cube in versions, other <- versions, other != cube, do: other
+  end
+
+  @doc "The cards `cube`'s list has under another name than their own: `%{card's name => printed name}`."
+  def printed(cube), do: Map.get(@printed, cube, %{})
 
   @doc "The pauper cube's card names, one per copy."
   def names, do: @names

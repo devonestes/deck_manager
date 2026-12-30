@@ -84,6 +84,14 @@ defmodule DoppelgangWeb.DraftSession do
   pick: a pick and the bots' decks of a small draft each. What goes wrong is told and leaves the rest alone.
   """
   def warm do
+    for env <- Environment.all(), Environment.other_versions(env) != [] do
+      try do
+        Doppelgang.Versions.start(env)
+      rescue
+        e -> IO.puts(:stderr, "#{env} got no networks: #{Exception.message(e)}")
+      end
+    end
+
     for env <- Environment.all(),
         Doppelgang.TrainEnv.dir(env, :draft) |> Path.join("decks") |> File.dir?() do
       try do

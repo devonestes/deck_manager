@@ -80,6 +80,13 @@ defmodule Doppelgang.DeckImprove do
 
     if cfg.also, do: SavedDrafts.check!(cfg.also, env)
 
+    # A version of a cube that has never been trained goes on from what another version learned.
+    with {:ok, other} <- Doppelgang.Versions.start(env),
+         do: say(cfg, "#{env} starts from the networks of #{other}")
+
+    if Doppelgang.Environment.other_versions(env) != [],
+      do: Doppelgang.Versions.start_training(env, Path.dirname(cfg.home))
+
     for {stage, dir} <- cfg.dirs, DeckSet.ids(dir) == [] do
       raise ArgumentError,
             "#{env} has no deck types for #{stage}: run mix doppelgang.train #{env} --bootstrap first"
