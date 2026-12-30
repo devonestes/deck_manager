@@ -82,12 +82,25 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     for {file, _, {id, face}} = image <- missing,
         do: fetch(by_id(id, face), Path.join(dir, file), elem(image, 1))
 
-    case Enum.reject(wanted, fn {file, _, _} -> File.exists?(Path.join(dir, file)) end) do
-      [] ->
-        :ok
+    left = fn ->
+      Enum.reject(wanted, fn {file, _, _} -> File.exists?(Path.join(dir, file)) end)
+    end
 
-      left ->
-        Mix.raise("no image of #{name}'s own for #{Enum.map_join(left, ", ", &elem(&1, 1))}")
+    # The set has no picture of these: another printing's stands in, and is named.
+    for {file, what, _} <- left.() do
+      case stand_in(what) do
+        nil ->
+          :ok
+
+        {url, of} ->
+          fetch(url, Path.join(dir, file), what)
+          Mix.shell().info("#{what}: pictured by #{of}")
+      end
+    end
+
+    case left.() do
+      [] -> :ok
+      left -> Mix.raise("no image at all for #{Enum.map_join(left, ", ", &elem(&1, 1))}")
     end
   end
 
@@ -139,6 +152,18 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
     :ok
   end
+
+  # Another printing's picture of a card or token (its address, and what it is), the likest there is.
+  defp stand_in("token " <> token) do
+    base = base_name(token)
+
+    case best(Doppelgang.Card.token(token), search_tokens(base)) do
+      {id, face} -> {by_id(id, face), "another set's #{base}"}
+      nil -> if Doppelgang.Card.card?(base), do: {named(base), "the card #{base}"}
+    end
+  end
+
+  defp stand_in(card), do: {named(card), "another printing"}
 
   # The cards of the sets whose own images are here that no cube or deck has.
   defp only_in_sets(dir) do
@@ -214,7 +239,11 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     # pick one out.
     same_keywords? = fn {_, c} ->
       text = String.downcase(c["oracle_text"] || "")
-      Enum.all?(List.wrap(t.keywords), &String.contains?(text, to_string(&1)))
+
+      # (Those with something to them, `{:crew_power, 2}`, aren't written that way on the card.)
+      for k <- List.wrap(t.keywords), is_atom(k), reduce: true do
+        all? -> all? and String.contains?(text, k |> to_string() |> String.replace("_", " "))
+      end
     end
 
     # An X/X token, whose size its card shows as stars.
@@ -223,7 +252,8 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
     end
 
     found =
-      Enum.find(named, any_size?) || Enum.find(named, looks_like?) ||
+      Enum.find(named, any_size?) || Enum.find(named, &(looks_like?.(&1) and same_keywords?.(&1))) ||
+        Enum.find(named, looks_like?) ||
         Enum.find(named, &(same_colours?.(&1) and same_keywords?.(&1))) ||
         Enum.find(named, same_colours?) || Enum.find(named, same_keywords?) ||
         List.first(named)
@@ -233,15 +263,19 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
   # A token's name without what Doppelgang adds to it: its size ("X/X Illusion",
   # "Spirit 1/1"), its size and colours ("Spirit 1/1 black and white"), its keywords
-  # ("Phyrexian Wurm with lifelink") and "Token".
+  # ("Phyrexian Wurm with lifelink"), "Token", and the number that tells apart two of one name
+  # ("Bird 100310912", "X/X Spirit of size 35255385"). A role's card is named without "Role".
   # What lies face down is pictured by Duskmourn's "Manifest" helper card.
   defp base_name("Face-down creature"), do: "Manifest"
 
   defp base_name(name) do
     name
+    |> String.replace(~r/ \d{5,}\b.*$/, "")
+    |> String.replace(~r/ of size\b.*$/, "")
     |> String.replace(~r/^[\dX*]+\/[\dX*]+ /, "")
-    |> String.replace(~r/( [\dX*]+\/[\dX*]+)+( (white|blue|black|red|green|colorless|and))*$/, "")
     |> String.replace(~r/ with\b.*$/, "")
+    |> String.replace(~r/( [\dX*]+\/[\dX*]+)+( (white|blue|black|red|green|colorless|and))*$/, "")
+    |> String.replace(~r/ Role$/, "")
     |> String.replace(~r/ Token$/, "")
   end
 
