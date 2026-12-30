@@ -2123,6 +2123,7 @@ defmodule Doppelgang.State do
               {kind, {amount, p}} -> {kind, entering_amount(amount, permanent(s, id), s, p)}
               counter -> counter
             end)
+            |> Map.reject(fn {_, n} -> n == 0 end)
 
           {%{e | object: id}, Map.merge(extra, with, fn _, a, b -> a + b end)}
 
