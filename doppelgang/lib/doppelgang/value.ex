@@ -547,6 +547,9 @@ defmodule Doppelgang.Value do
   model (`kind: :linear`, fitted to how options change the chance rather
   than to outcomes) gives it directly; only its differences mean much.
   """
+  def predict(%{native: {net, offset}}, features),
+    do: Doppelgang.Value.Native.score(net, features, offset)
+
   def predict(%{kind: :mlp} = model, features), do: Doppelgang.Value.MLP.predict(model, features)
 
   def predict(model, features) do
