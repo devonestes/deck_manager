@@ -366,7 +366,9 @@ defmodule Doppelgang.PlayLoop do
             path(cfg, ["pool", "teacher_#{k}.etf"]) |> File.read!() |> :erlang.binary_to_term(),
           do: row
 
-    student = Doppelgang.Agents.Student.train(teacher)
+    # What the champion knows goes on: a loop's own games are few beside those it may have learned from.
+    known = if s = champ[:student], do: Doppelgang.Agents.Student.widen(s), else: %{}
+    student = Map.merge(known, Doppelgang.Agents.Student.train(teacher, 400, known))
 
     say(
       cfg,
@@ -391,17 +393,22 @@ defmodule Doppelgang.PlayLoop do
     # The same shape in every environment (`Value.widen/2`).
     hidden = Value.units()
 
-    fit = fn train, held ->
-      Value.train(train,
-        model: :mlp,
-        validation: held,
-        hidden: hidden,
-        epochs: cfg.epochs,
-        seed: g
-      )
+    {train, held} = {join.(:train), join.(:held)}
+
+    fit = fn opts ->
+      train
+      |> Value.train([model: :mlp, validation: held, epochs: cfg.epochs, seed: g] ++ opts)
+      |> Map.put(:archetype, cfg.set)
     end
 
-    cand = Map.put(fit.(join.(:train), join.(:held)), :archetype, cfg.set)
+    # New from these games, and on from the champion: whichever says the held-out ones best.
+    wide = Value.widen(champ, cfg.set)
+    on? = wide[:kind] == :mlp and train.n > 0 and Doppelgang.Net.width(wide) == Value.width(train)
+    keys = [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names]
+    on = if on?, do: [fit.(start: Map.take(wide, keys), rate: 0.0003)], else: []
+
+    cand =
+      [fit.(hidden: hidden) | on] |> Enum.min_by(&Value.evaluate(&1, held).log_loss)
 
     # A model is judged on the inputs it takes.
     loss = fn m ->

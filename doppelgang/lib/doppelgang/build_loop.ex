@@ -29,6 +29,7 @@ defmodule Doppelgang.BuildLoop do
     DeckModel,
     Deckbuilder,
     Drafter,
+    PlayStart,
     Pod,
     StageLoop,
     TrainEnv
@@ -69,8 +70,8 @@ defmodule Doppelgang.BuildLoop do
   def describe(%{builder: %{params: p, student: s}}),
     do: "#{inspect(p)}, #{if s, do: "student network", else: "no student network"}"
 
-  def initial(ctx, _cfg),
-    do: with_archetypes(ctx, %{builder: Builder.new([], value: DeckModel.load())})
+  def initial(ctx, cfg),
+    do: with_archetypes(ctx, %{builder: Builder.new([], value: PlayStart.judge(cfg.dir))})
 
   # The builder the table already uses, where there is one (the archetype builder of a set with 17Lands data).
   def externals(ctx) do

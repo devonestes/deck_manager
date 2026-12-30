@@ -22,7 +22,7 @@ defmodule Doppelgang.DraftLoop do
     champion's in the same pods.
   """
 
-  alias Doppelgang.{Builder, DeckModel, Drafter, PickModel, Pod, StageLoop, TrainEnv}
+  alias Doppelgang.{Builder, DeckModel, Drafter, PickModel, PlayStart, Pod, StageLoop, TrainEnv}
 
   @pick_dim 24
   @pick_hidden 32
@@ -68,8 +68,8 @@ defmodule Doppelgang.DraftLoop do
   def describe(%{drafter: %{params: p, net: net}}),
     do: "#{inspect(p)}, #{if net, do: "pick network", else: "no pick network"}"
 
-  def initial(ctx, _cfg),
-    do: with_archetypes(ctx, %{drafter: Drafter.heuristic(), value: DeckModel.load()})
+  def initial(ctx, cfg),
+    do: with_archetypes(ctx, %{drafter: Drafter.heuristic(), value: PlayStart.judge(cfg.dir)})
 
   def externals(ctx) do
     for {name, drafter} <- TrainEnv.external_drafters(ctx),

@@ -201,6 +201,29 @@ defmodule Doppelgang.SavedDrafts do
     :ok
   end
 
+  @doc """
+  What `fun` makes of the newest `count` drafts of `env` in `folder` whose hands are described as today, one after the
+  other (`%{games:, seats:}`): for the first networks of another environment (`Doppelgang.PlayStart`). Nothing is marked: those
+  who played these drafts can still learn from them.
+  """
+  def recent(folder, env, count, fun) do
+    own!(folder)
+
+    for(
+      {dir, _} <- runs(folder, env),
+      s <- Enum.reverse(seeds(dir)),
+      do: Path.join(dir, "#{s}.etf")
+    )
+    |> Enum.take(count)
+    |> Enum.flat_map(fn file ->
+      term = file |> File.read!() |> :erlang.binary_to_term()
+
+      if match?(%{kind: @kind}, term) and term.names[:hands] == HandModel.names(),
+        do: fun.(term.pod),
+        else: []
+    end)
+  end
+
   defp load(file, env, ids) do
     term = file |> File.read!() |> :erlang.binary_to_term()
     env = to_string(env)

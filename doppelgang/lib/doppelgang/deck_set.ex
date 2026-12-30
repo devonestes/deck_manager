@@ -352,17 +352,21 @@ defmodule Doppelgang.DeckSet do
   defp colours(meta, id, measured),
     do: measured[id] || DeckNets.label_colours(Map.get(meta, :label) || id)
 
-  defp copy(env, key, shared, colours, kin \\ nil)
+  # In today's size whatever it is a copy of, on the disk too.
+  defp copy(env, key, shared, colours, kin \\ nil) do
+    net = begun(env, key, shared, colours, kin)
+    today(env, %{any: %{key => net}}).any[key]
+  end
 
   # What a relative has learned of the cards both can play; the others as the environment has them.
-  defp copy(env, :card_value, _shared, colours, %{card_value: %{offsets: learned} = theirs}) do
+  defp begun(env, :card_value, _shared, colours, %{card_value: %{offsets: learned} = theirs}) do
     own = cards(env, colours)
     known = Map.take(learned, Map.keys(own.offsets))
     %{theirs | offsets: Map.merge(own.offsets, known)}
   end
 
-  defp copy(env, :card_value, _shared, colours, _kin), do: cards(env, colours)
-  defp copy(_env, key, shared, _colours, kin), do: (kin && kin[key]) || Map.get(shared, key)
+  defp begun(env, :card_value, _shared, colours, _kin), do: cards(env, colours)
+  defp begun(_env, key, shared, _colours, kin), do: (kin && kin[key]) || Map.get(shared, key)
 
   defp shared(env, :draft, dir) do
     d = Drafter.load(dir, decks: false)
