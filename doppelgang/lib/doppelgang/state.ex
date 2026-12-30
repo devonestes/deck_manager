@@ -30,7 +30,8 @@ defmodule Doppelgang.State do
   an attacker stays blocked even if its blockers leave (509.1h).
   `first_strikers` are the creatures in combat that had first strike or
   double strike as the first-strike combat damage step began (510.4).
-  `monarch` is the player who is the monarch (724), if anyone is.
+  `monarch` is the player who is the monarch (724), if anyone is; `initiative` the one who has the
+  initiative (725).
   `day_night` is `:day` or `:night` once it has become either (731, `Doppelgang.DayNight`).
   `resume` is `{spell_id, effects}` while a card is being cast as part of a resolving spell or
   ability with more to do after it (`Doppelgang.Resolution.resume/1`).
@@ -126,6 +127,7 @@ defmodule Doppelgang.State do
             trigger_mark: 0,
             triggered: [],
             monarch: nil,
+            initiative: nil,
             day_night: nil,
             paint: [],
             exiled_by: %{},
@@ -503,8 +505,17 @@ defmodule Doppelgang.State do
         Enum.any?(s.effects, &match?(%{player_flag: ^flag, player: ^p}, &1)) or
         Enum.any?(
           Characteristics.saying(s, :player_has),
-          &({:everyone, flag} in &1.card.player_has or p == has_by(s, &1, flag))
+          &({:everyone, flag} in &1.card.player_has or
+              ({:opponents, flag} in &1.card.player_has and &1.controller != p) or
+              p == has_by(s, &1, flag))
         )
+
+  @doc "309.7: a player completes the dungeon they're in, which leaves the game."
+  def complete_dungeon(s, p) do
+    s
+    |> update_player(p, &%{&1 | dungeon: nil, dungeons_completed: &1.dungeons_completed + 1})
+    |> event({:completed_dungeon, p})
+  end
 
   @doc """
   704.5j: whether the "legend rule" applies to a permanent: not if its controller has it that it
@@ -983,6 +994,7 @@ defmodule Doppelgang.State do
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
+        solved: false,
         put_by: nil,
         spliced: [],
         choose_host: false,

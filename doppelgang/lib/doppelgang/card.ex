@@ -864,9 +864,16 @@ defmodule Doppelgang.Card do
         Doppelgang.Oracle.merge(acc, read, set?)
       end)
     end)
+    |> Doppelgang.Oracle.merge(Doppelgang.Oracle.dungeon(), true)
+
+  {%{triggers: rooms}, cards} = Map.pop!(cards, Doppelgang.Dungeon.name())
+  @rooms Map.new(rooms, fn %{when: {:room, room}} = trigger -> {room, trigger} end)
 
   @tokens tokens
   @ring Doppelgang.Oracle.ring()
+
+  @doc "309.4c: the triggered ability of a room of `Doppelgang.Dungeon`."
+  def room_ability(room), do: Map.fetch!(@rooms, room)
 
   @doc "The triggered abilities of the Ring's emblem, in the order it gains them (701.54c)."
   def ring, do: @ring
@@ -1475,7 +1482,8 @@ defmodule Doppelgang.Card do
   709.3b: the first half of a split card, as a spell: only its own mana value and colours.
   `halved` marks it; anywhere else it's the whole card again (`Doppelgang.State.move/7`).
   """
-  def half(%__MODULE__{} = card), do: %{card | mana_value: nil, colours: nil, halved: true}
+  def half(%__MODULE__{} = card),
+    do: %{on_battlefield(card) | elsewhere: nil, mana_value: nil, colours: nil, halved: true}
 
   @doc """
   709.5: the Room permanent `card` (its card, or it as it is now) is with these doors unlocked,

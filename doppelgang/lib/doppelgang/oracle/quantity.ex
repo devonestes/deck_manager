@@ -180,6 +180,27 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([:self, {:word, "'s"}, {:word, "loyalty"} | rest]),
     do: {:ok, {:source_counters, :loyalty}, rest}
 
+  # "The amassed Army's power" (701.47), worked out as the ability that says so triggers.
+  def parse([
+        {:word, "the"},
+        {:word, "amassed"},
+        {:word, "army's"},
+        {:word, "power"} | rest
+      ]),
+      do: {:ok, {:now, :amassed_power}, rest}
+
+  # "The number of cards revealed this way", from a hand.
+  def parse([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:plural, {:noun, :card}},
+        {:word, "revealed"},
+        {:word, "this"},
+        {:word, "way"} | rest
+      ]),
+      do: {:ok, {:this_way, :revealed}, rest}
+
   # "X is that excess damage" (120.10).
   def parse([{:word, "that"}, {:word, "excess"}, {:word, "damage"} | rest]),
     do: {:ok, :excess_damage, rest}
@@ -937,6 +958,34 @@ defmodule Doppelgang.Oracle.Quantity do
         {:word, "graveyard"} | rest
       ]),
       do: {:ok, :namesakes_in_graveyard, rest}
+
+  # "Counters among creatures you control", of every kind.
+  def count([{:word, "counters"}, {:word, "among"} | rest]) do
+    with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:counters_among, :any, requirement}, rest},
+         else: (_ -> :error)
+  end
+
+  # "Card named ~ in each graveyard".
+  def count([
+        {:noun, :card},
+        {:word, "named"},
+        :self,
+        {:word, "in"},
+        {:word, "each"},
+        {:word, "graveyard"} | rest
+      ]),
+      do: {:ok, :namesakes_in_graveyards, rest}
+
+  # "The number of opponents who control a creature with power 4 or greater": with two players,
+  # one or none.
+  def count([{:plural, {:noun, :opponent}}, {:word, "who"}, {:word, "control"} | rest]) do
+    with {:ok, %Object{} = object, rest} <- Object.parse(rest),
+         {:ok, requirement} <- Object.requirement(object),
+         do: {:ok, {:if, {:opponent_controls, 1, requirement}, 1}, rest},
+         else: (_ -> :error)
+  end
 
   # 702.40a: "other spell cast before it this turn", by anyone.
   def count([

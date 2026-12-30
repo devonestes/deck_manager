@@ -155,6 +155,8 @@ defmodule Doppelgang.Object do
     returned_attacking: nil,
     # 701.31b.
     monstrous: false,
+    # 702.169b: a Case that's solved.
+    solved: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,

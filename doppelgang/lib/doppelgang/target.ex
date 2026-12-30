@@ -532,9 +532,11 @@ defmodule Doppelgang.Target do
            Characteristics.has?(game, o, {:hexproof_from, :abilities})) or
         (spell? and Card.colours(card) != [] and
            Characteristics.has?(game, o, {:protection, :coloured_spells})) or
-        (o.controller != caster and
-           (Characteristics.hexproof_from?(game, o, card) or
-              Characteristics.has?(game, o, {:protection, :opponents})))
+        ((o.controller != caster and
+            (Characteristics.hexproof_from?(game, o, card) or
+               Characteristics.has?(game, o, {:protection, :opponents}))) or
+           (o.chosen_type == {:player, caster} and
+              Characteristics.has?(game, o, {:protection, :chosen_player})))
 
   # Whether what's choosing targets is a spell: an object on the stack that isn't an ability, or a
   # card that's yet to be put there (nil).
@@ -926,6 +928,8 @@ defmodule Doppelgang.Target do
     do: target in candidates(game, alone(requirement), object.controller, object.id, object.card)
 
   def legal?(game, object, requirement, {:permanent, id}) do
+    game = before_itself(game, object)
+
     case Enum.find(game.battlefield, &(&1.id == id)) do
       nil ->
         false
@@ -935,6 +939,13 @@ defmodule Doppelgang.Target do
           still_related?(game, object, requirement, {:permanent, id}) and
           not protected?(game, permanent, object.card, object.controller, object.ability == nil)
     end
+  end
+
+  # Without the protection it has given since it began to resolve.
+  defp before_itself(%{effects: effects} = game, %{id: id}) do
+    if Enum.any?(effects, &match?(%{by_spell: ^id}, &1)),
+      do: %{game | effects: Enum.reject(effects, &match?(%{by_spell: ^id}, &1))},
+      else: game
   end
 
   # What a target must be by itself, whatever the other targets are.
@@ -1138,6 +1149,16 @@ defmodule Doppelgang.Target do
   # Its controller's graveyard has a card of one of these types.
   defp holds?(game, o, {:controller_has_in_graveyard, types}, _caster, _source),
     do: Enum.any?(game.players[o.controller].graveyard, &card_type?(&1.card, types))
+
+  # 508.1b.
+  defp holds?(game, o, :attacking_you, caster, _source),
+    do:
+      o.id in game.attackers and o.controller != caster and
+        not is_map_key(game.attack_targets, o.id)
+
+  # A battle is its protector's to defend (310.8), another permanent its controller's.
+  defp holds?(_game, %{card: %{types: types}} = o, :held_by_opponent, caster, _source),
+    do: if(:battle in types, do: o.protector not in [nil, caster], else: o.controller != caster)
 
   # 303.4: "enchant creature put onto the battlefield with ~": by the source.
   defp holds?(_game, o, :put_by_source, _caster, source), do: o.put_by == source

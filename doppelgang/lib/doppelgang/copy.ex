@@ -57,6 +57,7 @@ defmodule Doppelgang.Copy do
   def exceptions(exceptions, %Object{card: card}, ability \\ nil) do
     Enum.map(exceptions, fn
       :own_name -> {:name, card.name}
+      :this_ability when is_map_key(ability, :when) -> {:abilities, %{triggers: [ability]}}
       :this_ability -> {:abilities, %{abilities: List.wrap(ability)}}
       :own_other_abilities -> {:abilities, other_abilities(card)}
       exception -> exception
