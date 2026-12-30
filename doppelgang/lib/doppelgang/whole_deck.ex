@@ -753,20 +753,23 @@ defmodule Doppelgang.WholeDeck do
   types: %{id => %{old:, new:, gain:, half:, pods:, worse:}}}`.
   """
   def compare(cfg, old, new, pods, base \\ 800_000_000) do
-    rows =
-      pmap(1..pods//1, cfg, {old, new}, fn {old, new}, k ->
-        seed = base + k
-        seats = DeckImprove.seats(old, seed)
-        mine = Enum.filter(0..7, &(rem(&1, 2) == rem(k, 2)))
-        play = &points(old, new, seats, mine, seed, &1, &2)
-        was = play.(nil, mine)
-        for i <- mine, do: %{pod: seed, id: seats[i], old: was[i], new: play.(i, [i])[i]}
-      end)
-      |> Enum.concat()
-
+    rows = compared(cfg, old, new, 1..pods//1, base)
     if rows == [], do: raise("no check draft worked, see #{cfg.home}/crashes")
-
     verdicts(rows)
+  end
+
+  @doc "What `compare/5` plays, for its drafts `range`: `[%{pod:, id:, old:, new:}]`, a measured seat each."
+  def compared(cfg, old, new, range, base \\ 800_000_000) do
+    range
+    |> pmap(cfg, {old, new}, fn {old, new}, k ->
+      seed = base + k
+      seats = DeckImprove.seats(old, seed)
+      mine = Enum.filter(0..7, &(rem(&1, 2) == rem(k, 2)))
+      play = &points(old, new, seats, mine, seed, &1, &2)
+      was = play.(nil, mine)
+      for i <- mine, do: %{pod: seed, id: seats[i], old: was[i], new: play.(i, [i])[i]}
+    end)
+    |> Enum.concat()
   end
 
   # The points of the seats `of` against all others, in the draft where seat `changed` (nobody: nil) is new and the rest

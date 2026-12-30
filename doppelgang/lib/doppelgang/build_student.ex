@@ -141,8 +141,8 @@ defmodule Doppelgang.BuildStudent do
     MLP.fit(x, y,
       hidden: Keyword.get(opts, :hidden, NetSizes.units(:build)),
       epochs: Keyword.get(opts, :epochs, 30),
-      decay: 0.001,
-      rate: Keyword.get(opts, :rate, 0.003),
+      decay: [0.1, 1.0],
+      rate: Keyword.get(opts, :rate, 0.001),
       start: Keyword.get(opts, :start),
       seed: Keyword.get(opts, :seed, 1),
       validation: if(held == [], do: nil, else: tensor.(held))

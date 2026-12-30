@@ -22,6 +22,8 @@ defmodule Doppelgang.PlayFit do
   @on_rate 0.0003
   @epochs 40
   @smooth 0.5
+  # Hidden cards are only guessed at in a game: what the networks read of them is believed less.
+  @hidden_times 5
   # Fits over other draws of a type's own games, averaged; everybody's are enough for one.
   @fits 5
   # The labels a new network for a kind of choice needs.
@@ -216,7 +218,8 @@ defmodule Doppelgang.PlayFit do
         ],
         else: [hidden: Value.units(), rate: @rate]
 
-    opts = [model: :mlp, epochs: @epochs, validation: held] ++ base
+    dear = Value.hidden_penalty(Value.width(held), @hidden_times)
+    opts = [model: :mlp, epochs: @epochs, validation: held, decay_inputs: dear] ++ base
 
     1..fits
     |> Enum.map(fn k ->

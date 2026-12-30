@@ -228,7 +228,12 @@ defmodule Doppelgang.SavedDrafts do
       for {id, t} <- term.play, id in ids, into: %{} do
         {id,
          %{
-           packs: if(reads?.(:positions), do: t.packs, else: []),
+           # (At once, one draft after the other: hundreds of them are gigabytes.)
+           packs:
+             if(reads?.(:positions),
+               do: for({pod, pack} <- t.packs, do: {pod, Doppelgang.Value.halved(pack)}),
+               else: []
+             ),
            labels: if(reads?.(:options), do: t.labels, else: [])
          }}
       end

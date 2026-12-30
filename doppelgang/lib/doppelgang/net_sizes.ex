@@ -18,19 +18,19 @@ defmodule Doppelgang.NetSizes do
     block: 128,
     choice: 128,
     # Opening hands (`Doppelgang.HandModel`), each of its networks.
-    hand: 128,
+    hand: 512,
     # The deck judge (`Doppelgang.DeckModel`) and the builder's choice of cards (`Doppelgang.BuildStudent`).
     deck: 128,
-    build: 128,
+    build: 256,
     # What cards are worth (`Doppelgang.CardModel`).
-    card: 64,
+    card: 128,
     # Picks (`Doppelgang.PickModel`: the inner layers) and their timing (`Doppelgang.PickTiming`).
     pick: 128,
     timing: 128,
     # Which deck a seat is heading for (`Doppelgang.DraftRouter`: its two parts) and would do well to (`Doppelgang.DeckChoice`).
-    router: 48,
-    router_unclear: 24,
-    deck_choice: 48
+    router: 96,
+    router_unclear: 48,
+    deck_choice: 96
   }
 
   @doc "The hidden units of the network `what`."

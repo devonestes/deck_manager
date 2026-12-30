@@ -641,8 +641,8 @@ defmodule Doppelgang.HandModel do
           hidden: Keyword.get(opts, :hidden, NetSizes.units(:hand)),
           epochs: Keyword.get(opts, :epochs, 40),
           batch: Keyword.get(opts, :batch, 512),
-          rate: Keyword.get(opts, :rate, 0.002),
-          decay: Keyword.get(opts, :decay, 0.003),
+          rate: Keyword.get(opts, :rate, 0.001),
+          decay: Keyword.get(opts, :decay, [1.0, 10.0]),
           seed: Keyword.get(opts, :seed, 1) + i,
           start: start && Enum.at(start.nets, i),
           validation: validation
