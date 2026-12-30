@@ -29,6 +29,7 @@ defmodule Doppelgang.DeckNets do
   """
 
   alias Doppelgang.{
+    DeckChoice,
     ArchetypeLean,
     Card,
     CardModel,
@@ -171,6 +172,7 @@ defmodule Doppelgang.DeckNets do
           |> with_types()
           |> with_about()
           |> Map.put(:router, router(base))
+          |> Map.put(:choice, DeckChoice.load(Path.dirname(base)))
 
         :persistent_term.put(key, loaded)
         loaded
@@ -630,6 +632,8 @@ defmodule Doppelgang.DeckNets do
   @router_top 3
   # A type with less of a say in a pick than this isn't asked about its timing: it would only cost time.
   @some_say 0.02
+  # How much what a deck comes to counts for an open seat, for each unit of log-odds.
+  @choice_pull 5.0
 
   @doc """
   The weights `[{id, p}]` with which the types' nets count for a seat holding `pool` (names), from
@@ -672,7 +676,9 @@ defmodule Doppelgang.DeckNets do
     forced = forced(nets, lean)
 
     weights =
-      if forced, do: [{forced, 1.0}], else: nets |> type_weights(pool, rstate) |> open(nets, pool)
+      if forced,
+        do: [{forced, 1.0}],
+        else: nets |> type_weights(pool, rstate) |> open(nets, pool, rstate)
 
     case weights do
       [] ->
@@ -744,14 +750,12 @@ defmodule Doppelgang.DeckNets do
   end
 
   # While a seat is open (the part of the pick the router gives to no type), the types that know
-  # their cards share it by how likely the pool makes each deck, times how strong it is now
-  # (`meta.strength`, from the type's newest drafts; else the identify stage's): a deck that has
-  # become strong is worth heading for before anything points to it. So the shared drafter has no
-  # say once every type knows its cards; types without values of their own keep their part with it.
-  # Strength counts for nothing (`config :doppelgang, open_pull: 0.0`) until it comes from full
-  # drafts in which every deck has been trained: how much better one deck got alone says nothing
-  # of its place among the others.
-  defp open(weights, nets, pool) do
+  # their cards share it by how likely the pool makes each deck and by what it would come to from
+  # here (`Doppelgang.DeckChoice`, learned from our own drafts and what was won with them): a deck
+  # that wins is worth heading for before anything points to it, and less so once others at the
+  # table take its cards. So the shared drafter has no say once every type knows its cards; types
+  # without values of their own keep their part with it.
+  defp open(weights, nets, pool, rstate) do
     rated = for {i, id} <- nets.ids, e = nets.entries[id], e[:ratings] != nil, do: {i, id, e}
     left = max(1.0 - Enum.sum(Enum.map(weights, &elem(&1, 1))), 0.0)
 
@@ -759,12 +763,12 @@ defmodule Doppelgang.DeckNets do
       weights
     else
       t = nets.table
-      strengths = Map.new(rated, fn {i, _, e} -> {i, Map.get(e.meta || %{}, :strength)} end)
+      comes_to = comes_to(nets, pool, rstate)
       mix = ArchetypeLean.mixture(t, for(n <- pool, l = t.lift[n], do: l))
 
       tilted =
-        for {{m, s}, i} <- mix |> Enum.zip(t.strength) |> Enum.with_index(),
-            do: m * :math.exp(open_pull() * (strengths[i] || s))
+        for {m, says} <- Enum.zip(mix, comes_to),
+            do: m * :math.exp(Map.get(nets, :choice_pull, @choice_pull) * says)
 
       # The pairs of colours the identify stage found no deck of (`Doppelgang.DeckSet.pairs/2`):
       # as likely as the others are on average, by how much of the pool their colours can play.
@@ -808,7 +812,15 @@ defmodule Doppelgang.DeckNets do
     end
   end
 
-  defp open_pull, do: Application.get_env(:doppelgang, :open_pull, 0.0)
+  defp comes_to(%{choice: %{} = choice} = nets, pool, rstate) do
+    state =
+      rstate || Doppelgang.DraftRouter.new_state(nets.table, colours: type_colours(nets.table))
+
+    {per_type, global} = Doppelgang.DraftRouter.features(state, pool)
+    DeckChoice.says(choice, per_type, global)
+  end
+
+  defp comes_to(nets, _pool, _rstate), do: List.duplicate(0.0, nets.table.k)
 
   # The type a seat is steered into (`Doppelgang.Practice.focus_drafter/3`), if it has card values
   # of its own to be steered by: they lead from the first pick, in place of the description.

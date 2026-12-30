@@ -22,6 +22,7 @@ defmodule Doppelgang.WholeDeck do
     Card,
     CardModel,
     Companion,
+    DeckChoice,
     DeckFit,
     DeckImprove,
     DeckNets,
@@ -339,8 +340,8 @@ defmodule Doppelgang.WholeDeck do
   ## Learning
 
   @doc """
-  All parts of all types learned from `pods` (`practice/4`), `free` drafts more for the router. Returns
-  `%{decks: %{id => %{draft:, build:, play:}}, router:, notes: %{id => text}}`, for each stage the entry's networks.
+  All parts of all types learned from `pods` (`practice/4`), and from some free drafts more which deck to go for: the
+  router and `Doppelgang.DeckChoice`. Returns `%{decks: %{id => %{draft:, build:, play:}}, router:, choice:, notes: %{id => text}}`, for each stage the entry's networks.
 
   `cfg.saved` (`Doppelgang.SavedDrafts.take/3`) are drafts of the finished bots, played to measure them. There the luck of
   the draw, the drafts and the positions teach as they do in practice, so card worths, mana, the deck judge, picks, their
@@ -422,13 +423,17 @@ defmodule Doppelgang.WholeDeck do
          )}
       end)
 
-    {router, note} = router(cfg, bots, turn)
+    free = free(cfg, bots, turn, true)
+    {router, note} = routed(cfg, bots, free, turn, [])
+    {choice, choice_note} = choice(bots, drafts ++ Enum.flat_map(free, & &1.seats))
 
     %{
       decks: Map.new(decks, fn {id, {parts, _}} -> {id, parts} end),
       notes: Map.new(decks, fn {id, {_, note}} -> {id, note} end),
       router: router,
       router_note: note,
+      choice: choice,
+      choice_note: choice_note,
       # What all types' play networks go on from the next time, and a type found later begins with; and the games to keep.
       play: played_by.common,
       play_note: played_by.note,
@@ -632,33 +637,90 @@ defmodule Doppelgang.WholeDeck do
   end
 
   @doc "The router after `cfg.router_pods` drafts in which nobody is steered, which show it how decks come about: `{router, note}`. `opts` as for `Doppelgang.DraftRouter.fine_tune/3`."
-  def router(cfg, bots, turn, opts \\ []) do
+  def router(cfg, bots, turn, opts \\ []),
+    do: routed(cfg, bots, free(cfg, bots, turn, false), turn, opts)
+
+  defp routed(cfg, bots, free, turn, opts) do
     nets = bots.drafter.deck_nets
-    cards_total = 3 * bots.ctx.pack_size
-
-    rows =
-      pmap(1..cfg.router_pods//1, cfg, bots, fn bots, k ->
-        drafts =
-          Pod.draft(bots.ctx, 60_000_000 + turn * 1000 + k, Map.new(0..7, &{&1, bots.drafter}))
-
-        decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
-        names = &Enum.map(&1, fn c -> c.name end)
-
-        for %{seat: i} = d <- drafts,
-            row <-
-              DraftRouter.rows(nets.table, Enum.map(d.packs, names), names.(d.picks), decks[i],
-                cards_total: cards_total
-              ),
-            do: row
-      end)
-
     start = nets.router || DraftRouter.load(cfg.env)
-    {router, report} = DraftRouter.fine_tune(start, rows, [seed: turn] ++ opts)
+
+    {router, report} =
+      DraftRouter.fine_tune(start, Enum.map(free, & &1.rows), [seed: turn] ++ opts)
 
     case report do
       %{kept: :new} -> {router, "#{r3(report.old_logloss)} -> #{r3(report.new_logloss)}"}
       _ -> {router, "as it was"}
     end
+  end
+
+  # Drafts in which nobody is steered, every seat drafting as at the table: `[%{rows:, seats:}]`, the router's rows and, when
+  # they are `played?`, each seat's packs and picks with the type its deck became and the share of its games it won. So how
+  # decks do is learned at tables as crowded as the bots' own choices make them, too.
+  defp free(cfg, bots, turn, played?) do
+    pmap(1..cfg.router_pods//1, cfg, bots, fn bots, k ->
+      nets = bots.drafter.deck_nets
+      seed = 60_000_000 + turn * 1000 + k
+      drafts = Pod.draft(bots.ctx, seed, Map.new(0..7, &{&1, bots.drafter}))
+      decks = Pod.decks(bots.ctx, drafts, Map.new(0..7, &{&1, bots.builder}))
+      names = &Enum.map(&1, fn c -> c.name end)
+
+      rows =
+        for %{seat: i} = d <- drafts,
+            row <-
+              DraftRouter.rows(nets.table, Enum.map(d.packs, names), names.(d.picks), decks[i],
+                cards_total: 3 * bots.ctx.pack_size
+              ),
+            do: row
+
+      %{rows: rows, seats: if(played?, do: free_seats(bots, drafts, decks, seed), else: [])}
+    end)
+  end
+
+  # Each seat plays the two beside it: a deck's results are mostly luck, and other decks tell more than its further games.
+  @beside 2
+
+  defp free_seats(bots, drafts, decks, seed) do
+    typed = %{bots.play | entries: Map.take(bots.play.entries, bots.ids)}
+    ids = Map.new(decks, fn {i, deck} -> {i, typed |> DeckNets.route(deck) |> elem(0)} end)
+    player = fn i -> DeckImprove.player(bots.shared, bots.play.entries[ids[i]]) end
+
+    won =
+      for a <- 0..7, reduce: %{} do
+        won ->
+          b = rem(a + 1, 8)
+          game = seed * 100 + a
+          first = rem(:erlang.phash2(game), 2)
+
+          x =
+            decks[a]
+            |> Trophy.play(player.(a), decks[b], player.(b), game, first)
+            |> Trophy.points()
+
+          won |> Map.update(a, [x], &[x | &1]) |> Map.update(b, [1.0 - x], &[1.0 - x | &1])
+      end
+
+    for %{seat: i} = d <- drafts do
+      %{
+        id: ids[i],
+        rate: mean(won[i]),
+        games: @beside,
+        rows: DraftLoop.pick_rows(bots.ctx, d)
+      }
+    end
+  end
+
+  # What decks come to (`Doppelgang.DeckChoice`), from the practice drafts, where every type sits as often, and the free ones.
+  defp choice(bots, seats) do
+    nets = bots.drafter.deck_nets
+    at = Map.new(nets.ids, fn {i, id} -> {id, i} end)
+    table = DraftRouter.prepare(nets.table)
+
+    rows =
+      for s <- seats,
+          j = at[s.id],
+          do: DeckChoice.rows(table, s, j, 3 * bots.ctx.pack_size)
+
+    DeckChoice.learn(nets[:choice], rows)
   end
 
   ## As a whole

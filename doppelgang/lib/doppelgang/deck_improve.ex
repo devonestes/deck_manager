@@ -20,7 +20,8 @@ defmodule Doppelgang.DeckImprove do
   that got clearly worse goes back by all those turns. A run ends with a check, and nothing is published without one.
 
   After each practice what the deck types look like is worked out again from the decks they built
-  (`Doppelgang.TypeTable`), and the router, which chooses among them by it, learns from there.
+  (`Doppelgang.TypeTable`), and from there learn the router, which foretells what deck a seat ends in, and what each deck
+  would come to (`Doppelgang.DeckChoice`), by which a seat that hasn't settled chooses.
 
   When asked to, every `hunt` turns, before the practice, it looks for decks nobody drafts yet (`Doppelgang.DeckHunt`) and gives at most
   two of them a place, with all the networks of the deck they come from; a deck that turns out clearly behind another
@@ -39,6 +40,7 @@ defmodule Doppelgang.DeckImprove do
     CardStats,
     Champion,
     CrashLog,
+    DeckChoice,
     DeckHunt,
     DeckNets,
     DeckSearch,
@@ -254,6 +256,7 @@ defmodule Doppelgang.DeckImprove do
 
     for {id, note} <- Enum.sort(learned.notes), do: say(cfg, "- #{label(bots, id)}: #{note}")
     say(cfg, "- router: #{learned.router_note}")
+    say(cfg, "- what decks come to: #{learned.choice_note}")
     say(cfg, "- play networks of all types together: #{learned.play_note}")
 
     judges = Map.new(learned.decks, fn {id, parts} -> {id, parts.build.deck_value} end)
@@ -274,6 +277,7 @@ defmodule Doppelgang.DeckImprove do
     write(cfg, "checked.etf", Map.merge(Map.new(bots.ids, &{&1, parts.(&1)}), before))
 
     for {id, parts} <- decks, do: WholeDeck.save(cfg.dirs, id, parts, nil)
+    DeckChoice.save(learned.choice, cfg.dirs.draft)
     DeckNets.put_router(DeckNets.dir(cfg.dirs.draft), learned.router)
 
     # The network of all types plays nothing itself, so nothing is checked: the next turn goes on from it.
