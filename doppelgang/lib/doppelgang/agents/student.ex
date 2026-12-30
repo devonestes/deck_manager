@@ -21,6 +21,8 @@ defmodule Doppelgang.Agents.Student do
   @table :doppelgang_teacher
   # The least gain on held-out choices that counts as one (log loss).
   @gain 0.0005
+  # On few it must be more: a game's choices end alike, whatever they were worth.
+  @luck 2.0
   @made :doppelgang_choices_made
   # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
   @max_rows 3_000_000
@@ -629,7 +631,7 @@ defmodule Doppelgang.Agents.Student do
 
           # No better by more than chance could make it: as it was.
           if start[piece] != nil and validation != [] and
-               loss(net, held) > loss(start[piece], held) - @gain,
+               loss(net, held) > loss(start[piece], held) - max(@gain, @luck / length(held)),
              do: start[piece],
              else: net
         end

@@ -43,23 +43,35 @@ defmodule Mix.Tasks.Compile.DoppelgangNative do
   defp build(source, to) do
     include = Path.join([to_string(:code.root_dir()), "usr", "include"])
 
-    system =
+    # The fastest matrix products there are: Apple's; elsewhere OpenBLAS, else the compiler's own loops for this processor.
+    ways =
       case :os.type() do
-        {:unix, :darwin} -> ["-undefined", "dynamic_lookup", "-framework", "Accelerate"]
-        _ -> ["-lm"]
+        {:unix, :darwin} ->
+          [~w(-undefined dynamic_lookup -framework Accelerate)]
+
+        _ ->
+          [
+            ~w(-DOPENBLAS -I/usr/include/openblas -march=native -lopenblas -lm),
+            ~w(-march=native -lm),
+            ~w(-lm)
+          ]
       end
 
     # Its own arithmetic may be reordered, but what isn't a number must still be seen.
     args =
-      ~w(-O3 -ffast-math -fno-finite-math-only -fPIC -shared -I#{include} -o #{to} #{source}) ++
-        system
+      ~w(-O3 -ffast-math -fno-finite-math-only -fPIC -shared -I#{include} -o #{to} #{source})
 
-    with cc when cc != nil <- System.find_executable(System.get_env("CC", "cc")),
-         {_, 0} <- System.cmd(cc, args, stderr_to_stdout: true) do
-      :ok
-    else
-      nil -> {:error, "no C compiler"}
-      {said, _} -> {:error, said}
+    case System.find_executable(System.get_env("CC", "cc")) do
+      nil ->
+        {:error, "no C compiler"}
+
+      cc ->
+        Enum.reduce_while(ways, nil, fn way, _ ->
+          case System.cmd(cc, args ++ way, stderr_to_stdout: true) do
+            {_, 0} -> {:halt, :ok}
+            {said, _} -> {:cont, {:error, said}}
+          end
+        end)
     end
   end
 end

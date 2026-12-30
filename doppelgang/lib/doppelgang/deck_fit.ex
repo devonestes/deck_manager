@@ -18,7 +18,8 @@ defmodule Doppelgang.DeckFit do
     DraftLoop,
     HandModel,
     HandPractice,
-    PickModel
+    PickModel,
+    Workers
   }
 
   @margin 0.002
@@ -201,7 +202,7 @@ defmodule Doppelgang.DeckFit do
   (`%{ids:, decks:, won: 0 | 1, pod:}`), every deck read by its own type's card values. What makes a deck good is mostly the
   same for all, and a type's own five hundred games a turn are so few that its judge knew less of other games than a
   coin; what sets a type apart is where its network comes from. Held-out pods by pod, kept only if better on them:
-  `%{type => {judge, note}}`. Options: `:epochs`, `:seed`.
+  `%{type => {judge, note}}`. Options: `:epochs`, `:seed`, `:workers` (1: so many at once).
   """
   def deck_values(judges, games, opts \\ []),
     do: carry_on(judges, Map.keys(judges), games, opts)
@@ -237,7 +238,8 @@ defmodule Doppelgang.DeckFit do
 
       {train, held} = {rows.(train), rows.(held)}
 
-      Map.new(ids, fn id ->
+      ids
+      |> Workers.map(Keyword.get(opts, :workers, 1), fn id ->
         judge = judges[id]
 
         new =
@@ -257,6 +259,7 @@ defmodule Doppelgang.DeckFit do
           do: {id, {Map.merge(judge, new), "#{r(before)} -> #{r(now)}"}},
           else: {id, {judge, "as they were"}}
       end)
+      |> Map.new()
     end
   end
 

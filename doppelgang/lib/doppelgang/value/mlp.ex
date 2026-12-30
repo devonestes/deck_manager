@@ -25,7 +25,7 @@ defmodule Doppelgang.Value.MLP do
   Fits `x` (rows × features: a tensor, or `{binaries of rows, 0 | 1}`, of 32-bit or 16-bit floats) to `y` (rows of 0/1
   outcomes or chances, a tensor or a binary of 32-bit floats).
   Options: `hidden:` units (default 16), `epochs:` at most (default 40), `batch:`
-  rows per step (default 1024, or a quarter of the rows), `rate:` Adam's learning rate (default 0.001),
+  rows per step at most (default 1024; so few that an epoch has fifty steps), `rate:` Adam's learning rate (default 0.001),
   `validation:` `{x, y}` to choose the stop by (default a random tenth of `x`),
   `decay:` how fast the weights shrink, in rates a step (default 1.0; of a list the one that foretells the held rows best: the
   fewer rows, the more helps), `patience:` how many judgements (four an epoch, or every
@@ -57,7 +57,9 @@ defmodule Doppelgang.Value.MLP do
 
     n = div(byte_size(y), 4)
     start = begun(rows, half, k, opts)
-    batch = min(Keyword.get(opts, :batch, 1024), max(div(n, 4), 1))
+    # (Few rows are gone through in small steps, or a rate that suits the size would get nowhere.)
+    few = n |> div(4) |> min(64) |> max(1)
+    batch = opts |> Keyword.get(:batch, 1024) |> min(max(div(n, 50), few))
     epoch = max(div(n, batch), 1)
 
     how = fn decay ->

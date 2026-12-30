@@ -6,4 +6,27 @@ defmodule Doppelgang.Workers do
   """
 
   def default, do: System.schedulers_online()
+
+  @doc """
+  `fun` of each of `items`, `workers` of them at once, in their order. For fits, which take long and must all work: what one
+  raises is raised here. (What `fun` holds is copied for each: weights and rows as binaries aren't.)
+  """
+  def map(items, workers, fun) do
+    items
+    |> Task.async_stream(
+      fn item ->
+        try do
+          {:ok, fun.(item)}
+        rescue
+          e -> {:raised, e, __STACKTRACE__}
+        end
+      end,
+      max_concurrency: max(workers, 1),
+      timeout: :infinity
+    )
+    |> Enum.map(fn
+      {:ok, {:ok, x}} -> x
+      {:ok, {:raised, e, trace}} -> reraise e, trace
+    end)
+  end
 end

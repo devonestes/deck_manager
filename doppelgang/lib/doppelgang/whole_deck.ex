@@ -396,7 +396,7 @@ defmodule Doppelgang.WholeDeck do
         else: "#{mana_note}, too few games to weigh it"
 
     {hands, hand_notes} = hands(cfg, bots, played, cards)
-    judges = judges(judges, cards, mana, blend, played, turn)
+    judges = judges(judges, cards, mana, blend, played, turn, cfg.workers)
 
     # How a game stands and what a play is worth in it: from everybody's games first, those of the last turns too.
     new = play_games(pods, taught)
@@ -405,7 +405,8 @@ defmodule Doppelgang.WholeDeck do
       PlayFit.learn(
         Map.new(bots.ids, &{&1, bots.play.entries[&1].value}),
         bots.shared[:consider_model],
-        [new | Map.get(cfg, :play_games, [])] ++ List.wrap(saved.play)
+        [new | Map.get(cfg, :play_games, [])] ++ List.wrap(saved.play),
+        cfg.workers
       )
 
     decks =
@@ -515,7 +516,7 @@ defmodule Doppelgang.WholeDeck do
 
   # The deck judges fitted on all games, with what mana is worth and how much their word counts beside it
   # (`Doppelgang.Judgement`): `%{type => {judge, note}}`.
-  defp judges(judges, cards, mana, blend, games, turn) do
+  defp judges(judges, cards, mana, blend, games, turn, workers) do
     ratings = Map.new(cards, fn {id, model} -> {id, DeckNets.ratings(model)} end)
 
     judges
@@ -523,7 +524,10 @@ defmodule Doppelgang.WholeDeck do
       judge = Map.merge(judge, %{mana: mana[id], blend: blend})
       {id, Doppelgang.DeckModel.with_ratings(judge, ratings[id])}
     end)
-    |> DeckFit.deck_values(for(g <- games, do: Map.put(g, :pod, div(g.seed, 100))), seed: turn)
+    |> DeckFit.deck_values(for(g <- games, do: Map.put(g, :pod, div(g.seed, 100))),
+      seed: turn,
+      workers: workers
+    )
   end
 
   # How many games after a mulligan are asked what they had imagined one to be worth.

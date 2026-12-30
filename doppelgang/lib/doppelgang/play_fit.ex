@@ -14,7 +14,7 @@ defmodule Doppelgang.PlayFit do
   """
 
   alias Doppelgang.Agents.Student
-  alias Doppelgang.{Net, Value, WholeDeck}
+  alias Doppelgang.{Net, Value, WholeDeck, Workers}
 
   @every 3
   # A new network's learning rate, and one's that goes on from what it knows.
@@ -73,9 +73,9 @@ defmodule Doppelgang.PlayFit do
 
   @doc """
   The networks of all types after `turns` (`keep/2`, the newest first): `olds` as they were (`%{id => network}`), `common` that of all
-  types or nil. `%{common:, nets: %{id => network}, notes: %{id => text}, note:}`.
+  types or nil. `workers` fits at once. `%{common:, nets: %{id => network}, notes: %{id => text}, note:}`.
   """
-  def learn(olds, common, turns) do
+  def learn(olds, common, turns, workers \\ 1) do
     olds = Map.new(olds, fn {id, net} -> {id, Net.pack(net)} end)
     width = olds |> Map.values() |> hd() |> Net.width()
     # Games from when the inputs were others say nothing to these networks.
@@ -88,13 +88,14 @@ defmodule Doppelgang.PlayFit do
           p <- packs,
           do: aged(p, age)
 
-    {all, all_note} = everybody(common, sides, olds)
+    {all, all_note} = everybody(common, sides, olds, workers)
 
     labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
-    students = students(common[:student] || %{}, olds, labels)
+    students = students(common[:student] || %{}, olds, labels, workers)
 
     learned =
-      Map.new(olds, fn {id, old} ->
+      olds
+      |> Workers.map(workers, fn {id, old} ->
         own =
           for {turn, age} <- Enum.with_index(turns),
               p <- get_in(turn, [id, :packs]) || [],
@@ -112,6 +113,7 @@ defmodule Doppelgang.PlayFit do
 
         {id, {net, "positions #{note}, options #{options_note}"}}
       end)
+      |> Map.new()
 
     %{
       common: all && Map.put(all, :student, students),
@@ -142,7 +144,7 @@ defmodule Doppelgang.PlayFit do
 
   # The network of all types: on from the last turn's, on from the average of the types' own (they come from one network, so
   # what each learned beside it adds up), and new from nothing; the best one on the drafts held out.
-  defp everybody(common, sides, olds) do
+  defp everybody(common, sides, olds, workers) do
     {he, tr} = split(sides)
     held = Value.join(he)
 
@@ -159,11 +161,12 @@ defmodule Doppelgang.PlayFit do
           _ -> starts |> Enum.map(&elem(&1, 1)) |> Enum.min_by(&loss(&1, held))
         end
 
-      on = for {what, net} <- starts, do: {"on from the #{what}", fit(net, teacher, tr, held, 1)}
+      ways = for({what, net} <- starts, do: {"on from the #{what}", net}) ++ [{"new", nil}]
 
-      options =
-        for {what, net} <- starts ++ on ++ [{"new", fit(nil, teacher, tr, held, 1)}],
-            do: {what, net, loss(net, held)}
+      fitted =
+        Workers.map(ways, workers, fn {what, net} -> {what, fit(net, teacher, tr, held, 1)} end)
+
+      options = for {what, net} <- starts ++ fitted, do: {what, net, loss(net, held)}
 
       {what, net, _} = Enum.min_by(options, &elem(&1, 2))
       like = Map.take(hd(Map.values(olds)), [:archetype])
@@ -246,17 +249,17 @@ defmodule Doppelgang.PlayFit do
   ## Options
 
   # Everybody's rankers, for each kind of choice on from the last turn's or from the average of the types' own, as for positions.
-  defp students(common, olds, labels) do
+  defp students(common, olds, labels, workers) do
     rows = rows(labels)
     held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
 
     # A new one from what these turns showed; and on from what there is.
-    ways =
-      for start <- [common, averages(olds)],
-          start != %{},
-          do: Map.merge(start, Student.train(rows, 200, start))
+    starts = for start <- [common, averages(olds)], start != %{}, do: {start, 200}
 
-    ways = ways ++ [Student.train(rows, @enough, %{})]
+    ways =
+      Workers.map(starts ++ [{%{}, @enough}], workers, fn {start, least} ->
+        Map.merge(start, Student.train(rows, least, start))
+      end)
 
     for piece <- ways |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(), into: %{} do
       nets = for way <- ways, net = way[piece], do: net

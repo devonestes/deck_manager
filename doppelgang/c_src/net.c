@@ -1,9 +1,15 @@
 // The arithmetic of the learned networks (Doppelgang.Native). Stateless: every call gets the weights as binaries of
 // 32-bit floats and checks each one's size against the shape before anything is read. A network is one hidden layer:
 //   out[o] = b2[o] + sum_h act(b1[h] + sum_k w1[h][k] * z[k]) * w2[h][o] + sum_k u[k] * z[k],  z = clip((x - mean) / sd)
+// Matrix products come from Accelerate (macOS), from OpenBLAS (-DOPENBLAS) or, without either, from plain loops.
 #ifdef __APPLE__
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
+#define BLAS
+#elif defined(OPENBLAS)
+#include <cblas.h>
+extern void openblas_set_num_threads(int);
+#define BLAS
 #endif
 #include <erl_nif.h>
 #include <math.h>
@@ -26,12 +32,16 @@ static void single_thread(void) {
     if (__builtin_available(macOS 15.0, *)) BLASSetThreading(BLAS_THREADING_SINGLE_THREADED);
     done = 1;
   }
+#elif defined(OPENBLAS)
+  // (For the whole process there, once.)
+  static volatile int done = 0;
+  if (!done) { done = 1; openblas_set_num_threads(1); }
 #endif
 }
 
 // c (n x m) = a (n x k) * b' (b is m x k)
 static void mul_abt(int n, int m, int k, const float *a, const float *b, float *c) {
-#ifdef __APPLE__
+#ifdef BLAS
   if (n == 1)
     cblas_sgemv(CblasRowMajor, CblasNoTrans, m, k, 1, b, k, a, 1, 0, c, 1);
   else
@@ -49,7 +59,7 @@ static void mul_abt(int n, int m, int k, const float *a, const float *b, float *
 
 // c (m x k) = g' (g is n x m) * a (n x k)
 static void mul_gta(int n, int m, int k, const float *g, const float *a, float *c) {
-#ifdef __APPLE__
+#ifdef BLAS
   cblas_sgemm(CblasRowMajor, CblasTrans, CblasNoTrans, m, k, n, 1, g, m, a, k, 0, c, k);
 #else
   memset(c, 0, sizeof(float) * (size_t)m * k);

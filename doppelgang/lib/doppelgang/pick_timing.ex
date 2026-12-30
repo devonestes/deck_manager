@@ -532,13 +532,13 @@ defmodule Doppelgang.PickTiming do
   @doc """
   `model` moved by the picks of `data` (`data/1`), each as much as its weight says (-1 to 1): towards what a good draft
   took, away from what a bad one did, otherwise staying with what it said before. Options: `:held` (`{data, weights}` that
-  choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.003), `:batch` (512), `:seed`.
+  choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.0005), `:batch` (512), `:seed`.
   """
   def fit(model, data, weights, opts \\ []) do
     n = length(weights)
     epochs = Keyword.get(opts, :epochs, 20)
     batch = min(Keyword.get(opts, :batch, 512), n)
-    rate = Keyword.get(opts, :rate, 0.003)
+    rate = Keyword.get(opts, :rate, 0.0005)
     model = Net.pack(model)
 
     params = %{
