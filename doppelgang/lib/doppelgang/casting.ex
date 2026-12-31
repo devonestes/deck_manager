@@ -138,8 +138,44 @@ defmodule Doppelgang.Casting do
           {:cant_cast, filters} -> prohibited_spell?(card, x, {:spell, filters}, from)
           _ -> false
         end)
+    end) or everyone_barred?(s, p, card, x, from)
+  end
+
+  # "Players can't cast [such] spells [from graveyards] [during combat]", "players can cast spells
+  # only during their own turns" (`player_has: {:everyone, {:cant_cast, filters}}`).
+  defp everyone_barred?(s, p, card, x, from) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      Enum.any?(o.card.player_has, fn
+        {:everyone, {:cant_cast, filters}} ->
+          {when?, what} = Enum.split_with(filters, &is_atom_of_time/1)
+
+          Enum.all?(when?, &barred_now?(s, p, card, &1)) and
+            prohibited_spell?(card, x, {:spell, what}, from)
+
+        _ ->
+          false
+      end)
     end)
   end
+
+  defp is_atom_of_time(filter), do: filter in [:not_own_turn, :in_combat, :named_as_permanent]
+
+  defp barred_now?(s, p, _card, :not_own_turn), do: s.active != p
+
+  defp barred_now?(s, _p, _card, :in_combat),
+    do:
+      s.step in [
+        :beginning_of_combat,
+        :declare_attackers,
+        :declare_blockers,
+        :first_strike_damage,
+        :combat_damage,
+        :end_of_combat
+      ]
+
+  # (Of a permanent that's no token.)
+  defp barred_now?(s, _p, card, :named_as_permanent),
+    do: Enum.any?(s.battlefield, &(not &1.token and &1.card.name == card.name))
 
   # 101.2: "Each player can't cast more than one noncreature spell each turn" (`Card.cast_limit`).
   defp limited?(_s, _p, nil, _x), do: false
@@ -185,6 +221,7 @@ defmodule Doppelgang.Casting do
     do:
       Enum.all?(filters, fn
         :not_from_hand -> from not in [nil, :hand, :stack]
+        {:from, zones} -> from in zones
         {:max_mana_value, n} -> Card.mana_value(card, x) <= n
         {:mana_value, n} -> Card.mana_value(card, x) == n
         filter -> Target.card_holds?(card, filter)
@@ -769,8 +806,13 @@ defmodule Doppelgang.Casting do
   defp exile_permission(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
       case o.card.exile_casting do
-        %{linked: true} = permission ->
-          if o.controller == p and linked?(s, o, object) and
+        # "Cards you own in exile with croak counters on them" (`linked: false`).
+        %{linked: linked?} = permission ->
+          if o.controller == p and
+               if(linked?,
+                 do: linked?(s, o, object),
+                 else: Map.get(object.counters, permission.counter, 0) > 0
+               ) and
                allowed?(s, p, o, object, permission),
              do: Map.put(permission, :by, o.id)
 
@@ -2204,6 +2246,9 @@ defmodule Doppelgang.Casting do
 
       :any ->
         true
+
+      {:fits, filters} ->
+        Enum.all?(filters, &Target.card_holds?(card, &1))
 
       {:type, type} ->
         type in card.types
@@ -3976,13 +4021,10 @@ defmodule Doppelgang.Casting do
         s |> start_cast(p, object, method) |> milled_used(by, :spell)
 
       permitted ->
-        {permission, s} =
+        permission =
           case permitted do
-            {:said, permission} ->
-              {permission, s}
-
-            {:permanent, used, key} ->
-              {State.permanent(s, used).card.graveyard_casting, use_permission(s, used, key)}
+            {:said, permission} -> permission
+            {:permanent, by, _key} -> State.permanent(s, by).card.graveyard_casting
           end
 
         # An effect's permission for one spell only.
@@ -4000,7 +4042,23 @@ defmodule Doppelgang.Casting do
         # The spell is the next object there is. (It needn't be on top of the stack once it's
         # started: with nothing to choose or pay, what triggers on it is there already.)
         spell = s.next_id
+        # "If a spell cast this way would be put into your graveyard, exile it instead."
+        exiled = &%{&1 | pay: {:then_exile, :any, :mana_cost}}
+
+        s =
+          if Map.get(permission, :then_exile, false),
+            do: State.update_card(s, object.id, exiled),
+            else: s
+
         s = start_cast(s, p, object, method, permission.max)
+
+        # (Used once what it costs is worked out.)
+        s =
+          case permitted do
+            {:permanent, by, key} -> use_permission(s, by, key)
+            _ -> s
+          end
+
         # 614.1c: with these counters, the permanent it becomes.
         s = if counters == %{}, do: s, else: State.add_effect(s, spell, %{enters_with: counters})
         # 205.1b: "and is a Vampire in addition to its other types".

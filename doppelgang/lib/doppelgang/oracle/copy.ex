@@ -48,14 +48,28 @@ defmodule Doppelgang.Oracle.Copy do
        when kind in [:type, :subtype] or (kind == :noun and noun in [:permanent, :card]),
        do: {:ok, {:ref, :it}, rest}
 
+  # "That artifact or creature": whichever it is.
+  defp object([{:word, "that"}, {:type, _}, {:word, "or"}, {:type, _} | rest]),
+    do: {:ok, {:ref, :it}, rest}
+
+  defp object([{:word, w}, {kind, _} | rest])
+       when w in ["enchanted", "equipped"] and kind in [:type, :subtype, :noun],
+       do: {:ok, {:ref, :attached}, rest}
+
+  defp object([{:word, "the"}, {:word, "sacrificed"}, {kind, _} | rest])
+       when kind in [:type, :subtype, :noun],
+       do: {:ok, {:ref, :sacrificed}, rest}
+
   defp object(tokens), do: Object.parse(tokens)
 
-  defp exceptions([:comma, {:word, "except"} | rest]), do: exception(rest, [])
+  defp exceptions([:comma, {:word, "except"} | rest]), do: exceptions([{:word, "except"} | rest])
+
+  defp exceptions([{:word, "except"}, {:word, "that"} | rest]), do: exception(rest, [])
   defp exceptions([{:word, "except"} | rest]), do: exception(rest, [])
   defp exceptions(rest), do: {:ok, [], rest}
 
   defp exception(tokens, acc) do
-    case one(tokens) do
+    case tokens |> said() |> one() do
       {:ok, e, rest} ->
         acc = Enum.reverse(List.wrap(e), acc)
 
@@ -71,27 +85,89 @@ defmodule Doppelgang.Oracle.Copy do
     end
   end
 
+  # Whatever the copy is called ("it", "he", "the token", "those creatures"), or left out after the
+  # first exception ("... in addition to its other types and has menace"): "it's", "it isn't", "it
+  # has", "its name is".
+  @pronouns ~w(it they he she)
+  @one ["it's", "he's", "she's", "they're"]
+
+  defp said([{:word, w}, {:word, "not"} | rest]) when w in @one,
+    do: [{:word, "it"}, {:word, "isn't"} | rest]
+
+  defp said([{:word, w} | rest]) when w in ["he's", "she's"], do: [{:word, "it's"} | rest]
+
+  defp said([{:word, w}, {:word, "name"} | rest]) when w in ["his", "her"],
+    do: [{:word, "its"}, {:word, "name"} | rest]
+
+  # "They're 3/3 Dragon creatures": each a creature.
+  defp said([{:word, "they're"} | rest]) do
+    {what, more} = Enum.split_while(rest, &(&1 not in [:comma, {:word, "in"}, {:word, "and"}]))
+    what = Enum.map(what, &if(match?({:plural, _}, &1), do: elem(&1, 1), else: &1))
+
+    case {what, more} do
+      {[{:pt, _, _}, _ | _], _} ->
+        its = Enum.map(more, &if(&1 == {:word, "their"}, do: {:word, "its"}, else: &1))
+        [{:word, "it's"}, {:word, "a"} | what ++ its]
+
+      _ ->
+        [{:word, "they're"} | what ++ more]
+    end
+  end
+
+  defp said([{:word, w} | rest]) when w in @pronouns, do: verb(rest) || [{:word, w} | rest]
+
+  defp said([{:word, the}, {_, _}, {:word, _} | _] = tokens) when the in ["the", "those"],
+    do: verb(tl(tl(tokens))) || tokens
+
+  defp said([{:word, "that"} | _] = tokens), do: tokens
+  defp said(tokens), do: verb(tokens) || tokens
+
+  defp verb([{:word, w} | rest]) when w in ["is", "are"], do: said([{:word, "it's"} | rest])
+
+  defp verb([{:word, w} | rest]) when w in ["isn't", "aren't"],
+    do: [{:word, "it"}, {:word, "isn't"} | rest]
+
+  defp verb([{:word, w} | rest]) when w in ["has", "have"],
+    do: [{:word, "it"}, {:word, "has"} | rest]
+
+  defp verb(_), do: nil
+
   @its ["it's", "they're"]
+
+  # "The copy is red": that colour and no other.
+  defp one([{:word, w}, {:colour, c} | rest])
+       when w in @its and (rest == [] or hd(rest) == :comma),
+       do: {:ok, {:colours, [c]}, rest}
 
   defp one([{:word, w}, {:pt, p, t} | rest]) when w in @its and is_integer(p),
     do: {:ok, {:pt, p, t}, rest}
 
   # 205.4b: "it's legendary".
-  defp one([{:word, w}, {:supertype, s} | rest]) when w in @its,
-    do: {:ok, {:add_supertypes, [s]}, rest}
+  # ("In addition to its other types" says no more.)
+  defp one([{:word, w}, {:supertype, s} | rest])
+       when w in @its and (rest == [] or hd(rest) in [:comma, {:word, "and"}, {:word, "in"}]) do
+    rest =
+      case rest do
+        [{:word, "in"}, {:word, "addition"}, {:word, "to"}, _its, _other, _types | rest] -> rest
+        rest -> rest
+      end
+
+    {:ok, {:add_supertypes, [s]}, rest}
+  end
 
   # Any other description in addition to its other types (`Doppelgang.Oracle.Description`): "a
   # legendary 4/4 Human Villain creature", "an artifact".
   defp one([{:word, w} | rest] = tokens) when w in @its do
     with :error <- subtypes(tokens),
-         {:ok, %{keep: keep, keywords: [], quotes: [], crew: nil} = d, rest}
+         {:ok, %{keep: keep, quotes: [], crew: nil} = d, rest}
          when keep in [:types, :colours_and_types] <- Description.parse(rest) do
       exceptions =
         [
           pt: d.base,
           add_supertypes: d.supertypes,
           add_types: d.types,
-          add_subtypes: d.subtypes
+          add_subtypes: d.subtypes,
+          keywords: d.keywords
         ]
         # ("In addition to its other colors": added to them.)
         |> Kernel.++([{if(keep == :types, do: :colours, else: :add_colours), d.colours}])
@@ -111,13 +187,13 @@ defmodule Doppelgang.Oracle.Copy do
          base: {p, t},
          types: [],
          supertypes: [],
-         keywords: [],
          quotes: [],
          crew: nil,
          name: nil
        } = d, rest} ->
         colours = if d.colours == [], do: [], else: [colours: d.colours]
-        {:ok, [{:pt, p, t}, {:subtypes, d.subtypes}] ++ colours, rest}
+        keywords = if d.keywords == [], do: [], else: [keywords: d.keywords]
+        {:ok, [{:pt, p, t}, {:subtypes, d.subtypes}] ++ colours ++ keywords, rest}
 
       # "It's a legendary Human Mercenary Villain creature": that and nothing else (205.1a).
       {:ok,
@@ -134,6 +210,27 @@ defmodule Doppelgang.Oracle.Copy do
       when colours in [nil, []] ->
         supertypes = if d.supertypes == [], do: [], else: [{:add_supertypes, d.supertypes}]
         {:ok, [{:only, types, d.subtypes} | supertypes], rest}
+
+      # "It's a 4/4 black Zombie creature with menace": that size, colour, card type and those
+      # creature types, and the ability besides.
+      {:ok,
+       %Description{
+         keep: nil,
+         base: {p, t},
+         types: [_ | _] = types,
+         quotes: [],
+         crew: nil,
+         name: nil
+       } = d, rest}
+      when is_integer(p) ->
+        more = [
+          {:only, types, d.subtypes},
+          add_supertypes: d.supertypes,
+          colours: d.colours || [],
+          keywords: d.keywords
+        ]
+
+        {:ok, [{:pt, p, t} | Enum.reject(more, &match?({_, []}, &1))], rest}
 
       {:ok, %Description{}, _} ->
         :error

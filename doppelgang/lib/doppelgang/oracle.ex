@@ -1417,7 +1417,13 @@ defmodule Doppelgang.Oracle do
 
   ## Lines
 
-  defp line(line, spell?, {card, spell_text, tokens} = acc) do
+  defp line(line, spell?, acc) do
+    line_read(line, spell?, acc)
+  catch
+    {:unsupported, _} = stop -> zone_line(line, spell?, acc) || throw(stop)
+  end
+
+  defp line_read(line, spell?, {card, spell_text, tokens} = acc) do
     cond do
       said = further_line(line, spell?, acc) ->
         said
@@ -5280,8 +5286,8 @@ defmodule Doppelgang.Oracle do
             |> String.replace_suffix(@same_counters, "")
             |> String.replace(" enter tapped as a copy ", " enter as a copy ")
             |> String.replace(
-              ~r/\ba copy of any (\w+ card) in a graveyard/,
-              "a copy of a \\1 from a graveyard"
+              ~r/\ba copy of (?:any|an?) (\w+ card) in (a|your) graveyard(?! that)/,
+              "a copy of a \\1 from \\2 graveyard"
             )
           ) ->
         [_, copy | then] = match
@@ -15874,6 +15880,12 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # (A permanent spell's copy may have the same targets with nothing said of them.)
+  defp trigger_override_in({:cast, {:spell, filters}, _} = event, _others?) do
+    override = trigger_override(event)
+    if zone_permanent?(filters), do: Map.put(override, :permanent_spell, true), else: override
+  end
+
   defp trigger_override_in(event, _others?), do: trigger_override(event)
 
   # "That player": the player whose step it is, for a step of each player's or each
@@ -17296,6 +17308,11 @@ defmodule Doppelgang.Oracle do
               text == "the mana value of that card" and ctx.it == :returned ->
                 :returned_mana_value
 
+              # The card just revealed.
+              text in ["that card's mana value", "the mana value of that card", "its mana value"] and
+                  inspect(ctx.effects) =~ "{:reveal_cards, " ->
+                :revealed_mana_value
+
               where == :that_mana_value ->
                 throw({:unsupported, "X is " <> text})
 
@@ -18052,6 +18069,20 @@ defmodule Doppelgang.Oracle do
      "Creatures you control get \\1 and gain \\2 until end of turn. Creatures you control gain \\3 until end of turn."},
     {~r/\bIf it's your combat phase, there is an additional combat phase after this phase\./,
      "If it's your combat phase, after this phase, there is an additional combat phase."},
+    # 603.7: "Copy the next instant spell you cast this turn when you cast it.", "When you cast your next
+    # instant spell this turn, ...": one delayed trigger.
+    {~r/\b[Cc]opy the next ([aeiou][^.]+?) you cast this turn when you cast it\./,
+     "When you next cast an \\1 this turn, copy it."},
+    {~r/\b[Cc]opy the next ([^.]+?) you cast this turn when you cast it\./,
+     "When you next cast a \\1 this turn, copy it."},
+    {~r/\bWhen you cast your next ([aeiou][^.]+? spell) this turn, /,
+     "When you next cast an \\1 this turn, "},
+    {~r/\bWhen you cast your next ([^.]+? spell) this turn, /,
+     "When you next cast a \\1 this turn, "},
+    {~r/\b((?:If you do, w|[Uu]ntil end of turn, w)hen(?:ever)? you (?:next )?cast [^.]+?, copy) (?:it|that spell)\. You may choose new targets for the copy\./,
+     "\\1 that spell with new targets."},
+    {~r/ from among them and put the revealed cards into /,
+     " from among them and put them into "},
     {~r/\bPlayers can't gain life this turn\./,
      "You can't gain life this turn. Each opponent can't gain life this turn."},
     {~r/\byou get that many additional upkeep steps after this phase\b/,
@@ -18371,6 +18402,7 @@ defmodule Doppelgang.Oracle do
     ctx = said_again(ctx, sentence)
 
     case further_sentences(all, ctx) || beyond_sentences(all, ctx) || uncommon_sentences(all, ctx) ||
+           zone_search(all, ctx) || zone_reveal(all, ctx) || zone_sentences(all, ctx) ||
            more_sentences(sentence, rest, ctx) do
       nil -> sentences_read(all, ctx)
       ctx -> ctx
@@ -19231,7 +19263,7 @@ defmodule Doppelgang.Oracle do
 
   # "Reveal any number of Dragon cards from your hand."
   defp sentences_read(["reveal any number of " <> what | rest] = all, ctx) do
-    with [_, kinds] <- Regex.run(~r/^(.+) cards from your hand$/, what),
+    with [_, kinds] <- Regex.run(~r/^(.+) cards (?:from|in) your hand$/, what),
          {:ok, object} <- Object.read("a #{kinds} card"),
          {:ok, kinds} <- revealed_kinds(object) do
       sentences(rest, emit(ctx, {:each_card, :you, :hand, kinds, {0, 1000}, :reveal}))
@@ -21541,7 +21573,12 @@ defmodule Doppelgang.Oracle do
   defp revealed_kinds(%Object{adjectives: [], qualifiers: [], other: false, nouns: nouns}),
     do: revealed_nouns(nouns)
 
-  defp revealed_kinds(_object), do: :error
+  # "Blue cards", "creature cards with power 5 or greater".
+  defp revealed_kinds(object) do
+    with [filters] <- search_groups(object, "revealed cards"),
+         do: {:ok, [{:fits, filters}]},
+         else: (_ -> :error)
+  end
 
   defp revealed_nouns([group]) do
     case List.delete(List.wrap(group), {:noun, :card}) do
@@ -22930,7 +22967,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # The requirements `Doppelgang.Target.card_holds?/2` checks.
-  @search_filters ~w(max_toughness types subtypes name_unlike not_type not_subtype colours not_colour supertype
+  @search_filters ~w(max_power min_power min_toughness max_toughness any_of types subtypes name_unlike not_type not_subtype colours not_colour supertype
                      not_supertype with named same_name mana_costs)a
   @search_qualities ~w(no_abilities permanent colourless multicoloured monocoloured historic)a
 
@@ -23804,17 +23841,21 @@ defmodule Doppelgang.Oracle do
 
       # "Create a token that's a copy of a card exiled with ~, except ...": of the one they choose.
       match =
-          Regex.run(~r/^create a token that's a copy of a card exiled with ~(, except .+)$/, text) ->
+          Regex.run(
+            ~r/^create a token that's a copy of a card exiled with ~(, except .+)?$/,
+            text
+          ) ->
         i = length(ctx.targets)
 
         inner =
-          clause("create a token that's a copy of it" <> Enum.at(match, 1), %{
+          clause("create a token that's a copy of it" <> Enum.at(match, 1, ""), %{
             ctx
             | effects: [],
               it: i
           })
 
         [{:create_copies, 1, ^i, except, to}] = inner.effects
+        ctx = if match?([_], match), do: %{ctx | it: :token}, else: ctx
         emit(ctx, {:create_copies, 1, {:exiled_with_source, :chosen}, except, to})
 
       # "Create a Mutagen token for each +1/+1 counter on it": on the creature the ability triggered
@@ -24733,6 +24774,11 @@ defmodule Doppelgang.Oracle do
 
           # A player's own ("You have no maximum hand size"), or of cards in their graveyard
           # ("Instant and sorcery cards in your graveyard have retrace").
+          %{graveyard_casting: %{once: nil, any_turn: true}} = card ->
+            if Map.keys(card) -- [:graveyard_casting, :lands_from_graveyard] == [],
+              do: emit(ctx, {:emblem, [], [card]}),
+              else: throw({:unsupported, text})
+
           %{} = card
           when map_size(card) == 1 and
                  (is_map_key(card, :player_has) or is_map_key(card, :graveyard_retrace) or
@@ -24908,6 +24954,13 @@ defmodule Doppelgang.Oracle do
             _ -> throw({:unsupported, text})
           end
 
+        # "~ becomes a copy of it": of what the ability is about, not of itself.
+        what =
+          if of == {:ref, :it} and match?({:ok, ^what, _}, who),
+            do: Map.get(ctx, :event_it) || throw({:unsupported, text}),
+            else: what
+
+        if match?({:ok, ^what, _}, who), do: throw({:unsupported, text})
         action = {:become_copy, what, copy_exceptions(except, ctx, text), until, :each}
 
         case who do
@@ -27234,7 +27287,12 @@ defmodule Doppelgang.Oracle do
   defp quoted_abilities(quote, text) do
     case token_abilities(quote) do
       %{} = card when map_size(card) > 0 ->
-        Map.take(card, [:abilities, :triggers, :statics, :ability_cost_reductions])
+        said =
+          Map.take(card, [:abilities, :triggers, :statics, :keywords, :ability_cost_reductions])
+
+        if said == %{} or map_size(said) != map_size(card),
+          do: throw({:unsupported, text}),
+          else: said
 
       _ ->
         throw({:unsupported, text})
@@ -27606,6 +27664,19 @@ defmodule Doppelgang.Oracle do
           {:create_copies, effect_amount(e.amount), what, copy_exceptions(except, ctx, text),
            e.to}
         )
+
+      # 608.2d: "a copy of a nonlegendary enchantment you control": one chosen as it resolves.
+      _ when is_struct(of, Object) and of.determiner == :a ->
+        with {:ok, {kind, _} = what} when kind in [:permanent, :creature] <-
+               Object.requirement(of) do
+          copies =
+            {:create_copies, effect_amount(e.amount), :each, copy_exceptions(except, ctx, text),
+             e.to}
+
+          emit(%{ctx | it: :token}, {:each_chosen, {1, 1}, what, [copies]})
+        else
+          _ -> nil
+        end
 
       _ ->
         nil
@@ -28748,6 +28819,9 @@ defmodule Doppelgang.Oracle do
   # Equipment, unattach it").
   defp acted_on({:ref, :attached}, ctx, _text),
     do: {:ok, :attached, %{ctx | it: ctx.it || :attached}}
+
+  # What was sacrificed to pay for the ability.
+  defp acted_on({:ref, :sacrificed}, ctx, _text), do: {:ok, :cost_sacrificed, ctx}
 
   defp acted_on({:ref, :those}, %{those: nil}, _text), do: :error
 
@@ -30650,5 +30724,1696 @@ defmodule Doppelgang.Oracle do
       {:permanent, filters} -> filters
       _ -> throw({:unsupported, "Craft with " <> text})
     end
+  end
+
+  ## Playing cards from other zones than the hand
+
+  # A line nothing else reads: what its controller may play from another zone, or what every
+  # player can't do; `line/3`'s accumulator after it, or nil.
+  defp zone_line(line, spell?, {card, spell_text, tokens} = acc) do
+    m = fn regex -> Regex.run(regex, line) end
+
+    cond do
+      spell? and not (line =~ ~r/cast ~|^If .+ you may/) ->
+        nil
+
+      # 118.9: "If an opponent controls a Forest and you control a Swamp, you may cast this spell
+      # without paying its mana cost."
+      match = m.(~r/^If (.+), you may cast ~ without paying its mana cost\.$/) ->
+        line(
+          "If #{Enum.at(match, 1)}, you may cast it without paying its mana cost.",
+          spell?,
+          acc
+        )
+
+      # 601.3: its own leave to be cast from there, while something holds or for a cost besides.
+      line == "You may cast ~ from your graveyard or from exile." ->
+        acc = line("You may cast ~ from your graveyard.", spell?, acc)
+        line("You may cast ~ from exile.", spell?, acc)
+
+      match = m.(~r/^As long as ([^,]+), (you may cast ~ as though it had flash\.)$/) ->
+        line("If #{Enum.at(match, 1)}, #{Enum.at(match, 2)}", spell?, acc)
+
+      match = m.(~r/^You may cast ~ from your graveyard as long as ([^.]+)\.(.*)$/) ->
+        [_, condition, more] = match
+        line("You may cast ~ from your graveyard if #{condition}.#{more}", spell?, acc)
+
+      match =
+          m.(
+            ~r/^You may cast ~ from your graveyard by (exiling|sacrificing|paying) (.+) in addition to paying its other costs\.$/
+          ) ->
+        [_, verb, what] = match
+
+        card =
+          card
+          |> Map.update(:from_graveyard_with, [:normal], &[:normal | &1])
+          |> Map.put(:from_graveyard_costs, zone_cost(verb, what))
+
+        {card, spell_text, tokens}
+
+      spell? ->
+        nil
+
+      # 601.3e.
+      match = m.(~r/^You may cast (.+ spells?.*) as though (?:they|it) had flash\.$/) ->
+        filters = zone_spells(Enum.at(match, 1), line)
+        {add(card, :flash_for, [{:fits, filters}]), spell_text, tokens}
+
+      said = zone_players(line) ->
+        {Enum.reduce(said, card, &zone_say/2), spell_text, tokens}
+
+      said = zone_permission(line) ->
+        {Enum.reduce(said, card, &zone_say/2), spell_text, tokens}
+
+      true ->
+        nil
+    end
+  end
+
+  # What's added to a list the card has, and what it says once: two of a kind aren't one card's.
+  defp zone_say({key, items}, card) when is_list(items) and key != :lands_from_graveyard,
+    do: add(card, key, items)
+
+  defp zone_say({:while, conditions}, card),
+    do: Map.update(card, :while, conditions, &Map.merge(&1, conditions))
+
+  defp zone_say({key, said}, card) do
+    if Map.get(card, key, said) in [said, nil, false],
+      do: Map.put(card, key, said),
+      else: throw({:unsupported, "two of #{key}"})
+  end
+
+  @zone_verbs %{
+    "exiling" => "Exile",
+    "sacrificing" => "Sacrifice",
+    "paying" => "Pay",
+    "discarding" => "Discard",
+    "removing" => "Remove"
+  }
+
+  defp zone_cost(verb, what), do: said_cost(lower_first(@zone_verbs[verb]) <> " " <> what)
+
+  # What every player, or each opponent, can't do or has (101.2, 402.2, 401.5).
+  @zone_everyone %{
+    "have no maximum hand size" => [player_has: [everyone: :no_max_hand_size]],
+    "play with the top card of their libraries revealed" => [top_revealed: :everyone],
+    "play with their hands revealed" => [player_has: [everyone: :hand_revealed]],
+    "can't draw cards" => [replacements: [%{event: :draw_card, whose: :any, limit: 0}]],
+    "can't play lands" => [player_has: [everyone: {:cant_play_lands, []}]],
+    "can cast spells only during their own turns" => [
+      player_has: [everyone: {:cant_cast, [:not_own_turn]}]
+    ]
+  }
+
+  defp zone_players("Your opponents play with their hands revealed."),
+    do: [player_has: [opponents: :hand_revealed]]
+
+  defp zone_players("Play with your hand revealed."), do: [player_has: [:hand_revealed]]
+
+  defp zone_players("Players " <> said = line) do
+    said = String.trim_trailing(said, ".")
+
+    cond do
+      known = @zone_everyone[said] ->
+        known
+
+      m = Regex.run(~r/^can't play (\w+) lands$/, said) ->
+        [everyone: {:cant_play_lands, zone_lands(Enum.at(m, 1), line)}] |> then(&[player_has: &1])
+
+      m =
+          Regex.run(
+            ~r/^can't cast (?:(.+) )?spells(?: from (\w+)(?: or (\w+))?)?( during combat)?$/,
+            said
+          ) ->
+        [_, kinds | more] = m
+        zones = for z <- Enum.take(more, 2), z != "", do: zone_name(z, line)
+
+        filters =
+          if(kinds == "", do: [], else: spells_said("#{kinds} spells", line)) ++
+            if(zones == [], do: [], else: [{:from, zones}]) ++
+            if(Enum.at(more, 2), do: [:in_combat], else: [])
+
+        [player_has: [everyone: {:cant_cast, filters}]]
+
+      said == "can't cast spells with the same name as a nontoken permanent" ->
+        [player_has: [everyone: {:cant_cast, [:named_as_permanent]}]]
+
+      true ->
+        nil
+    end
+  end
+
+  defp zone_players(_line), do: nil
+
+  @zone_names %{
+    "graveyards" => :graveyard,
+    "libraries" => :library,
+    "exile" => :exile
+  }
+  defp zone_name(name, line), do: @zone_names[name] || throw({:unsupported, line})
+
+  # "Nonbasic", "Desert", "historic": filters of a land card.
+  defp zone_lands(kind, line) do
+    kind = String.downcase(kind)
+    subtype = @subtypes[kind] || @subtypes[String.replace_suffix(kind, "s", "")]
+
+    cond do
+      kind == "nonbasic" -> [{:not_supertype, :basic}]
+      kind == "historic" -> [:historic]
+      subtype != nil -> [{:subtype, subtype}]
+      true -> throw({:unsupported, line})
+    end
+  end
+
+  @zone_timing ~r/^(?:As long as (?<while>[^,]+), (?=you may)|(?<timing>Once during each of your turns|Once each turn|During your turn)(?:, (?:as long as|if) (?<and>[^,]+))?, )?you may (?<looks>look at the top card of your library any time,? and you may )?(?<what>play cards|play (?:\w+ )?lands and cast .+?|play a land or cast .+?|play (?:\w+ )?(?:lands|Forests|Plains|Islands|Swamps|Mountains)|cast .+?) (?:from )?(?<zone>your graveyard|the top of your library|(?:(?:among (?:the )?)?cards )?exiled with ~|among cards you own exiled with ~|among cards you own in exile with (?<kind>[\w-]+) counters on them)(?<rest>.*)$/i
+
+  # 601.3, 305.1: "[Once during each of your turns, | Once each turn, | During your turn, | As long
+  # as ...,] you may [play lands and] cast [such spells] from [your graveyard | the top of your
+  # library | among cards exiled with ~ | among cards you own in exile with ... counters on them]
+  # [with power 2 or less] [if ...] [by ... in addition to paying its other costs] [without paying
+  # its mana cost]. [What a spell cast this way is or does.]": what the card says of that zone
+  # (`Card.graveyard_casting`, `cast_from_top`, `exile_casting`), or nil.
+  defp zone_permission(line) do
+    [first | after_it] = String.split(line, ~r/(?<=\.) (?=(?:If|That|Mana|It) )/, parts: 2)
+
+    with %{"zone" => zone, "what" => what} = m <-
+           Regex.named_captures(@zone_timing, String.trim_trailing(first, ".")),
+         {:ok, ways, qualities} <- zone_rest(m["rest"], %{}, line),
+         {lands, spells} = zone_what(what, qualities, line),
+         {:ok, gains} <- zone_gains(after_it) do
+      once = if m["timing"] =~ ~r/^once/i, do: :turn
+      own_turn? = m["timing"] =~ ~r/your turn/i
+      said = Map.merge(ways, gains)
+      conditions = for key <- ["while", "and"], m[key] != "", do: condition(m[key])
+      conditions = conditions ++ List.wrap(ways[:condition])
+
+      fields =
+        zone_fields(
+          zone,
+          %{
+            lands: lands,
+            spells: spells,
+            once: once,
+            own_turn: own_turn?,
+            kind: m["kind"],
+            said: Map.delete(said, :condition)
+          },
+          line
+        )
+
+      fields = if m["looks"] == "", do: fields, else: [{:looks_at_top, true} | fields]
+
+      case conditions do
+        [] ->
+          fields
+
+        _ ->
+          held = if match?([_], conditions), do: hd(conditions), else: {:all_of, conditions}
+          fields ++ [while: Map.new(fields, fn {key, _} -> {key, held} end)]
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  # What's said after the zone, one thing after another.
+  defp zone_rest("", said, _line), do: {:ok, said, ""}
+
+  defp zone_rest(rest, said, line) do
+    cond do
+      m = Regex.run(~r/^ without paying (?:its|their) mana costs?(.*)$/, rest) ->
+        zone_rest(Enum.at(m, 1), Map.put(said, :pay, :free), line)
+
+      m =
+          Regex.run(
+            ~r/^,? and (?:mana of any type can be spent|you may spend mana as though it were mana of any type) to cast (?:those spells|that spell|them|it)(.*)$/,
+            rest
+          ) ->
+        zone_rest(Enum.at(m, 1), Map.put(said, :pay, :any_type), line)
+
+      m =
+          Regex.run(
+            ~r/^ by (\w+) (.+) in addition to paying (?:its|their) other costs(.*)$/,
+            rest
+          ) ->
+        [_, verb, what, rest] = m
+        if not is_map_key(@zone_verbs, verb), do: throw({:unsupported, line})
+        zone_rest(rest, Map.put(said, :extra, zone_cost(verb, what)), line)
+
+      m = Regex.run(~r/^ (?:as long as|if) ([^,]+)$/, rest) ->
+        zone_rest("", Map.put(said, :condition, condition(Enum.at(m, 1))), line)
+
+      m = Regex.run(~r/^ (with [^,]+)$/, rest) ->
+        {:ok, said, " " <> Enum.at(m, 1)}
+
+      true ->
+        :error
+    end
+  end
+
+  # `{lands, spells}`: whether lands may be played (`false`, `true` or filters), and filters of the
+  # spells that may be cast (nil: none).
+  defp zone_what("play " <> what, qualities, line) do
+    both = Regex.run(~r/^(?!a )(\w+) lands and cast (.+)$/, what)
+
+    if both,
+      do: {zone_lands(Enum.at(both, 1), line), zone_spells(Enum.at(both, 2) <> qualities, line)},
+      else: zone_what_of(what, qualities, line)
+  end
+
+  defp zone_what("cast " <> spells, qualities, line),
+    do: {false, zone_spells(spells <> qualities, line)}
+
+  defp zone_what_of(what, qualities, line) do
+    case Regex.run(~r/^(cards|lands and cast|a land or cast|(\w+) lands|\w+)(?: (.+))?$/, what) do
+      [_, "cards"] ->
+        {true, []}
+
+      [_, both, _, spells] when both in ["lands and cast", "a land or cast"] ->
+        {true, zone_spells(spells <> qualities, line)}
+
+      [_, "lands"] ->
+        {true, nil}
+
+      [_, _, kind] when kind != "" ->
+        {zone_lands(kind, line), nil}
+
+      [_, kind] ->
+        {zone_lands(kind, line), nil}
+
+      _ ->
+        throw({:unsupported, line})
+    end
+  end
+
+  # "A spell", "instant and sorcery spells", "Cleric, Rogue, Warrior, and Wizard spells", "a creature
+  # spell with power 2 or less": filters of the spell (each kind of a list in full: any of them).
+  defp zone_spells(text, line) do
+    one = text |> String.replace(~r/^an? /, "") |> String.replace(~r/\bspells\b/, "spell")
+
+    with [_, kinds, more] <- Regex.run(~r/^(?:(.+?) )?spell(?: (.+))?$/, one) |> zone_pad() do
+      parts = String.split(kinds, ~r/,? and\/or |, (?:and |or )?| and /)
+      read = &zone_filters(String.trim("a #{zone_lower(&1)} spell #{more}"), line)
+
+      case parts do
+        [""] -> zone_filters(String.trim("a spell #{more}"), line)
+        [kind] -> read.(kind)
+        kinds -> kinds |> Enum.map(read) |> zone_any()
+      end
+    else
+      _ -> throw({:unsupported, line})
+    end
+  end
+
+  # (Card types alone are one filter.)
+  defp zone_any(kinds) do
+    if Enum.all?(kinds, &match?([{:types, _}], &1)),
+      do: [{:types, Enum.flat_map(kinds, fn [{:types, types}] -> types end)}],
+      else: [{:any_of, kinds}]
+  end
+
+  # (A subtype keeps its capital, as printed.)
+  defp zone_lower(kind) do
+    [first | _] = String.split(kind, " ")
+    if is_map_key(@subtypes, String.downcase(first)), do: kind, else: lower_first(kind)
+  end
+
+  defp zone_pad([all]), do: [all, "", ""]
+  defp zone_pad([all, kinds]), do: [all, kinds, ""]
+  defp zone_pad([all, kinds, more]), do: [all, kinds, String.trim(more)]
+  defp zone_pad(_), do: nil
+
+  defp zone_filters("a spell", _line), do: []
+
+  # (X, known only as it resolves, isn't something a card is by itself.)
+  defp zone_filters(text, line) do
+    with {:ok, object, []} <- Object.parse(Lexer.lex(text)),
+         {:ok, {:spell, filters}} when is_list(filters) <- Object.requirement(object),
+         false <- inspect(filters) =~ ":x}",
+         true <- Enum.all?(filters, &Object.spell_filter?/1) do
+      filters
+    else
+      _ -> throw({:unsupported, line})
+    end
+  end
+
+  # What a spell cast that way does or becomes.
+  defp zone_gains([]), do: {:ok, %{}}
+
+  defp zone_gains([text]) do
+    cond do
+      m =
+          Regex.run(
+            ~r/^If you (?:do|cast a (?:\w+ )?spell this way), (?:it|that .+?) enters with an? (?:additional )?(\S+) counter on it\.$/,
+            text
+          ) ->
+        {:ok, %{counters: %{counter_kind(Enum.at(m, 1)) => 1}}}
+
+      m =
+          Regex.run(
+            ~r/^If you (?:do|cast a (?:\w+ )?spell this way), (?:it|that .+?) gains "(.+)"$/,
+            text
+          ) ->
+        {:ok, %{gains: granted_text(Enum.at(m, 1))}}
+
+      text =~
+          ~r/^If a (?:\w+ )?spell cast this way would be put into your graveyard(?: this turn)?, exile it instead\.$/ ->
+        {:ok, %{then_exile: true}}
+
+      true ->
+        :error
+    end
+  end
+
+  # The card's fields for a permission read of a zone; throws for what the engine has no say for.
+  defp zone_fields(zone, %{said: said} = p, line) do
+    allowed = fn keys ->
+      if Map.keys(said) -- keys == [], do: :ok, else: throw({:unsupported, line})
+    end
+
+    cond do
+      zone == "your graveyard" ->
+        :ok = allowed.([:extra, :gains, :counters, :then_exile])
+        lands = if p.lands == false, do: [], else: [lands_from_graveyard: p.lands]
+
+        cond do
+          p.spells == nil and p.once == nil and not p.own_turn ->
+            lands
+
+          # A land or a spell, once.
+          p.spells != nil and (p.once == :turn or p.lands == false or p.own_turn != true) ->
+            once_lands = if p.once && p.lands, do: %{lands: true}, else: %{}
+
+            permission =
+              %{type: zone_type(p.spells), max: nil, once: p.once}
+              |> Map.merge(if(p.own_turn, do: %{}, else: %{any_turn: true}))
+              |> Map.merge(once_lands)
+              |> Map.merge(said)
+
+            if(p.once, do: [], else: lands) ++ [graveyard_casting: permission]
+
+          true ->
+            throw({:unsupported, line})
+        end
+
+      zone == "the top of your library" ->
+        :ok = allowed.([:extra, :gains])
+        # (A land is played on its controller's turn anyway.)
+        if p.own_turn and p.once == nil and p.spells != nil, do: throw({:unsupported, line})
+        if p.once && p.lands, do: throw({:unsupported, line})
+        extra = Map.get(said, :extra, [])
+
+        spells =
+          case {p.once, p.own_turn, said} do
+            {_, _, %{gains: _}} when p.once != nil -> throw({:unsupported, line})
+            {_, _, %{gains: gains}} -> {p.spells, extra, {:gains, gains}}
+            {nil, _, _} -> {p.spells, extra}
+            {:turn, true, _} -> {p.spells, extra, :once}
+            {:turn, false, _} -> {p.spells, extra, :once_each_turn}
+          end
+
+        if(p.lands == false, do: [], else: [lands_from_library_top: p.lands]) ++
+          if(p.spells == nil, do: [], else: [cast_from_top: [spells]])
+
+      true ->
+        :ok = allowed.([:extra, :counters, :pay])
+        if p.lands not in [true, false], do: throw({:unsupported, line})
+
+        among =
+          cond do
+            p.kind != "" -> %{linked: false, counter: counter_kind(p.kind), owned: true}
+            zone =~ "you own" -> %{linked: true, owned: true}
+            true -> %{linked: true}
+          end
+
+        permission =
+          among
+          |> Map.merge(%{pay: Map.get(said, :pay, :mana_cost), lands: p.lands})
+          |> Map.merge(Map.delete(said, :pay))
+          |> Map.put(:of, p.spells || [:land])
+          |> Map.merge(if(p.own_turn, do: %{during: :your_turn}, else: %{}))
+          |> Map.merge(if(p.once, do: %{once: true}, else: %{}))
+
+        [exile_casting: permission]
+    end
+  end
+
+  defp zone_type([]), do: :any
+  defp zone_type(filters), do: {:fits, filters}
+
+  # Sentences: "[Until ...,] you may cast [n] [such spells] from [among them | a zone] [this turn]
+  # [without paying its mana cost]" (601.3, 608.2g), the context after them, or nil.
+  defp zone_sentences(["then put " <> what | rest], ctx),
+    do: zone_sentences(["put " <> what | rest], ctx)
+
+  # 707.10: "[you may] copy [it | that spell | target ... spell] [twice] [, except ...] [if ...] [and may
+  # choose new targets for the copy]", with what the next sentence says of the copy's targets.
+  defp zone_sentences(["you may copy " <> what | rest] = all, ctx) do
+    with nil <- zone_copy("copy " <> what, rest, ctx),
+         do: zone_casting(all, ctx),
+         else: ({effects, rest, more} ->
+                  sentences(rest, emit(more, {:may, :you, effects, [], []})))
+  end
+
+  defp zone_sentences(["exile " <> what, "you may cast the copy" <> _ = cast | rest] = all, ctx) do
+    case Regex.run(~r/^(.+) and copy (?:it|that card|them)$/, what) do
+      [_, what] when cast != "you may cast the copy" ->
+        sentences(["exile " <> what, "copy it", cast | rest], ctx)
+
+      _ ->
+        zone_casting(all, ctx)
+    end
+  end
+
+  defp zone_sentences(["copy " <> _ = copy | rest], ctx) do
+    case zone_card_copies(copy, rest, ctx) || zone_copy(copy, rest, ctx) do
+      {effects, rest, ctx} -> sentences(rest, Enum.reduce(effects, ctx, &emit(&2, &1)))
+      %{} = ctx -> ctx
+      nil -> nil
+    end
+  end
+
+  # What wasn't cast of the cards exiled: "put the rest on the bottom of your library in a random order",
+  # "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on
+  # ..." (`{:rest_exiled, kind, to}`).
+  defp zone_sentences(["put " <> what | rest], ctx) do
+    exiled? =
+      Enum.any?(ctx.effects, &match?({:cast_among, which, _, _} when which == :this_way, &1))
+
+    with true <- exiled?,
+         [_ | parts] <-
+           Regex.run(
+             ~r/^(?:the exiled (.+?) cards that weren't cast this way into your hand and )?(?:the rest|(?:all |the )?(?:other )?(?:cards exiled this way|exiled cards)(?: that weren't cast(?: this way)?| not cast this way)?) (on the bottom of your library in a random order|into your (?:hand|graveyard))$/,
+             what
+           ) do
+      [kinds, to] = parts
+
+      to =
+        case to do
+          "into your hand" -> :hand
+          "into your graveyard" -> :graveyard
+          _ -> :bottom_random
+        end
+
+      ctx =
+        if kinds == "",
+          do: ctx,
+          else: emit(ctx, {:rest_exiled, {:fits, zone_spells("#{kinds} spells", what)}, :hand})
+
+      sentences(rest, emit(ctx, {:rest_exiled, :any, to}))
+    else
+      _ -> nil
+    end
+  end
+
+  # "If it's a nonland card, you may cast it this turn.": of the card just exiled.
+  defp zone_sentences(["if it's " <> said = sentence | rest], ctx) do
+    with {:exile_top, 1, _} = exiled <- List.last(ctx.effects),
+         [_, kind, then] <-
+           Regex.run(~r/^((?:an? )?[\w -]+?)(?: card)?, (you may (?:cast|play) .+)$/, said),
+         false <- match?(["if you don't" <> _ | _], rest) or match?(["otherwise" <> _ | _], rest),
+         %{} = kind <- zone_kind(kind),
+         %{} = said <- zone_said(then),
+         %{} = inner <- zone_read(said, ctx) || zone_now(then, exiled, ctx) do
+      what = List.last(inner.effects)
+      sentences(rest, emit(ctx, {:if, {:exiled_is, {:fits, kind.filters}}, [what], []}))
+    else
+      _ -> if sentence == "", do: ctx, else: nil
+    end
+  end
+
+  # 305.2.
+  defp zone_sentences(["you may play up to " <> more | rest], ctx) do
+    case Regex.run(~r/^(\w+) additional lands this turn$/, more) do
+      [_, n] -> sentences(rest, emit(ctx, {:extra_land_plays, number(n), :you}))
+      nil -> nil
+    end
+  end
+
+  # 601.3e: "you may cast creature spells this turn as though they had flash".
+  defp zone_sentences([sentence | rest] = all, ctx) do
+    case Regex.run(
+           ~r/^you may cast (?:(.+) )?spells this turn as though they had flash$/,
+           sentence
+         ) do
+      nil ->
+        zone_casting(all, ctx)
+
+      match ->
+        filters =
+          if match?([_], match),
+            do: [],
+            else: zone_spells("#{Enum.at(match, 1)} spells", sentence)
+
+        sentences(rest, emit(ctx, {:cast_with_flash, [{:fits, filters}], :this_turn}))
+    end
+  end
+
+  @zone_new_targets ~r/^you may choose (?:new targets|a new target) for (?:the|that|each) cop(?:y|ies)$/
+
+  # The effects of copying a spell, the sentences after it, and the context with its target; or nil.
+  defp zone_copy(copy, rest, ctx) do
+    m =
+      Regex.named_captures(
+        ~r/^copy (?<what>it|~|that spell|target .+?)(?<times> twice| \w+ times| for each time you've cast your commander from the command zone this game)?(?:, except (?:that )?(?<except>.+?))?(?: if (?<if>[^,]+?))?(?<new>,? and (?:you )?may choose (?:new targets|a new target) for (?:the|that) cop(?:y|ies)| with new targets)?$/,
+        copy
+      )
+
+    {new?, rest} =
+      case rest do
+        [next | after_it] when is_map(m) ->
+          if next =~ @zone_new_targets, do: {true, after_it}, else: {m["new"] != "", rest}
+
+        _ ->
+          {m != nil and m["new"] != "", rest}
+      end
+
+    with %{"what" => what} <- m,
+         {:ok, which, ctx, permanent?} <- zone_copied(what, ctx),
+         true <- new? or permanent?,
+         {:ok, except} <- zone_except(m["except"], ctx),
+         {:ok, n} <- zone_times(m["times"]) do
+      effects = [{:copy_spell, which, n} | for(e <- [except], e != [], do: {:copy_except, e})]
+      if n != 1 and except != [], do: throw({:unsupported, copy})
+
+      effects =
+        if m["if"] == "", do: effects, else: [{:if, about(condition(m["if"]), ctx), effects, []}]
+
+      {effects, rest, ctx}
+    else
+      _ -> nil
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  ## Searches (701.23)
+
+  # A search however its sentences run: whose zones are searched, for what, where what's found goes, and
+  # the shuffle, up to the sentence that says it; only what nothing else reads. Nil if it's no search.
+  defp zone_search([sentence, search | rest] = all, ctx)
+       when sentence in [
+              "choose a nonland card name",
+              "choose a card name",
+              "choose a land card name"
+            ] do
+    if search =~ ~r/^(?:then )?search .+ with that name / do
+      case zone_try(fn -> sentences_otherwise(all, ctx) end) do
+        nil ->
+          kinds = %{"n" => :nonland, "c" => :any, "l" => :land}
+          named = {:choose_kind, {:card_names, kinds[binary_part(sentence, 9, 1)]}, nil}
+          zone_try(fn -> zone_searched(search, rest, emit(ctx, named)) end)
+
+        read ->
+          read
+      end
+    end
+  end
+
+  # "Destroy all creatures, then search target opponent's library ...".
+  defp zone_search([sentence | rest] = all, ctx) do
+    parts =
+      with [_, first, search] <- Regex.run(~r/^((?!search ).+), then (search .+)$/, sentence),
+           do: [first, search],
+           else: (_ -> nil)
+
+    cond do
+      parts != nil ->
+        zone_try(fn -> sentences_otherwise(all, ctx) end) ||
+          zone_try(fn -> sentences(parts ++ rest, ctx) end)
+
+      true ->
+        zone_search_only(all, ctx)
+    end
+  end
+
+  defp zone_search_only([sentence | rest] = all, ctx) do
+    if sentence =~ ~r/^(?:then )?(?:target \w+ |that player |each player )?search(?:es)? / do
+      case zone_try(fn -> sentences_otherwise(all, ctx) end) do
+        nil -> zone_try(fn -> zone_searched(sentence, rest, ctx) end)
+        read -> read
+      end
+    end
+  end
+
+  # What the other readers make of the sentences.
+  defp sentences_otherwise([sentence | rest] = all, ctx),
+    do: more_sentences(sentence, rest, ctx) || sentences_read(all, ctx)
+
+  defp zone_try(read) do
+    read.()
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp zone_searched(sentence, rest, ctx) do
+    {more, rest} =
+      if sentence =~ ~r/\bshuffles?\b/ do
+        {[], rest}
+      else
+        case Enum.find_index(Enum.take(rest, 4), &(&1 =~ ~r/\bshuffles?\b/)) do
+          nil -> throw({:unsupported, sentence})
+          i -> Enum.split(rest, i + 1)
+        end
+      end
+
+    text = Enum.join([String.replace_prefix(sentence, "then ", "") | more], ". ")
+
+    with [_, who, zones, what, how] <-
+           Regex.run(
+             ~r/^(?:(target \w+|that player|each player) )?search(?:es)? (.+?) for (.+?)(?:,? and |, |\. )(?=(?:reveal|put|exile|then|shuffle|that player|you may put|attach)s?\b)(.+)$/,
+             text
+           ),
+         {puts, revealed?, last} <- zone_puts(how) do
+      zone_found(who, zones, what, %{puts: puts, revealed: revealed?, last: last}, rest, ctx)
+    else
+      _ -> nil
+    end
+  end
+
+  # `{where each goes, whether they're revealed, what's said of the shuffle and after}`.
+  defp zone_puts(how) do
+    {revealed?, how} =
+      case Regex.run(
+             ~r/^reveals? (?:it|them|that card|those cards)(?:,? and |, |\. |,? then )(.+)$/,
+             how
+           ) do
+        [_, how] -> {true, how}
+        nil -> {false, how}
+      end
+
+    case Regex.run(
+           ~r/^(?:(.+?)(?:,? and |, then |, |\. then |\. ))?((?:then )?(?:if you search your library this way, )?(?:that player |the player |then )?shuffles?\b.*)$/,
+           how
+         ) do
+      [_, puts, last] ->
+        {String.replace(puts, ~r/^(?:then )?puts? /, "")
+         |> String.replace(~r/^exiles? /, "exile "), revealed?, last}
+
+      _ ->
+        nil
+    end
+  end
+
+  @zone_them "(?:it|them|that card|those cards|the card)"
+
+  # "Search your library [and/or graveyard] for ..."; "target player searches their library ...":
+  # they do the same.
+  defp zone_found(who, zones, what, how, rest, ctx) when who != "" do
+    zones = String.replace(zones, "their ", "your ")
+    puts = String.replace(how.puts, "their ", "your ")
+    {who, ctx} = if who == "each player", do: {:each_player, ctx}, else: player(who, ctx)
+    inner = zone_found("", zones, what, %{how | puts: puts}, [], %{ctx | effects: []})
+    if inner.targets != ctx.targets, do: throw({:unsupported, what})
+    effects = for effect <- inner.effects, do: {:by, who, effect}
+    sentences(rest, %{ctx | effects: ctx.effects ++ effects})
+  end
+
+  defp zone_found("", "your library", what, how, rest, ctx) do
+    ctx = zone_library(zone_wanted(what), how.puts, how.last, ctx)
+    zone_after(how.last, rest, ctx)
+  end
+
+  # Another player's library, for its searcher to find each card (`{:search_other, who, groups, to}`).
+  defp zone_found("", zones, what, how, rest, ctx) do
+    names =
+      ~r/^(?:all|any number of|up to \w+) cards with (the same name as that \w+|that name|the chosen name)$/
+
+    of =
+      String.replace(
+        zones,
+        ~r/ (?:library|graveyard, hand, and library|graveyard, hand and library)$/,
+        ""
+      )
+
+    whole? = zones =~ "graveyard"
+
+    case {whole?, Regex.run(names, what), String.replace_suffix(of, "'s", "")} do
+      {true, [_, "the same name" <> _], who}
+      when who in ["its controller", "its owner", "that player"] and is_integer(ctx.it) ->
+        if how.puts != "exile them" and how.puts != "exile those cards",
+          do: throw({:unsupported, zones})
+
+        ctx = emit(ctx, {:exile_namesakes, ctx.it, [:graveyard, :hand, :library]})
+        zone_after(how.last, rest, ctx)
+
+      {true, [_, _that], who} when how.puts in ["exile them", "exile those cards"] ->
+        # The name is chosen as this resolves, just before.
+        {before, chosen} = Enum.split(ctx.effects, -1)
+
+        case chosen do
+          [{:choose_kind, {:card_names, kind}, _}] ->
+            {who, ctx} = player(who, %{ctx | effects: before})
+            ctx = emit(ctx, {:choose_kind, {:card_names, kind}, {:exile_named, :chosen, who}})
+            zone_after(how.last, rest, ctx)
+
+          _ ->
+            throw({:unsupported, zones})
+        end
+
+      {false, nil, who} when who != "" ->
+        to =
+          cond do
+            how.puts =~ ~r/^exile #{@zone_them}$/ ->
+              :exile
+
+            how.puts =~ ~r/^#{@zone_them} into (?:their|that player's) graveyard$/ ->
+              :graveyard
+
+            how.puts =~ ~r/^#{@zone_them} onto the battlefield under your control$/ ->
+              :battlefield
+
+            true ->
+              throw({:unsupported, how.puts})
+          end
+
+        {n, group} = zone_group(zone_wanted(what), ctx)
+        {who, ctx} = player(who, ctx)
+
+        ctx =
+          Enum.reduce(1..n//1, ctx, fn _, ctx -> emit(ctx, {:search_other, who, group, to}) end)
+
+        zone_after(how.last, rest, ctx)
+
+      _ ->
+        throw({:unsupported, zones})
+    end
+  end
+
+  # `{how many, groups}` of what a plain search is for, as `search/4` reads it.
+  defp zone_group(what, ctx) do
+    said = if what =~ ~r/^an? /, do: "it", else: "them"
+    inner = search(%{ctx | effects: []}, Lexer.lex(what), "#{said} into your hand", what)
+    groups = for {:search_card, groups, :hand} <- inner.effects, do: groups
+
+    if length(groups) == length(inner.effects) and match?([_], Enum.uniq(groups)),
+      do: {length(groups), hd(groups)},
+      else: throw({:unsupported, what})
+  end
+
+  # "A basic Swamp, Mountain, or Forest card": a basic card of any of them; "a land card of each basic
+  # land type": one of each.
+  defp zone_wanted("a land card of each basic land type"),
+    do: "a Plains card, an Island card, a Swamp card, a Mountain card, and a Forest card"
+
+  defp zone_wanted(what) do
+    case Regex.run(~r/^an? (basic )?(\w+), (\w+), (?:(\w+), (\w+), )?or (\w+) card$/, what) do
+      [_, basic | types] ->
+        types = Enum.reject(types, &(&1 == ""))
+        said = Enum.map(types, &"a #{basic}#{&1} card")
+        Enum.join(Enum.drop(said, -1), ", ") <> ", or " <> List.last(said)
+
+      nil ->
+        what
+    end
+  end
+
+  # Where what's found in one's own library goes: all of it, one here and the rest there, on top once
+  # it's shuffled, attached to something.
+  defp zone_library(what, puts, last, ctx) do
+    # (X, unless it's "up to X cards", isn't a number the search knows.)
+    if String.replace_prefix(what, "up to X ", "") =~ ~r/\bX\b/, do: throw({:unsupported, what})
+    tokens = Lexer.lex(what)
+
+    top? =
+      last =~
+        ~r/shuffles? and puts? (?:#{@zone_them}|the cards?) on top(?: of your library| in any order)*/
+
+    one = if what =~ ~r/^an? / and not (what =~ ~r/ and an? /), do: "it", else: "them"
+
+    cond do
+      top? and puts == "" ->
+        if one == "it" do
+          search(ctx, tokens, "it on top of your library", what)
+        else
+          # (However many: they're found one after another and put on top together.)
+          {count, [kind]} = search_cards(tokens, what)
+
+          n =
+            case count do
+              {0, :any} -> :any
+              {_, n} when is_integer(n) -> n
+              _ -> throw({:unsupported, what})
+            end
+
+          emit(ctx, search_effect(same_name_as_target(kind, ctx, what), {:tops, n, []}))
+        end
+
+      top? ->
+        throw({:unsupported, puts})
+
+      m = Regex.run(~r/^#{@zone_them} (onto the battlefield) attached to (.+)$/, puts) ->
+        {to, ctx} = zone_host(Enum.at(m, 2), ctx)
+
+        found =
+          search(%{ctx | effects: []}, tokens, "it onto the battlefield attached to ~", what)
+
+        [{kind, groups, {:battlefield_attached, :source}}] = found.effects
+        emit(%{ctx | it: :entered}, {kind, groups, {:battlefield_attached, to}})
+
+      # "Up to X cards".
+      m = what =~ ~r/^up to X / && Regex.run(~r/^#{@zone_them} (.+)$/, puts) ->
+        one = String.replace(what, ~r/^up to X /, "up to two ")
+        to = search_to(zone_to(Enum.at(m, 1)), puts)
+        {_, group} = zone_group(one, ctx)
+        emit(ctx, {:search_card, group, {:up_to, {:amount, :x}, to}})
+
+      m = Regex.run(~r/^#{@zone_them} (.+)$/, puts) ->
+        search(ctx, tokens, "#{one} #{zone_to(Enum.at(m, 1))}", what)
+
+      m =
+          Regex.run(
+            ~r/^(one|two)(?: of them)? (.+?) and (?:puts? )?(?:the other|the rest)(?: of them)? (.+)$/,
+            puts
+          ) ->
+        [_, first, to, other] = m
+        k = number(first)
+        {tos, others} = {search_to(zone_to(to), puts), search_to(zone_to(other), puts)}
+        them = search(%{ctx | effects: []}, tokens, "them into your hand", what)
+
+        effects =
+          for {{kind, groups, :hand}, i} <- Enum.with_index(them.effects),
+              do: {kind, groups, if(i < k, do: tos, else: others)}
+
+        if length(effects) <= k or length(effects) != length(them.effects),
+          do: throw({:unsupported, puts})
+
+        %{ctx | effects: ctx.effects ++ effects}
+
+      true ->
+        throw({:unsupported, puts})
+    end
+  end
+
+  defp zone_to(to), do: String.replace(to, ~r/ under (?:your|their) control$/, "")
+
+  # What an Aura or Equipment is attached to as it enters.
+  defp zone_host(host, ctx) when host in ["~", "it"] and ctx.it in [nil, :source],
+    do: {:source, ctx}
+
+  defp zone_host("that creature", %{it: :subject} = ctx), do: {:subject, ctx}
+
+  defp zone_host("target creature" <> _ = host, ctx) do
+    i = length(ctx.targets)
+    {i, %{ctx | targets: ctx.targets ++ [requirement(host)]}}
+  end
+
+  defp zone_host(host, _ctx), do: throw({:unsupported, "attached to #{host}"})
+
+  # What's said in the same sentence as the shuffle: "then shuffle and you gain 2 life".
+  defp zone_after(last, rest, ctx) do
+    said =
+      ~r/^(?:then )?(?:if you search your library this way, )?(?:that player |the player |then )?shuffles?(?: and puts? (?:#{@zone_them}|the cards?) on top(?: of your library)?(?: in any order)?)?(.*)$/
+
+    case Regex.run(said, last) do
+      [_, ""] -> sentences(rest, ctx)
+      [_, ", then " <> more] -> sentences([more | rest], ctx)
+      [_, " and " <> more] -> sentences([more | rest], ctx)
+      _ -> throw({:unsupported, last})
+    end
+  end
+
+  ## Cards revealed from a library (701.20)
+
+  # "[Who] reveals cards from the top of their library until they reveal [n] ... card[s]", "[who] reveals the
+  # top card of their library": the cards stay there, known as the found and the rest
+  # (`{:reveal_cards, how, who}`), and what the sentences after say of them is done a clause at a time
+  # (`{:revealed_put, which, to}`). Only what nothing else reads; nil if it's no reveal.
+  defp zone_reveal([sentence | rest] = all, ctx) do
+    said = if match?(["if you do, reveal" <> _ | _], rest), do: hd(rest), else: sentence
+
+    if said =~ ~r/\breveals? (?:cards from the top|the top card)\b/ do
+      # (Not with only a part of it read here: "that card" would mean nothing to the rest.)
+      with %{effects: effects} = read <- zone_try(fn -> sentences_otherwise(all, ctx) end),
+           false <- inspect(effects, limit: :infinity) =~ "{:reveal_cards, " do
+        read
+      else
+        _ -> zone_try(fn -> zone_reveal_read(all, ctx) end)
+      end
+    end
+  end
+
+  # "You may pay {1}. If you do, reveal cards ... . Put that card ...": all of it if they do.
+  defp zone_reveal_read([first, "if you do, reveal" <> reveal | rest], ctx) do
+    %{effects: [action]} = did = sentences([first], %{ctx | effects: []})
+    {effects, rest, done} = zone_revealed(["reveal" <> reveal | rest], %{did | effects: []})
+
+    whole =
+      case action do
+        {:may, who, action, [], []} -> {:may, who, action, effects, []}
+        action -> {:must, [action], effects, []}
+      end
+
+    if effects == [] or done.targets != did.targets, do: throw({:unsupported, first})
+    sentences(rest, %{done | effects: ctx.effects ++ [whole]})
+  end
+
+  defp zone_reveal_read(all, ctx) do
+    {effects, rest, done} = zone_revealed(all, ctx)
+    sentences(rest, %{done | effects: effects})
+  end
+
+  # The effects with those before, the sentences left and the context after them.
+  defp zone_revealed([sentence | rest], ctx) do
+    m =
+      Regex.run(
+        ~r/^(?:(.+?),? then )?(?:(you may )|(.+?) )?reveals? (?:(the top card)(?: of (?:your|their|that player's) library)?|cards from the top of (?:your|their) library until (?:you|they) reveal (.+? cards?(?: (?:with|of|that) [^,]+)?)|cards from the top of their library until (an? .+? card) is revealed)(?:, (?:then )?(.+))?$/,
+        sentence
+      )
+
+    if m == nil, do: throw({:unsupported, sentence})
+    [_, before, may, who, top, until, passive, tail] = zone_padded(m, 8)
+    if may != "" and tail != "", do: throw({:unsupported, sentence})
+    ctx = if before == "", do: ctx, else: sentences([before], ctx)
+    {who, ctx} = zone_revealer(who, ctx)
+
+    how =
+      if top != "" do
+        {:top, 1}
+      else
+        {n, filters} = zone_cards(until <> passive, ctx)
+        {:until, {:fits, filters}, n}
+      end
+
+    # What's said next is about the card found; "that creature" what was spoken of before.
+    inner =
+      ctx |> Map.put(:before_reveal, ctx.it) |> Map.merge(%{effects: [], it: :revealed})
+
+    rest = if tail == "", do: rest, else: [tail | rest]
+    {mine, rest} = zone_about_revealed(rest, may != "")
+    done = zone_acts(mine, how, inner)
+    acts = zone_those(done.effects, how)
+    # Nothing's to be left unsaid of cards revealed until one is found.
+    if match?({:until, _, _}, how) and not zone_all_put?(acts),
+      do: throw({:unsupported, sentence})
+
+    if acts == [] and may != "", do: throw({:unsupported, sentence})
+
+    # ("It" from here on is what entered, if anything did.)
+    done =
+      cond do
+        done.it != :revealed ->
+          done
+
+        rest != [] and
+            hd(rest) =~ ~r/\b(?:it|that (?:creature|card|land|permanent)|those \w+)\b/ ->
+          throw({:unsupported, hd(rest)})
+
+        true ->
+          %{done | it: ctx.it}
+      end
+
+    reveal = {:reveal_cards, how, who}
+    effects = if may == "", do: [reveal | acts], else: [{:may, :you, [reveal], acts, []}]
+    {ctx.effects ++ effects, rest, Map.delete(done, :before_reveal)}
+  end
+
+  # "Those cards": those found, if the rest go elsewhere, else all of them.
+  defp zone_those(acts, how) do
+    which = if match?({:top, _}, how) or :rest in zone_puts_in(acts), do: :found, else: :all
+    replace_term(acts, :those, which)
+  end
+
+  defp zone_revealer("", ctx), do: {:you, ctx}
+  defp zone_revealer("each player", ctx), do: {:each_player, ctx}
+  defp zone_revealer("each opponent", ctx), do: {:each_opponent, ctx}
+
+  defp zone_revealer(who, %{it: i} = ctx) when is_integer(i) do
+    if who =~ ~r/^(?:its|that \w+'s) controller$/,
+      do: {{:controller_of, i}, ctx},
+      else: player(who, ctx)
+  end
+
+  defp zone_revealer(who, ctx), do: player(who, ctx)
+
+  # `{how many, filters}` of "a nonland card", "two land cards", "a creature card with power 2 or less".
+  defp zone_cards("a noncreature, nonland card", _ctx),
+    do: {1, [{:not_type, :creature}, {:not_type, :land}]}
+
+  defp zone_cards(text, ctx) do
+    {count, kinds} = search_cards(Lexer.lex(text), text)
+
+    filters =
+      case kinds do
+        [{:cards, [filters]}] ->
+          filters
+
+        [{:cards, groups}] ->
+          [{:any_of, groups}]
+
+        [{:land, %{types: :any, basic: basic}}] ->
+          [{:types, [:land]} | if(basic, do: [{:supertype, :basic}], else: [])]
+
+        [{:land, %{types: types, basic: basic}}] ->
+          [{:subtypes, types} | if(basic, do: [{:supertype, :basic}], else: [])]
+
+        _ ->
+          throw({:unsupported, text})
+      end
+
+    _ = ctx
+
+    if inspect(filters) =~ ~r/:x\b|:it\b|:self|:amount|:source|:subject|different_names/,
+      do: throw({:unsupported, text})
+
+    n =
+      case count do
+        nil -> 1
+        {n, n} when is_integer(n) -> n
+        _ -> throw({:unsupported, text})
+      end
+
+    {n, filters}
+  end
+
+  # The sentences still about the cards revealed, and those after them.
+  defp zone_about_revealed(rest, may?) do
+    rest =
+      case rest do
+        ["if you do, " <> then | rest] when may? -> [then | rest]
+        rest -> rest
+      end
+
+    Enum.split_while(
+      rest,
+      &(&1 =~
+          ~r/\brevealed\b|\bthat card\b|\bthose cards\b|\bthe rest\b|\bthe other cards\b|\bif it's an? |\bX\b|\bput it\b|\bputs it\b|^otherwise, |^if you don't|\bshuffles?\b|\bthat card's\b|\bthe \w+ card\b/)
+    )
+  end
+
+  defp zone_acts([], _how, ctx), do: ctx
+
+  # "If it's a creature card, ... Otherwise, ...", "if a creature card is revealed this way, ...".
+  defp zone_acts(["if " <> said = sentence | rest], how, ctx) do
+    with [_, a, kind, b, then] <-
+           Regex.run(
+             ~r/^(?:(it's|that card is|it is) (an? .+?)|(an? .+? card) is revealed this way), (.+)$/,
+             said
+           ),
+         kind = a && kind <> b,
+         {:top, 1} <- how do
+      kind = if kind =~ ~r/ card\b/, do: kind, else: kind <> " card"
+      {1, filters} = zone_cards(kind, ctx)
+      yes = zone_act(then, %{ctx | effects: []})
+
+      {no, rest} =
+        case rest do
+          ["otherwise, " <> other | rest] ->
+            {zone_act(other, %{ctx | effects: [], targets: yes.targets}), rest}
+
+          rest ->
+            {%{yes | effects: []}, rest}
+        end
+
+      effect = {:if, {:revealed_is, filters}, yes.effects, no.effects}
+      it = if :entered in [yes.it, no.it], do: :entered, else: ctx.it
+
+      zone_acts(rest, how, %{
+        ctx
+        | it: it,
+          targets: no.targets,
+          tokens: Map.merge(yes.tokens, no.tokens),
+          effects: ctx.effects ++ [effect]
+      })
+    else
+      _ -> throw({:unsupported, sentence})
+    end
+  end
+
+  # "For each nonland card revealed this way, you create ...": one after another.
+  defp zone_acts(["for each " <> said = sentence | rest], how, ctx) do
+    with [_, kind, then] <- Regex.run(~r/^(.+? card) revealed this way, (.+)$/, said),
+         {1, filters} = zone_cards("a " <> kind, ctx),
+         %{effects: [effect]} = inner <- sentences([then], %{ctx | effects: [], it: nil}) do
+      each = {:repeated, {:amount, {:revealed_this_way, filters}}, effect}
+      zone_acts(rest, how, %{inner | it: ctx.it, effects: ctx.effects ++ [each]})
+    else
+      _ -> throw({:unsupported, sentence})
+    end
+  end
+
+  defp zone_acts(["you may put " <> what, "if you don't, " <> other | rest], how, ctx) do
+    yes = zone_act("put " <> what, %{ctx | effects: []})
+    no = zone_act(other, %{ctx | effects: []})
+    zone_acts(rest, how, emit(ctx, {:may, :you, yes.effects, [], no.effects}))
+  end
+
+  defp zone_acts([sentence | rest], how, ctx), do: zone_acts(rest, how, zone_act(sentence, ctx))
+
+  @zone_dests %{
+    "into your hand" => :hand,
+    "into their hand" => :hand,
+    "into your graveyard" => :graveyard,
+    "into their graveyard" => :graveyard,
+    "into that player's graveyard" => :graveyard,
+    "onto the battlefield" => :battlefield,
+    "onto the battlefield tapped" => :battlefield_tapped,
+    "onto the battlefield tapped and attacking" => :battlefield_attacking,
+    "onto the battlefield under your control" => {:yours, :battlefield},
+    "onto the battlefield tapped under your control" => {:yours, :battlefield_tapped},
+    "on the bottom of your library" => :bottom,
+    "on the bottom of their library" => :bottom,
+    "on the bottom of your library in any order" => :bottom,
+    "on the bottom of their library in any order" => :bottom,
+    "on the bottom of your library in a random order" => :bottom_random,
+    "on the bottom of their library in a random order" => :bottom_random
+  }
+
+  # A sentence about the cards revealed: a clause at a time what's put where; others as they're read,
+  # with "that card" the one found.
+  defp zone_act("you may cast " <> what = sentence, ctx) do
+    if what in ["it without paying its mana cost", "that card without paying its mana cost"] and
+         ctx.it == :revealed,
+       do: emit(ctx, {:cast_among, :revealed_found, 1, :free}),
+       else: throw({:unsupported, sentence})
+  end
+
+  defp zone_act("you may put " <> what, ctx) do
+    inner = zone_act("put " <> what, %{ctx | effects: []})
+    emit(ctx, {:may, :you, inner.effects, [], []})
+  end
+
+  defp zone_act(sentence, ctx) do
+    clauses =
+      String.split(
+        sentence,
+        ~r/,? (?:and|then) (?=(?:puts?|shuffles?|exiles?|the rest|the other|all other|you put)\b)|, then (?=puts?|shuffles?)/
+      )
+
+    if Enum.any?(
+         clauses,
+         &(&1 =~
+             ~r/^(?:then )?(?:(?:the player|that player|they|you) )?(?:puts?|shuffles?|exiles?)\b/)
+       ) do
+      Enum.reduce(clauses, ctx, &zone_put/2)
+    else
+      zone_other(sentence, ctx)
+    end
+  end
+
+  defp zone_put(clause, ctx) do
+    clause = String.replace(clause, ~r/^(?:then )?(?:(?:the player|that player|they|you) )?/, "")
+
+    cond do
+      m = Regex.run(~r/^shuffles?(?: (.+?) into (?:your|their) library)?$/, clause) ->
+        _ = m
+        emit(ctx, {:revealed_put, :rest, :shuffle})
+
+      m = Regex.run(~r/^exiles? (.+)$/, clause) ->
+        emit(ctx, {:revealed_put, zone_which(Enum.at(m, 1)), :exile})
+
+      m = Regex.run(~r/^(?:puts? )?(.+?) ((?:into|onto|on the bottom of) .+)$/, clause) ->
+        [_, what, to] = m
+        to = @zone_dests[to] || throw({:unsupported, clause})
+        ctx = emit(ctx, {:revealed_put, zone_which(what), to})
+
+        if to in [:hand, :graveyard, :bottom, :bottom_random] or zone_which(what) != :found,
+          do: ctx,
+          else: %{ctx | it: :entered}
+
+      true ->
+        throw({:unsupported, clause})
+    end
+  end
+
+  defp zone_which(what) do
+    cond do
+      what in ["that card", "it"] ->
+        :found
+
+      what == "those cards" ->
+        :those
+
+      what =~
+          ~r/^(?:the rest|(?:all |the )?other (?:revealed )?cards(?: revealed this way| they revealed this way)?|the rest of the revealed cards)$/ ->
+        :rest
+
+      what =~ ~r/^(?:all cards revealed this way|the revealed cards?|all revealed cards)$/ ->
+        :all
+
+      what =~ ~r/^(?:all|the) non[\w-]+ cards(?: revealed this way)?$/ ->
+        :rest
+
+      what =~ ~r/^(?:the|all|those) [\w -]+ cards?(?: revealed this way)?$/ and
+          not (what =~ "other") ->
+        :found
+
+      true ->
+        throw({:unsupported, what})
+    end
+  end
+
+  # What else happens, with the found card's mana value "that card's mana value" (or X, "where X is" that).
+  defp zone_other(sentence, ctx) do
+    value = "(?:that card's|the revealed card's|its) mana value"
+
+    {said, x?} =
+      case Regex.run(~r/^(.+), where X is #{value}$/, sentence) do
+        [_, said] -> {said, true}
+        nil -> {sentence, false}
+      end
+
+    text =
+      said
+      |> String.replace(~r/\bdeals damage equal to #{value}/, "deals X damage")
+      |> String.replace("to that permanent or player", "to it")
+      |> String.replace(~r/\b(draws?) cards equal to #{value}/, "\\1 X cards")
+      |> String.replace(~r/\b(gains?|loses?) life equal to #{value}/, "\\1 X life")
+
+    x? = x? or text != said
+    any? = said =~ "to that permanent or player"
+
+    said_before? =
+      (any? or text =~ ~r/\bthat (?:creature|permanent|land|player)\b/) and ctx.it == :revealed
+
+    if ctx.it == :revealed and not any? and
+         text =~ ~r/\bit\b|\bthat card\b|\brevealed\b|\bits\b|mana value/,
+       do: throw({:unsupported, sentence})
+
+    if said_before? and ctx.before_reveal in [nil, :source], do: throw({:unsupported, sentence})
+
+    it =
+      cond do
+        said_before? -> ctx.before_reveal
+        ctx.it == :revealed -> nil
+        true -> ctx.it
+      end
+
+    inner = sentences([text], %{ctx | effects: [], it: it})
+
+    effects =
+      if x?,
+        do: replace_term(inner.effects, {:amount, :x}, {:amount, :revealed_mana_value}),
+        else: inner.effects
+
+    %{
+      inner
+      | effects: ctx.effects ++ effects,
+        it: if(ctx.it == :revealed, do: :revealed, else: inner.it)
+    }
+  end
+
+  # Whether every card revealed goes somewhere.
+  defp zone_all_put?(acts) do
+    puts = zone_puts_in(acts)
+    :all in puts or (:found in puts and :rest in puts)
+  end
+
+  defp zone_puts_in({:revealed_put, which, _}), do: [which]
+  defp zone_puts_in(t) when is_tuple(t), do: t |> Tuple.to_list() |> zone_puts_in()
+  defp zone_puts_in(l) when is_list(l), do: Enum.flat_map(l, &zone_puts_in/1)
+  defp zone_puts_in(_), do: []
+
+  # What's copied; whether it's a permanent spell, whose copy may keep its targets with nothing said.
+  defp zone_copied("target " <> _ = what, ctx) do
+    requirement = requirement(what)
+    i = length(ctx.targets)
+
+    with {:spell, filters} <- requirement,
+         do:
+           {:ok, {:target, i}, %{ctx | targets: ctx.targets ++ [requirement]},
+            zone_permanent?(filters)},
+         else: (_ -> nil)
+  end
+
+  defp zone_copied(_it, %{it: :subject} = ctx),
+    do: {:ok, :subject, ctx, Map.get(ctx, :permanent_spell, false)}
+
+  # ("If you do, copy that spell", whatever was done.)
+  defp zone_copied(it, %{cast_self: true, it: nil} = ctx) when it in ["it", "~"],
+    do: {:ok, :source, ctx, true}
+
+  defp zone_copied("that spell", %{event_it: :subject} = ctx),
+    do: {:ok, :subject, ctx, Map.get(ctx, :permanent_spell, false)}
+
+  defp zone_copied(_it, _ctx), do: nil
+
+  defp zone_permanent?(filters) when is_list(filters) do
+    Enum.any?(filters, fn
+      :permanent -> true
+      {:types, types} -> types -- [:instant, :sorcery] == types
+      {:subtype, _} -> true
+      {:subtypes, _} -> true
+      {:any_of, kinds} -> Enum.all?(kinds, &zone_permanent?/1)
+      :historic -> true
+      _ -> false
+    end)
+  end
+
+  defp zone_permanent?(_), do: false
+
+  defp zone_except("", _ctx), do: {:ok, []}
+
+  defp zone_except(text, ctx) do
+    with {:ok, _of, except, []} <- Copy.read(Lexer.lex("a copy of it, except " <> text)),
+         do: {:ok, copy_exceptions(except, ctx, text)}
+  end
+
+  defp zone_times(""), do: {:ok, 1}
+  defp zone_times(" twice"), do: {:ok, 2}
+  # (903.8: no commander, and no command zone to cast one from.)
+  defp zone_times(" for each time" <> _), do: {:ok, {:amount, 0}}
+  defp zone_times(" X times"), do: {:ok, {:amount, :x}}
+
+  defp zone_times(times),
+    do: {:ok, times |> String.trim() |> String.replace_suffix(" times", "") |> number()}
+
+  # 707.12: "[Exile target instant card from a graveyard.] Copy it [three times]. You may cast the copy
+  # [without paying its mana cost].": the context after them, or nil.
+  defp zone_card_copies(copy, [cast | rest], ctx) do
+    with [_, times] <-
+           Regex.run(
+             ~r/^copy (?:it|them|that card|those cards|the exiled cards?|the cards? exiled this way)( twice| \w+ times)?$/,
+             copy <> ""
+           )
+           |> zone_padded(2),
+         true <- Enum.any?(ctx.effects, &(elem(&1, 0) in [:exile, :exile_top, :at_random])),
+         [_, many, how] <-
+           Regex.run(
+             ~r/^you may cast (?:(any number of) )?(?:the|those) cop(?:y|ies)( without paying (?:its|their) mana costs?)?$/,
+             cast
+           )
+           |> zone_padded(3),
+         {:ok, times} <- zone_times(times) do
+      _ = many
+      pay = if how == "", do: :mana_cost, else: :free
+      sentences(rest, emit(ctx, {:card_copies, :this_way, times, :any, pay}))
+    else
+      _ -> nil
+    end
+  end
+
+  defp zone_card_copies(_copy, _rest, _ctx), do: nil
+
+  # A match with its last groups, if they took no part.
+  defp zone_padded(nil, _n), do: nil
+  defp zone_padded(match, n), do: match ++ List.duplicate("", n - length(match))
+
+  # "You may cast it without paying its mana cost": as it resolves.
+  defp zone_now(then, exiled, ctx) do
+    if then =~ ~r/^you may cast (?:it|that card) without paying its mana cost$/ do
+      case sentences([then], %{ctx | effects: [exiled]}) do
+        %{effects: [^exiled, _cast]} = inner -> inner
+        _ -> nil
+      end
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp zone_kind(text) do
+    colour = Map.get(@colours, text)
+
+    filters =
+      if colour,
+        do: [{:colours, [colour]}],
+        else: zone_spells(text <> " spell", text)
+
+    %{filters: filters}
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp zone_casting([sentence | rest], ctx) do
+    with true <- sentence =~ ~r/\byou may (?:cast|play)\b/,
+         false <-
+           match?([_ | _], rest) and hd(rest) =~ ~r/^(?:if|when) (?:you|they) (?:do|don't)\b/,
+         nil <- permission(sentence),
+         %{} = said <- zone_said(sentence),
+         %{} = ctx <- zone_read(said, ctx) do
+      sentences(rest, ctx)
+    else
+      _ -> nil
+    end
+  end
+
+  defp zone_read(said, ctx) do
+    zone_emit(said, ctx)
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  @zone_time "(?:until end of turn|this turn|until the end of your next turn|until your next end step|until the beginning of your next upkeep|during your next turn|until end of combat on your next turn|for as long as (?:it remains|they remain) exiled|for as long as you control ~)"
+
+  defp zone_until(time) do
+    case time do
+      t when t in ["until end of turn", "this turn"] -> :this_turn
+      "until the end of your next turn" -> :next_turn
+      "until your next end step" -> :next_end_step
+      "until the beginning of your next upkeep" -> :next_upkeep
+      "during your next turn" -> :in_next_turn
+      "until end of combat on your next turn" -> :next_combat
+      "for as long as you control ~" -> :while_controlled
+      "for as long as " <> _ -> :exiled
+      nil -> nil
+    end
+  end
+
+  # The time, the payment and what's between: `%{until:, pay:, verb:, what:}`, or nil.
+  defp zone_said(sentence) do
+    with [_, before, verb, rest] <-
+           Regex.run(~r/^(?:then )?(?:([^,]+), )?you may (cast|play) (.+)$/, sentence),
+         {:ok, until} <- zone_before(before) do
+      zone_trim(%{verb: verb, until: until, pay: :mana_cost, what: rest})
+    else
+      _ -> nil
+    end
+  end
+
+  defp zone_before(""), do: {:ok, nil}
+
+  # A turn they attacked in: any of theirs from now on.
+  defp zone_before("during any turn " <> condition) do
+    with {:ok, condition} <- Conditions.read(condition <> " this turn"),
+         do: {:ok, {:while, condition}},
+         else: (_ -> nil)
+  end
+
+  defp zone_before(time), do: if(time =~ ~r/^#{@zone_time}$/, do: {:ok, zone_until(time)})
+
+  defp zone_trim(%{what: what} = said) do
+    cond do
+      m = Regex.run(~r/^(.+?) without paying (?:its|their) mana costs?(.*)$/, what) ->
+        [_, what, more] = m
+        zone_trim(%{said | pay: :free, what: what <> more})
+
+      m =
+          Regex.run(
+            ~r/^(.+?),? and (?:mana of (any type) can be spent|you may spend mana as though it were mana of any (color|type)) to cast (?:that spell|those spells|it|them)$/,
+            what
+          ) ->
+        pay = if List.last(m) == "color", do: :any_colour, else: :any_type
+        zone_trim(%{said | pay: pay, what: Enum.at(m, 1)})
+
+      m = said.until == nil && Regex.run(~r/^(.+) (#{@zone_time})$/, what) ->
+        [_, what, time] = m
+        zone_trim(%{said | until: zone_until(time), what: what})
+
+      true ->
+        said
+    end
+  end
+
+  @zone_pronoun ~r/^(?:it|that card|those cards|them|the exiled cards?|(?:the )?cards exiled this way)$/
+  @zone_pool "(?:from )?among (?:them|(?:the |those )?(?:exiled |milled |revealed |nonland )*cards(?: exiled this way| revealed this way| milled this way)?|cards exiled with ~|cards (?:you own )?in exile with [\\w-]+ counters on them)|from (?:your hand|your graveyard|your (?:hand or graveyard|graveyard or hand)|that player's (?:hand|graveyard)|their (?:hand|graveyard))"
+
+  # One effect of what's said, or nil for what others read.
+  defp zone_emit(%{what: what} = said, ctx) do
+    cond do
+      what =~ @zone_pronoun ->
+        if is_map_key(ctx, :chosen_card) and ctx.chosen_card == ctx.it,
+          do: nil,
+          else: zone_pronoun(said, ctx)
+
+      m =
+          said.verb == "cast" &&
+            Regex.run(
+              ~r/^(?:(an|a|any number of|up to \w+) )?((?:[\w\/,-]+ )*?spells?)( with .+?)? (#{@zone_pool})( with .+)?$/,
+              what
+            ) ->
+        [_, count, spells, first, pool | last] = m
+        qualities = first <> Enum.join(last)
+        {most, qualities} = zone_most(qualities)
+
+        n =
+          case count do
+            c when c in ["a", "an"] -> 1
+            "up to " <> n -> number(n)
+            _ -> :any
+          end
+
+        {limit, rest} = zone_below(most, ctx)
+        filters = zone_spells(spells <> qualities <> rest, what)
+        zone_cast(zone_pool(pool, ctx), n, filters, limit, said, ctx)
+
+      true ->
+        nil
+    end
+  end
+
+  # "With mana value X or less", "less than that spell's mana value": a limit known only as it
+  # resolves; the rest of the qualities stay as they're said.
+  defp zone_most(qualities) do
+    case Regex.run(
+           ~r/^ with (?:(mana value X or less|mana value less than X)|(equal or lesser mana value)|mana value less than or equal to (.+)|(total mana value \w+ or less))$/,
+           qualities
+         ) do
+      nil -> {nil, qualities}
+      match -> {List.last(match), ""}
+    end
+  end
+
+  defp zone_below(nil, _ctx), do: {nil, ""}
+  # (X as an effect before it said, "the top X cards ..., where X is ...", else the spell's own.)
+  defp zone_below("mana value " <> below, ctx) when below in ["X or less", "less than X"] do
+    x =
+      Enum.find_value(Enum.reverse(ctx.effects), :x, fn
+        {kind, {:amount, q}, _} when kind in [:exile_top, :mill] -> q
+        {:look_top, {:amount, q}} -> q
+        {:look_top, {:amount, q}, _} -> q
+        _ -> nil
+      end)
+
+    x = if below == "less than X", do: {:plus, -1, x}, else: x
+    {{:max_mana_value, {:amount, x}}, ""}
+  end
+
+  defp zone_below("total mana value " <> n, _ctx) do
+    [n | _] = String.split(n, " ")
+    {{:total_mana_value, number(n)}, ""}
+  end
+
+  defp zone_below("that damage", %{event_amount: amount}) when amount not in [nil, false],
+    do: {{:max_mana_value, {:amount, :event}}, ""}
+
+  # Than the target's an effect before it was about, which may be gone by then (608.2h).
+  defp zone_below("equal or lesser mana value" = text, ctx) do
+    case List.last(ctx.effects) do
+      {kind, i} when kind in [:counter, :return_to_hand, :exile, :destroy] and is_integer(i) ->
+        {{:max_mana_value, {:amount, {:mana_value, i}}}, ""}
+
+      _ ->
+        throw({:unsupported, text})
+    end
+  end
+
+  defp zone_below("that damage" = text, _ctx), do: throw({:unsupported, text})
+
+  defp zone_below("the number of " <> _ = text, _ctx), do: throw({:unsupported, text})
+  defp zone_below(text, _ctx), do: {{:max_mana_value, {:amount, amount(text)}}, ""}
+
+  # The cards meant: `castable_among/5`'s first argument in `Doppelgang.Resolution`.
+  defp zone_pool(pool, ctx) do
+    cond do
+      pool == "from your hand" ->
+        {:zones, [:hand]}
+
+      pool == "from your graveyard" ->
+        {:zones, [:graveyard]}
+
+      pool in ["from your hand or graveyard", "from your graveyard or hand"] ->
+        {:zones, [:hand, :graveyard]}
+
+      m = Regex.run(~r/^from (?:that player's|their) (hand|graveyard)$/, pool) ->
+        zone_theirs(
+          known(%{"hand" => :hand, "graveyard" => :graveyard}, Enum.at(m, 1), "zone"),
+          ctx
+        )
+
+      pool =~ "exiled with ~" ->
+        :linked
+
+      m = Regex.run(~r/cards (you own )?in exile with ([\w-]+) counters/, pool) ->
+        [_, own, kind] = m
+        owner = if own == "", do: [], else: [{:owner, :you}]
+        {:in_exile, owner ++ [{:counter, counter_kind(kind)}]}
+
+      true ->
+        zone_them(pool, ctx.effects |> Enum.reverse() |> Enum.find_value(&zone_source/1))
+    end
+  end
+
+  defp zone_source(effect) do
+    case elem(effect, 0) do
+      kind when kind in [:exile_top, :exile_top_until, :look_top] -> effect
+      kind when kind in [:mill, :reveal_hand] -> effect
+      _ -> nil
+    end
+  end
+
+  defp zone_them(_pool, {:look_top, _, _}), do: :looked_at
+  defp zone_them(_pool, {:look_top, _}), do: :looked_at
+  defp zone_them(_pool, {:mill, _, _}), do: :milled
+  defp zone_them(_pool, {:reveal_hand, _}), do: {:theirs, :hand}
+
+  defp zone_them(_pool, {:exile_top_until, _, _}), do: :this_way
+  defp zone_them(_pool, {:exile_top, _, _}), do: :this_way
+  defp zone_them(pool, _), do: throw({:unsupported, "from #{pool}"})
+
+  # (With two players "that player" is the opponent, unless it's said of any.)
+  defp zone_theirs(zone, ctx) do
+    if ctx.player in [:each_opponent, :opponent] or :opponent in ctx.targets or
+         Enum.any?(ctx.effects, &match?({:mill, _, :each_opponent}, &1)),
+       do: {:theirs, zone},
+       else: throw({:unsupported, "whose #{zone}"})
+  end
+
+  # One from their hand or graveyard as it resolves: an optional action.
+  defp zone_cast({:zones, [zone]}, 1, [_ | _] = filters, nil, %{until: nil, pay: pay}, ctx) do
+    from = if zone == :hand, do: :from_hand, else: :from_graveyard
+    emit(ctx, {:may, :you, [{:cast_card, {from, filters}, pay}], [], []})
+  end
+
+  # As it resolves (608.2g).
+  defp zone_cast(pool, n, filters, limit, %{until: nil, pay: pay}, ctx) do
+    pay = if filters == [], do: pay, else: {:fits, filters, pay}
+    pay = if limit, do: limit |> Tuple.insert_at(tuple_size(limit), pay), else: pay
+    emit(ctx, {:cast_among, pool, n, pay})
+  end
+
+  # From their graveyard for the rest of the turn: a permission, as a permanent's.
+  defp zone_cast({:zones, [:graveyard]}, :any, filters, nil, %{until: :this_turn} = said, ctx)
+       when said.pay == :mana_cost do
+    permission = %{type: zone_type(filters), max: nil, once: nil, any_turn: true}
+    emit(ctx, {:graveyard_casting, permission})
+  end
+
+  # Later: the cards exiled, those that fit.
+  defp zone_cast(pool, n, filters, nil, %{until: until, pay: pay}, ctx)
+       when until != nil and pool in [:this_way, :linked] do
+    # (A card keeps one such permission at a time.)
+    if Enum.any?(ctx.effects, &match?({:may_play_exiled, _, _, _, _, _}, &1)),
+      do: throw({:unsupported, "two permissions"})
+
+    which = if filters == [], do: pool, else: {pool, {:fits, filters}}
+
+    what =
+      if n == :any, do: :cast, else: if(n == 1, do: {:one_of, :cast}, else: {:up_to, n, :cast})
+
+    emit(ctx, {:may_play_exiled, which, until, what, pay, :you})
+  end
+
+  defp zone_cast(_pool, _n, _filters, _limit, _said, _ctx), do: nil
+
+  # "You may play it ...": what others read of the cards just exiled, for the times they don't.
+  defp zone_pronoun(%{until: until, pay: pay, verb: verb, what: what}, ctx) do
+    last = List.last(ctx.effects)
+
+    which =
+      case last do
+        {:exile_top, n, :each_player} when is_integer(n) -> n * 2
+        {:exile_top, n, _} when is_integer(n) -> n
+        {:exile_top, _, _} -> :this_way
+        {:exile, i} when is_integer(i) -> 1
+        nil when what in ["it", "that card"] and ctx.it == :exiled_card -> 1
+        _ -> nil
+      end
+
+    if which != nil and until != nil,
+      do:
+        emit(
+          ctx,
+          {:may_play_exiled, which, until, if(verb == "play", do: :play, else: :cast), pay, :you}
+        )
   end
 end

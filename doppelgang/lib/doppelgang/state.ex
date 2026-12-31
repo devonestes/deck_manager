@@ -386,7 +386,10 @@ defmodule Doppelgang.State do
   defp enters_attacking(s, _event), do: s
 
   @doc "Whether `p` plays with their hand revealed this turn."
-  def hand_revealed?(s, p), do: Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1))
+  def hand_revealed?(s, p),
+    do:
+      Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1)) or
+        player_has?(s, p, :hand_revealed)
 
   @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
   def look_at_hand(s, p, q) do
@@ -2516,6 +2519,14 @@ defmodule Doppelgang.State do
       |> Enum.take_while(&(not match?({:turn, _, _}, &1)))
       |> Enum.any?(&match?({:lore, ^id, _, _}, &1))
   end
+
+  # "Until the beginning of your next upkeep", "during your next turn", "until end of combat on your
+  # next turn".
+  def open?(s, {:before_turn, turn}), do: s.turn < turn or (s.turn == turn and s.step == :untap)
+  def open?(s, {:in_turn, turn}), do: s.turn == turn
+
+  def open?(s, {:combat_of, turn}),
+    do: s.turn < turn or (s.turn == turn and s.step not in [:main2, :end, :cleanup])
 
   def open?(s, turn), do: s.turn <= turn
 

@@ -24,7 +24,7 @@ defmodule Doppelgang.Terms do
       ~w(manifest_from_hands reveal_for_each_other pair_chosen keep_drawn draw becomes_monarch become_monarch reveal_top_to_hand reveal_top_land)a,
     # Looking at cards and choosing among them: the next draws get better, not more.
     selects:
-      ~w(shuffle_under_looked milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest reveal_until reveal_top_if
+      ~w(shuffle_under_looked milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest rest_exiled reveal_cards revealed_put reveal_until reveal_top_if
          exile_top_until top_revealed looks_at_top look_at_card search_keep put_this_way picks
          separate_piles opponent_picks if_none_taken from_top bottom_from_hand)a,
     # Cards from a library to a graveyard or to exile for good.

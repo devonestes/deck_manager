@@ -60,16 +60,24 @@ defmodule Doppelgang.View do
   # your library any time".
   defp known_top(s, p, me) do
     revealed =
-      Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)) or
+      top_revealed?(s, p) or
         Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p)) or
         Doppelgang.Casting.plays_top(s, p) != nil
 
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end
 
+  # (`:everyone`: "players play with the top card of their libraries revealed".)
+  defp top_revealed?(s, p),
+    do:
+      Enum.any?(
+        Characteristics.saying(s, :top_revealed),
+        &(&1.controller == p or &1.card.top_revealed == :everyone)
+      )
+
   # 401.5: what every player sees of `p`'s library.
   defp revealed_top(s, p) do
-    if Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)),
+    if top_revealed?(s, p),
       do: Enum.take(State.player(s, p).library, 1),
       else: []
   end

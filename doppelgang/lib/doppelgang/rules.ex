@@ -452,7 +452,9 @@ defmodule Doppelgang.Rules do
   # A land in exile it may play counts as its land play too (305.2).
   # 305.2: more with "you may play an additional land on each of your turns", and from the
   # graveyard with "you may play lands from your graveyard".
-  defp land_plays(s, p) do
+  defp land_plays(s, p), do: s |> land_plays_said(p) |> unbarred(s)
+
+  defp land_plays_said(s, p) do
     if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
       do:
         for(o <- lands_in_hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
@@ -471,6 +473,24 @@ defmodule Doppelgang.Rules do
           graveyard_lands(s, p) ++
           library_top_land(s, p),
       else: []
+  end
+
+  # "Players can't play [nonbasic] lands" (305.1, 101.2): the plays left.
+  defp unbarred(plays, s) do
+    barring =
+      for o <- Characteristics.saying(s, :player_has),
+          {:everyone, {:cant_play_lands, filters}} <- o.card.player_has,
+          do: filters
+
+    if barring == [] do
+      plays
+    else
+      Enum.reject(plays, fn {_kind, id} ->
+        {q, zone} = State.locate(s, id)
+        %{card: card} = Enum.find(Map.fetch!(State.player(s, q), zone), &(&1.id == id))
+        Enum.any?(barring, &Enum.all?(&1, fn f -> Doppelgang.Target.card_holds?(card, f) end))
+      end)
+    end
   end
 
   @doc """
@@ -493,11 +513,28 @@ defmodule Doppelgang.Rules do
     p == s.active and State.player(s, p).lands_played < allowed
   end
 
+  # What a permanent lets its controller play lands from there with: any (`true`), or such as fit.
+  defp land_let?(s, p, field, card) do
+    Enum.any?(Characteristics.saying(s, field), fn o ->
+      o.controller == p and
+        case Map.fetch!(o.card, field) do
+          filters when is_list(filters) ->
+            Enum.all?(filters, &Doppelgang.Target.card_holds?(card, &1))
+
+          _ ->
+            true
+        end
+    end)
+  end
+
   defp graveyard_lands(s, p) do
-    if any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil,
+    any? = any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil
+
+    if any? or says?(s, p, :lands_from_graveyard),
       do:
         for(
           o <- State.player(s, p).graveyard,
+          any? or land_let?(s, p, :lands_from_graveyard, o.card),
           play = Casting.land_play(o, :play_graveyard_land),
           do: play
         ),
@@ -522,8 +559,11 @@ defmodule Doppelgang.Rules do
   end
 
   defp any_graveyard_land?(s, p) do
-    says?(s, p, :lands_from_graveyard) or
-      Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
+    Enum.any?(s.effects, fn
+      %{graveyard_cast: :any, player: ^p} -> true
+      %{lands_from_graveyard: true, player: ^p} -> true
+      _ -> false
+    end)
   end
 
   defp says?(s, p, field),
@@ -535,6 +575,9 @@ defmodule Doppelgang.Rules do
   defp library_top_land(s, p) do
     with true <- says?(s, p, :lands_from_library_top),
          [top | _] <- State.player(s, p).library,
+         true <-
+           Casting.plays_top(s, p) != nil or
+             land_let?(s, p, :lands_from_library_top, top.card),
          play when play != nil <- Casting.land_play(top, :play_library_land) do
       [play]
     else

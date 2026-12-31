@@ -324,6 +324,16 @@ defmodule Doppelgang.Oracle.Effect do
          {:ok, object, exceptions, rest} <- Copy.read(rest) do
       copy = %{copy_of: object, except: exceptions}
 
+      # "... and that's tapped and attacking".
+      {to, rest} =
+        with [{:word, "and"}, {:word, w} | more] when w in ["that's", "that"] <- rest,
+             more = with([{:word, "are"} | more] <- more, do: more),
+             {said, []} when said != nil and to == nil <- tapped(more) do
+          {said, []}
+        else
+          _ -> {to, rest}
+        end
+
       {n, rest} =
         with [{:word, "for"}, {:word, "each"} | more] <- rest,
              1 <- n,

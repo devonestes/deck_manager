@@ -1,0 +1,230 @@
+# Cards for the rules of zones, copies, searches and reveals (`Doppelgang.Oracle`, the zone_ functions).
+
+Karador, Ghost Chieftain {5}{W}{B}{G}
+Legendary Creature — Centaur Spirit 3/4
+This spell costs {1} less to cast for each creature card in your graveyard.
+Once during each of your turns, you may cast a creature spell from your graveyard.
+
+Maestros Ascendancy {U}{B}{R}
+Enchantment
+Once during each of your turns, you may cast an instant or sorcery spell from your graveyard by sacrificing a creature in addition to paying its other costs. If a spell cast this way would be put into your graveyard, exile it instead.
+
+Titania, Nature's Force {4}{G}{G}
+Legendary Creature — Elemental 6/6
+You may play Forests from your graveyard.
+Whenever a Forest you control enters, create a 5/3 green Elemental creature token.
+Whenever an Elemental you control dies, you may mill three cards.
+
+Crystal Skull, Isu Spyglass {2}{U}{U}
+Legendary Artifact
+You may look at the top card of your library any time.
+You may play historic lands and cast historic spells from the top of your library. (Artifacts, legendaries, and Sagas are historic.)
+{T}: Add {U}.
+
+Muse Vortex {X}{U}{U}
+Sorcery
+Exile the top X cards of your library. You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost. Then put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order.
+
+Jace's Mindseeker {4}{U}{U}
+Creature — Fish Illusion 4/4
+Flying
+When this creature enters, target opponent mills five cards. You may cast an instant or sorcery spell from among them without paying its mana cost.
+
+Mindclaw Shaman {4}{R}
+Creature — Lizard Shaman 2/2
+When this creature enters, target opponent reveals their hand. You may cast an instant or sorcery spell from among those cards without paying its mana cost.
+
+Winding Canyons
+Land
+{T}: Add {C}.
+{2}, {T}: You may cast creature spells this turn as though they had flash.
+
+Galvanic Relay {2}{R}
+Sorcery
+Exile the top card of your library. During your next turn, you may play that card.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Elkin Bottle {3}
+Artifact
+{3}, {T}: Exile the top card of your library. Until the beginning of your next upkeep, you may play that card.
+
+Brazen Cannonade {3}{R}
+Enchantment
+Whenever an attacking creature you control dies, this enchantment deals 2 damage to each opponent.
+Raid — At the beginning of each of your postcombat main phases, if you attacked this turn, exile the top card of your library. Until end of combat on your next turn, you may play that card.
+
+Boros Strike-Captain {1}{R/W}{R/W}
+Creature — Minotaur Soldier 3/3
+Battalion — Whenever this creature and at least two other creatures attack, exile the top card of your library. During any turn you attacked with three or more creatures, you may play that card.
+
+Basandra, Battle Seraph {3}{R}{W}
+Legendary Creature — Angel 4/4
+Flying
+Players can't cast spells during combat.
+{R}: Target creature attacks this turn if able.
+
+Dosan the Falling Leaf {1}{G}{G}
+Legendary Creature — Human Monk 2/2
+Players can cast spells only during their own turns.
+
+Telepathy {U}
+Enchantment
+Your opponents play with their hands revealed.
+
+Jaya Ballard {2}{R}{R}{R}
+Legendary Planeswalker — Jaya 5
++1: Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells.
++1: Discard up to three cards, then draw that many cards.
+−8: You get an emblem with "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
+
+Gravecrawler {B}
+Creature — Zombie 2/1
+This creature can't block.
+You may cast this card from your graveyard as long as you control a Zombie.
+
+Reinterpret {2}{U}{R}
+Instant
+Counter target spell. You may cast a spell with equal or lesser mana value from your hand without paying its mana cost.
+
+Chandra, Dressed to Kill {1}{R}{R}
+Legendary Planeswalker — Chandra 3
++1: Add {R}. Chandra deals 1 damage to up to one target player or planeswalker.
++1: Exile the top card of your library. If it's red, you may cast it this turn.
+−7: Exile the top five cards of your library. You may cast red spells from among them this turn. You get an emblem with "Whenever you cast a red spell, this emblem deals X damage to any target, where X is the amount of mana spent to cast that spell."
+
+Serpent's Soul-Jar {2}{B}
+Artifact
+Whenever an Elf you control dies, exile it.
+{T}, Pay 2 life: Until end of turn, you may cast a creature spell from among cards exiled with this artifact.
+
+Rona, Disciple of Gix {1}{U}{B}
+Legendary Creature — Human Artificer 2/2
+When Rona enters, you may exile target historic card from your graveyard. (Artifacts, legendaries, and Sagas are historic.)
+You may cast spells from among cards exiled with Rona.
+{4}, {T}: Exile the top card of your library.
+
+Fork {R}{R}
+Instant
+Copy target instant or sorcery spell, except that the copy is red. You may choose new targets for the copy.
+
+Mnemonic Deluge {6}{U}{U}{U}
+Sorcery
+Exile target instant or sorcery card from a graveyard. Copy that card three times. You may cast the copies without paying their mana costs. Exile Mnemonic Deluge.
+
+Press the Enemy {2}{U}{U}
+Instant
+Return target spell or nonland permanent an opponent controls to its owner's hand. You may cast an instant or sorcery spell with equal or lesser mana value from your hand without paying its mana cost.
+
+Shell of the Last Kappa {3}
+Legendary Artifact
+{3}, {T}: Exile target instant or sorcery spell that targets you. (The spell has no effect.)
+{3}, {T}, Sacrifice Shell of the Last Kappa: You may cast a spell from among cards exiled with Shell of the Last Kappa without paying its mana cost.
+
+Tzaangor Shaman {2}{U}{R}
+Creature — Mutant Shaman 3/3
+Flying
+Sorcerous Elixir — Whenever this creature deals combat damage to a player, copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy.
+
+Thurid, Mare of Destiny {2}{W}{W}
+Legendary Creature — Pegasus 2/4
+Flying, lifelink
+Whenever you cast a Pegasus, Unicorn, or Horse creature spell, copy it. (The copy becomes a token.)
+Other Pegasi, Unicorns, and Horses you control get +1/+1.
+
+Tawnos, the Toymaker {3}{G}{U}
+Legendary Creature — Human Artificer 3/5
+Whenever you cast a Beast or Bird creature spell, you may copy it, except the copy is an artifact in addition to its other types. (The copy becomes a token.)
+
+Voq, Torchbearer {3}{B}
+Legendary Creature — Klingon Spy 4/3
+Menace
+ChoH'a' — You may have Voq enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.
+
+Dino DNA {1}
+Artifact
+Imprint — {1}, {T}: Exile target creature card from a graveyard. Activate only as a sorcery.
+{6}: Create a token that's a copy of target creature card exiled with this artifact, except it's a 6/6 green Dinosaur creature with trample. Activate only as a sorcery.
+
+Imperial Recruiter {2}{R}
+Creature — Human Advisor 1/1
+When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.
+
+Congregation at Dawn {G}{G}{W}
+Instant
+Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.
+
+Jarad's Orders {2}{B}{G}
+Sorcery
+Search your library for up to two creature cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle.
+
+Extract {U}
+Sorcery
+Search target player's library for a card and exile it. Then that player shuffles.
+
+Quash {2}{U}{U}
+Instant
+Counter target instant or sorcery spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuffles.
+
+Memoricide {3}{B}
+Sorcery
+Choose a nonland card name. Search target player's graveyard, hand, and library for any number of cards with that name and exile them. Then that player shuffles.
+
+Fertilid's Favor {3}{G}
+Instant
+Target player searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles. Put two +1/+1 counters on up to one target artifact or creature.
+
+Riveteers Overlook
+Land
+When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+
+Transmogrify {3}{R}
+Sorcery
+Exile target creature. That creature's controller reveals cards from the top of their library until they reveal a creature card. That player puts that card onto the battlefield, then shuffles the rest into their library.
+
+Songbirds' Blessing {3}{W}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, reveal cards from the top of your library until you reveal an Aura card. You may put that card onto the battlefield. If you don't, put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Zoologist {3}{G}
+Creature — Human Druid 1/2
+{3}{G}, {T}: Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it into your graveyard.
+
+Telemin Performance {3}{U}{U}
+Sorcery
+Target opponent reveals cards from the top of their library until they reveal a creature card. That player puts all noncreature cards revealed this way into their graveyard, then you put the creature card onto the battlefield under your control.
+
+Interpret the Signs {5}{U}
+Sorcery
+Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value. (To scry 3, look at the top three cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Baneful Omen {4}{B}{B}{B}
+Enchantment
+At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.
+
+Cinder Seer {3}{R}
+Creature — Human Wizard 1/1
+{2}{R}, {T}: Reveal any number of red cards in your hand. This creature deals X damage to any target, where X is the number of cards revealed this way.
+
+Fireflux Squad {3}{R}
+Creature — Human Soldier 4/3
+Haste
+Whenever this creature attacks, you may exile another target attacking creature you control. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order.
+
+Killer Instinct {4}{R}{G}
+Enchantment
+At the beginning of your upkeep, reveal the top card of your library. If it's a creature card, put it onto the battlefield. That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Helm of the Host {4}
+Legendary Artifact — Equipment
+At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste.
+Equip {5}
+
+Sarkhan, Soul Aflame {1}{U}{R}
+Legendary Creature — Human Shaman 2/4
+Dragon spells you cast cost {1} less to cast.
+Whenever a Dragon you control enters, you may have Sarkhan become a copy of it until end of turn, except its name is Sarkhan, Soul Aflame and it's legendary in addition to its other types.
+
+Selvala's Charge {4}{G}
+Sorcery
+Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 3/3 green Elephant creature token. Then each player draws a card.
