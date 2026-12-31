@@ -571,6 +571,13 @@ defmodule Doppelgang.Combat do
   defp evaded?(game, {:cant_be_blocked_by_power, :at_most, n}, blocker, _blocking),
     do: Characteristics.power(game, blocker) > n
 
+  # "Can't be blocked except by Walls and/or creatures with flying", "can't be blocked by Vampires".
+  defp evaded?(game, {:blocked_only_by, what}, blocker, _blocking),
+    do: Enum.any?(what, &Target.matches?(game, blocker, &1, nil, nil))
+
+  defp evaded?(game, {:not_blocked_by, what}, blocker, _blocking),
+    do: not Enum.any?(what, &Target.matches?(game, blocker, &1, nil, nil))
+
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
   # "Creatures with power less than ~'s power can't block it."

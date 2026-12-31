@@ -1209,11 +1209,11 @@ defmodule Doppelgang.Resolution do
 
   # 609.7a: the source chosen for a shield: a permanent, or a spell or what an ability on the stack is
   # of; what an opponent has coming first.
-  def decision(%State{pending: {:resolving, _id, {:choose_source, p, _then}, _}} = s),
+  def decision(%State{pending: {:resolving, _id, {:choose_source, p, then}, _}} = s),
     do: %Decision{
       player: p,
       kind: :choose_source,
-      options: for(id <- sources(s, p), do: {:choose, id})
+      options: for(id <- shield_sources(s, p, then), do: {:choose, id})
     }
 
   # "For each of those cards, pay 4 life or put the card on top of your library."
@@ -1456,8 +1456,14 @@ defmodule Doppelgang.Resolution do
   def apply(%State{pending: {:resolving, id, {:choose_source, p, then}, rest}} = s, {:choose, o}) do
     spell = Enum.find(s.stack, &(&1.id == id))
 
+    effect =
+      case then do
+        {:shield, shield} -> %{shield: %{shield | by: [{:permanent, o}]}, player: p, by: spell}
+        _ -> %{guard_from: o, player: p, by: spell, then: then}
+      end
+
     %{s | pending: nil}
-    |> State.add_effect(nil, %{guard_from: o, player: p, by: spell, then: then})
+    |> State.add_effect(nil, effect)
     |> State.event({:choose_source, p, o})
     |> run(spell, rest)
   end
@@ -7268,6 +7274,9 @@ defmodule Doppelgang.Resolution do
   defp target_index({:become_if, _requirement, _changes, i}), do: i
   defp target_index({:source_chooses, _name}), do: nil
   defp target_index({:next_spell_free, _filters}), do: nil
+  defp target_index({:shield, _shield}), do: nil
+  defp target_index({:unpreventable_by_this}), do: nil
+  defp target_index({:cant_block_it, who, _whom}), do: who
   defp target_index({:shield_from_chosen, _then}), do: nil
   defp target_index({:shield_from_opponents_sources}), do: nil
   defp target_index({:copy_spell_gaining, i, _gained}), do: i
@@ -8866,6 +8875,59 @@ defmodule Doppelgang.Resolution do
     if sources(s, spell.controller) == [],
       do: s,
       else: {:choice, {:choose_source, spell.controller, then}}
+  end
+
+  # 615.12: what this spell or ability deals from now on can't be prevented.
+  defp apply_effect(s, {:unpreventable_by_this}, spell, nil) do
+    id = if spell.ability, do: spell.ability.source, else: spell.id
+    State.add_effect(s, nil, %{unpreventable_by: id})
+  end
+
+  # 509.1b: "Target creature can't block ~ this turn."
+  defp apply_effect(s, {:cant_block_it, _who, whom}, spell, {:permanent, id}) do
+    ids = for {:permanent, id} <- shield_side(s, spell, [whom]), do: id
+    keywords = [{:cant_block_these, {:creature, [{:ids, ids}]}}]
+    if ids == [], do: s, else: State.add_effect(s, id, %{keywords: keywords})
+  end
+
+  # 615.1, 614.9: a shield for the rest of the turn (`Doppelgang.Damage`), with what it's about as it is now:
+  # nothing if none of that is there any more. A source chosen for it is asked for (609.7).
+  defp apply_effect(s, {:shield, shield}, spell, nil) do
+    amount =
+      case shield.amount do
+        :all -> :all
+        {:all_but, n} -> {:all_but, amount(s, spell, n)}
+        n -> amount(s, spell, n)
+      end
+
+    then =
+      for t <- shield.then do
+        case t do
+          {:deal, to} -> {:deal, shield_side(s, spell, to)}
+          {:counters, kind, on} -> {:counters, kind, shield_side(s, spell, on)}
+          t -> t
+        end
+      end
+
+    [to, by, instead] =
+      for side <- [shield.to, shield.by, shield.instead], do: shield_side(s, spell, side)
+
+    ready = %{shield | amount: amount, then: then, to: to, by: by, instead: instead}
+
+    cond do
+      amount == 0 or [] in [to, by, instead] ->
+        s
+
+      match?({:chosen, _}, by) ->
+        p = spell.controller
+
+        if shield_sources(s, p, {:shield, ready}) == [],
+          do: s,
+          else: {:choice, {:choose_source, p, {:shield, ready}}}
+
+      true ->
+        State.add_effect(s, nil, %{shield: ready, player: spell.controller, by: spell})
+    end
   end
 
   # "Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources
@@ -12779,6 +12841,12 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:must_block, _, :subject}, spell, {:permanent, id}),
     do: State.add_effect(s, id, %{must_block: spell.ability.subject})
 
+  defp apply_effect(s, {:must_block, _, whom}, spell, {:permanent, id}) do
+    for {:permanent, attacker} <- shield_side(s, spell, [whom]), reduce: s do
+      s -> State.add_effect(s, id, %{must_block: attacker})
+    end
+  end
+
   # 701.60.
   defp apply_effect(s, {:suspect, _}, _spell, {:permanent, id}), do: State.suspect(s, id)
   defp apply_effect(s, {:unsuspect, _}, _spell, {:permanent, id}), do: State.unsuspect(s, id)
@@ -14967,6 +15035,66 @@ defmodule Doppelgang.Resolution do
 
   # What may be the source of damage to come: what's on the stack, then permanents, `p`'s opponents'
   # before their own, those attacking first.
+  defp shield_sources(s, p, {:shield, %{by: {:chosen, what}}}) when what != nil do
+    for id <- sources(s, p),
+        o = State.permanent(s, id) || Enum.find(s.stack, &(&1.id == id)),
+        Damage.deals?(s, o, [what], p, nil),
+        do: id
+  end
+
+  defp shield_sources(s, p, _then), do: sources(s, p)
+
+  # Who and what a shield is about, as `Doppelgang.Damage` compares them.
+  defp shield_side(s, spell, {both, side}) when both in [:or_to, :or_by] do
+    case shield_side(s, spell, side) do
+      [] -> []
+      side -> {both, side}
+    end
+  end
+
+  defp shield_side(s, spell, sides) when is_list(sides) do
+    source = if spell.ability, do: spell.ability.source, else: spell.id
+
+    Enum.flat_map(sides, fn
+      :you ->
+        [{:player, spell.controller}]
+
+      :source ->
+        [{:permanent, source}]
+
+      :subject ->
+        for id when id != nil <- [spell.ability && spell.ability.subject], do: {:permanent, id}
+
+      :attached ->
+        for id when is_integer(id) <- [attached_to(s, source)], do: {:permanent, id}
+
+      {:all, requirement} ->
+        [{:all, with_targets(requirement, spell, s)}]
+
+      {:each, indices} ->
+        Enum.flat_map(indices, &shield_target(s, spell, &1))
+
+      {:each_from, i} ->
+        spell.targets
+        |> Enum.with_index()
+        |> Enum.drop(i)
+        |> Enum.flat_map(fn {_, k} -> shield_target(s, spell, k) end)
+
+      i when is_integer(i) ->
+        shield_target(s, spell, i)
+
+      other ->
+        [other]
+    end)
+  end
+
+  defp shield_side(_s, _spell, side), do: side
+
+  defp shield_target(s, spell, i) do
+    target = Enum.at(spell.targets, i)
+    if target != nil and legal_target?(s, spell, i, target), do: [target], else: []
+  end
+
   defp sources(s, p) do
     on_stack =
       for o <- s.stack, do: {if(o.ability, do: o.ability.source, else: o.id), o.controller}

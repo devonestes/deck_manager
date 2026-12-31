@@ -1510,7 +1510,7 @@ defmodule Doppelgang.Oracle do
   catch
     {:unsupported, _} = stop ->
       everyones_line(line, spell?, acc) || zone_line(line, spell?, acc) ||
-        pay_line(line, acc) || throw(stop)
+        pay_line(line, acc) || shield_line(line, acc) || bar_line(line, acc) || throw(stop)
   end
 
   defp everyones_line(_line, true, _acc), do: nil
@@ -1811,6 +1811,11 @@ defmodule Doppelgang.Oracle do
 
       # 702.37a: morph, "you may cast this card face down as a 2/2 creature for {3}. Turn it face up
       # any time for its morph cost."
+      # 702.37b: megamorph, "put a +1/+1 counter on it if its megamorph cost was paid".
+      match = Regex.run(~r/^Megamorph ((?:\{[^}]+\})+)$/, line) ->
+        {card, spell_text, tokens} = line("Morph " <> Enum.at(match, 1), spell?, acc)
+        {Map.put(card, :megamorph, true), spell_text, tokens}
+
       match = Regex.run(~r/^Morph ((?:\{[^}]+\})+)$/, line) ->
         alternative = %{kind: :morph, cost: [{:mana, [3]}], condition: nil}
         ctx = face_down(%{tokens: tokens})
@@ -3904,7 +3909,7 @@ defmodule Doppelgang.Oracle do
       # damage that would be dealt to other creatures you control" (`Doppelgang.Damage`).
       match =
           Regex.run(
-            ~r/^Prevent all (?:(combat|noncombat) )?damage that would be dealt to (.+)\.$/,
+            ~r/^Prevent all (?:(combat|noncombat) )?damage that would be dealt to ((?:(?! this turn| by ).)+)\.$/,
             line
           ) ->
         [_, damage, object] = match
@@ -10232,10 +10237,10 @@ defmodule Doppelgang.Oracle do
           {:reflexive, [:damage, :draw]}
 
         _ ->
-          throw({:unsupported, then})
+          nil
       end
 
-    sentences(rest, emit(ctx, {:shield_from_chosen, then}))
+    if then, do: sentences(rest, emit(ctx, {:shield_from_chosen, then}))
   end
 
   # "Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you
@@ -15648,7 +15653,16 @@ defmodule Doppelgang.Oracle do
       {:ok, {:not, {:it_is, state}}} -> about_it(it, {:not, {:source_is, state}})
       {:ok, {:counters_at_least, _, _} = read} -> has_counters(text, it, read)
       {:ok, {:not, {:counters_at_least, _, _} = read}} -> has_counters(text, it, read, :not)
+      :error -> bar_condition(text, it)
       read -> read
+    end
+  end
+
+  # What the defending or attacking player has is what an opponent has, of the one who attacks or blocks.
+  defp bar_condition(text, it) do
+    case Regex.replace(~r/\b(?:defending|attacking) player\b/, text, "an opponent") do
+      ^text -> :error
+      said -> read_condition(said, it)
     end
   end
 
@@ -18881,7 +18895,8 @@ defmodule Doppelgang.Oracle do
 
     case further_sentences(all, ctx) || beyond_sentences(all, ctx) || uncommon_sentences(all, ctx) ||
            zone_search(all, ctx) || zone_reveal(all, ctx) || zone_sentences(all, ctx) ||
-           pick_sentences(all, ctx) || more_sentences(sentence, rest, ctx) do
+           pick_sentences(all, ctx) || shield_followed(all, ctx) ||
+           more_sentences(sentence, rest, ctx) do
       nil -> sentences_read(all, ctx)
       ctx -> ctx
     end
@@ -22736,7 +22751,8 @@ defmodule Doppelgang.Oracle do
       case done_by(sentence) do
         nil ->
           pay_turn(sentence, ctx) || pay_targeting(sentence, ctx) || pay_unless(sentence, ctx) ||
-            pick_target(sentence, ctx) ||
+            pick_target(sentence, ctx) || shield_sentence(sentence, ctx) ||
+            bar_sentence(sentence, ctx) ||
             Enum.find_value(Amount.as_x(sentence), &with_amount(&1, ctx)) || throw(unread)
 
         done ->
@@ -34010,4 +34026,746 @@ defmodule Doppelgang.Oracle do
   defp pick_place("the bottom of your library in any order"), do: :bottom
   defp pick_place("the bottom of your library in a random order"), do: :bottom_random
   defp pick_place(_), do: nil
+
+  # 615.1, 614.9: a shield against damage, read as one term however it's worded: `{:shield, shield}` for the
+  # rest of the turn (`Doppelgang.Resolution`) and `%{shield: shield}` in a card's `prevents` for as long as
+  # the permanent is there, both used by `Doppelgang.Damage`. A shield says which `damage` (`:any`,
+  # `:combat`, `:noncombat`), what it would be dealt `to` and `by` (lists of what they are, nil for
+  # anything), how much of it is stopped (`amount`: `:all`, a number, `{:all_but, n}`), whether only the
+  # next time (`once`), where it's dealt `instead` (nil: it's prevented), and what's done `then`.
+  @shield_kinds %{"" => :any, "combat " => :combat, "noncombat " => :noncombat}
+
+  defp shield_followed([sentence, next | rest], ctx) do
+    if next =~ "prevented this way" and sentence =~ ~r/^(?:prevent|the next time) / do
+      with %{} = ctx <- shield_sentence(sentence, ctx) do
+        {{:shield, shield}, effects} = List.pop_at(ctx.effects, -1)
+        {then, ctx} = shield_then(next, ctx)
+        effects = effects ++ [{:shield, %{shield | then: then}}]
+        sentences(rest, %{ctx | effects: effects})
+      end
+    end
+  end
+
+  defp shield_followed(_sentences, _ctx), do: nil
+
+  defp shield_then("you gain life equal to the damage prevented this way", ctx),
+    do: {[:gain_life], ctx}
+
+  defp shield_then("you gain that much life if damage is prevented this way", ctx),
+    do: {[:gain_life], ctx}
+
+  defp shield_then(said, ctx) do
+    cond do
+      match =
+          Regex.run(
+            ~r/^(?:for each 1 damage prevented this way, put an? (\S+) counter on (that creature|it|~)|put an? (\S+) counter on (that creature|it|~) for each 1 damage prevented this way)$/,
+            said
+          ) ->
+        [kind, on] = match |> tl() |> Enum.reject(&(&1 == ""))
+        {[{:counters, counter_kind(kind), if(on == "~", do: [:source], else: :damaged)}], ctx}
+
+      match =
+          Regex.run(~r/^if damage is prevented this way, (.+)$/, said) ->
+        shield_if(Enum.at(match, 1), ctx)
+
+      true ->
+        throw({:unsupported, said})
+    end
+  end
+
+  defp shield_if("you gain that much life", ctx), do: {[:gain_life], ctx}
+
+  defp shield_if("~ deals that much damage to that source's controller", ctx),
+    do: {[{:deal, :source_controller}], ctx}
+
+  defp shield_if("~ deals that much damage to " <> whom, ctx) do
+    {to, ctx} = shield_side(whom, ctx)
+    {[{:deal, to}], ctx}
+  end
+
+  defp shield_if(said, _ctx), do: throw({:unsupported, said})
+
+  # One sentence with "this turn" in it.
+  defp shield_sentence("if " <> _ = sentence, ctx) do
+    said = String.replace(sentence, " this turn", "", global: false)
+
+    if said != sentence and said =~ " would deal " do
+      with {shield, ctx} <- shield_static(said, ctx), do: emit(ctx, {:shield, shield})
+    end
+  end
+
+  defp shield_sentence(sentence, ctx) do
+    if sentence =~ ~r/\bthis turn\b/ and sentence =~ ~r/^(?:prevent |the next |all )/ do
+      case shield_said(String.replace(sentence, " this turn", "", global: false), ctx) do
+        nil -> nil
+        {shield, ctx} -> emit(ctx, {:shield, shield})
+      end
+    end
+  end
+
+  defp shield_said(said, ctx) do
+    {said, where} =
+      case String.split(said, ", where X is ") do
+        [said, where] -> {said, {:amount, amount(where)}}
+        _ -> {said, nil}
+      end
+
+    cond do
+      match =
+          Regex.run(
+            ~r/^prevent (all|the next #{@number}|all but #{@number} of the) ((?:non)?combat )?damage (.+)$/,
+            said
+          ) ->
+        [_, all, next, but, kind, dealt] = match
+
+        amount =
+          cond do
+            all == "all" -> :all
+            but != "" -> {:all_but, number(but)}
+            next == "X" and where != nil -> where
+            true -> number(next)
+          end
+
+        {to, by, ctx} = shield_dealt(dealt, ctx)
+        {shield(kind, amount, to, by), ctx}
+
+      match =
+          Regex.run(
+            ~r/^the next time (.+?) would deal ((?:non)?combat )?damage(?: to (.+?))?, (.+)$/,
+            said
+          ) ->
+        [_, by, kind, to, what] = match
+        {by, ctx} = shield_by(by, ctx)
+        {to, ctx} = if to == "", do: {nil, ctx}, else: shield_side(to, ctx)
+        shield = %{shield(kind, :all, to, by) | once: true}
+
+        case Regex.run(~r/^prevent (that damage|(all but )?#{@number} of that damage)$/, what) do
+          [_, "that damage"] ->
+            {shield, ctx}
+
+          [_, _, "", n] ->
+            {%{shield | amount: number(n)}, ctx}
+
+          [_, _, _, n] ->
+            {%{shield | amount: {:all_but, number(n)}}, ctx}
+
+          nil ->
+            {instead, ctx} = shield_instead(what, ctx)
+            {%{shield | instead: instead}, ctx}
+        end
+
+      match =
+          Regex.run(
+            ~r/^(all|the next #{@number}) ((?:non)?combat )?damage (that would be dealt .+) is dealt to (.+) instead$/,
+            said
+          ) ->
+        [_, all, next, kind, dealt, instead] = match
+
+        amount =
+          cond do
+            all == "all" -> :all
+            next == "X" and where != nil -> where
+            true -> number(next)
+          end
+
+        {to, by, ctx} = shield_dealt(dealt, ctx)
+        {instead, ctx} = shield_side(instead, shield_other(ctx, to))
+        {%{shield(kind, amount, to, by) | instead: instead}, ctx}
+
+      true ->
+        nil
+    end
+  end
+
+  # "... is dealt to another target creature instead": another than the first.
+  defp shield_other(ctx, [i]) when is_integer(i), do: Map.put(ctx, :other_than, i)
+  defp shield_other(ctx, _to), do: ctx
+
+  defp shield(kind, amount, to, by) do
+    kind = Map.fetch!(@shield_kinds, kind)
+    %{damage: kind, amount: amount, once: false, to: to, by: by, instead: nil, then: []}
+  end
+
+  defp shield_instead(said, ctx) do
+    case Regex.run(
+           ~r/^(?:that damage is dealt to (.+) instead|that (?:source|creature) deals that damage to (.+) instead)$/,
+           said
+         ) do
+      [_, "", "itself"] -> {:source, ctx}
+      [_ | to] -> to |> Enum.reject(&(&1 == "")) |> hd() |> shield_whom(ctx)
+      nil -> throw({:unsupported, said})
+    end
+  end
+
+  defp shield_whom(said, ctx)
+       when said in ["that source's controller", "its controller", "that creature's controller"],
+       do: {:source_controller, ctx}
+
+  defp shield_whom(said, ctx), do: shield_side(said, ctx)
+
+  # "That would be dealt [to X] [by Y]", "to and dealt by X", "Y would deal [to X]".
+  defp shield_dealt(said, ctx) do
+    case Regex.run(
+           ~r/^that would be dealt(?: to and dealt by (.+)|(?: to (.+?))?(?: by (.+))?)$/,
+           said
+         ) do
+      [_, both] when both != "" ->
+        {side, ctx} = shield_side(both, ctx)
+        {{:or_by, side}, {:or_to, side}, ctx}
+
+      [_] ->
+        {nil, nil, ctx}
+
+      [_, "", to] ->
+        {to, ctx} = shield_side(to, ctx)
+        {to, nil, ctx}
+
+      [_, "", to, by] ->
+        {to, ctx} = if to == "", do: {nil, ctx}, else: shield_side(to, ctx)
+        {by, ctx} = shield_by(by, ctx)
+        {to, by, ctx}
+
+      nil ->
+        case Regex.run(~r/^(?:that )?(.+?) would deal(?: to (.+))?$/, said) do
+          [_, by] ->
+            {by, ctx} = shield_by(by, ctx)
+            {nil, by, ctx}
+
+          [_, by, to] ->
+            {by, ctx} = shield_by(by, ctx)
+            {to, ctx} = shield_side(to, ctx)
+            {to, by, ctx}
+
+          nil ->
+            throw({:unsupported, said})
+        end
+    end
+  end
+
+  # What deals it: one object, any that fits, or a source chosen as the shield is made (609.7).
+  defp shield_by(said, ctx) do
+    said = String.replace_prefix(said, "sources that are ", "")
+
+    cond do
+      said == "a source of your choice" ->
+        {{:chosen, nil}, ctx}
+
+      match = Regex.run(~r/^an? (\S+) source of your choice$/, said) ->
+        {{:chosen, {:quality, shield_quality(Enum.at(match, 1))}}, ctx}
+
+      match = Regex.run(~r/^(an? .+) of your choice$/, said) ->
+        {{:chosen, {:all, requirement(Enum.at(match, 1), [:a])}}, ctx}
+
+      said in ["sources you don't control", "a source you don't control"] ->
+        {[:theirs], ctx}
+
+      said in ["a source an opponent controls", "sources your opponents control"] ->
+        {[:theirs], ctx}
+
+      said == "a source" ->
+        {nil, ctx}
+
+      match = Regex.run(~r/^(?:an? )?(\S+) sources?$/, said) ->
+        {[{:quality, shield_quality(Enum.at(match, 1))}], ctx}
+
+      match = Regex.run(~r/^an? (\S+)$/, said) ->
+        {[{:all, requirement("a " <> Enum.at(match, 1), [:a])}], ctx}
+
+      true ->
+        shield_side(said, ctx)
+    end
+  end
+
+  defp shield_quality(word) when word in ["artifact", "creature", "land", "enchantment"],
+    do: quality(word <> "s")
+
+  defp shield_quality("red or " <> _ = word), do: throw({:unsupported, word})
+
+  defp shield_quality(word) do
+    if @colours[word] || word in ["colorless", "multicoloured"],
+      do: quality(word),
+      else: throw({:unsupported, word <> " source"})
+  end
+
+  # Who or what it's dealt to (or by), one or several: "you", "~", "target creature", "creatures you control".
+  defp shield_side("you and " <> others, ctx) do
+    {others, ctx} = shield_side(others, ctx)
+    {[:you | others], ctx}
+  end
+
+  defp shield_side("you and/or " <> others, ctx), do: shield_side("you and " <> others, ctx)
+  defp shield_side("you", ctx), do: {[:you], ctx}
+
+  defp shield_side(said, ctx) when said in ["him", "her", "them"] do
+    if ctx.it in [nil, :source],
+      do: {[:source], ctx},
+      else: throw({:unsupported, said})
+  end
+
+  defp shield_side("players", ctx), do: {[:players], ctx}
+
+  defp shield_side(said, ctx) do
+    {what, ctx} =
+      with {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] <-
+             Object.read(said),
+           {:all, requirement, ctx} <- acted_on(object, ctx, said) do
+        if requirement in [:player, :opponent] or
+             (is_tuple(requirement) and
+                elem(requirement, 0) not in [:permanent, :creature, :any_of]),
+           do: throw({:unsupported, said})
+
+        {{:all, requirement}, ctx}
+      else
+        _ -> object(said, ctx)
+      end
+
+    if is_integer(what) or what in [:source, :subject, :attached] or
+         match?({:all, _}, what) or match?({:each_from, _}, what) or match?({:each, _}, what),
+       do: {[what], ctx},
+       else: throw({:unsupported, said})
+  end
+
+  # What a permanent stops for as long as it's there: no targets, nothing chosen. `while`: only then.
+  # `change` (614.1a): the damage isn't stopped but dealt as another amount.
+  defp shield_line(line, {card, spell_text, tokens}) do
+    if line =~ ~r/^(?:Prevent all|If|All|As long as|During) .*damage/ and
+         not (line =~ "this turn") do
+      ctx = %{effect("Draw a card.") | effects: [], targets: []}
+      {during, line} = shield_while(line)
+
+      case shield_static(line |> String.trim_trailing(".") |> uncapitalized_shield(), ctx) do
+        {shield, %{targets: [], effects: []}} ->
+          shield = if during, do: Map.put(shield, :while, during), else: shield
+          sides = [shield.to, shield.by, shield.instead]
+
+          if Enum.all?(sides, &shield_static?/1),
+            do: {add(card, :prevents, [%{shield: shield}]), spell_text, tokens}
+
+        _ ->
+          nil
+      end
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp shield_static?({both, side}) when both in [:or_by, :or_to], do: shield_static?(side)
+  defp shield_static?({:chosen, _}), do: false
+  defp shield_static?(sides) when is_list(sides), do: :subject not in sides
+  defp shield_static?(_side), do: true
+
+  defp shield_while("During your turn, " <> rest), do: {condition("it's your turn"), rest}
+
+  defp shield_while(line) do
+    case Regex.run(~r/^As long as (.+?), ((?:prevent all|all|if) .+)$/, line) ||
+           Regex.run(~r/^(If .+?) while (it has [^,]+ on it)(, .+)$/, line) do
+      [_, during, rest] -> {condition(during), rest}
+      [_, before, during, rest] -> {condition(during), before <> rest}
+      nil -> {nil, line}
+    end
+  end
+
+  defp uncapitalized_shield(line),
+    do: String.replace(line, ~r/^(?:Prevent|If|All)\b/, &String.downcase/1)
+
+  defp shield_static("if " <> said, ctx) do
+    with [_, passive_kind, passive_to, passive_by, by, kind, to, what] <-
+           Regex.run(
+             ~r/^(?:((?:non)?combat )?damage would be dealt to (.+?)(?: by (.+?))?|(.+?) would deal ((?:non)?combat )?damage(?: to (.+?))?), (.+)$/,
+             said
+           ) do
+      {kind, to, by} =
+        if by == "", do: {passive_kind, passive_to, passive_by}, else: {kind, to, by}
+
+      {by, ctx} = if by == "", do: {nil, ctx}, else: shield_from(by, ctx)
+      {to, ctx} = if to == "", do: {nil, ctx}, else: shield_to(to, ctx)
+      ctx = %{ctx | it: nil}
+      {changes, ctx} = shield_what(what, ctx)
+      {Map.merge(shield(kind, :all, to, by), changes), ctx}
+    end
+  end
+
+  defp shield_static(said, ctx), do: shield_said(said, ctx)
+
+  # What's done with the damage a permanent stops.
+  defp shield_what(said, ctx) do
+    cond do
+      said == "prevent that damage" ->
+        {%{}, ctx}
+
+      match =
+          Regex.run(
+            ~r/^prevent (all but )?#{@number} of that damage(?:, where X is (.+))?$/,
+            said
+          ) ->
+        n = number(Enum.at(match, 2))
+        n = if match?([_, _, _, _], match), do: {:amount, amount(Enum.at(match, 3))}, else: n
+        if n == {:amount, :x}, do: throw({:unsupported, said})
+        {%{amount: if(Enum.at(match, 1) == "", do: n, else: {:all_but, n})}, ctx}
+
+      match =
+          Regex.run(
+            ~r/^(?:prevent that damage(?: and|\.) put that many (\S+) counters on (~|it|that creature)|put that many (\S+) counters on (~|it|that creature) instead|prevent that damage\. Put an? (\S+) counter on (~|it|that creature) for each 1 damage prevented this way)$/,
+            said
+          ) ->
+        [kind, on] = match |> tl() |> Enum.reject(&(&1 == ""))
+        {%{then: [{:counters, counter_kind(kind), shield_on(on)}]}, ctx}
+
+      match =
+          Regex.run(
+            ~r/^prevent that damage and remove that many (\S+) counters from (~|it)$/,
+            said
+          ) ->
+        [_, kind, on] = match
+        {%{then: [{:counters_off, counter_kind(kind), shield_on(on)}]}, ctx}
+
+      match = Regex.run(~r/^prevent that damage\. (.+)$/, said) ->
+        {then, ctx} = match |> Enum.at(1) |> lower_first() |> shield_then(ctx)
+        {%{then: then}, ctx}
+
+      match =
+          Regex.run(
+            ~r/^(?:instead )?(?:it|that source|that creature) deals (double that damage|triple that damage|half that damage, rounded down,?|that much damage (?:plus|minus) \d+)(?: to (?:that|you|it)\b[^,.]*?)?(?: instead)?$/,
+            said
+          ) ->
+        change =
+          case Enum.at(match, 1) do
+            "double" <> _ -> {:times, 2}
+            "triple" <> _ -> {:times, 3}
+            "half" <> _ -> :half
+            "that much damage plus " <> n -> {:plus, String.to_integer(n)}
+            "that much damage minus " <> n -> {:plus, -String.to_integer(n)}
+          end
+
+        {%{change: change}, ctx}
+
+      true ->
+        {instead, ctx} = shield_instead(said, ctx)
+        {%{instead: instead}, ctx}
+    end
+  end
+
+  defp shield_on("~"), do: [:source]
+  defp shield_on(_it), do: :damaged
+
+  defp shield_from("a source", ctx), do: {nil, ctx}
+
+  # "Another red source you control", "an instant or sorcery spell an opponent controls".
+  defp shield_from(said, ctx) do
+    case Regex.run(
+           ~r/^(an?|another) (?:(.+) )?(source|spell)( you control| an opponent controls)?$/,
+           said
+         ) do
+      [_, a, kind, noun | whose] ->
+        whose =
+          case whose do
+            [] -> nil
+            [" you control"] -> :yours
+            _ -> :theirs
+          end
+
+        from = %{
+          other: a == "another",
+          of: shield_kinds(kind),
+          spell: noun == "spell",
+          whose: whose
+        }
+
+        {[{:source, from}], ctx}
+
+      nil ->
+        shield_one(said, ctx)
+    end
+  end
+
+  # (One of each list.)
+  defp shield_kinds(""), do: []
+  defp shield_kinds("instant or sorcery"), do: [[{:type, :instant}, {:type, :sorcery}]]
+
+  defp shield_kinds(said) do
+    case String.split(said, " ", parts: 2) do
+      [colour, "instant or sorcery"] ->
+        [[shield_quality(colour)] | shield_kinds("instant or sorcery")]
+
+      [one, "or " <> other] ->
+        [Enum.flat_map([one, other], &(&1 |> shield_kinds() |> hd()))]
+
+      [one] ->
+        if @colours[one] || one in ["artifact", "creature", "colorless"],
+          do: [[shield_quality(one)]],
+          else: [[{:subtype, known(@subtypes, String.downcase(one), "subtype")}]]
+
+      _ ->
+        throw({:unsupported, said})
+    end
+  end
+
+  defp shield_to(said, ctx)
+       when said in ["a permanent or player", "a player or permanent", "a permanent or a player"],
+       do: {nil, ctx}
+
+  defp shield_to("a player", ctx), do: {[:players], ctx}
+  defp shield_to("an opponent", ctx), do: {[:opponents], ctx}
+
+  defp shield_to(said, ctx) do
+    case String.split(said, ~r/ (?:and\/)?or (?=an? |another )/, parts: 2) do
+      [one, other] ->
+        {one, ctx} = shield_to(one, ctx)
+        {other, ctx} = shield_to(other, ctx)
+        {one ++ other, ctx}
+
+      [_] ->
+        shield_one(said, ctx)
+    end
+  end
+
+  defp shield_one(said, ctx) do
+    if said =~ ~r/^(?:an?|another) /,
+      do: {[{:all, requirement(said, [:a])}], ctx},
+      else: shield_side(said, ctx)
+  end
+
+  # "It deals 5 damage to target creature. The damage can't be prevented.": said before it's dealt.
+  defp bar_sentence("the damage can't be prevented", %{effects: [_ | _]} = ctx),
+    do: %{ctx | effects: [{:unpreventable_by_this} | ctx.effects]}
+
+  # 509.1b: who can't be blocked by what, or block what, for the turn.
+  defp bar_sentence(sentence, ctx) do
+    cond do
+      match = Regex.run(~r/^(.+?) and (prevent all .+)$/, sentence) ->
+        sentences(tl(match), ctx)
+
+      # 506.2: the defending player, of what attacks, is the opponent.
+      sentence =~ ~r/\bdefending player\b/ ->
+        said =
+          sentence
+          |> String.replace("you and defending player each ", "each player ")
+          |> String.replace("defending player controls", "an opponent controls")
+          |> String.replace(~r/^defending player /, "each opponent ")
+          |> String.replace(" to defending player", " to each opponent")
+
+        if not (said =~ "defending player"), do: one_sentence(said, ctx)
+
+      # 509.1c: "Target creature blocks ~ this turn if able."
+      match =
+          Regex.run(
+            ~r/^(?:have )?((?:up to one )?(?:an)?(?:other )?target .+?) blocks? (~|it|that creature) this (?:turn|combat) if able$/,
+            sentence
+          ) ->
+        [_, who, whom] = match
+        {whom, _} = object(whom, ctx)
+        {i, ctx} = object(who, ctx)
+        emit(ctx, {:must_block, i, whom})
+
+      # 508.1d, 509.1c: "Creatures target player controls attack this turn if able."
+      match = Regex.run(~r/^(.+?) (attacks?|blocks?) this turn if able$/, sentence) ->
+        [_, who, what] = match
+        keywords = bar_keywords(what <> " each combat if able")
+
+        case Object.read(who) do
+          {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
+            with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
+                 do: each(ctx, requirement, [{:grant, keywords, :each}]),
+                 else: (_ -> nil)
+
+          _ ->
+            {what, ctx} = object(who, ctx)
+            emit(ctx, {:grant, keywords, what})
+        end
+
+      match = Regex.run(~r/^(.+) can't block (~|it|that creature) this turn$/, sentence) ->
+        [_, who, whom] = match
+        {whom, ctx} = object(whom, ctx)
+
+        case Object.read(who) do
+          {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
+            with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
+                 do: each(ctx, requirement, [{:cant_block_it, :each, whom}]),
+                 else: (_ -> nil)
+
+          _ ->
+            {what, ctx} = object(who, ctx)
+            emit(ctx, {:cant_block_it, what, whom})
+        end
+
+      match =
+          Regex.run(~r/^(.+?) can't be blocked this turn ((?:except )?by .+)$/, sentence) ||
+            Regex.run(~r/^(.+?) can't be blocked ((?:except )?by .+) this turn$/, sentence) ->
+        [_, who, by] = match
+        keywords = bar_keywords("can't be blocked " <> by)
+
+        case Object.read(who) do
+          {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
+            with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
+                 do: each(ctx, requirement, [{:grant, keywords, :each}]),
+                 else: (_ -> nil)
+
+          _ ->
+            {what, ctx} = object(who, ctx)
+            emit(ctx, {:grant, keywords, what})
+        end
+
+      true ->
+        nil
+    end
+  end
+
+  # What a creature can't be blocked by or can't block: any one of what's said, as the player who controls
+  # it sees it.
+  defp bar_keywords("can't be blocked except by " <> what),
+    do: [{:blocked_only_by, bar_what(what)}]
+
+  defp bar_keywords("can't be blocked by " <> what), do: [{:not_blocked_by, bar_what(what)}]
+
+  defp bar_keywords("can't block " <> what),
+    do: for(what <- bar_what(what), do: {:cant_block_these, what})
+
+  defp bar_keywords(said)
+       when said in ["attacks each combat if able", "attack each combat if able"],
+       do: [:attacks_each_combat]
+
+  defp bar_keywords(said)
+       when said in ["blocks each combat if able", "block each combat if able"],
+       do: [:blocks_each_combat]
+
+  defp bar_keywords(said)
+       when said in [
+              "attacks or blocks each combat if able",
+              "attack or block each combat if able"
+            ],
+       do: [:attacks_each_combat, :blocks_each_combat]
+
+  defp bar_keywords(said), do: throw({:unsupported, said})
+
+  defp bar_what(said) do
+    if said =~ ~r/\btarget\b|\bit\b|~/, do: throw({:unsupported, said})
+
+    said
+    |> String.replace(~r/ or (?=reach\b|islandwalk\b)/, " and/or creatures with ")
+    |> String.split(~r/,? and\/or | and (?=[a-z]+ creatures)|(?<=s) or (?=[A-Z])/)
+    |> Enum.map(fn what ->
+      case requirement(what, [nil]) do
+        :creature -> throw({:unsupported, said})
+        requirement -> requirement
+      end
+    end)
+  end
+
+  # 508.1c, 509.1b: what a creature may not do in combat, always or while something is so. Two things said of
+  # one creature ("has haste and can't be blocked by Humans") are read one after the other.
+  defp bar_line(line, {card, spell_text, tokens} = acc) do
+    cond do
+      both = bar_both(line, acc) ->
+        both
+
+      # "White creatures and blue creatures can't block."
+      match = Regex.run(~r/^(\w+ creatures) and (\w+ creatures) (can't [^.]+)\.$/, line) ->
+        [_, one, other, what] = match
+        acc = line("#{one} #{what}.", false, acc)
+        line("#{upper_first(other)} #{what}.", false, acc)
+
+      match = Regex.run(~r/^(.+) can't block creatures you control\.$/, line) ->
+        {add(card, :blockers_barred, [subjects(Enum.at(match, 1), line)]), spell_text, tokens}
+
+      match =
+          Regex.run(
+            ~r/^(?:All )?(.+?) ((?:attacks?|blocks?|attacks? or blocks?) each combat if able)\.$/,
+            line
+          ) ->
+        [_, who, what] = match
+        bar_plain("", upper_first(who), what, [], acc)
+
+      # "~ can't attack if ...", "~ attacks each combat if able unless ...".
+      match =
+          Regex.run(
+            ~r/^(.+?) (can't (?:attack or block|attack|block)|attacks each combat if able|can't be blocked) (if|unless) ([^.]+)\.$/,
+            line
+          ) ->
+        [_, who, what, word, during] = match
+        said = condition(during)
+        during = if word == "if", do: said, else: {:not, said}
+
+        with {%{} = static, spell_text, tokens} <- bar_static("#{who} #{what}.", acc) do
+          {add(card, :statics, [%{static | condition: during}]), spell_text, tokens}
+        end
+
+      match =
+          Regex.run(
+            ~r/^(As long as .+?, )?(\S.*?) (can't be blocked (?:except )?by .+?|can't block (?!creatures you control)[^.]+?)( as long as [^.]+)?\.$/,
+            line
+          ) ->
+        [_, before, who, what | during] = match
+
+        if not (who =~ ~r/ and$| (?:get|has|have|gain|lose)s? /),
+          do: bar_plain(before, who, what, during, acc)
+
+      true ->
+        nil
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp bar_plain(before, who, what, during, {card, spell_text, tokens}) do
+    during =
+      case {before, during} do
+        {"", []} -> nil
+        {"", [during]} -> condition(String.replace_prefix(during, " as long as ", ""))
+        {before, []} -> before |> String.slice(11..-3//1) |> condition()
+        _ -> throw({:unsupported, what})
+      end
+
+    keywords = bar_keywords(what)
+
+    if who == "~" and during == nil do
+      {add(card, :keywords, keywords), spell_text, tokens}
+    else
+      affects = static_subject(if who == "it", do: "~", else: lower_first(who))
+      if affects == nil, do: throw({:unsupported, who})
+
+      static = %{power: 0, toughness: 0, keywords: keywords, affects: affects, condition: during}
+      {add(card, :statics, [static]), spell_text, tokens}
+    end
+  end
+
+  # The one static ability a line gives.
+  defp bar_static(line, {card, spell_text, tokens}) do
+    case plain_line(line, false, {%{card | statics: [], keywords: []}, spell_text, tokens}) do
+      {%{statics: [%{condition: nil} = static], keywords: []} = read, spell_text, tokens} ->
+        if %{read | statics: card.statics, keywords: card.keywords} == card,
+          do: {static, spell_text, tokens}
+
+      {%{statics: [], keywords: [_ | _] = keywords} = read, spell_text, tokens} ->
+        static = %{power: 0, toughness: 0, keywords: keywords, affects: :self, condition: nil}
+
+        if %{read | statics: card.statics, keywords: card.keywords} == card,
+          do: {static, spell_text, tokens}
+
+      _ ->
+        nil
+    end
+  end
+
+  defp bar_both(line, acc) do
+    bar_two(line, acc)
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp bar_two(line, acc) do
+    with [_, before, who, one, other | during] <-
+           Regex.run(
+             ~r/^(As long as [^,]+, )?(~|Enchanted creature|Equipped creature|enchanted creature|equipped creature|it|[A-Z][\w ]*? you control|All creatures) ([^".«]+?),? and ((?:it )?(?:its activated abilities can't|can't|attacks|attack|gets|has|is|isn't) [^".«]+?)( as long as [^".]+)?\.$/,
+             line
+           ) do
+      during = Enum.at(during, 0, "")
+      other = String.replace_prefix(other, "it ", "")
+      if one =~ " as long as ", do: throw({:unsupported, line})
+      acc = line("#{before}#{who} #{one}#{during}.", false, acc)
+
+      if String.starts_with?(other, "its "),
+        do: line("#{who}'s #{String.replace_prefix(other, "its ", "")}.", false, acc),
+        else: line("#{before}#{who} #{other}#{during}.", false, acc)
+    end
+  end
 end

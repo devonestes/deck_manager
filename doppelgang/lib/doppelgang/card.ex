@@ -712,6 +712,7 @@ defmodule Doppelgang.Card do
     disguise: false,
     # "This cost is reduced by {1} for each ...": that amount.
     morph_less: nil,
+    megamorph: false,
     # 614.1e: the counters it gets as it's turned face up, as `enters_with`.
     turned_up_with: %{},
     echo: nil,

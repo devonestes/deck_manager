@@ -2356,6 +2356,13 @@ defmodule Doppelgang.Casting do
   defp unlock_cost(s, p, half),
     do: Mana.reduce_generic(half.mana_cost, State.count_player_has(s, p, :unlocks_for_less))
 
+  # 702.37b: turned face up for its megamorph cost, it has a +1/+1 counter.
+  defp megamorphed(s, p, id) do
+    if match?(%{card: %{megamorph: true}}, State.permanent(s, id)),
+      do: State.add_counters(s, id, :p1p1, 1, p),
+      else: s
+  end
+
   # What the special action being paid for is, for mana that's only for that (106.6).
   defp paying_special(%State{pending: {:foretelling, _, id, _, action}} = s) do
     case {State.permanent(s, id), action} do
@@ -2383,6 +2390,7 @@ defmodule Doppelgang.Casting do
     if Enum.reject(cost, &(&1 == 0)) == [] do
       %{s | pending: nil}
       |> State.turn_face_up(p, id)
+      |> megamorphed(p, id)
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
