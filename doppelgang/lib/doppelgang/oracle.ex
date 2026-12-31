@@ -1387,7 +1387,34 @@ defmodule Doppelgang.Oracle do
 
   ## Lines
 
-  defp line(line, spell?, {card, spell_text, tokens} = acc) do
+  # "All creatures get ...", "each creature assigns ..." are "creatures get ..." (604.1).
+  defp line(line, spell?, acc) do
+    plain_line(line, spell?, acc)
+  catch
+    {:unsupported, _} = unread ->
+      case !spell? && everyones(line) do
+        plain when plain in [false, nil] -> throw(unread)
+        plain -> plain_line(plain, spell?, acc)
+      end
+  end
+
+  defp everyones(line) do
+    case Regex.run(~r/^(All|Each) ([\w ]+?) (gets?|have|has|assigns) (.+)$/, line) do
+      [_, "All", who, verb, rest] when verb in ["get", "have"] ->
+        "#{upper_first(who)} #{verb} #{rest}"
+
+      [_, "Each", "creature", "assigns", rest] ->
+        "Creatures assign #{String.replace(rest, " its ", " their ")}"
+
+      [_, "Each", "creature", verb, rest] ->
+        "Creatures #{if verb == "has", do: "have", else: "get"} #{rest}"
+
+      _ ->
+        nil
+    end
+  end
+
+  defp plain_line(line, spell?, {card, spell_text, tokens} = acc) do
     cond do
       # 603.7: a delayed triggered ability the spell makes.
       spell? and String.starts_with?(line, "At the beginning of each combat this turn, ") ->
@@ -14537,6 +14564,8 @@ defmodule Doppelgang.Oracle do
     Map.put(static, :per_attached, subtypes)
   end
 
+  defp counted_one(static, "of its colors"), do: Map.put(static, :per_attached, :colours)
+
   defp counted_one(static, text) do
     case Quantity.each(text) do
       {:ok, {:counters_on, :it, kind}} ->
@@ -27136,7 +27165,12 @@ defmodule Doppelgang.Oracle do
 
       # "For each land you control, create a Treasure token": the same as the sentence
       # with "for each ..." at the end.
-      (match = Regex.run(~r/^for each ([^,]+), ((?:create|draw|you gain|you lose) .+)$/, text)) &&
+      # (Not of each of them: "a token that's a copy of that card".)
+      (match =
+         Regex.run(
+           ~r/^for each ([^,]+), ((?!.* a copy of (?:that|it)\b)(?:create|draw|you gain|you lose) .+)$/,
+           text
+         )) &&
           match?({:ok, _}, Quantity.each(Enum.at(match, 1))) ->
         [_, per_each, then] = match
         clause("#{then} for each #{per_each}", ctx)
@@ -28842,6 +28876,10 @@ defmodule Doppelgang.Oracle do
   defp who({:ref, :its_controller}, %{it: i} = ctx, _text) when is_integer(i),
     do: {:ok, {:controller_of, i}, %{ctx | subject: {:controller_of, i}}}
 
+  # Of what triggered the ability, as it last existed.
+  defp who({:ref, :its_controller}, %{it: it} = ctx, _text) when it in [:subject, :subject_card],
+    do: {:ok, :subject_controller, %{ctx | subject: :subject_controller}}
+
   # "Counter target spell. ... that spell's controller mills": of the target, where nothing
   # triggered it.
   defp who({:ref, :event_player}, %{it: i, event_it: nil, player: nil} = ctx, _text)
@@ -28922,6 +28960,9 @@ defmodule Doppelgang.Oracle do
         # "That permanent's controller": of the target just acted on, as it last existed.
         {:ref, :its_controller} when is_integer(ctx.it) ->
           {:ok, {:controller_of, ctx.it}, ctx}
+
+        {:ref, :its_controller} when ctx.it in [:subject, :subject_card] ->
+          {:ok, :subject_controller, ctx}
 
         # The opponent the triggering event was about.
         {:ref, :that_player} when ctx.player == :each_opponent ->

@@ -362,4 +362,51 @@ defmodule Doppelgang.RuleAmountsTest do
 
     assert size(s, bear) == {4, 2}
   end
+
+  describe "the controller of what triggered it" do
+    test "a creature that enters or blocks, one that's dealt damage" do
+      {s, me, them, _} = ready(["Kavu Lair", "Poisonbelly Ogre"])
+      {n, k} = {life(s, me), life(s, them)}
+      s = play(s, me, "Serra Angel")
+      assert length(hand(s, me)) == 1 and life(s, me) == n - 1 and life(s, them) == k
+
+      {s, me, them, [fiend]} = ready(["Bellowing Fiend"])
+      {angel, s} = put(s, them, "Serra Angel")
+      {n, k} = {life(s, me), life(s, them)}
+      s = s |> pass_until(at(s.turn, :declare_attackers)) |> attack([fiend])
+
+      s =
+        s
+        |> pass_until(&(&1.pending != nil and decision(&1).kind == :block))
+        |> block([{angel, fiend}])
+
+      s = onward(s, &(&1.step == :main2))
+      assert {life(s, me), life(s, them)} == {n - 3, k - 3}
+    end
+
+    test "of a spell countered, by its power" do
+      {s, me, _, _} = ready([], 6)
+      {angel, s} = give(s, me, "Serra Angel")
+      {backlash, s} = give(s, me, "Essence Backlash")
+      n = life(s, me)
+      s = s |> cast(angel) |> act!({:cast, backlash}) |> choosing()
+      assert life(s, me) == n - 4
+    end
+  end
+
+  test "everyone's: all creatures of a type, each of its colours" do
+    {s, me, them, [_, green]} = ready(["Sliver Legion", "Grizzly Bears"])
+    {theirs, s} = put(s, them, "Plated Sliver")
+    assert size(s, theirs) == {2, 3}
+    s = play(s, me, "Blessing of the Nephilim", [at_permanent(green)])
+    assert size(s, green) == {3, 3}
+  end
+
+  test "each player's among what was destroyed" do
+    {s, me, them, _} = ready(["Beast of Burden", "Sol Ring"], 4)
+    {_, s} = put(s, them, "Sol Ring")
+    {a, b} = {life(s, me), life(s, them)}
+    s = play(s, me, "Builder's Bane", [{:x, 3}])
+    assert {life(s, me), life(s, them)} == {a - 2, b - 1}
+  end
 end

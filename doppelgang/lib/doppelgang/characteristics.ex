@@ -1264,6 +1264,12 @@ defmodule Doppelgang.Characteristics do
 
   # "Gets +1/+1 for each Aura and Equipment attached to it": times what's attached to the
   # permanent it gets it.
+  # 105.2: "for each of its colors" (613: layer 5 is before this one).
+  defp per_attached(%{per_attached: :colours} = static, game, o) do
+    n = length(colours(only(game, &sets_colours?/1), o))
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   # "For each +1/+1 counter on it."
   defp per_attached(%{per_attached: {:counters, kind}} = static, _game, o) do
     n =

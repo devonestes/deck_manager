@@ -196,3 +196,37 @@ Death's Approach {B}
 Enchantment — Aura
 Enchant creature
 Enchanted creature gets -X/-X, where X is the number of creature cards in its controller's graveyard.
+
+Kavu Lair {2}{G}
+Enchantment
+Whenever a creature with power 4 or greater enters, its controller draws a card.
+
+Poisonbelly Ogre {4}{B}
+Creature — Ogre Warrior 3/3
+Whenever another creature enters, its controller loses 1 life.
+
+Bellowing Fiend {4}{B}
+Creature — Spirit 3/3
+Flying
+Whenever this creature deals damage to a creature, this creature deals 3 damage to that creature's controller and 3 damage to you.
+
+Essence Backlash {2}{U}{R}
+Instant
+Counter target creature spell. Essence Backlash deals damage equal to that spell's power to its controller.
+
+Sliver Legion {W}{U}{B}{R}{G}
+Legendary Creature — Sliver 7/7
+All Sliver creatures get +1/+1 for each other Sliver on the battlefield.
+
+Plated Sliver {W}
+Creature — Sliver 1/1
+All Sliver creatures get +0/+1.
+
+Blessing of the Nephilim {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each of its colors.
+
+Builder's Bane {X}{X}{R}
+Sorcery
+Destroy X target artifacts. Builder's Bane deals damage to each player equal to the number of artifacts they controlled that were put into a graveyard this way.

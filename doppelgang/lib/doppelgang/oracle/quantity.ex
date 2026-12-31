@@ -1290,16 +1290,16 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # "Card discarded this way": the events of that kind since the spell or ability began to
   # resolve.
-  def count([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+  def count([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest] = tokens)
       when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
     with {:ok, events, false, 1} <-
            Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
          do: {:ok, {:this_way, events}, rest},
-         else: (_ -> :error)
+         else: (_ -> happened_so(tokens))
   end
 
   # "Nonland card discarded this way".
-  def count([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+  def count([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest] = tokens)
       when card in [{:noun, :card}, {:plural, {:noun, :card}}] and elem(kind, 0) in [:type, :non] do
     with {:ok, events, false, 1} <-
            Trigger.happened([
@@ -1310,7 +1310,7 @@ defmodule Doppelgang.Oracle.Quantity do
              {:noun, :card}
            ]),
          do: {:ok, {:this_way, events}, rest},
-         else: (_ -> :error)
+         else: (_ -> happened_so(tokens))
   end
 
   # With two players, the opponent if you attacked them, not only a planeswalker of theirs, this

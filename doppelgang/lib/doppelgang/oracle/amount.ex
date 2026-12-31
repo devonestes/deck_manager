@@ -270,7 +270,8 @@ defmodule Doppelgang.Oracle.Amount do
           {~r/\bthe chosen player('s| controls)\b/, :that_player},
           {~r/\b(?:defending player|your opponents?|that opponent)('s?| control| controls)(?=\s|$)/,
            :opponent},
-          {~r/\b(their|they control|they lost|they gained|they've|they have)\b/, :they}
+          {~r/\b(their|they controlled|they control|they lost|they gained|they've|they have)\b/,
+           :they}
         ],
         fn {theirs, who} ->
           if text =~ theirs, do: {Regex.replace(theirs, text, fn _, what -> yours(what) end), who}
@@ -294,6 +295,7 @@ defmodule Doppelgang.Oracle.Amount do
   defp yours(" owns"), do: "you own"
   defp yours(" has"), do: "you have"
   defp yours("they lost"), do: "you lost"
+  defp yours("they controlled"), do: "you controlled"
   defp yours("they gained"), do: "you gained"
   defp yours("they've"), do: "you've"
   defp yours("they have"), do: "you have"
