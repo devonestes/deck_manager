@@ -214,7 +214,7 @@ defmodule Doppelgang.Terms do
     # again, what a spell notes as it is cast, a battle's defense number, the wrapper of "as long as",
     # the game begun again, and events that only start triggers.
     rare:
-      ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control exchange_zones enters_under tempted as_cast while defense crime search state bent airbend)a,
+      ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control exchange_zones enters_under stays_attached tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
       ~w(loses_printed unsuspect cant_be_suspected give_control strive choose_secretly shield megamorph unpreventable_by_this shield_from_creatures within_controllers_graveyard reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
@@ -227,7 +227,7 @@ defmodule Doppelgang.Terms do
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(adventure owns_in_exile sources_dealt_at_least subjects_from suspected enchanted face_down made_fits exiled_this_way_at_most initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce could_produce opponents_at_least graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold others_and_in_graveyard graveyard_permanent_types_at_least subjects_unpaid
+      ~w(adventure owns_in_exile sources_dealt_at_least subjects_from suspected enchanted face_down made_fits exiled_this_way_at_most initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce could_produce opponents_at_least opponent_graveyard_at_least graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold others_and_in_graveyard graveyard_permanent_types_at_least subjects_unpaid
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least

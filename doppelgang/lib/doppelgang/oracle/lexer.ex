@@ -271,6 +271,9 @@ defmodule Doppelgang.Oracle.Lexer do
 
   defp counter_kind({:mod, 1, 1}), do: @counter_kinds["+1/+1"]
   defp counter_kind({:mod, -1, -1}), do: @counter_kinds["-1/-1"]
+  # 122.1a: of any other size.
+  defp counter_kind({:mod, 0, -1}), do: @counter_kinds["-0/-1"] || {:pt, 0, -1}
+  defp counter_kind({:mod, p, t}) when is_integer(p) and is_integer(t), do: {:pt, p, t}
   defp counter_kind({:word, word}), do: @counter_kinds[word]
 
   defp counter_kind({:subtype, s}),

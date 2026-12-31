@@ -15588,8 +15588,16 @@ defmodule Doppelgang.Oracle do
   defp counter_kind(word) do
     case @keyword_atoms do
       %{^word => keyword} when is_atom(keyword) -> keyword
-      _ -> known(@counter_kinds, word, "counter kind")
+      _ -> sized_counter(word) || known(@counter_kinds, word, "counter kind")
     end
+  end
+
+  # 122.1a: "a +0/+2 counter", any size but the two that have names of their own.
+  defp sized_counter(word) do
+    with false <- is_map_key(@counter_kinds, word),
+         [_, p, t] <- Regex.run(~r/^([+-]\d+)\/([+-]\d+)$/, word),
+         do: {:pt, String.to_integer(p), String.to_integer(t)},
+         else: (_ -> nil)
   end
 
   # What a condition says, as `Doppelgang.Condition` reads it (`Doppelgang.Oracle.Conditions`).
@@ -16360,7 +16368,7 @@ defmodule Doppelgang.Oracle do
       [{:state, condition}]
     else
       {:ok, events} -> events
-      :error -> throw({:unsupported, event})
+      :error -> cc_events(event) || throw({:unsupported, event})
     end
   end
 
@@ -30140,6 +30148,8 @@ defmodule Doppelgang.Oracle do
         {:card_in_your_graveyard, :any, filters} -> filters
         {:card_in_your_graveyard, [:permanent]} -> [:permanent]
         {:card_in_your_graveyard, [:permanent], filters} -> [:permanent | filters]
+        # (By a subtype alone: filters already.)
+        {:card_in_your_graveyard, [filter | _] = filters} when is_tuple(filter) -> filters
         {:card_in_your_graveyard, types} -> [{:types, types}]
         {:card_in_your_graveyard, types, filters} -> [{:types, types} | filters]
       end
@@ -34842,6 +34852,13 @@ defmodule Doppelgang.Oracle do
   end
 
   # Once nothing else reads a line.
+  defp cc_line("~ enters tapped unless " <> rest, {card, spell_text, tokens}) do
+    {Map.put(card, :enters_tapped, {:unless, condition(String.trim_trailing(rest, "."))}),
+     spell_text, tokens}
+  catch
+    {:unsupported, _} -> nil
+  end
+
   # 110.2a: the opponent, with two players.
   defp cc_line("~ enters under the control of an opponent of your choice.", {card, text, tokens}),
     do: {Map.put(card, :enters_under, :opponent), text, tokens}
@@ -34859,7 +34876,26 @@ defmodule Doppelgang.Oracle do
     {:unsupported, _} -> nil
   end
 
-  defp cc_line(line, {card, spell_text, tokens}) do
+  # 702.16n: "This effect doesn't remove ~": the protection it gives, from what it is itself; or any Aura.
+  defp cc_line("Enchanted " <> _ = line, {card, _, _} = acc)
+       when not is_map_key(card, :stays_attached) do
+    case Regex.run(~r/^(.+)\. This effect doesn't remove (~|Auras)\.$/, line) do
+      [_, gives, what] ->
+        {read, spell_text, tokens} = line(gives <> ".", false, acc)
+
+        {Map.put(read, :stays_attached, if(what == "~", do: :self, else: :auras)), spell_text,
+         tokens}
+
+      nil ->
+        cc_static_line(line, acc)
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp cc_line(line, acc), do: cc_static_line(line, acc)
+
+  defp cc_static_line(line, {card, spell_text, tokens}) do
     {line, quotes} = cc_quotes(line)
 
     {during, line} =
@@ -35075,6 +35111,18 @@ defmodule Doppelgang.Oracle do
 
   # "Haste and «0»", "reach, hexproof, and «0»".
   defp cc_gains(gains, quotes) do
+    # The colour chosen as it entered.
+    {gains, chosen} =
+      case Regex.run(~r/^(?:(.+?),? and )?protection from the chosen color$/, gains) do
+        [_] -> {"", %{protection_from: :chosen}}
+        [_, others] -> {others, %{protection_from: :chosen}}
+        nil -> {gains, nil}
+      end
+
+    if gains == "", do: chosen, else: cc_merge(chosen || %{}, cc_gained(gains, quotes))
+  end
+
+  defp cc_gained(gains, quotes) do
     parts = String.split(gains, ~r/,? and (?!from )|, /)
     {quoted, parts} = Enum.split_with(parts, &(&1 =~ ~r/^«\d+»$/))
     {triggered, keywords} = Enum.split_with(parts, &is_map_key(@granted_triggers, &1))
@@ -35198,6 +35246,13 @@ defmodule Doppelgang.Oracle do
         n = number(Enum.at(match, 1))
         {:ok, {:any_of, for(c <- ~w(W U B R G)a, do: {:mana_spent_of, c, n})}}
 
+      # 404.
+      match = Regex.run(~r/^you have #{@number} or more cards in your graveyard$/, text) ->
+        {:ok, {:graveyard_at_least, number(Enum.at(match, 1)), :any}}
+
+      match = Regex.run(~r/^an opponent has #{@number} or more cards in their graveyard$/, text) ->
+        {:ok, {:opponent_graveyard_at_least, number(Enum.at(match, 1))}}
+
       # What entered this turn, or the last.
       match =
           Regex.run(
@@ -35228,6 +35283,37 @@ defmodule Doppelgang.Oracle do
 
       true ->
         :error
+    end
+  end
+
+  # An event once nothing else reads it.
+  defp cc_events(event) do
+    cond do
+      # What the Aura is on, whatever it is.
+      match =
+          Regex.run(
+            ~r/^enchanted (?:land|artifact|permanent|Equipment|Vehicle|planeswalker) (.+)$/,
+            event
+          ) ->
+        with {:ok, events} <- Trigger.read("enchanted creature " <> Enum.at(match, 1)),
+             do: events,
+             else: (_ -> nil)
+
+      # "Your first spell during each opponent's turn": the first of that turn.
+      match =
+          Regex.run(
+            ~r/^you cast your (first|second|third) ((?:\w+ )?)spell during each opponent's turn$/,
+            event
+          ) ->
+        [_, nth, kind] = match
+
+        case Trigger.read("you cast your #{nth} #{kind}spell each turn") do
+          {:ok, [{:cast, spell, opts}]} -> [{:cast, spell, Map.put(opts, :turn, :opponents)}]
+          _ -> nil
+        end
+
+      true ->
+        nil
     end
   end
 
@@ -35319,6 +35405,33 @@ defmodule Doppelgang.Oracle do
 
       _ ->
         nil
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  # 701.20: all of a kind among the cards revealed.
+  defp cc_sentences(["reveal the top " <> top, "put all " <> put | rest], ctx) do
+    with [_, n] <- Regex.run(~r/^#{@number} cards of your library$/, top),
+         [_, kind, order] <-
+           Regex.run(
+             ~r/^(.+?) cards revealed this way into your hand and the rest on the bottom of your library in (any|a random) order$/,
+             put
+           ),
+         n when is_integer(n) <- number(n) do
+      kinds = card_filters("a #{String.replace(kind, " and ", " or ")} card")
+      order = if order == "any", do: :bottom, else: :bottom_random
+
+      ctx =
+        ctx
+        |> emit({:look_top, n})
+        |> emit({:reveal_looked})
+        |> emit({:put_from_among, kinds, :all, :hand})
+        |> emit({:put_rest, order})
+
+      sentences(rest, ctx)
+    else
+      _ -> nil
     end
   catch
     {:unsupported, _} -> nil
@@ -35581,6 +35694,33 @@ defmodule Doppelgang.Oracle do
           _ ->
             nil
         end
+
+      # "Put a +1/+1 counter on ~ and a +1/+1 counter on each Golem you control".
+      match =
+          Regex.run(
+            ~r/^put ((?:an?|#{@number_word}) \S+ counters? on .+?)((?:,? and |, )(?:an?|#{@number_word}) \S+ counters? on .+)$/,
+            text
+          ) ->
+        [_, first, others] = match
+
+        [
+          first
+          | String.split(
+              others,
+              ~r/(?:, and | and |, )(?=(?:an?|#{@number_word}) \S+ counters? on )/,
+              trim: true
+            )
+        ]
+        |> Enum.reduce(ctx, fn put, ctx ->
+          before = length(ctx.targets) - 1
+          other? = before >= 0 and put =~ ~r/ on (?:up to one )?(?:an)?other target /
+          put = String.replace(put, ~r/ on a (?:second|third) target /, " on another target ")
+          cc_do("put " <> put, if(other?, do: Map.put(ctx, :other_than, before), else: ctx))
+        end)
+
+      # 500.11.
+      text in ["you skip your next turn", "skip your next turn"] ->
+        emit(ctx, {:skip_turns, 1, :you})
 
       # (601.2b: X, in lower case as a sentence begins.)
       String.starts_with?(text, "x ") ->
@@ -35997,7 +36137,9 @@ defmodule Doppelgang.Oracle do
 
     # (305.7: `Doppelgang.Resolution` gives the mana ability of a land type added.)
     changes = if is_map_key(changes, :set_subtypes), do: cc_lands(changes), else: changes
-    if changes[:colours] == :chosen, do: throw({:unsupported, what})
+
+    if changes[:colours] == :chosen or is_map_key(changes, :protection_from),
+      do: throw({:unsupported, what})
 
     changes = cc_lasting(changes, lasts)
 

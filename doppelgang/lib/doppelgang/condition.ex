@@ -773,6 +773,10 @@ defmodule Doppelgang.Condition do
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
 
   def holds?(game, {:life_at_most, n}, player, _object), do: game.players[player].life <= n
+
+  def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and length(game.players[&1].graveyard) >= n))
+
   def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),

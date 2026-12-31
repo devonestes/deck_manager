@@ -958,15 +958,33 @@ defmodule Doppelgang.Turn do
 
       :aura in o.card.subtypes ->
         Target.matches?(s, host, o.card.enchant, o.controller, o.id) and
-          not Characteristics.protected_from?(s, host, o)
+          not removed?(s, host, o)
 
       # 301.5c: an Equipment that's also a creature can't be attached to one (with reconfigure
       # it isn't a creature while it is).
       true ->
         :equipment in Characteristics.subtypes(s, o) and
           Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
-          not Characteristics.protected_from?(s, host, o)
+          not removed?(s, host, o)
     end
+  end
+
+  # 702.16d-e: by its host's protection from it, unless what gives that says it doesn't remove it
+  # (`Card.stays_attached`).
+  defp removed?(s, host, o) do
+    keeps? = fn a ->
+      case a.card.stays_attached do
+        nil -> false
+        :self -> a.id == o.id
+        :auras -> :aura in o.card.subtypes
+      end
+    end
+
+    Characteristics.protected_from?(s, host, o) and
+      case Enum.split_with(Characteristics.static_sources(s), keeps?) do
+        {[], _} -> true
+        {_, others} -> Characteristics.protected_from?(%{s | statics: others}, host, o)
+      end
   end
 
   # 704.5q: a permanent with both +1/+1 and -1/-1 counters on it loses N of each, N the

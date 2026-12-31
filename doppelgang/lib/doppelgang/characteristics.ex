@@ -108,6 +108,7 @@ defmodule Doppelgang.Characteristics do
     counters = Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m1m1, 0)
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
+    {power, toughness} = sized_counters(o.counters, power, toughness)
 
     {power, toughness} =
       Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
@@ -123,6 +124,16 @@ defmodule Doppelgang.Characteristics do
   end
 
   # "Each hone counter on an Equipment grants +1/+0 to equipped creature."
+  # One of any other size, `{:pt, power, toughness}`.
+  defp sized_counters(counters, power, toughness) when counters == %{}, do: {power, toughness}
+
+  defp sized_counters(counters, power, toughness) do
+    Enum.reduce(counters, {power, toughness}, fn
+      {{:pt, p, t}, n}, {power, toughness} -> {power + p * n, toughness + t * n}
+      _, size -> size
+    end)
+  end
+
   defp honed(game, %{id: id}) do
     honed =
       answered(game, :honed, nil, fn ->
@@ -1543,6 +1554,7 @@ defmodule Doppelgang.Characteristics do
     |> per_counter(a)
     |> per_card(game, a)
     |> chosen_colours(a)
+    |> chosen_protection(a)
     |> per_attached(game, o)
     |> per_creature_type(game, o)
     |> per_namesake(game, a, o)
@@ -1557,6 +1569,18 @@ defmodule Doppelgang.Characteristics do
 
   defp chosen_colours(%{colours: :chosen} = static, %{colour: c}), do: %{static | colours: [c]}
   defp chosen_colours(static, _a), do: static
+
+  # "Protection from the chosen color".
+  defp chosen_protection(%{protection_from: :chosen} = static, %{colour: c}) when c != nil,
+    do:
+      Map.update(
+        static,
+        :keywords,
+        [{:protection, {:colour, c}}],
+        &[{:protection, {:colour, c}} | &1]
+      )
+
+  defp chosen_protection(static, _a), do: static
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
   # entered, or became attached.

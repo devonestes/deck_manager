@@ -820,19 +820,7 @@ defmodule Doppelgang.Activation do
   defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 
   # 701.9b: at random.
-  defp pay(s, {:discard_random, n}, _source, %{controller: p}) do
-    {keyed, rng} =
-      Enum.map_reduce(State.hand(s, p), s.rng, fn o, rng ->
-        {key, rng} = :rand.uniform_s(rng)
-        {{key, o.id}, rng}
-      end)
-
-    keyed
-    |> Enum.sort()
-    |> Enum.take(n)
-    |> Enum.map(&elem(&1, 1))
-    |> Enum.reduce(%{s | rng: rng}, fn id, s -> s |> State.discard(p, id) |> elem(1) end)
-  end
+  defp pay(s, {:discard_random, n}, _source, %{controller: p}), do: State.discard_random(s, p, n)
 
   # 701.17a: milling a card puts the top card of the library into the graveyard.
   defp pay(s, :mill, _source, ability) do

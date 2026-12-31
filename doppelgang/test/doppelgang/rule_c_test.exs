@@ -464,4 +464,156 @@ defmodule Doppelgang.RuleCTest do
     s = s |> act!({:play_land, land}) |> play(first, "Groundswell", [target(bear)])
     assert size(s, bear) == {6, 6}
   end
+
+  describe "protection that doesn't remove what gives it" do
+    test "the Aura stays, others of that colour don't" do
+      {s, first, _} = two()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      s = play(s, first, "White Ward", [target(bear)])
+      [ward] = named(s, first, "White Ward")
+      assert o(s, ward).attached_to == bear
+      {strength, s} = put(s, first, "Holy Strength")
+
+      s =
+        s
+        |> State.set_attached(strength, bear)
+        |> play(first, "Shock", [{:target, {:player, first}}])
+
+      refute on_battlefield?(s, strength)
+      assert on_battlefield?(s, ward)
+    end
+  end
+
+  test "a counter of another size" do
+    {s, first, _} = two()
+    {[armor, bear], s} = put_all(s, first, ["Living Armor", "Grizzly Bears"])
+    s = use_it(s, armor, 0, [target(bear)])
+    assert size(s, bear) == {2, 4}
+  end
+
+  test "counters on three creatures, each another" do
+    {s, first, second} = two()
+    {[a, b], s} = put_all(s, first, ["Grizzly Bears", "Grizzly Bears"])
+    {c, s} = put(s, second, "Grizzly Bears")
+    {id, s} = give(s, first, "Incremental Growth")
+    s = act!(s, {:cast, id}) |> act!(target(a))
+    refute target(a) in options(s)
+    s = s |> act!(target(b)) |> act!(target(c)) |> pay() |> finish()
+    assert for(i <- [a, b, c], do: counters(s, i, :p1p1)) == [1, 2, 3]
+  end
+
+  test "all cards of a kind among those revealed" do
+    {s, first, _} = two()
+
+    s =
+      Enum.reduce(
+        ["Shock", "Goblin Ringleader", "Mountain", "Goblin Ringleader"],
+        s,
+        &elem(on_top(&2, first, &1), 1)
+      )
+
+    s = play(s, first, "Goblin Ringleader")
+    assert Enum.count(hand(s, first), &(&1 == "Goblin Ringleader")) == 2
+    refute "Shock" in hand(s, first)
+  end
+
+  test "the next turn skipped" do
+    {s, first, second} = two()
+    s = play(s, first, "Meditate")
+    turn = s.turn
+    s = pass_until(s, &(&1.turn == turn + 1))
+    assert s.active == second
+    s = pass_until(s, &(&1.turn > turn + 1))
+    assert s.active == second
+  end
+
+  test "for as long as it remains tapped" do
+    {s, first, _} = two()
+    {[courier, elf], s} = put_all(s, first, ["Everglove Courier", "Llanowar Elves"])
+    s = use_it(s, courier, 0, [target(elf)])
+    assert size(s, elf) == {3, 3} and has?(s, elf, :trample)
+
+    s =
+      s
+      |> State.update_permanent(courier, &%{&1 | tapped: false})
+      |> State.event({:becomes_untapped, courier})
+
+    assert size(s, elf) == {1, 1}
+  end
+
+  test "a card discarded at random to pay for it" do
+    {s, first, second} = two()
+    {[mage], s} = put_all(s, first, ["Mage il-Vec"])
+    held = length(hand(s, first))
+    before = life(s, second)
+    s = use_it(s, mage, 0, [{:target, {:player, second}}])
+    assert length(hand(s, first)) == held - 1 and life(s, second) == before - 1
+
+    {bear, s} = put(s, second, "Hill Giant")
+    s = play(s, first, "Acceptable Losses", [target(bear)])
+    refute on_battlefield?(s, bear)
+    assert length(hand(s, first)) == held - 2
+
+    # Nothing else in hand: it can't be paid for.
+    s = State.update_player(s, first, &%{&1 | hand: []})
+    {id, s} = give(s, first, "Acceptable Losses")
+    refute {:cast, id} in options(s)
+  end
+
+  test "tokens with what's said of them after" do
+    {s, first, _} = two()
+    s = play(s, first, "Brood Monitor")
+    [scion | _] = scions = named(s, first, "Eldrazi Scion")
+    assert length(scions) == 3
+    assert makes(s, first, scion) == [%{C: 1}]
+  end
+
+  test "as long as they have 30 or more life" do
+    {s, first, _} = two()
+    {id, s} = put(s, first, "Serra Ascendant")
+    assert size(s, id) == {1, 1}
+    s = State.update_player(s, first, &%{&1 | life: 30})
+    assert size(s, id) == {6, 6} and has?(s, id, :flying)
+  end
+
+  test "gone until the next end step" do
+    {s, first, _} = two()
+    {id, s} = put(s, first, "Fleeting Spirit")
+
+    index =
+      Enum.find_value(Characteristics.abilities(s, o(s, id)) |> Enum.with_index(), fn {a, i} ->
+        {:blink_at_end, :source} in Map.get(a, :effects, []) and i
+      end)
+
+    s = use_it(s, id, index)
+    assert named(s, first, "Fleeting Spirit") == []
+    s = pass_until(s, &(&1.active != first))
+    assert [_] = named(s, first, "Fleeting Spirit")
+  end
+
+  test "enchanted land becomes tapped" do
+    {s, first, second} = two()
+    {island, s} = put(s, second, "Island")
+    s = play(s, first, "Chronic Flooding", [target(island)])
+    s = pass_until(s, &(&1.active == second and &1.step == :main1))
+    s = s |> act!({:activate, island, 0}) |> finish()
+    assert length(graveyard(s, second)) == 3
+  end
+
+  test "two basic lands" do
+    for {others, tapped} <- [{["Forest", "Forest"], false}, {["Forest", "Cinder Glade"], true}] do
+      {s, first, _} = table()
+      {_, s} = put_all(s, first, others)
+      {id, s} = give(s, first, "Cinder Glade")
+      s = act!(s, {:play_land, id})
+      assert o(s, List.last(named(s, first, "Cinder Glade"))).tapped == tapped
+    end
+  end
+
+  test "protection from the colour chosen" do
+    {s, first, _} = two()
+    s = play(s, first, "Order of the Stars", [{:choose, :R}])
+    [id] = named(s, first, "Order of the Stars")
+    assert has?(s, id, {:protection, {:colour, o(s, id).colour}})
+  end
 end

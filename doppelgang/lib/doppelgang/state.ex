@@ -408,6 +408,19 @@ defmodule Doppelgang.State do
       Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1)) or
         player_has?(s, p, :hand_revealed)
 
+  @doc "701.9b: `n` cards of `p`'s hand, at random."
+  def discard_random(s, p, n) do
+    {keyed, rng} =
+      Enum.map_reduce(hand(s, p), s.rng, fn o, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, o.id}, rng}
+      end)
+
+    for {_, id} <- keyed |> Enum.sort() |> Enum.take(n), reduce: %{s | rng: rng} do
+      s -> s |> discard(p, id) |> elem(1)
+    end
+  end
+
   @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
   def look_at_hand(s, p, q) do
     cards = for o <- hand(s, q), do: {q, :hand, o.card.name}

@@ -3530,7 +3530,7 @@ defmodule Doppelgang.Casting do
     tapped ++
       others ++
       exiled ++
-      for({kind, n} <- costs, kind in [:life, :energy], do: {:cost, kind, n}) ++
+      for({kind, n} <- costs, kind in [:life, :energy, :discard_random], do: {:cost, kind, n}) ++
       for({:forages} <- costs, do: {:cost, :forages, nil})
   end
 
@@ -3561,7 +3561,10 @@ defmodule Doppelgang.Casting do
     energy = Enum.sum(for {:energy, n} <- costs, is_integer(n), do: n)
 
     # (119.4b: a player whose life total is below 0 pays 0 life all the same.)
+    random = Enum.sum(for {:discard_random, n} <- costs, do: n)
+
     State.can_pay_life?(s, p, life) and State.player(s, p).energy >= energy and
+      (random == 0 or Enum.count(State.hand(s, p), &(&1.id != self)) >= random) and
       hand_pays?(s, p, choices, source, self) and
       choices
       |> Enum.frequencies()
@@ -5631,6 +5634,10 @@ defmodule Doppelgang.Casting do
   # 701.57.
   defp pay_cost(s, p, id, [{:cost, :forages, _} | rest], cost),
     do: s |> State.event({:forages, p}) |> continue(p, id, rest, cost)
+
+  # 701.9b.
+  defp pay_cost(s, p, id, [{:cost, :discard_random, n} | rest], cost),
+    do: s |> State.discard_random(p, n) |> continue(p, id, rest, cost)
 
   # 122.1f.
   defp pay_cost(s, p, id, [{:cost, :energy, n} | rest], cost),

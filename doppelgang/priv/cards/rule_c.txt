@@ -188,3 +188,70 @@ Landfall — If you had a land enter the battlefield under your control this tur
 Medicine Runner {1}{G/W}
 Creature — Elf Cleric 2/1
 When this creature enters, you may remove a counter from target permanent.
+
+White Ward {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has protection from white. This effect doesn't remove this Aura.
+
+Cinder Glade
+Land — Mountain Forest
+({T}: Add {R} or {G}.)
+This land enters tapped unless you control two or more basic lands.
+
+Order of the Stars {W}
+Creature — Human Cleric 0/1
+Defender (This creature can't attack.)
+As this creature enters, choose a color.
+This creature has protection from the chosen color.
+
+Living Armor {4}
+Artifact
+{T}, Sacrifice this artifact: Put X +0/+1 counters on target creature, where X is that creature's mana value.
+
+Goblin Ringleader {3}{R}
+Creature — Goblin 2/2
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+When this creature enters, reveal the top four cards of your library. Put all Goblin cards revealed this way into your hand and the rest on the bottom of your library in any order.
+
+Incremental Growth {3}{G}{G}
+Sorcery
+Put a +1/+1 counter on target creature, two +1/+1 counters on another target creature, and three +1/+1 counters on a third target creature.
+
+Meditate {2}{U}
+Instant
+Draw four cards. You skip your next turn.
+
+Everglove Courier {2}{G}
+Creature — Elf 2/1
+You may choose not to untap this creature during your untap step.
+{2}{G}, {T}: Target Elf creature gets +2/+2 and has trample for as long as this creature remains tapped.
+
+Mage il-Vec {2}{R}
+Creature — Human Wizard 2/2
+{T}, Discard a card at random: This creature deals 1 damage to any target.
+
+Acceptable Losses {3}{R}
+Sorcery
+As an additional cost to cast this spell, discard a card at random.
+Acceptable Losses deals 5 damage to target creature.
+
+Brood Monitor {4}{G}{G}
+Creature — Eldrazi Drone 3/3
+Devoid (This card has no color.)
+When this creature enters, create three 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."
+
+Serra Ascendant {W}
+Creature — Human Monk 1/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+As long as you have 30 or more life, this creature gets +5/+5 and has flying.
+
+Fleeting Spirit {1}{W}
+Creature — Spirit 3/1
+{W}, Exile three cards from your graveyard: This creature gains first strike until end of turn.
+Discard a card: Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+
+Chronic Flooding {1}{U}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land becomes tapped, its controller mills three cards.

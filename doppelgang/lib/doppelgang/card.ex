@@ -561,6 +561,7 @@ defmodule Doppelgang.Card do
     mayhem: nil,
     escapes_with: %{},
     enters_under: nil,
+    stays_attached: nil,
     retrace: false,
     rebound: false,
     # 702.62: suspend, `{time_counters, cost}`: exiled from the hand for its cost with that many
