@@ -412,6 +412,11 @@ Cao Cao, Lord of Wei {3}{B}{B}
 Legendary Creature — Human Soldier 3/3
 {T}: Target opponent discards two cards. Activate only during your turn, before attackers are declared.
 
+Cao Ren, Wei Commander {2}{B}{B}
+Legendary Creature — Human Soldier Warrior 3/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+When Cao Ren enters, you lose 3 life.
+
 Caparocti Sunborn {2}{R}{W}
 Legendary Creature — Human Soldier 4/4
 Whenever Caparocti Sunborn attacks, you may tap two untapped artifacts and/or creatures you control. If you do, discover 3. (Exile cards from the top of your library until you exile a nonland card with mana value 3 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
@@ -1058,6 +1063,12 @@ Creature — Insect 0/3
 Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
 {R}: This creature gets +1/-1 until end of turn.
 
+Cavern Lampad {3}{B}
+Enchantment Creature — Nymph 2/2
+Bestow {5}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Enchanted creature gets +2/+2 and has intimidate.
+
 Cavern Stomper {4}{G}{G}
 Creature — Dinosaur 7/7
 When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
@@ -1292,6 +1303,11 @@ Sacrifice this creature: Target creature loses protection from black until end o
 Cephalid Vandal {1}{U}
 Creature — Octopus Rogue 1/1
 At the beginning of your upkeep, put a shred counter on this creature. Then mill a card for each shred counter on this creature.
+
+Cephalopod Sentry {2}{W}{U}
+Artifact Creature — Phyrexian Squid */5
+Flying
+Cephalopod Sentry's power is equal to the number of artifacts you control.
 
 Cerebral Confiscation {2}{B}
 Sorcery
@@ -2939,6 +2955,10 @@ Mountainwalk (This creature can't be blocked as long as defending player control
 Colossadactyl {2}{G}{G}
 Creature — Dinosaur 4/5
 Reach, trample
+
+Colossal Clone Master {5}{U}
+Creature — Giant 0/0
+Strange new worlds — You may have this creature enter as a copy of any creature on the battlefield, except it isn't legendary and it has "This creature's power and toughness are each equal to the number of differently named lands you control."
 
 Colossal Collision {3}{G}
 Sorcery
@@ -4946,6 +4966,11 @@ Artifact
 Cyclops Electromancer {4}{R}
 Creature — Cyclops Wizard 4/2
 When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of instant and sorcery cards in your graveyard.
+
+Cyclops Tyrant {5}{R}
+Creature — Cyclops 3/4
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+This creature can't block creatures with power 2 or less.
 
 Cyclops of Eternal Fury {4}{R}{R}
 Enchantment Creature — Cyclops 5/3

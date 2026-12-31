@@ -280,11 +280,32 @@ defmodule Doppelgang.Oracle do
   tokens}`, or `{:error, name, text}` with the text it couldn't read.
   """
   def parse(text) do
-    case String.split(text, ~r/\n\/\/\n/) do
-      [front, other] -> parse_faces(front, other)
-      [_] -> parse_face(text)
+    read =
+      case String.split(text, ~r/\n\/\/\n/) do
+        [front, other] -> parse_faces(front, other)
+        [_] -> parse_face(text)
+      end
+
+    with {:ok, card, _tokens} <- read,
+         true <- unresolved?(card) do
+      {:error, card.name, "what \"it\" or \"that card\" is"}
+    else
+      _ -> read
     end
   end
+
+  # What only the grammar knows, and has to be told by what it's said of: "attached to it", "with the same name
+  # as it". Left in a card's rules it would mean nothing to the engine.
+  defp unresolved?(:attached_to_it), do: true
+  defp unresolved?({:same_name, :it}), do: true
+  defp unresolved?({:mana_value, :that_card}), do: true
+  defp unresolved?([first | rest]), do: unresolved?(first) or unresolved?(rest)
+  defp unresolved?(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> unresolved?()
+
+  defp unresolved?(map) when is_map(map) and not is_struct(map),
+    do: Enum.any?(map, fn {_, value} -> unresolved?(value) end)
+
+  defp unresolved?(_), do: false
 
   # Two faces, written one after the other with a line "//" between them: the card is its
   # first face (715.4, 712.8a: its characteristics outside the stack, or front face up), and
@@ -26673,9 +26694,21 @@ defmodule Doppelgang.Oracle do
        when determiner in [:each, :all, :the_top, nil] do
     # "With the same name as that spell", with no target before it: the spell the ability
     # triggered for.
+    named_it? = {:same_name, :it} in object.qualifiers
+
     qualifiers =
-      for q <- object.qualifiers,
-          do: if(q == {:same_name, :it} and ctx.targets == [], do: {:named, :subject}, else: q)
+      for q <- object.qualifiers do
+        case {q, ctx.it} do
+          {{:same_name, :it}, _} when ctx.targets == [] -> {:named, :subject}
+          # "Target creature and each other creature with the same name as that creature."
+          {{:same_name, :it}, i} when is_integer(i) -> {:named, {:target, i}}
+          {:another, i} when named_it? and is_integer(i) -> {:not_ids, [{:target, i}]}
+          # "Destroy all Equipment attached to that creature."
+          {:attached_to_it, i} when is_integer(i) -> {:attached_to, {:target, i}}
+          {:attached_to_it, :subject} -> {:attached_to, :subject}
+          _ -> q
+        end
+      end
 
     object = %{object | qualifiers: qualifiers}
 

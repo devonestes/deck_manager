@@ -661,6 +661,11 @@ Land — Desert
 {T}, Pay 1 life: Add {R}.
 {2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.
 
+Rancid Rats {1}{B}
+Creature — Zombie Rat 1/1
+Skulk (This creature can't be blocked by creatures with greater power.)
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
 Ranger en-Vec {1}{G}{W}
 Creature — Human Soldier Archer Ranger 2/2
 First strike
@@ -2575,6 +2580,10 @@ Ridgetop Raptor {3}{R}
 Creature — Dinosaur Beast 2/1
 Double strike (This creature deals both first-strike and regular combat damage.)
 
+Riding Red Hare {2}{W}
+Sorcery
+Target creature gets +3/+3 and gains horsemanship until end of turn. (It can't be blocked except by creatures with horsemanship.)
+
 Rienne, Angel of Rebirth {2}{R}{G}{W}
 Legendary Creature — Angel 5/4
 Flying
@@ -3225,6 +3234,10 @@ Roku's Mastery deals X damage to target creature. If X is 4 or more, scry 2. (Lo
 Rollick of Abandon {3}{R}{R}
 Sorcery
 All creatures get +2/-2 until end of turn.
+
+Rolling Earthquake {X}{R}
+Sorcery
+Rolling Earthquake deals X damage to each creature without horsemanship and each player.
 
 Rolling Spoil {2}{G}{G}
 Sorcery

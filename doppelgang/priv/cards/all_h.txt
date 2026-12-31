@@ -168,6 +168,11 @@ Halo Hopper {3}
 Artifact Creature — Frog 3/2
 Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 
+Halo Hunter {2}{B}{B}{B}
+Creature — Demon 6/3
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+When this creature enters, destroy target Angel.
+
 Halo Scarab {2}
 Artifact Creature — Insect 2/1
 {2}, Exile this card from your graveyard: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
@@ -556,6 +561,12 @@ Hatred {3}{B}{B}
 Instant
 As an additional cost to cast this spell, pay X life.
 Target creature gets +X/+0 until end of turn.
+
+Haughty Djinn {1}{U}{U}
+Creature — Djinn */4
+Flying
+Haughty Djinn's power is equal to the number of instant and sorcery cards in your graveyard.
+Instant and sorcery spells you cast cost {1} less to cast.
 
 Haunt of the Dead Marshes {B}
 Creature — Nightmare Elf 1/1
@@ -993,6 +1004,11 @@ Creature — Human Warrior 2/2
 Deathtouch
 Ferocious — Whenever this creature attacks, if you control a creature with power 4 or greater, this creature gets +1/+1 until end of turn.
 
+Heirs of Stromkirk {2}{R}{R}
+Creature — Vampire 2/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+
 Hekma Sentinels {2}{U}
 Creature — Human Cleric 2/3
 Whenever you cycle or discard a card, this creature gets +1/+1 until end of turn.
@@ -1164,6 +1180,11 @@ Herald of Faith {3}{W}{W}
 Creature — Angel 4/3
 Flying
 Whenever this creature attacks, you gain 2 life.
+
+Herald of Hoofbeats {3}{U}
+Creature — Human Knight 3/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Other Knights you control have horsemanship.
 
 Herald of Ilharg {2}{R}{G}
 Creature — Boar Beast 3/3
@@ -1460,6 +1481,10 @@ Instant — Arcane
 All creatures get -2/-2 until end of turn.
 Splice onto Arcane {3}{B}{B} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
 
+Hideous Visage {2}{B}
+Sorcery
+Creatures you control gain intimidate until end of turn. (Each of those creatures can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
 Hieromancer's Cage {3}{W}
 Enchantment
 When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -1503,6 +1528,10 @@ High-Rise Sawjack {2}{G}
 Creature — Elf Citizen 2/3
 Reach (This creature can block creatures with flying.)
 Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.
+
+Highborn Ghoul {B}{B}
+Creature — Zombie 2/1
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Highborn Vampire {3}{B}
 Creature — Vampire Warrior 4/3
@@ -1784,6 +1813,10 @@ Landfall — Whenever a land you control enters, any number of target players ea
 Homicide Investigator {1}{B}
 Creature — Human Detective 2/2
 Whenever one or more nontoken creatures you control die, investigate. This ability triggers only once each turn. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Homing Lightning {2}{R}{R}
+Instant
+Homing Lightning deals 4 damage to target creature and each other creature with the same name as that creature.
 
 Honden of Cleansing Fire {3}{W}
 Legendary Enchantment — Shrine

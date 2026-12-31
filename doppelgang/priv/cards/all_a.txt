@@ -256,6 +256,11 @@ Creature — Human Wizard 3/2
 This spell costs {1} less to cast if you control a Wizard.
 When this creature enters, return target creature an opponent controls to its owner's hand.
 
+Academy Raider {2}{R}
+Creature — Human Warrior 1/1
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Whenever this creature deals combat damage to a player, you may discard a card. If you do, draw a card.
+
 Academy Rector {3}{W}
 Creature — Human Cleric 1/2
 When this creature dies, you may exile it. If you do, search your library for an enchantment card, put that card onto the battlefield, then shuffle.
@@ -312,6 +317,10 @@ Land
 Accursed Horde {3}{B}
 Creature — Zombie 3/3
 {1}{B}: Target attacking Zombie gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it. If its toughness is 0 or less, it still dies.)
+
+Accursed Spirit {3}{B}
+Creature — Spirit 3/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Acid Rain {3}{U}
 Sorcery
@@ -1131,6 +1140,10 @@ At the beginning of your upkeep, each opponent creates a 1/1 white Soldier creat
 Akroan Jailer {W}
 Creature — Human Soldier 1/1
 {2}{W}, {T}: Tap target creature.
+
+Akroan Line Breaker {2}{R}
+Creature — Human Warrior 2/1
+Heroic — Whenever you cast a spell that targets this creature, this creature gets +2/+0 and gains intimidate until end of turn. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Akroan Mastiff {3}{W}
 Creature — Dog 2/2

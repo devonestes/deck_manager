@@ -461,6 +461,11 @@ Farbog Explorer {2}{W}
 Creature — Human Scout 2/3
 Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
 
+Farbog Revenant {2}{B}
+Creature — Spirit 1/3
+Skulk (This creature can't be blocked by creatures with greater power.)
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
 Farfinder {3}
 Creature — Fox 1/1
 Vigilance
@@ -1193,6 +1198,11 @@ Artifact Creature — Angel 4/4
 Flying
 When this creature enters, you gain 3 life for each artifact you control.
 
+Filigree Attendant {2}{U}{U}
+Artifact Creature — Homunculus */3
+Flying
+Filigree Attendant's power is equal to the number of artifacts you control.
+
 Filigree Crawler {4}
 Artifact Creature — Insect 2/2
 When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.
@@ -1889,6 +1899,12 @@ Creature — Phyrexian Gremlin 1/1
 Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
 Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 
+Flesh Carver {2}{B}
+Creature — Human Wizard 2/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+{1}{B}, Sacrifice another creature: Put two +1/+1 counters on this creature.
+When this creature dies, create an X/X black Horror creature token, where X is this creature's power.
+
 Flesh to Dust {3}{B}{B}
 Instant
 Destroy target creature. It can't be regenerated.
@@ -2248,6 +2264,11 @@ Legendary Creature — Human Advisor 1/3
 Flash
 When Foggy Nelson enters, put a +1/+1 counter on another target creature you control. It gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
 
+Fogwalker {1}{U}
+Creature — Spirit 1/3
+Skulk (This creature can't be blocked by creatures with greater power.)
+When this creature enters, target creature an opponent controls doesn't untap during its controller's next untap step.
+
 Fogwell's Gym
 Land
 {T}: Add {R}. This land deals 1 damage to you.
@@ -2550,6 +2571,11 @@ Forked Lightning {3}{R}
 Sorcery
 Forked Lightning deals 4 damage divided as you choose among one, two, or three target creatures.
 
+Forlorn Pseudamma {3}{B}
+Creature — Zombie 2/1
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Inspired — Whenever this creature becomes untapped, you may pay {2}{B}. If you do, create a 2/2 black Zombie enchantment creature token.
+
 Form a Posse {X}{R}{W}
 Sorcery
 Create X 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
@@ -2802,6 +2828,10 @@ Enchantment — Aura
 Enchant creature
 {U}: Tap enchanted creature.
 {U}: Untap enchanted creature.
+
+Freedom Fighter Recruit {1}{R}
+Creature — Human Rebel Ally */2
+Freedom Fighter Recruit's power is equal to the number of creatures you control.
 
 Freejam Regent {4}{R}{R}
 Creature — Cat Dragon 4/4
@@ -3259,6 +3289,10 @@ Furtive Courier {2}{U}
 Creature — Merfolk Advisor 3/2
 This creature can't be blocked as long as you've sacrificed an artifact this turn.
 Whenever this creature attacks, draw a card, then discard a card.
+
+Furtive Homunculus {1}{U}
+Creature — Homunculus 2/1
+Skulk (This creature can't be blocked by creatures with greater power.)
 
 Fury Storm {2}{R}{R}
 Instant

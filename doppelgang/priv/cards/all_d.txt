@@ -79,6 +79,10 @@ Dredge 2 (If you would draw a card, you may mill two cards instead. If you do, r
 Dakmor Scorpion {1}{B}
 Creature — Scorpion 2/1
 
+Dakmor Sorceress {5}{B}
+Creature — Human Wizard Sorcerer */4
+Dakmor Sorceress's power is equal to the number of Swamps you control.
+
 Dalakos, Crafter of Wonders {1}{U}{R}
 Legendary Creature — Merfolk Artificer 2/4
 {T}: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.
@@ -2790,6 +2794,11 @@ Flying
 When this creature enters, you may mill four cards. (You may put the top four cards of your library into your graveyard.)
 When this creature dies, you may exile this card. When you do, return target creature card from your graveyard to your hand.
 
+Doomed Artisan {2}{W}
+Creature — Human Artificer 1/1
+Sculptures you control can't attack or block.
+At the beginning of your end step, create a colorless Sculpture artifact creature token with "This token's power and toughness are each equal to the number of Sculptures you control."
+
 Doomed Dissenter {1}{B}
 Creature — Human 1/1
 When this creature dies, create a 2/2 black Zombie creature token.
@@ -3357,6 +3366,10 @@ White creatures get -1/-1.
 Dreadbore {B}{R}
 Sorcery
 Destroy target creature or planeswalker.
+
+Dreadbringer Lampads {4}{B}
+Enchantment Creature — Nymph 4/2
+Constellation — Whenever this creature or another enchantment you control enters, target creature gains intimidate until end of turn. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Dreadfeast Demon {5}{B}{B}
 Creature — Demon 6/6

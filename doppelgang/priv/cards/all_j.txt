@@ -650,6 +650,11 @@ Creature — Serpent 5/6
 Affinity for tokens (This spell costs {1} less to cast for each token you control.)
 Whenever a token you control enters, tap target nonland permanent an opponent controls. It doesn't untap during its controller's next untap step.
 
+Junktown
+Land
+{T}: Add {C}.
+{4}{R}, {T}, Sacrifice this land: Create three Junk tokens. (They're artifacts with "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.")
+
 Junktroller {4}
 Artifact Creature — Golem 0/6
 Defender

@@ -128,6 +128,11 @@ Pale Bears {2}{G}
 Creature — Bear 2/2
 Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
 
+Pale Rider of Trostad {1}{B}
+Creature — Spirit 3/3
+Skulk (This creature can't be blocked by creatures with greater power.)
+When this creature enters, discard a card.
+
 Paleoloth {4}{G}{G}
 Creature — Beast 5/5
 Whenever another creature you control with power 5 or greater enters, you may return target creature card from your graveyard to your hand.

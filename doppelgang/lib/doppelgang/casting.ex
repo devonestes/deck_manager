@@ -193,12 +193,16 @@ defmodule Doppelgang.Casting do
   """
   def plays_top(s, p), do: Enum.find(s.effects, &match?(%{plays_top: _, player: ^p}, &1))
 
+  # "Creature spells of the chosen type": the type the permanent that says so has chosen.
+  defp chosen(filters, permanent),
+    do: Enum.map(filters, &if(&1 == :chosen_type, do: {:subtype, permanent.chosen_type}, else: &1))
+
   defp top_permission_said(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
       permanent.controller == p and
         Enum.find_value(permanent.card.cast_from_top || [], fn
           {filters, extra} ->
-            if Doppelgang.Target.spell?(object, filters, p), do: {extra}
+            if Doppelgang.Target.spell?(object, chosen(filters, permanent), p), do: {extra}
 
           # Once during each of their turns.
           {filters, extra, :once} ->

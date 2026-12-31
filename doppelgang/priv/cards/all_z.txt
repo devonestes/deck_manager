@@ -84,6 +84,10 @@ Zendikar Farguide {4}{G}
 Creature — Elemental 3/3
 Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
 
+Zendikar Incarnate {2}{R}{G}
+Creature — Elemental */4
+Zendikar Incarnate's power is equal to the number of lands you control.
+
 Zendikar Resurgent {5}{G}{G}
 Enchantment
 Whenever you tap a land for mana, add one mana of any type that land produced. (The types of mana are white, blue, black, red, green, and colorless.)
@@ -177,6 +181,16 @@ Zhalfirin Void
 Land
 When this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 {T}: Add {C}.
+
+Zhang He, Wei General {3}{B}{B}
+Legendary Creature — Human Soldier 4/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Whenever Zhang He attacks, each other creature you control gets +1/+0 until end of turn.
+
+Zhao Zilong, Tiger General {3}{W}{W}
+Legendary Creature — Human Soldier Warrior 3/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Whenever Zhao Zilong blocks, it gets +1/+1 until end of turn.
 
 Zhao, the Seething Flame {4}{R}
 Legendary Creature — Human Soldier 5/5

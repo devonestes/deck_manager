@@ -886,6 +886,12 @@ Ingenious Leonin {4}{W}
 Creature — Cat Soldier 4/4
 {3}{W}: Put a +1/+1 counter on another target attacking creature you control. If that creature is a Cat, it gains first strike until end of turn. (It deals combat damage before creatures without first strike.)
 
+Ingenious Prodigy {X}{U}
+Creature — Human Wizard 0/1
+Skulk (This creature can't be blocked by creatures with greater power.)
+This creature enters with X +1/+1 counters on it.
+At the beginning of your upkeep, if this creature has one or more +1/+1 counters on it, you may remove a +1/+1 counter from it. If you do, draw a card.
+
 Ingenious Skaab {2}{U}
 Creature — Zombie Horror 2/3
 Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
@@ -1375,6 +1381,18 @@ Color indicator: {G}
 Trample
 Whenever you cast a spell, this creature gains indestructible until end of turn.
 
+Invasion of Kaladesh {U}{R}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, create a 1/1 colorless Thopter artifact creature token with flying.
+//
+Aetherwing, Golden-Scale Flagship
+Legendary Artifact — Vehicle */4
+Color indicator: {R}{U}
+Flying
+Aetherwing's power is equal to the number of artifacts you control.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
 Invasion of Karsus {2}{R}{R}
 Battle — Siege 4
 (As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
@@ -1728,6 +1746,11 @@ When this creature enters, put a +1/+1 counter on target creature.
 Ironroot Treefolk {4}{G}
 Creature — Treefolk 3/5
 
+Ironroot Warlord {1}{G}{W}
+Creature — Treefolk Soldier */5
+Ironroot Warlord's power is equal to the number of creatures you control.
+{3}{G}{W}: Create a 1/1 white Soldier creature token.
+
 Ironshell Beetle {1}{G}
 Creature — Insect 1/1
 When this creature enters, put a +1/+1 counter on target creature.
@@ -1913,3 +1936,9 @@ Artifact
 Izzet Signet {2}
 Artifact
 {1}, {T}: Add {U}{R}.
+
+Izzet Staticaster {1}{U}{R}
+Creature — Human Wizard 0/3
+Flash (You may cast this spell any time you could cast an instant.)
+Haste
+{T}: This creature deals 1 damage to target creature and each other creature with the same name as that creature.

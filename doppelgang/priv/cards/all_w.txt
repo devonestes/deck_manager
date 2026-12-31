@@ -478,6 +478,10 @@ Enchant creature you control
 When this Aura enters, enchanted creature fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)
 Enchanted creature gets +0/+2.
 
+Warchanter of Mogis {3}{B}{B}
+Creature — Minotaur Shaman 3/3
+Inspired — Whenever this creature becomes untapped, target creature you control gains intimidate until end of turn. (A creature with intimidate can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
 Warchief Giant {3}{R}{R}
 Creature — Giant Warrior 5/3
 Haste
@@ -992,8 +996,25 @@ Wei Ambush Force {1}{B}
 Creature — Human Soldier 1/1
 Whenever this creature attacks, it gets +2/+0 until end of turn.
 
+Wei Elite Companions {4}{B}
+Creature — Human Soldier 3/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+
 Wei Infantry {1}{B}
 Creature — Human Soldier 2/1
+
+Wei Night Raiders {2}{B}{B}
+Creature — Human Soldier 2/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Whenever this creature deals damage to an opponent, that player discards a card.
+
+Wei Scout {1}{B}
+Creature — Human Soldier Scout 1/1
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+
+Wei Strike Force {2}{B}
+Creature — Human Soldier 2/1
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 
 Weigh Down {B}
 Sorcery
@@ -1132,6 +1153,12 @@ Target creature gets -4/-4 until end of turn.
 Whalebone Glider {2}
 Artifact
 {2}, {T}: Target creature with power 3 or less gains flying until end of turn.
+
+Wharf Infiltrator {1}{U}
+Creature — Human Horror 1/1
+Skulk (This creature can't be blocked by creatures with greater power.)
+Whenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card.
+Whenever you discard a creature card, you may pay {2}. If you do, create a 3/2 colorless Eldrazi Horror creature token.
 
 Wheel of Fate
 Sorcery
@@ -2482,12 +2509,25 @@ Wu Admiral {4}{U}
 Creature — Human Soldier 3/3
 This creature gets +1/+1 as long as an opponent controls an Island.
 
+Wu Elite Cavalry {3}{U}
+Creature — Human Soldier 2/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+
 Wu Infantry {1}{U}
 Creature — Human Soldier 2/1
+
+Wu Light Cavalry {1}{U}
+Creature — Human Soldier 1/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 
 Wu Longbowman {2}{U}
 Creature — Human Soldier Archer 1/1
 {T}: This creature deals 1 damage to any target. Activate only during your turn, before attackers are declared.
+
+Wu Scout {1}{U}
+Creature — Human Soldier Scout 1/1
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+When this creature enters, look at target opponent's hand.
 
 Wurm's Tooth {2}
 Artifact

@@ -3746,10 +3746,6 @@ Treefolk Harbinger {G}
 Creature — Treefolk Druid 0/3
 When this creature enters, you may search your library for a Treefolk or Forest card, reveal it, then shuffle and put that card on top.
 
-Treefolk Mystic {3}{G}
-Creature — Treefolk 2/4
-Whenever this creature blocks or becomes blocked by a creature, destroy all Auras attached to that creature.
-
 Treespring Lorian {5}{G}
 Creature — Beast 5/4
 Morph {5}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
@@ -3951,6 +3947,10 @@ This artifact enters with three charge counters on it.
 Trip Noose {2}
 Artifact
 {2}, {T}: Tap target creature.
+
+Trip Wire {2}{G}
+Sorcery
+Destroy target creature with horsemanship.
 
 Triskelavus {7}
 Artifact Creature — Construct 1/1
@@ -4397,11 +4397,6 @@ Madness {2}{B} (If you discard this card, discard it into exile. When you do, ca
 Twinscroll Shaman {2}{R}
 Creature — Dwarf Shaman 1/2
 Double strike
-
-Twinstrike {3}{B}{R}
-Instant
-Twinstrike deals 2 damage to each of two target creatures.
-Hellbent — Destroy those creatures instead if you have no cards in hand.
 
 Twisted Abomination {5}{B}
 Creature — Zombie Mutant 5/3

@@ -428,6 +428,16 @@ Color indicator: {R}
 Menace (This creature can't be blocked except by two or more creatures.)
 At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 
+Gatstaf Shepherd {1}{G}
+Creature — Human Werewolf 2/2
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Gatstaf Howler
+Creature — Werewolf 3/3
+Color indicator: {G}
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
 Gavony Silversmith {3}{W}
 Creature — Human Soldier 2/3
 When this creature enters, put a +1/+1 counter on each of up to two target creatures.
@@ -3168,6 +3178,11 @@ Greenwood Sentinel {1}{G}
 Creature — Elf Scout 2/2
 Vigilance (Attacking doesn't cause this creature to tap.)
 
+Gregor, Shrewd Magistrate {1}{W}{U}
+Legendary Creature — Human Advisor 1/3
+Skulk (This creature can't be blocked by creatures with greater power.)
+Whenever Gregor, Shrewd Magistrate deals combat damage to a player, draw cards equal to its power.
+
 Gremlin Mine {1}
 Artifact
 {1}, {T}, Sacrifice this artifact: It deals 4 damage to target artifact creature.
@@ -3351,6 +3366,12 @@ Grisly Survivor {2}{B}
 Creature — Minotaur Warrior 2/3
 Whenever you cycle or discard a card, this creature gets +2/+0 until end of turn.
 
+Grisly Transformation {2}{B}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature has intimidate. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
 Grismold, the Dreadsower {1}{B}{G}
 Legendary Creature — Troll Shaman 3/3
 Trample
@@ -3509,6 +3530,11 @@ Growth-Chamber Guardian {1}{G}
 Creature — Elf Crab Warrior 2/2
 {2}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
 Whenever one or more +1/+1 counters are put on this creature, you may search your library for a card named Growth-Chamber Guardian, reveal it, put it into your hand, then shuffle.
+
+Gruesome Deformity {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has intimidate. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Gruesome Fate {2}{B}
 Sorcery
@@ -3842,6 +3868,10 @@ Guul Draz Overseer {4}{B}{B}
 Creature — Vampire 3/4
 Flying
 Landfall — Whenever a land you control enters, other creatures you control get +1/+0 until end of turn. If that land is a Swamp, those creatures get +2/+0 until end of turn instead.
+
+Guul Draz Vampire {B}
+Creature — Vampire Rogue 1/1
+As long as an opponent has 10 or less life, this creature gets +2/+1 and has intimidate. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Gwaihir the Windlord {4}{W}{U}
 Legendary Creature — Bird Noble 4/4

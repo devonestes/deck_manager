@@ -103,6 +103,16 @@ Yawning Fissure {4}{R}
 Sorcery
 Each opponent sacrifices a land of their choice.
 
+Yellow Scarves Cavalry {1}{R}
+Creature — Human Soldier 1/1
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+This creature can't block.
+
+Yellow Scarves General {3}{R}
+Creature — Human Soldier 2/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+This creature can't block.
+
 Yellow Scarves Troops {1}{R}
 Creature — Human Soldier 2/2
 This creature can't block.
@@ -247,6 +257,11 @@ Choose one —
 Youthful Scholar {3}{U}
 Creature — Human Wizard 2/2
 When this creature dies, draw two cards.
+
+Yuan Shao, the Indecisive {4}{R}
+Legendary Creature — Human Soldier 2/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Each creature you control can't be blocked by more than one creature.
 
 Yuki-Onna {3}{R}
 Creature — Spirit 3/1

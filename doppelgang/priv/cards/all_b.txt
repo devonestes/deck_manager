@@ -68,10 +68,6 @@ Baird, Argivian Recruiter {R}{W}
 Legendary Creature — Human Soldier 2/2
 At the beginning of your end step, if you control a creature with power greater than its base power, create a 1/1 white Soldier creature token.
 
-Baki's Curse {2}{U}{U}
-Sorcery
-Baki's Curse deals 2 damage to each creature for each Aura attached to that creature.
-
 Baku Altar {2}
 Artifact
 Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this artifact.
@@ -317,6 +313,10 @@ Legendary Land
 Barad-dûr enters tapped unless you control a legendary creature.
 {T}: Add {B}.
 {X}{X}{B}, {T}: Amass Orcs X. Activate only if a creature died this turn.
+
+Barbarian General {4}{R}
+Creature — Human Barbarian Soldier 3/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 
 Barbarian Horde {3}{R}
 Creature — Human Barbarian Soldier 3/3
@@ -1053,6 +1053,11 @@ Artifact — Equipment
 Equipped creature gets +2/+2 and has trample and lifelink.
 Equip {3}
 
+Behind the Scenes {2}{B}
+Enchantment
+Creatures you control have skulk. (They can't be blocked by creatures with greater power.)
+{4}{W}: Creatures you control get +1/+1 until end of turn.
+
 Behold the Beyond {5}{B}{B}
 Sorcery
 Discard your hand. Search your library for three cards, put them into your hand, then shuffle.
@@ -1125,6 +1130,11 @@ Up to two target creatures can't block this turn. (Then exile this card. You may
 Bellowing Saddlebrute {3}{B}
 Creature — Orc Warrior 4/5
 Raid — When this creature enters, you lose 4 life unless you attacked this turn.
+
+Bellowing Tanglewurm {3}{G}{G}
+Creature — Wurm 4/4
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Other green creatures you control have intimidate.
 
 Bellows Lizard {R}
 Creature — Lizard 1/1
@@ -1689,6 +1699,10 @@ Bladestitched Skaab {U}{B}
 Creature — Zombie Soldier 2/3
 Other Zombies you control get +1/+0.
 
+Bladetusk Boar {3}{R}
+Creature — Boar 3/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
 Bladewing's Thrall {2}{B}{B}
 Creature — Zombie 3/3
 This creature has flying as long as you control a Dragon.
@@ -1948,6 +1962,11 @@ Artifacts and creatures your opponents control enter tapped.
 
 Blind Phantasm {2}{U}
 Creature — Illusion 2/3
+
+Blind Zealot {1}{B}{B}
+Creature — Phyrexian Human Cleric 2/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, destroy target creature that player controls.
 
 Blind with Anger {3}{R}
 Instant — Arcane
@@ -3016,6 +3035,11 @@ Book of Rass {6}
 Artifact — Book
 {2}, Pay 2 life: Draw a card.
 
+Boomer Scrapper {1}{B}{R}
+Creature — Human Soldier 1/1
+Whenever this creature enters or attacks, you lose 1 life and create a Junk token. (It's an artifact with "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.")
+Whenever a token you control leaves the battlefield, put a +1/+1 counter on this creature.
+
 Boomerang {U}{U}
 Instant
 Return target permanent to its owner's hand.
@@ -3219,6 +3243,10 @@ Borrowed Time {2}{W}
 Enchantment
 When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 
+Borrowing the East Wind {X}{G}{G}
+Sorcery
+Borrowing the East Wind deals X damage to each creature with horsemanship and each player.
+
 Bosco, Just a Bear {4}{G}
 Legendary Creature — Bear 4/4
 When Bosco enters, create a Food token for each legendary creature you control. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
@@ -3339,6 +3367,11 @@ Artifact
 Braidwood Sextant {1}
 Artifact
 {2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal that card, put it into your hand, then shuffle.
+
+Brain Weevil {3}{B}
+Creature — Insect 1/1
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Sacrifice this creature: Target player discards two cards. Activate only as a sorcery.
 
 Brainbite {2}{U}{B}
 Sorcery
@@ -3859,6 +3892,10 @@ Instant
 Counter target spell.
 Madness {3}{U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
 
+Broken Dam {U}
+Sorcery
+Tap one or two target creatures without horsemanship.
+
 Broken Fall {2}{G}
 Enchantment
 Return this enchantment to its owner's hand: Regenerate target creature.
@@ -3889,6 +3926,13 @@ Brontotherium {4}{G}{G}
 Creature — Beast 5/3
 Trample
 Provoke (Whenever this creature attacks, you may have target creature defending player controls untap and block it if able.)
+
+Bronze Guardian {4}{W}
+Artifact Creature — Golem */5
+Double strike
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+Other artifacts you control have ward {2}.
+Bronze Guardian's power is equal to the number of artifacts you control.
 
 Bronze Sable {2}
 Artifact Creature — Sable 2/1
@@ -3983,6 +4027,12 @@ Whenever you get one or more {E} during your turn, creatures you control get +1/
 Brotherhood Spy {1}{U}
 Creature — Human Assassin 1/3
 At the beginning of combat on your turn, if you control a legendary Assassin, this creature gets +1/+0 until end of turn and can't be blocked this turn.
+
+Brotherhood Vertibird {3}
+Artifact — Vehicle */4
+Flying
+Brotherhood Vertibird's power is equal to the number of artifacts you control.
+Crew 2 (Tap any number of creatures you control with total power 2 or greater: This Vehicle becomes an artifact creature until end of turn.)
 
 Brothers of Fire {1}{R}{R}
 Creature — Human Shaman 2/2

@@ -503,6 +503,16 @@ Unifying Theory {1}{U}
 Enchantment
 Whenever a player casts a spell, that player may pay {2}. If the player does, they draw a card.
 
+Uninvited Geist {2}{U}
+Creature — Spirit 2/2
+Skulk (This creature can't be blocked by creatures with greater power.)
+When this creature deals combat damage to a player, transform it.
+//
+Unimpeded Trespasser
+Creature — Spirit 3/3
+Color indicator: {U}
+This creature can't be blocked.
+
 Union of the Third Path {2}{W}
 Instant
 Draw a card, then you gain life equal to the number of cards in your hand.
@@ -952,6 +962,12 @@ This creature attacks each combat if able.
 Uugguu, the Omniplasm {B}{G}{U}
 Legendary Creature — Ooze 2/2
 Whenever another nontoken Ooze creature you control dies, create two tokens that are copies of that creature, except they're 2/2 and they aren't legendary.
+
+Uurg, Spawn of Turg {B}{B}{G}
+Legendary Creature — Frog Beast */5
+Uurg's power is equal to the number of land cards in your graveyard.
+At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)
+{B}{G}, Sacrifice a land: You gain 2 life.
 
 Uyo, Silent Prophet {4}{U}{U}
 Legendary Creature — Moonfolk Wizard 4/4

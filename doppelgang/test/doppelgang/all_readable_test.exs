@@ -45,6 +45,24 @@ defmodule Doppelgang.AllReadableTest do
     end
   end
 
+  describe "evasion" do
+    for {name, can, cannot} <- [
+          {"Farbog Revenant", "Raging Goblin", "Savannah Lions"},
+          {"Bladetusk Boar", "Raging Goblin", "Savannah Lions"},
+          {"Wei Elite Companions", "Shu Cavalry", "Savannah Lions"}
+        ] do
+      test "#{name}: blocked by #{can}, not by #{cannot}" do
+        {s, me, you} = start()
+        {attacker, s} = put(s, me, unquote(name))
+        {can, s} = put(s, you, unquote(can))
+        {cannot, s} = put(s, you, unquote(cannot))
+        s = s |> to_attacks() |> attack([attacker])
+        assert {:block, can, attacker} in options(s)
+        refute {:block, cannot, attacker} in options(s)
+      end
+    end
+  end
+
   describe "what is meant" do
     test "Time to Feed: the creature you control fights the one chosen first" do
       {s, me, you} = table()
@@ -140,7 +158,6 @@ defmodule Doppelgang.AllReadableTest do
 
       s =
         finish(s, fn d ->
-          IO.inspect({d.kind, d.options})
           Enum.find(d.options, &(&1 == {:target, {:permanent, angel}})) || hd(d.options)
         end)
 
@@ -178,6 +195,52 @@ defmodule Doppelgang.AllReadableTest do
                {:total_mana_value, {:permanent, [types: [:artifact]]}}
              ) ==
                6
+    end
+
+    test "Otherworldly Journey: the creature exiled comes back with a counter" do
+      {s, me, you} = table()
+      {_, s} = put(s, you, "Serra Angel")
+      [angel] = for o <- mine(s, you, "Serra Angel"), do: o.id
+      s = rich(s, me)
+      {id, s} = give(s, me, "Otherworldly Journey")
+      s = s |> cast(id, [{:permanent, angel}]) |> finish()
+      assert mine(s, you, "Serra Angel") == []
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :upkeep))
+      assert [%{counters: %{p1p1: 1}}] = mine(s, you, "Serra Angel")
+    end
+
+    test "Realmwalker: creature spells of the chosen type from the top of the library" do
+      {s, me, _you} = table()
+      {_, s} = put(s, me, "Realmwalker", chosen_type: :angel)
+      s = rich(s, me)
+      {lions, there} = on_top(s, me, "Savannah Lions")
+      refute Enum.any?(options(there), &(is_tuple(&1) and elem(&1, 1) == lions))
+      {angel, there} = on_top(s, me, "Serra Angel")
+      assert Enum.any?(options(there), &(is_tuple(&1) and elem(&1, 1) == angel))
+    end
+
+    test "Homing Lightning: each other creature with the target's name, once each" do
+      {s, me, you} = table()
+      {[a, b, other], s} = put_all(s, you, ["Serra Angel", "Serra Angel", "Wall of Omens"])
+      s = rich(s, me)
+      {id, s} = give(s, me, "Homing Lightning")
+      s = cast(s, id, [{:permanent, a}])
+      s = finish(s)
+      refute on_battlefield?(s, a)
+      refute on_battlefield?(s, b)
+      assert State.permanent(s, other).damage == 0
+    end
+
+    test "Turn to Slag: the Equipment attached to the target" do
+      {s, me, you} = table()
+      {angel, s} = put(s, you, "Serra Angel")
+      {worn, s} = put(s, you, "Raven Wings", attached_to: angel)
+      {loose, s} = put(s, you, "Avacyn's Collar")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Turn to Slag")
+      s = s |> cast(id, [{:permanent, angel}]) |> finish()
+      refute on_battlefield?(s, worn)
+      assert on_battlefield?(s, loose)
     end
 
     test "Lurebound Scarecrow: only while a permanent has the chosen color" do

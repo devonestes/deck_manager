@@ -905,6 +905,12 @@ Kindred Dominance {5}{B}{B}
 Sorcery
 Choose a creature type. Destroy all creatures that aren't of the chosen type.
 
+Kinetic Augur {3}{R}
+Creature — Human Shaman */4
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Kinetic Augur's power is equal to the number of instant and sorcery cards in your graveyard.
+When this creature enters, discard up to two cards, then draw that many cards.
+
 Kinetic Ooze {X}{G}
 Creature — Ooze 0/0
 This creature enters with X +1/+1 counters on it.
@@ -1386,6 +1392,12 @@ Kolaghan Aspirant {1}{R}
 Creature — Human Warrior 2/1
 Whenever this creature becomes blocked by a creature, this creature deals 1 damage to that creature.
 
+Kolaghan Forerunners {2}{R}
+Creature — Human Berserker */3
+Trample
+Kolaghan Forerunners's power is equal to the number of creatures you control.
+Dash {2}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
 Kolaghan Monument {3}
 Artifact
 {T}: Add {B} or {R}.
@@ -1666,6 +1678,10 @@ Whenever you cast your second spell each turn, put a +1/+1 counter on Kraum and 
 Krenko's Command {1}{R}
 Sorcery
 Create two 1/1 red Goblin creature tokens.
+
+Krenko's Enforcer {1}{R}{R}
+Creature — Goblin Warrior 2/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
 
 Krenko, Baron of Tin Street {2}{R}
 Legendary Creature — Goblin 3/3

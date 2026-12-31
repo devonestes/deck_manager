@@ -3024,6 +3024,10 @@ Enchant creature
 Enchanted creature gets +2/-1.
 Escape—{2}{B}, Exile two other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
 
+Mogis's Marauder {2}{B}
+Creature — Human Berserker 2/2
+When this creature enters, up to X target creatures each gain intimidate and haste until end of turn, where X is your devotion to black. (A creature with intimidate can't be blocked except by artifact creatures and/or creatures that share a color with it. Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
+
 Mogis's Warhound {1}{R}
 Enchantment Creature — Dog 2/2
 Bestow {2}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)

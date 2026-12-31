@@ -4454,6 +4454,10 @@ defmodule Doppelgang.Resolution do
 
   # A delayed triggered ability's amounts are worked out when it resolves, but for those
   # said of what made it ("that spell's mana value").
+  # (Of what has just been exiled, that's the subject: nothing it was before.)
+  defp amounts(s, spell, {:delayed, trigger, :exiled}),
+    do: {:delayed, as_made(s, spell, trigger), :exiled}
+
   defp amounts(s, spell, {:delayed, trigger, what}),
     do: {:delayed, s |> as_made(spell, trigger) |> card_now(s, spell), what}
 
@@ -12980,6 +12984,9 @@ defmodule Doppelgang.Resolution do
     Enum.map(filters, fn
       {who, {:target, i}} when who in [:controller, :owner, :attached_to] ->
         {who, Enum.at(spell.targets, i)}
+
+      {:attached_to, :subject} ->
+        {:attached_to, {:permanent, spell.ability && spell.ability.subject}}
 
       {:not_ids, [{:target, i}]} ->
         {:not_ids, for({:permanent, id} <- [Enum.at(spell.targets, i)], do: id)}

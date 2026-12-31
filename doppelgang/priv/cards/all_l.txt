@@ -46,6 +46,10 @@ Legendary Creature — Spider Human Hero 1/3
 Reach
 Whenever you discard a card, put a +1/+1 counter on target Spider you control.
 
+Lady Zhurong, Warrior Queen {4}{G}
+Legendary Creature — Human Soldier Warrior 4/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+
 Lady of Laughter {3}{W}{W}
 Creature — Faerie Noble 4/5
 Flying
@@ -1299,6 +1303,11 @@ Liturgy of Blood {3}{B}{B}
 Sorcery
 Destroy target creature. Add {B}{B}{B}.
 
+Liu Bei, Lord of Shu {3}{W}{W}
+Legendary Creature — Human Soldier 2/4
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Liu Bei gets +2/+2 as long as you control a permanent named Guan Yu, Sainted Warrior or a permanent named Zhang Fei, Fierce Warrior.
+
 Livaan, Cultist of Tiamat {2}{R}
 Legendary Creature — Dragon Shaman 1/3
 Whenever you cast a noncreature spell, target creature gets +X/+0 until end of turn, where X is that spell's mana value.
@@ -1929,9 +1938,18 @@ Creature — Dog 3/1
 Vigilance
 When this creature enters, if an opponent controls more lands than you, search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
 
+Lu Meng, Wu General {3}{U}{U}
+Legendary Creature — Human Soldier 4/4
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+
 Lu Su, Wu Advisor {3}{U}{U}
 Legendary Creature — Human Advisor 1/2
 {T}: Draw a card. Activate only during your turn, before attackers are declared.
+
+Lu Xun, Scholar General {2}{U}{U}
+Legendary Creature — Human Soldier 1/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Whenever Lu Xun deals damage to an opponent, you may draw a card.
 
 Lucent Liminid {3}{W}{W}
 Enchantment Creature — Elemental 3/3

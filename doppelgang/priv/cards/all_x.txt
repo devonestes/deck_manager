@@ -20,6 +20,11 @@ Creature — Human Knight 2/2
 Flying, vigilance
 {T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn.
 
+Xiahou Dun, the One-Eyed {2}{B}{B}
+Legendary Creature — Human Soldier 3/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Sacrifice Xiahou Dun: Return target black card from your graveyard to your hand. Activate only during your turn, before attackers are declared.
+
 Xira Arien {B}{R}{G}
 Legendary Creature — Insect Wizard 1/2
 Flying
