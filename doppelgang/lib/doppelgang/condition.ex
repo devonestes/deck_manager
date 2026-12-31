@@ -102,7 +102,7 @@ defmodule Doppelgang.Condition do
   began.
   """
 
-  alias Doppelgang.{Card, Characteristics, Target}
+  alias Doppelgang.{Card, Characteristics, State, Target}
 
   @doc "Whether `condition` holds for `player` (and `object`, if it's about one)."
   def holds?(game, condition, player, object \\ nil)
@@ -132,7 +132,7 @@ defmodule Doppelgang.Condition do
 
   # An extra turn (500.7) follows one of the same player's.
   def holds?(game, :begun_extra_turn, player, _object),
-    do: Enum.any?(game.events, &(&1 == {:extra_turn, player}))
+    do: Enum.any?(State.this_game(game), &(&1 == {:extra_turn, player}))
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
@@ -227,18 +227,18 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:your_turn_at_most, n}, player, _object),
     do:
       game.active == player and
-        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+        Enum.count(State.this_game(game), &match?({:turn, _, ^player}, &1)) <= n
 
   # The spells cast so far (601.2i: one being cast isn't among them yet).
   # Of a spell itself: it's the first they cast.
   def holds?(game, :first_spell_this_game, player, %{ability: nil, id: id, cast_from: zone})
       when zone != nil do
-    first = for {:cast, ^player, _, cast} <- game.events, reduce: nil, do: (_ -> cast)
+    first = for {:cast, ^player, _, cast} <- State.this_game(game), reduce: nil, do: (_ -> cast)
     first == id
   end
 
   def holds?(game, :first_spell_this_game, player, _object),
-    do: not Enum.any?(game.events, &match?({:cast, ^player, _, _}, &1))
+    do: not Enum.any?(State.this_game(game), &match?({:cast, ^player, _, _}, &1))
 
   def holds?(game, :monarch, player, _object), do: game.monarch == player
   def holds?(game, :initiative, player, _object), do: game.initiative == player
@@ -593,7 +593,7 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:own_turn_at_most, n}, player, _object),
     do:
       game.active == player and
-        Enum.count(game.events, &match?({:turn, _, ^player}, &1)) <= n
+        Enum.count(State.this_game(game), &match?({:turn, _, ^player}, &1)) <= n
 
   # "An opponent has four or more cards in hand."
   def holds?(game, {:opponent_hand_at_least, n}, player, _object),
@@ -1005,7 +1005,7 @@ defmodule Doppelgang.Condition do
   # The events since the current turn began, newest first.
   # The events of the turn before this one, newest first.
   defp last_turn(game) do
-    case Enum.drop_while(game.events, &(not match?({:turn, _, _}, &1))) do
+    case Enum.drop_while(State.this_game(game), &(not match?({:turn, _, _}, &1))) do
       [_ | before] -> Enum.take_while(before, &(not match?({:turn, _, _}, &1)))
       [] -> []
     end

@@ -24111,6 +24111,16 @@ defmodule Doppelgang.Oracle do
           {:draw, {:amount, {:power_of_two, :x}}, i}
         )
 
+      # 727: "Restart the game, leaving in exile all non-Aura permanent cards exiled with ~."
+      match =
+          Regex.run(~r/^restart the game(?:, leaving in exile all (.+) exiled with ~)?$/, text) ->
+        emit(ctx, {:restart_game, left_in_exile(Enum.at(match, 1))})
+
+      # Those the sentence before left there: "Then put those cards onto the battlefield under your control."
+      text == "put those cards onto the battlefield under your control" and
+          match?({:restart_game, [_ | _]}, List.last(ctx.effects)) ->
+        emit(ctx, {:return_cards, {:exiled_with_source, :any}, %{control: :you}})
+
       # 723.1: the turn ends.
       text == "end the turn" ->
         emit(ctx, {:end_turn})
@@ -26940,6 +26950,10 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # What a card has to be to stay in exile as the game restarts (nil: none stay): "non-Aura permanent cards".
+  defp left_in_exile(nil), do: nil
+  defp left_in_exile(kind), do: card_filters("a " <> String.replace_suffix(kind, "cards", "card"))
+
   # What a card is asked to be ("a legendary nonland card"), as `Doppelgang.Target.card_holds?/2`
   # checks it: read as a card somewhere is.
   defp card_filters(kind) do
@@ -26949,6 +26963,8 @@ defmodule Doppelgang.Oracle do
         :creature_card_in_your_graveyard -> [{:types, [:creature]}]
         {:card_in_your_graveyard, :any} -> []
         {:card_in_your_graveyard, :any, filters} -> filters
+        {:card_in_your_graveyard, [:permanent]} -> [:permanent]
+        {:card_in_your_graveyard, [:permanent], filters} -> [:permanent | filters]
         {:card_in_your_graveyard, types} -> [{:types, types}]
         {:card_in_your_graveyard, types, filters} -> [{:types, types} | filters]
       end

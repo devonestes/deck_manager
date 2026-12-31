@@ -259,6 +259,12 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  @doc "727.5: the rest of the ability that restarted the game (`State.restarted`), once its opening hands are settled."
+  def continue(%State{restarted: %{spell: spell, effects: effects}} = s) do
+    # (Nobody has a turn yet, but the one about to begin is that player's.)
+    run(%{s | stack: [spell], active: hd(s.order)}, spell, effects)
+  end
+
   def decision(%State{pending: {:resolving, _id, {kind, p, n}, _}} = s)
       when kind in [:scry, :surveil] do
     cards = s |> State.player(p) |> Map.fetch!(:library) |> Enum.take(n)
@@ -3396,6 +3402,20 @@ defmodule Doppelgang.Resolution do
       else: run(s, spell, rest)
   end
 
+  # 727: the game restarts (`Doppelgang.Restart`); the instructions after this one are followed once the
+  # new game's opening hands are settled, as the last thing before its first turn (727.5, `continue/1`).
+  defp run(s, spell, [{:restart_game, leaving} | rest]) do
+    kept =
+      for {owner, id} <-
+            get_in(s.exiled_by, [spell.ability && spell.ability.source, :cards]) || [],
+          leaving != nil,
+          %{card: card} <- [in_exile(s, owner, id)],
+          Enum.all?(leaving, &Target.card_holds?(card, &1)),
+          do: {owner, id}
+
+    Doppelgang.Restart.game(s, spell, kept, rest)
+  end
+
   # 723.1: "end the turn": every spell and ability on the stack is exiled (a copy or ability
   # simply ceases to exist), the rest of the instructions aren't followed, and the turn
   # goes to its cleanup step (`Doppelgang.Turn.end_the_turn/1`).
@@ -6334,6 +6354,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage, _amount, i}), do: i
   defp target_index({:each, _requirement, _actions}), do: nil
   defp target_index({:end_turn}), do: nil
+  defp target_index({:restart_game, _leaving}), do: nil
   defp target_index({:owners_control}), do: nil
   defp target_index({:next_enter_with, _requirement, _counters}), do: nil
   defp target_index({:another_counter, i}), do: i
@@ -12625,14 +12646,22 @@ defmodule Doppelgang.Resolution do
 
   defp act_on_cards(s, zone, :exile, chosen) do
     kind = if zone == :hand, do: :exile_from_hand, else: :exile_from_graveyard
+    by = resolving(s)
+    ability = Enum.find_value(s.stack, &(&1.id == by && &1.ability))
 
     for {p, id} <- chosen, reduce: s do
       s ->
         {card, s} = State.move(s, p, zone, id, :exile)
 
-        s
-        |> State.event({kind, p, card.card.name})
-        |> State.event({:exiled_card, p, card.id})
+        s =
+          s
+          |> State.event({kind, p, card.card.name})
+          |> State.event({:exiled_card, p, card.id})
+
+        # 607.2a: exiled with the ability's source.
+        if ability,
+          do: State.link_exile(s, ability.source, p, card.id, false),
+          else: s
     end
   end
 

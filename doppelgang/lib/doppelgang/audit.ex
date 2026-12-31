@@ -178,7 +178,9 @@ defmodule Doppelgang.Audit do
   defp life(before, s) do
     new = Enum.take(s.events, s.event_count - before.event_count)
 
+    # 727: a new game starts at 20, whatever it was.
     for p <- s.order,
+        not Enum.any?(new, &match?({:restart, _}, &1)),
         change = State.player(s, p).life - State.player(before, p).life,
         told = new |> Enum.map(&life_change(&1, p)) |> Enum.sum(),
         told != change,

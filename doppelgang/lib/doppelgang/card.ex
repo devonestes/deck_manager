@@ -364,6 +364,8 @@ defmodule Doppelgang.Card do
       (`:granter`, `:subject`, `:attached` or a target's index), not the ability's own source
     * `{:at_once, n}`: the `n` damage effects that follow are one instruction, dealt all at
       once (120.3)
+    * `{:restart_game, filters}` (727, `Doppelgang.Restart`): the cards the ability's source exiled that fit stay in
+      exile (nil: none), and what follows is done just before the new game's first turn
     * `{:end_turn}` (723.1): the stack is exiled, and the turn goes to cleanup
     * `{:keep_total_power, n}`: each player keeps creatures of total power n or less and sacrifices
       the others; `{:skip_combats, i}`: a player's next turn has no combat phase;

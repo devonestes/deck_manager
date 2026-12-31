@@ -236,6 +236,30 @@ defmodule Doppelgang.DeckSet do
   end
 
   @doc """
+  The card values of the types in champion folder `dir`, learned with another list of cards, made those of `env`'s
+  cards: what was learned of the ones both lists have stays, the others start as in a new type.
+  """
+  def replace_cards(env, dir) do
+    base = DeckNets.dir(dir)
+
+    for id <- ids(dir), entry = DeckNets.entry(base, id), entry[:card_value] != nil do
+      net = copy(env, :card_value, nil, colours(entry.meta, id), entry)
+      net = CardModel.placed(net, env, colours(entry.meta, id))
+
+      DeckNets.put_entry(
+        base,
+        id,
+        entry |> Map.take([:params, :value]) |> Map.put(:card_value, net)
+      )
+
+      # Its earlier versions knew the other list's cards.
+      File.rm(Path.join([base, id, "versions.etf"]))
+    end
+
+    :ok
+  end
+
+  @doc """
   The card values the build stage learned for each type, given to another stage's entry of the type: a type drafts
   by what cards are worth in the decks it builds, and plays by it too.
   """
