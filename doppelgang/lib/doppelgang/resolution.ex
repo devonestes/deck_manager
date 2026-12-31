@@ -8794,6 +8794,13 @@ defmodule Doppelgang.Resolution do
     s |> leave_stack(object, :hand) |> returned_to_hand(spell, object)
   end
 
+  # "You may put it on the bottom of its owner's library": a spell, which isn't countered.
+  defp apply_effect(s, {:put_on_library, _, where}, _spell, {:spell, id})
+       when where in [:top, :bottom] do
+    object = Enum.find(s.stack, &(&1.id == id))
+    leave_stack(s, object, if(where == :top, do: :library_top, else: :library_bottom))
+  end
+
   # 614.1a: "If that spell is countered this way, exile it instead of putting it into its
   # owner's graveyard", or `:hand` or `:library_top`.
   defp apply_effect(s, {:counter, _, to}, spell, {:spell, id}), do: counter(s, spell, id, to)

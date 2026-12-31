@@ -600,6 +600,7 @@ defmodule Doppelgang.Oracle do
         end
 
       card = bargained_targets(card)
+      if zone_overwrites?(card), do: throw({:unsupported, "two permissions for one card"})
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
@@ -32567,6 +32568,24 @@ defmodule Doppelgang.Oracle do
   end
 
   defp zone_cast(_pool, _n, _filters, _limit, _said, _ctx), do: nil
+
+  # A card in exile keeps one permission at a time: one for this turn, to any of those exiled with a
+  # permanent, would take the place of one that lasts.
+  defp zone_overwrites?(card) do
+    said = card |> Map.take([:triggers, :abilities, :spell]) |> zone_permissions()
+
+    Enum.any?(said, &match?({which, :this_turn} when which != nil, &1)) and
+      Enum.any?(said, &match?({_, until} when until in [:exiled, :while_controlled], &1))
+  end
+
+  defp zone_permissions({:may_play_exiled, which, until, _, _, _}),
+    do: [{if(which == :linked or match?({:linked, _}, which), do: :linked), until}]
+
+  defp zone_permissions(t) when is_tuple(t), do: t |> Tuple.to_list() |> zone_permissions()
+  defp zone_permissions(l) when is_list(l), do: Enum.flat_map(l, &zone_permissions/1)
+  defp zone_permissions(%_{}), do: []
+  defp zone_permissions(m) when is_map(m), do: m |> Map.values() |> zone_permissions()
+  defp zone_permissions(_), do: []
 
   # "You may play it ...": what others read of the cards just exiled, for the times they don't.
   defp zone_pronoun(%{until: until, pay: pay, verb: verb, what: what}, ctx) do

@@ -334,6 +334,28 @@ defmodule Doppelgang.RuleZonesCardsTest do
       end
     end
 
+    test "for the spell put on the bottom of its owner's library, one that's no land cast instead" do
+      {s, first, second} = table()
+      {_, s} = put(s, first, "Neera, Wild Mage")
+      {_, s} = on_top(s, first, "Lightning Bolt")
+      {_, s} = on_top(s, first, "Forest")
+      {bear, s} = give(s, first, "Grizzly Bears")
+      s = s |> rich(first) |> cast(bear)
+
+      s =
+        finish(s, fn d ->
+          Enum.find(
+            d.options,
+            yes(d),
+            &(match?({:choose, _}, &1) or &1 == {:target, {:player, second}})
+          )
+        end)
+
+      assert life(s, second) == 17
+      assert mine(s, first, "Grizzly Bears") == []
+      assert Enum.sort(Enum.take(zone(s, first, :library), -2)) == ["Forest", "Grizzly Bears"]
+    end
+
     test "the top one, onto the battlefield if it's cheap, else to the hand" do
       for {name, where} <- [{"Grizzly Bears", :battlefield}, {"Serra Angel", :hand}] do
         {s, first, _} = table()
