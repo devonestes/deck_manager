@@ -493,7 +493,8 @@ defmodule Doppelgang.Combat do
       not block_barred?(game, blocker, attacker) and
       :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
-      :shadow in attacking == :shadow in blocking and
+      (:shadow in attacking == :shadow in blocking or
+         (:shadow in attacking and :blocks_shadow in blocking)) and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
       not Enum.any?(
         for({:cant_be_blocked_by, quality} <- attacking, do: quality),
@@ -614,7 +615,9 @@ defmodule Doppelgang.Combat do
   # creature each combat".
   defp blocks_left?(s, o, blocks) do
     n = Enum.count(blocks, &(elem(&1, 0) == o.id))
-    n == 0 or (n == 1 and has?(s, o, :extra_block)) or has?(s, o, :blocks_any_number)
+
+    n == 0 or (n == 1 and has?(s, o, :extra_block)) or has?(s, o, :blocks_any_number) or
+      Enum.any?(Characteristics.keywords(s, o), &match?({:extra_blocks, more} when n <= more, &1))
   end
 
   # Blocks a provoked creature still has to make (702.39a): one if it can block the

@@ -1091,14 +1091,14 @@ defmodule Doppelgang.Casting do
 
     # (For a cost besides mana.)
     face_up =
-      for o <- Characteristics.speakers(s),
-          o.card.face_down,
-          o.controller == p,
-          {:turn_face_up, o.id} not in face_up,
-          may_turn_face_up?(s, o),
-          Activation.face_up?(s, p, o),
-          do: {:turn_face_up, o.id},
-          into: face_up
+      face_up ++
+        for o <- Characteristics.speakers(s),
+            o.card.face_down,
+            o.controller == p,
+            {:turn_face_up, o.id} not in face_up,
+            may_turn_face_up?(s, o),
+            Activation.face_up?(s, p, o),
+            do: {:turn_face_up, o.id}
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
   end
@@ -1422,7 +1422,9 @@ defmodule Doppelgang.Casting do
         _ -> costs
       end
 
-    {mana, costs} = reduced(s, p, card, costs, from)
+    # (708.4: face down it's a creature spell and no more.)
+    said = if method == :morph and not card.face_down, do: Card.cast_as(card, :morph), else: card
+    {mana, costs} = reduced(s, p, said, costs, from)
 
     case pay do
       :any_type -> {Mana.any_type(mana), costs}
@@ -1616,6 +1618,14 @@ defmodule Doppelgang.Casting do
   defp per_change(s, o, per), do: reduction(s, o.controller, per)
 
   # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
+  # (Its name in what happened doesn't say that it was cast face down.)
+  defp cast_this_turn?(s, p, [:face_down]) do
+    s
+    |> State.this_turn()
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(&match?([{:cast, ^p, name, _}, {:cast_with, ^p, name, :morph}], &1))
+  end
+
   defp cast_this_turn?(s, p, filters) do
     Enum.any?(State.this_turn(s), fn
       {:cast, ^p, name, _id} ->

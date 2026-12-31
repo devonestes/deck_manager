@@ -392,6 +392,10 @@ defmodule Doppelgang.Damage do
   defp shield_whom(_s, :source, from), do: {:permanent, source_id(from)}
   defp shield_whom(_s, [to | _], _from), do: to
 
+  # (`{:amount, :x}` in it is what was prevented.)
+  defp prevented_then(s, {:do, effects}, _from, _target, n, _p, by),
+    do: Doppelgang.Resolution.instead(s, {put_amount(effects, n), by})
+
   defp prevented_then(s, {:from, quality, then}, from, target, n, p, by) do
     if Characteristics.has_quality?(s, from, quality),
       do: prevented_then(s, then, from, target, n, p, by),
@@ -426,6 +430,14 @@ defmodule Doppelgang.Damage do
         s
     end
   end
+
+  defp put_amount({:amount, :x}, n), do: n
+  defp put_amount(terms, n) when is_list(terms), do: Enum.map(terms, &put_amount(&1, n))
+
+  defp put_amount(term, n) when is_tuple(term),
+    do: term |> Tuple.to_list() |> put_amount(n) |> List.to_tuple()
+
+  defp put_amount(term, _n), do: term
 
   defp shield_on(:damaged, target, _by), do: target
   defp shield_on([:source], _target, by), do: {:permanent, source_id(by)}
@@ -743,6 +755,9 @@ defmodule Doppelgang.Damage do
   # 120.4a: damage dealt to a creature beyond what's lethal for it, or that its source's
   # deathtouch makes lethal (702.2c). The event `{:excess_damage, source id, target, n}`
   # follows the damage event.
+  @doc "What `amount` of damage from a spell or ability would be beyond what's lethal for a permanent."
+  def excess_of(s, source, target, amount), do: excess(s, dealer(s, source), target, amount)
+
   defp excess(s, source, %{} = target, amount) do
     if Characteristics.creature?(s, target) do
       lethal =

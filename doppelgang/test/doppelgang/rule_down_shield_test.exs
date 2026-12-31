@@ -41,6 +41,7 @@ defmodule Doppelgang.RuleDownShieldTest do
   test "morph for a cost besides mana, without the stack" do
     for {name, card} <- [
           {"Gathan Raiders", "Grizzly Bears"},
+          {"Putrid Raptor", "Walking Corpse"},
           {"Dragon's Eye Savants", "Wind Drake"}
         ] do
       {s, first, _} = two()
@@ -54,7 +55,9 @@ defmodule Doppelgang.RuleDownShieldTest do
       s = if decision(s).kind == :priority, do: s, else: act!(s, hd(options(s)))
       assert %{card: %{name: ^name}} = State.permanent(s, down)
       refute Enum.any?(s.stack, &match?(%{ability: %{face_up: true}}, &1))
-      assert hand(s, first) == if(name == "Gathan Raiders", do: [], else: [card])
+
+      assert hand(s, first) ==
+               if(name in ["Gathan Raiders", "Putrid Raptor"], do: [], else: [card])
     end
   end
 
@@ -475,6 +478,141 @@ defmodule Doppelgang.RuleDownShieldTest do
       {giant, s} = put(s, second, "Hill Giant")
       before = life(s, first)
       assert s |> deal(giant, {:player, first}, 3) |> life(first) == before - 1
+    end
+  end
+
+  test "what's prevented done with otherwise; excess damage; life left at 1; face-down spells for less" do
+    {s, first, second} = two()
+    {giant, s} = put(s, second, "Hill Giant")
+    {_, milled} = put(s, first, "Angel of Suffering")
+    n = length(State.player(milled, first).library)
+    milled = deal(milled, giant, {:player, first}, 3)
+
+    assert {life(milled, first), length(State.player(milled, first).library)} ==
+             {life(s, first), n - 6}
+
+    {_, elementals} = put(s, first, "Hostility")
+    elementals = plays(elementals, first, "Lightning Bolt", [{:player, second}])
+    assert length(mine(elementals, first, "Elemental Shaman")) == 3
+    assert life(elementals, second) == life(s, second)
+
+    before = life(s, second)
+    s = plays(s, first, "Flame Spill", [{:permanent, giant}])
+    refute on_battlefield?(s, giant)
+    assert life(s, second) == before - 1
+
+    {ali, s} = put(s, second, "Ali from Cairo")
+    {bear, s} = put(s, first, "Grizzly Bears")
+    assert s |> deal(bear, {:player, second}, 50) |> life(second) == 1
+    assert on_battlefield?(s, ali)
+
+    {s, first, _} = table()
+    {_, s} = put(lands(s, first, "Swamp", 2), first, "Dream Chisel")
+    {id, s} = give(s, first, "Gathan Raiders")
+    s = s |> cast_with(id, :morph) |> finish()
+    assert Enum.any?(s.battlefield, & &1.card.face_down)
+
+    # The first each turn for {3} less, not the second.
+    {s, first, _} = table()
+    {_, s} = put(s, first, "Kadena, Slinking Sorcerer")
+    {id, s} = give(s, first, "Gathan Raiders")
+    s = s |> cast_with(id, :morph) |> finish()
+    assert Enum.any?(s.battlefield, & &1.card.face_down)
+    {id, s} = give(s, first, "Gathan Raiders")
+    refute {:cast_with, id, :morph} in options(s)
+  end
+
+  test "to pay at the next upkeep, or lose; at the upkeep of the enchanted land's controller" do
+    for {n, result} <- [{5, nil}, {4, :lost}] do
+      {s, first, second} = table()
+      s = lands(s, first, "Island", n)
+      {_, s} = put(s, second, "Grizzly Bears")
+      {ship, s} = put(s, second, "Forest")
+      {_, s} = put(s, first, "Cursed Land", attached_to: ship)
+      {bolt, s} = give(rich(s, second), second, "Lightning Bolt")
+      s = pass_until(s, &(&1.priority == second))
+      s = cast(s, bolt, [{:player, first}])
+      s = pass_until(s, &(&1.priority == first))
+      {pact, s} = give(s, first, "Pact of Negation")
+      [%{id: spell}] = s.stack
+      s = s |> cast(pact, [{:spell, spell}]) |> finish()
+      before = {life(s, first), life(s, second)}
+      s = pass_until(s, &(&1.result != nil or :yes in options(&1) or &1.turn == 4))
+      assert {life(s, first), life(s, second)} == {elem(before, 0), elem(before, 1) - 1}
+
+      if result == nil do
+        s = s |> act!(:yes) |> pay() |> pass_until(&(&1.step == :draw or &1.result != nil))
+        assert s.result == nil
+      else
+        assert s.result != nil
+      end
+    end
+  end
+
+  describe "what a spell or ability is about" do
+    test "a planeswalker's controller's creatures" do
+      {s, first, second} = two()
+      {[bear, mine], s} = put_all(s, second, ["Grizzly Bears", "Hill Giant"])
+      {own, s} = put(s, first, "Grizzly Bears")
+      {kiora, s} = put(s, second, "Kiora, the Crashing Wave", counters: %{loyalty: 2})
+      s = plays(s, first, "Flame Wave", [{:permanent, kiora}])
+
+      assert for(id <- [bear, mine, kiora, own], do: on_battlefield?(s, id)) == [
+               false,
+               false,
+               false,
+               true
+             ]
+    end
+
+    test "creatures that share a colour with the target" do
+      {s, first, second} = two()
+
+      {[bear, elf, lion], s} =
+        put_all(s, second, ["Grizzly Bears", "Llanowar Elves", "Savannah Lions"])
+
+      s = plays(s, first, "Cleansing Beam", [{:permanent, bear}])
+      assert for(id <- [bear, elf, lion], do: on_battlefield?(s, id)) == [false, false, true]
+    end
+
+    test "creatures blocking it" do
+      {s, first, second} = table()
+      {goblin, s} = put(s, first, "Battle-Scarred Goblin")
+      {[elf, lion], s} = put_all(s, second, ["Llanowar Elves", "Savannah Lions"])
+      s = s |> to_attacks() |> attack([goblin]) |> block([{elf, goblin}]) |> resolve()
+      assert for(id <- [elf, lion], do: on_battlefield?(s, id)) == [false, true]
+    end
+
+    test "what a creature sacrificed to pay for it was blocking; its own toughness" do
+      {s, first, second} = table()
+      {lion, s} = put(s, first, "Savannah Lions")
+      {[wall, dinosaur], s} = put_all(s, second, ["Tinder Wall", "Steadfast Armasaur"])
+      s = rich(s, second)
+      s = s |> to_attacks() |> attack([lion]) |> block([{wall, lion}, {dinosaur, lion}])
+      s = pass_until(s, &(&1.priority == second))
+      shot = s |> activate(wall, 1, [{:target, {:permanent, lion}}]) |> finish()
+      refute on_battlefield?(shot, lion)
+      s = State.update_permanent(s, lion, &%{&1 | counters: %{p1p1: 3}})
+      s = s |> activate(dinosaur, 0, [{:target, {:permanent, lion}}]) |> finish()
+      assert State.permanent(s, lion).damage == 3
+    end
+
+    test "can't be the target of black spells" do
+      {s, first, second} = two()
+      {strider, s} = put(s, second, "Karplusan Strider")
+      {_, s} = put(s, second, "Grizzly Bears")
+
+      targets = fn s, name ->
+        {id, s} = give(s, first, name)
+        s = act!(s, {:cast, id})
+        for {:target, {:permanent, id}} <- options(s), do: id
+      end
+
+      assert strider in targets.(s, "Lightning Bolt")
+      refute strider in targets.(s, "Unsummon")
+      {revenge, s} = put(s, second, "Gaea's Revenge")
+      refute revenge in targets.(s, "Lightning Bolt")
+      assert revenge in targets.(s, "Giant Growth")
     end
   end
 

@@ -216,10 +216,10 @@ defmodule Doppelgang.Terms do
       ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
-      ~w(loses_printed unsuspect cant_be_suspected give_control strive choose_secretly shield megamorph morph_cost shield_divided unpreventable_by_this shield_from_creatures within_controllers_graveyard reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
+      ~w(loses_printed unsuspect cant_be_suspected give_control strive choose_secretly shield megamorph morph_cost shield_divided damage_spill unpreventable_by_this shield_from_creatures within_controllers_graveyard reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
-      ~w(landwalk_ignored unblocked_attack turn_face_down assigns_none assigns_unblocked blocks_any_number landwalk_of activated_by cant_block_it blocked_only_by not_blocked_by next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
+      ~w(against_source shares_colour not_targeted_by blocks_shadow extra_blocks host_of_source landwalk_ignored unblocked_attack turn_face_down assigns_none assigns_unblocked blocks_any_number landwalk_of activated_by cant_block_it blocked_only_by not_blocked_by next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
          activate dilemma)a,
     # The number a static ability's count starts from; the bonus itself is read.
     static_counting: ~w(base_amount)a,

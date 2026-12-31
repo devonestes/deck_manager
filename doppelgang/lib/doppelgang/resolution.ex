@@ -7280,6 +7280,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:shield, _shield}), do: nil
   defp target_index({:shield_divided, _targets, _shield}), do: nil
   defp target_index({:turn_face_down, what}), do: what
+  defp target_index({:damage_spill, _n, i}), do: i
   defp target_index({:unpreventable_by_this}), do: nil
   defp target_index({:cant_block_it, who, _whom}), do: who
   defp target_index({:shield_from_chosen, _then}), do: nil
@@ -8904,6 +8905,16 @@ defmodule Doppelgang.Resolution do
           do: apply_effect(s, {:shield, %{shield | to: [target], amount: n}}, spell, nil),
           else: s
     end
+  end
+
+  # 120.4a, 120.10: "Excess damage is dealt to that creature's controller instead."
+  defp apply_effect(s, {:damage_spill, n, _}, spell, {:permanent, id} = target) do
+    n = amount(s, spell, n)
+    o = State.permanent(s, id)
+    excess = Damage.excess_of(s, spell, o, n)
+
+    dealt = [{spell, target, n - excess}, {spell, {:player, o.controller}, excess}]
+    Damage.deal_all(s, for({_, _, n} = deal <- dealt, n > 0, do: deal), :damage)
   end
 
   # 615.12: what this spell or ability deals from now on can't be prevented.
@@ -14725,8 +14736,19 @@ defmodule Doppelgang.Resolution do
 
   defp target_filters(filters, spell, s) do
     Enum.map(filters, fn
+      {:shares_colour, {:target, i}} ->
+        with {:permanent, id} <- Enum.at(spell.targets, i), %{} = o <- known(s, id) do
+          {:colours, Characteristics.colours(s, o)}
+        else
+          _ -> {:colours, []}
+        end
+
       {who, {:target, i}} when who in [:controller, :owner, :attached_to] ->
-        {who, Enum.at(spell.targets, i)}
+        # ("That player or that planeswalker's controller".)
+        case Enum.at(spell.targets, i) do
+          {:permanent, id} when who == :controller -> {who, {:player, controller_of(s, id)}}
+          target -> {who, target}
+        end
 
       {:attached_to, :subject} ->
         {:attached_to, {:permanent, spell.ability && spell.ability.subject}}

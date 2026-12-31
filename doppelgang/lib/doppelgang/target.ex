@@ -585,6 +585,7 @@ defmodule Doppelgang.Target do
   defp protected?(game, o, card, caster, spell?),
     do:
       Characteristics.protected_from?(game, o, card) or
+        not_targeted_by?(game, o, card, caster, spell?) or
         (spell? and Characteristics.has?(game, o, {:protection, :spells})) or
         (not spell? and o.controller != caster and
            Characteristics.has?(game, o, {:hexproof_from, :abilities})) or
@@ -595,6 +596,22 @@ defmodule Doppelgang.Target do
                Characteristics.has?(game, o, {:protection, :opponents}))) or
            (o.chosen_type == {:player, caster} and
               Characteristics.has?(game, o, {:protection, :chosen_player})))
+
+  # "Can't be the target of black spells or abilities from black sources."
+  defp not_targeted_by?(game, o, card, caster, spell?) do
+    Enum.any?(Characteristics.keywords(game, o), fn
+      {:not_targeted_by, %{spells: spells, abilities: abilities, theirs: theirs?}} ->
+        kinds = if spell?, do: spells, else: abilities
+
+        not (theirs? and o.controller == caster) and
+          (kinds == :any or
+             (is_list(kinds) and
+                Enum.any?(kinds, &Characteristics.has_quality?(game, card, &1))))
+
+      _ ->
+        false
+    end)
+  end
 
   # Whether what's choosing targets is a spell: an object on the stack that isn't an ability, or a
   # card that's yet to be put there (nil).
@@ -1620,6 +1637,14 @@ defmodule Doppelgang.Target do
   # 702.122c: tapped this turn for the crew cost of the source.
   defp holds?(game, o, :crewed_source, _caster, source),
     do: {:crewed, o.id, source} in Doppelgang.State.this_turn(game)
+
+  # 509.1h: it blocks the source, the source blocks it, or either.
+  defp holds?(game, o, {:against_source, how}, _caster, source) do
+    Enum.any?(game.blocks, fn {blocker, attacker} ->
+      (how in [:blocks, :either] and blocker == o.id and attacker == source) or
+        (how in [:blocked, :either] and attacker == o.id and blocker == source)
+    end)
+  end
 
   # 509.1h: once blockers are declared.
   defp holds?(game, o, :unblocked, _caster, _source) do

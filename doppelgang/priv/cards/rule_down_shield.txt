@@ -220,3 +220,79 @@ Legendary Creature — Angel 5/5
 Flying, first strike
 If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
 If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.
+
+Putrid Raptor {4}{B}{B}
+Creature — Zombie Dinosaur Beast 4/4
+Morph—Discard a Zombie card. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Angel of Suffering {3}{B}{B}
+Creature — Nightmare Angel 5/3
+Flying
+If damage would be dealt to you, prevent that damage and mill twice that many cards.
+
+Hostility {3}{R}{R}{R}
+Creature — Elemental Incarnation 6/6
+Haste
+If a spell you control would deal damage to an opponent, prevent that damage. Create a 3/1 red Elemental Shaman creature token with haste for each 1 damage prevented this way.
+When Hostility is put into a graveyard from anywhere, shuffle it into its owner's library.
+
+Flame Spill {2}{R}
+Instant
+Flame Spill deals 4 damage to target creature. Excess damage is dealt to that creature's controller instead.
+
+Ali from Cairo {2}{R}{R}
+Creature — Human 0/1
+Damage that would reduce your life total to less than 1 reduces it to 1 instead.
+
+Dream Chisel {2}
+Artifact
+Face-down creature spells you cast cost {1} less to cast.
+
+Pact of Negation {0}
+Instant
+Color indicator: {U}
+Counter target spell.
+At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.
+
+Cursed Land {2}{B}{B}
+Enchantment — Aura
+Enchant land
+At the beginning of the upkeep of enchanted land's controller, this Aura deals 1 damage to that player.
+
+Kadena, Slinking Sorcerer {1}{B}{G}{U}
+Legendary Creature — Snake Wizard Sorcerer 3/3
+The first face-down creature spell you cast each turn costs {3} less to cast.
+Whenever a face-down creature you control enters, draw a card.
+
+Flame Wave {3}{R}{R}{R}{R}
+Sorcery
+Flame Wave deals 4 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
+
+Cleansing Beam {4}{R}
+Instant
+Radiance — Cleansing Beam deals 2 damage to target creature and each other creature that shares a color with it.
+
+Battle-Scarred Goblin {1}{R}
+Creature — Goblin Warrior 2/2
+Whenever this creature becomes blocked, it deals 1 damage to each creature blocking it.
+
+Karplusan Strider {3}{G}
+Creature — Yeti 3/4
+This creature can't be the target of blue or black spells.
+
+Tinder Wall {G}
+Creature — Plant Wall 0/3
+Defender (This creature can't attack.)
+Sacrifice this creature: Add {R}{R}.
+{R}, Sacrifice this creature: It deals 2 damage to target creature it's blocking.
+
+Steadfast Armasaur {3}{W}
+Creature — Dinosaur 2/3
+Vigilance
+{1}{W}, {T}: This creature deals damage equal to its toughness to target creature blocking or blocked by it.
+
+Gaea's Revenge {5}{G}{G}
+Creature — Elemental 8/5
+This spell can't be countered.
+Haste
+This creature can't be the target of nongreen spells or abilities from nongreen sources.

@@ -899,6 +899,8 @@ defmodule Doppelgang.Characteristics do
       else: qualities(game, o.card)
   end
 
+  # "Nongreen spells".
+  defp quality?({:not, quality}, colours, types), do: not quality?(quality, colours, types)
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   # 702.11e: "hexproof from each color": anything that's one or more of them.

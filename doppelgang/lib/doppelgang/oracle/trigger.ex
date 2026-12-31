@@ -418,7 +418,8 @@ defmodule Doppelgang.Oracle.Trigger do
     {host, rest} =
       case Enum.split(rest, -4) do
         {[{:word, "the"} | _] = step,
-         [{:word, "of"}, {:word, "enchanted"}, {:word, "creature's"}, {:word, "controller"}]} ->
+         [{:word, "of"}, {:word, "enchanted"}, {:word, host}, {:word, "controller"}]}
+        when host in ~w(creature's land's artifact's enchantment's permanent's) ->
           {:host, step}
 
         _ ->
@@ -456,6 +457,8 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp whose([{:word, "your"} | rest]), do: {:ok, :you, rest}
   defp whose([{:word, "each"}, {:word, "of"}, {:word, "your"} | rest]), do: {:ok, :you, rest}
+  # (Of an Aura on a player.)
+  defp whose([{:word, "enchanted"}, {:word, "player's"} | rest]), do: {:ok, :enchanted, rest}
   defp whose([{:word, "each"}, {:word, "opponent's"} | rest]), do: {:ok, :opponents, rest}
   defp whose([{:word, "each"}, {:word, "player's"} | rest]), do: {:ok, nil, rest}
   defp whose([{:word, w} | rest]) when w in ["each", "the"], do: {:ok, nil, rest}
@@ -469,6 +472,12 @@ defmodule Doppelgang.Oracle.Trigger do
   # "The beginning of combat on each player's turn".
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "each"}, {:word, "player's"}, _turn], nil),
     do: {:ok, :beginning_of_combat, nil}
+
+  defp step(
+         [{:word, "combat"}, {:word, "on"}, {:word, "each"}, {:word, "opponent's"}, _turn],
+         nil
+       ),
+       do: {:ok, :beginning_of_combat, :opponents}
 
   # "The beginning of combat on your turn" (507.1).
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}], nil),
