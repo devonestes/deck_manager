@@ -732,4 +732,247 @@ defmodule Doppelgang.RuleCTest do
     assert size(s, guard) == {1, 5} and size(s, other) == {1, 6}
     assert length(named(s, first, "Deserter")) == 1
   end
+
+  describe "blocking and blocked" do
+    setup do
+      {s, first, second} = two()
+      {[goblin, bear], s} = put_all(s, first, ["Battle-Scarred Goblin", "Grizzly Bears"])
+      {[a, b, c], s} = put_all(s, second, ["Llanowar Elves", "Hill Giant", "Llanowar Elves"])
+
+      s =
+        s
+        |> pass_until(&(&1.active == first and &1.step == :declare_attackers))
+        |> attack([goblin, bear])
+
+      %{s: s, first: first, goblin: goblin, bear: bear, elf: a, giant: b, other: c}
+    end
+
+    test "damage to each creature blocking it", %{s: s} = c do
+      s = s |> block([{c.elf, c.goblin}, {c.giant, c.goblin}, {c.other, c.bear}]) |> finish()
+      refute on_battlefield?(s, c.elf)
+      assert o(s, c.giant).damage == 1
+      assert on_battlefield?(s, c.other)
+    end
+
+    test "only a blocked creature is a target", %{s: s} = c do
+      {id, s} = give(s, c.first, "Smite")
+      s = s |> block([{c.giant, c.bear}])
+      s = act!(s, {:cast, id})
+      assert options(s) |> Enum.filter(&match?({:target, _}, &1)) == [target(c.bear)]
+    end
+
+    test "an attacker taken out of combat", %{s: s} = c do
+      {id, s} = put(s, c.first, "Reconnaissance")
+      s = s |> block([]) |> use_it(id, 0, [target(c.goblin)])
+      assert c.goblin not in s.attackers and c.bear in s.attackers
+      refute o(s, c.goblin).tapped
+    end
+  end
+
+  test "any number of players" do
+    {s, first, second} = two()
+    {id, s} = give(s, first, "Hunters' Feast")
+    before = {life(s, first), life(s, second)}
+
+    s =
+      act!(s, {:cast, id})
+      |> act!({:target, {:player, first}})
+      |> act!({:target, {:player, second}})
+
+    s = if :done in options(s), do: act!(s, :done), else: s
+    s = s |> pay() |> finish()
+    assert {life(s, first), life(s, second)} == {elem(before, 0) + 6, elem(before, 1) + 6}
+  end
+
+  test "mana for a card exiled from the hand" do
+    {s, first, _} = table()
+    {id, s} = put(s, first, "Cadaverous Bloom")
+    held = length(hand(s, first))
+
+    option =
+      Enum.find(options(s), &(is_tuple(&1) and elem(&1, 0) == :activate and elem(&1, 1) == id))
+
+    s = act!(s, option)
+    s = if s.pending != nil, do: act!(s, hd(options(s))), else: s
+    assert length(hand(s, first)) == held - 1
+    assert Enum.sum(Map.values(State.player(s, first).mana)) == 2
+  end
+
+  describe "as a land enters" do
+    test "a card revealed, or it's tapped" do
+      {s, first, _} = table()
+      {id, s} = give(s, first, "Vineglimmer Snarl")
+      alone = act!(s, {:play_land, id})
+      assert o(alone, hd(named(alone, first, "Vineglimmer Snarl"))).tapped
+
+      {island, s} = give(s, first, "Island")
+      s = act!(s, {:play_land, id})
+      assert Enum.sort(options(s)) == Enum.sort([{:behold, island}, :decline])
+      shown = act!(s, {:behold, island})
+      refute o(shown, hd(named(shown, first, "Vineglimmer Snarl"))).tapped
+      declined = act!(s, :decline)
+      assert o(declined, hd(named(declined, first, "Vineglimmer Snarl"))).tapped
+    end
+
+    test "any colour but its own" do
+      {s, first, _} = table()
+      {id, s} = give(s, first, "Thriving Moor")
+      s = act!(s, {:play_land, id})
+      assert options(s) == for(c <- [:W, :U, :R, :G], do: {:colour, c})
+      s = act!(s, {:colour, :G})
+      [id] = named(s, first, "Thriving Moor")
+      s = State.update_permanent(s, id, &%{&1 | tapped: false})
+      assert Enum.sort(makes(s, first, id)) == [%{B: 1}, %{G: 1}]
+    end
+
+    test "tapped with two others there" do
+      for {lands, tapped} <- [{["Forest"], false}, {["Forest", "Forest"], true}] do
+        {s, first, _} = table()
+        {_, s} = put_all(s, first, lands)
+        {id, s} = give(s, first, "Hall of Storm Giants")
+        s = act!(s, {:play_land, id})
+        assert o(s, hd(named(s, first, "Hall of Storm Giants"))).tapped == tapped
+      end
+    end
+  end
+
+  test "another creature sacrificed, or damage if there's none" do
+    for {others, lost} <- [{["Grizzly Bears"], 0}, {[], 7}] do
+      {s, first, _} = table()
+      {_, s} = put_all(s, first, ["Lord of the Pit" | others])
+      before = life(s, first)
+      s = s |> pass_until(&(&1.turn == 3 and &1.step == :upkeep)) |> finish()
+      assert life(s, first) == before - lost
+      assert named(s, first, "Grizzly Bears") == []
+      assert [_] = named(s, first, "Lord of the Pit")
+    end
+  end
+
+  test "a mana ability that draws" do
+    {s, first, _} = table()
+    {_, s} = put_all(s, first, ["Forest", "Forest"])
+    {egg, s} = put(s, first, "Darkwater Egg")
+    s = Enum.reduce(named(s, first, "Forest"), s, &act!(&2, {:activate, &1, 0}))
+    held = length(hand(s, first))
+    s = act!(s, {:activate, egg, 0})
+    assert length(hand(s, first)) == held + 1
+    assert %{U: 1, B: 1} = State.player(s, first).mana
+  end
+
+  test "either of two events" do
+    {s, first, _} = two()
+    {_, s} = put(s, first, "Staff of the Sun Magus")
+    before = life(s, first)
+    {plains, s} = give(s, first, "Plains")
+    s = s |> act!({:play_land, plains}) |> finish()
+    assert life(s, first) == before + 1
+    s = play(s, first, "Shock", [{:target, {:player, first}}])
+    assert life(s, first) == before - 1
+    s = play(s, first, "Savannah Lions")
+    assert life(s, first) == before
+  end
+
+  test "a colour for good" do
+    {s, first, second} = two()
+    {bear, s} = put(s, second, "Grizzly Bears")
+    s = play(s, first, "Deathlace", [target(bear)])
+    s = pass_until(s, &(&1.turn == 3))
+    assert colours(s, bear) == [:B]
+  end
+
+  test "two cards discarded" do
+    {s, first, _} = two()
+    {id, s} = put(s, first, "Zombie Infestation")
+    held = length(hand(s, first))
+    s = act!(s, {:activate, id, 0})
+    s = s |> act!(hd(options(s))) |> then(&act!(&1, hd(options(&1)))) |> finish()
+    assert length(hand(s, first)) == held - 2
+    assert [_] = named(s, first, "Zombie")
+  end
+
+  test "enchanted player's upkeep" do
+    {s, first, second} = two()
+    s = play(s, first, "Curse of the Bloody Tome", [{:target, {:player, second}}])
+    s = s |> pass_until(&(&1.active == second and &1.step == :upkeep)) |> finish()
+    assert length(graveyard(s, second)) == 2
+    assert graveyard(s, first) == []
+  end
+
+  test "each creature that attacks alone, for each with exalted" do
+    {s, first, _} = two()
+    {[_, bear], s} = put_all(s, first, ["Sublime Archangel", "Grizzly Bears"])
+    s = s |> pass_until(&(&1.active == first and &1.step == :declare_attackers)) |> attack([bear])
+    s = finish(s)
+    assert size(s, bear) == {4, 4}
+  end
+
+  test "what it's enchanted for" do
+    {s, first, _} = two()
+
+    {[bear, lions, one, other], s} =
+      put_all(s, first, [
+        "Grizzly Bears",
+        "Savannah Lions",
+        "Edge of the Divinity",
+        "Edge of the Divinity"
+      ])
+
+    s = s |> State.set_attached(one, bear) |> State.set_attached(other, lions)
+    assert size(s, bear) == {2, 2}
+    assert size(s, lions) == {3, 3}
+  end
+
+  test "as many tokens as damage dealt to them" do
+    {s, first, _} = two()
+    {_, s} = put(s, first, "Darien, King of Kjeldor")
+    s = play(s, first, "Shock", [{:target, {:player, first}}], [:yes])
+    assert length(named(s, first, "Soldier")) == 2
+  end
+
+  test "kicked: counters and a keyword" do
+    {s, first, _} = two()
+    {id, s} = give(s, first, "Kavu Titan")
+    plain = s |> act!({:cast, id}) |> act!(:no_kick) |> pay() |> finish()
+    [titan] = named(plain, first, "Kavu Titan")
+    assert size(plain, titan) == {2, 2} and not has?(plain, titan, :trample)
+    s = s |> act!({:cast, id}) |> act!(:kick) |> pay() |> finish()
+    [titan] = named(s, first, "Kavu Titan")
+    assert size(s, titan) == {5, 5} and has?(s, titan, :trample)
+  end
+
+  test "an opponent may draw" do
+    for {answer, n} <- [{:yes, 1}, {:no, 0}] do
+      {s, first, second} = two()
+      {[heretic, bear], s} = put_all(s, first, ["Soldevi Heretic", "Grizzly Bears"])
+      held = length(hand(s, second))
+      s = s |> activate(heretic, 0, [target(bear), {:target, {:player, second}}])
+      s = pass_until(s, &(&1.pending != nil))
+      assert decision(s).player == second
+      s = s |> act!(answer) |> finish()
+      assert length(hand(s, second)) == held + n
+    end
+  end
+
+  test "an enchanted land becomes a creature, not every enchanted one" do
+    {s, first, _} = two()
+
+    {[one, other, genju, flood], s} =
+      put_all(s, first, ["Island", "Island", "Genju of the Falls", "Chronic Flooding"])
+
+    s = s |> State.set_attached(genju, one) |> State.set_attached(flood, other)
+    s = use_it(s, genju, 0)
+    assert size(s, one) == {3, 2} and :creature in types(s, one)
+    refute :creature in types(s, other)
+  end
+
+  test "doesn't untap for as long as its controller has the source" do
+    {s, first, second} = two()
+    {giant, s} = put(s, second, "Hill Giant")
+    s = play(s, first, "Dungeon Geists", [], [target(giant)])
+    [geists] = named(s, first, "Dungeon Geists")
+    s = pass_until(s, &(&1.active == second and &1.step == :main1))
+    assert o(s, giant).tapped
+    s = s |> State.leave_battlefield(o(s, geists), :graveyard) |> elem(1)
+    refute has?(s, giant, :doesnt_untap)
+  end
 end

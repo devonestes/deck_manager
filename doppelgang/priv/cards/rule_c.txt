@@ -311,3 +311,120 @@ Artifact Creature — Gargoyle 4/4
 Defender
 This creature has indestructible as long as it has defender.
 {1}: Until end of turn, this creature loses defender and gains flying.
+
+Battle-Scarred Goblin {1}{R}
+Creature — Goblin Warrior 2/2
+Whenever this creature becomes blocked, it deals 1 damage to each creature blocking it.
+
+Smite {W}
+Instant
+Destroy target blocked creature.
+
+Reconnaissance {W}
+Enchantment
+{0}: Remove target attacking creature you control from combat and untap it. (If you activate during end of combat, the creature will untap after it deals combat damage.)
+
+Hunters' Feast {3}{G}
+Sorcery
+Any number of target players each gain 6 life.
+
+Cadaverous Bloom {3}{B}{G}
+Enchantment
+Exile a card from your hand: Add {B}{B} or {G}{G}.
+
+Kavu Titan {1}{G}
+Creature — Kavu 2/2
+Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)
+If this creature was kicked, it enters with three +1/+1 counters on it and with trample.
+
+Soldevi Heretic {2}{U}
+Creature — Human Cleric 2/2
+{W}, {T}: Prevent the next 2 damage that would be dealt to target creature this turn. Target opponent may draw a card.
+
+Genju of the Falls {U}
+Enchantment — Aura
+Enchant Island
+{2}: Enchanted Island becomes a 3/2 blue Spirit creature with flying until end of turn. It's still a land.
+When enchanted Island is put into a graveyard, you may return this card from your graveyard to your hand.
+
+Dungeon Geists {2}{U}{U}
+Creature — Spirit 3/3
+Flying
+When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's untap step for as long as you control this creature.
+
+Soldier of the Pantheon {W}
+Creature — Human Soldier 2/1
+Protection from multicolored
+Whenever an opponent casts a multicolored spell, you gain 1 life.
+
+Everett K. Ross, Hapless Attaché {2}{W}
+Legendary Creature — Human Advisor 1/3
+Commander creatures you control get +1/+1 and have lifelink.
+Whenever an opponent attacks you with two or more creatures, draw a card.
+
+Vineglimmer Snarl
+Land
+As this land enters, you may reveal a Forest or Island card from your hand. If you don't, this land enters tapped.
+{T}: Add {G} or {U}.
+
+Secluded Glen
+Land
+As this land enters, you may reveal a Faerie card from your hand. If you don't, this land enters tapped.
+{T}: Add {U} or {B}.
+
+Thriving Moor
+Land
+This land enters tapped. As it enters, choose a color other than black.
+{T}: Add {B} or one mana of the chosen color.
+
+Hall of Storm Giants
+Land
+If you control two or more other lands, this land enters tapped.
+{T}: Add {U}.
+{5}{U}: Until end of turn, this land becomes a 7/7 blue Giant creature with ward {3}. It's still a land. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
+
+Lord of the Pit {4}{B}{B}{B}
+Creature — Demon 7/7
+Flying, trample
+At the beginning of your upkeep, sacrifice a creature other than this creature. If you can't, this creature deals 7 damage to you.
+
+Darkwater Egg {1}
+Artifact
+{2}, {T}, Sacrifice this artifact: Add {U}{B}. Draw a card. (Activate only as an instant.)
+
+Staff of the Sun Magus {3}
+Artifact
+Whenever you cast a white spell or a Plains you control enters, you gain 1 life.
+
+Deathlace {B}
+Instant
+Target spell or permanent becomes black. (Mana symbols on that permanent remain unchanged.)
+
+Zombie Infestation {1}{B}
+Enchantment
+Discard two cards: Create a 2/2 black Zombie creature token.
+
+Curse of the Bloody Tome {2}{U}
+Enchantment — Aura Curse
+Enchant player
+At the beginning of enchanted player's upkeep, that player mills two cards.
+
+Cryoclasm {2}{R}
+Sorcery
+Destroy target Plains or Island. Cryoclasm deals 3 damage to that land's controller.
+
+Sublime Archangel {2}{W}{W}
+Creature — Angel 4/3
+Flying
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+Other creatures you control have exalted. (If a creature has multiple instances of exalted, each triggers separately.)
+
+Edge of the Divinity {W/B}
+Enchantment — Aura
+Enchant creature
+As long as enchanted creature is white, it gets +1/+2.
+As long as enchanted creature is black, it gets +2/+1.
+
+Darien, King of Kjeldor {4}{W}{W}
+Legendary Creature — Human Soldier 3/3
+Whenever you're dealt damage, you may create that many 1/1 white Soldier creature tokens.

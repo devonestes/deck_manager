@@ -753,6 +753,14 @@ defmodule Doppelgang.Activation do
   # Removing counters of a kind from the source. ("Remove a counter", of any kind, is a
   # choice its controller makes: `Doppelgang.Casting`.)
   # (All of them: X is how many there are, `Casting.ability_x_values/5`.)
+  # (One paid by the permanent that granted the ability: no X was asked for.)
+  defp pay(s, {:remove_counters, kind, :all}, source, %{x: nil}) do
+    case State.permanent(s, source) do
+      %{counters: %{^kind => n}} when n > 0 -> remove_counters(s, source, kind, n)
+      _ -> s
+    end
+  end
+
   defp pay(s, {:remove_counters, kind, how}, source, %{x: n}) when how in [:x, :all],
     do: if(n > 0, do: remove_counters(s, source, kind, n), else: s)
 

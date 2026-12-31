@@ -623,6 +623,7 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "blocked"} | rest]), do: {:blocked, rest}
   defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
 
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
@@ -1209,6 +1210,22 @@ defmodule Doppelgang.Oracle.Object do
   # "An Equipment attached to ~".
   defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
     do: {:attached_to_source, rest}
+
+  # 509.1g-h: "creatures blocking ~", "blocked by ~", "blocking or blocked by ~".
+  defp qualifier([
+         {:word, "blocking"},
+         {:word, "or"},
+         {:word, "blocked"},
+         {:word, "by"},
+         :self | rest
+       ]),
+       do: {{:combat_with, :either, :source}, rest}
+
+  defp qualifier([{:word, "blocking"}, :self | rest]),
+    do: {{:combat_with, :blocking, :source}, rest}
+
+  defp qualifier([{:word, "blocked"}, {:word, "by"}, :self | rest]),
+    do: {{:combat_with, :blocked_by, :source}, rest}
 
   # "Target Aura attached to a creature", "Auras attached to permanents you control".
   defp qualifier([{:word, "attached"}, {:word, "to"} | rest]) do
@@ -1962,6 +1979,9 @@ defmodule Doppelgang.Oracle.Object do
 
   defp kind([[{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, [:triggered | filters]}}
+
+  defp kind([[{:noun, :activated}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, [:activated | filters]}}
 
   defp kind([[{:noun, :spell}]] = nouns, filters) do
     with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}

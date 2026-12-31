@@ -32,3 +32,7 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - "it" is the enchantment itself, not what triggered it: Answered Prayers
 - a copy given a size that is counted: Colossal Clone Master
 - "that creature" is the enchanted one, not what the ability is about: Unnatural Hunger
+- "that creature" is what the spell targets, not the spell: Loki, God of Lies
+- "its power" of whichever of two creatures attacked: Tanuki Transplanter
+- counters removed from what granted the ability, to pay for it: Hankyu
+- cards drawn this way by others: Communal Brewing

@@ -1128,13 +1128,21 @@ defmodule Doppelgang.Mana do
   defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
   defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
 
-  # A card exiled from the graveyard as a cost.
+  # A permanent, or a card from the graveyard or hand, exiled as a cost.
   defp pay_choice(s, p, {:exile_a, _}, id) do
-    {_, s} = State.move(s, p, :graveyard, id, :exile)
-    s
+    case State.permanent(s, id) do
+      nil ->
+        {^p, zone} = State.locate(s, id)
+        s |> State.move(p, zone, id, :exile) |> elem(1)
+
+      object ->
+        s |> State.leave_battlefield(object, :exile) |> elem(1)
+    end
   end
 
   defp also(s, p, id, ability) do
+    s = if Map.get(ability, :draws), do: State.draw(s, p), else: s
+
     s =
       if Map.get(ability, :skip_untap, false),
         do: State.update_permanent(s, id, &%{&1 | skip_untap: true}),

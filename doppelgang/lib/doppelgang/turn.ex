@@ -635,7 +635,10 @@ defmodule Doppelgang.Turn do
     aura = Enum.find(s.battlefield, & &1.choose_host)
 
     colour =
-      Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour and not &1.became))
+      Enum.find(
+        s.battlefield,
+        &(&1.colour == nil and &1.card.choose_colour != false and not &1.became)
+      )
 
     type =
       Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))

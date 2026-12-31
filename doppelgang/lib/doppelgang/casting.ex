@@ -2197,7 +2197,17 @@ defmodule Doppelgang.Casting do
   701.4a: what `p` may choose to behold: the permanents they control with that subtype and the
   cards with it in their hand (but not `self`, the card being cast).
   """
-  def beholdable(s, p, {:behold, subtype}, self \\ nil) do
+  def beholdable(s, p, behold, self \\ nil)
+
+  # (Only revealed from the hand: any of these.)
+  def beholdable(s, p, {:behold, {:reveal, subtypes}}, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(subtypes, &(&1 in o.card.subtypes)),
+        do: o.id
+  end
+
+  def beholdable(s, p, {:behold, subtype}, self) do
     for(
       o <- s.battlefield,
       o.controller == p,

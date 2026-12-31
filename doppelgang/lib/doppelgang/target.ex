@@ -1495,6 +1495,20 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, :attached_to_source, _caster, source),
     do: source != nil and o.attached_to == source
 
+  # 509.1h: an attacker something was declared to block.
+  defp holds?(game, o, :blocked, _caster, _source),
+    do: Enum.any?(game.blocks, fn {_, attacker} -> attacker == o.id end)
+
+  # "Blocking ~", "blocked by ~", or either.
+  defp holds?(game, o, {:combat_with, how, who}, _caster, source) do
+    id = with({:permanent, id} <- who, do: id, else: (_ -> source))
+
+    Enum.any?(game.blocks, fn {blocker, attacker} ->
+      (how != :blocked_by and {blocker, attacker} == {o.id, id}) or
+        (how != :blocking and {blocker, attacker} == {id, o.id})
+    end)
+  end
+
   # Counters of that kind the player put on it this turn (122.6a).
   defp holds?(game, o, {:counters_put_this_turn, kind}, caster, _source) do
     id = o.id

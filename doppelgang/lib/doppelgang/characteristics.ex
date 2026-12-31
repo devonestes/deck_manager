@@ -1503,11 +1503,16 @@ defmodule Doppelgang.Characteristics do
            game,
            static.condition,
            a.controller,
-           if(static.affects == :attached, do: o, else: a)
+           if(static.affects == :attached and not of_host?(static.condition), do: o, else: a)
          ) and not static_lost?(game, a, static),
        do: [static |> applied(game, a, o) |> land_types(a, o) |> abilities_of(game, a) | others],
        else: others
   end
+
+  # "As long as enchanted creature is red": of what the source is attached to, asked of the source.
+  defp of_host?({:attached_to, _}), do: true
+  defp of_host?({:not, condition}), do: of_host?(condition)
+  defp of_host?(_condition), do: false
 
   # "As long as you control an artifact, ~ has menace" asks what the permanents are, which asks
   # what static abilities apply to them: to tell whether one does, types are those of layer 4

@@ -4182,7 +4182,7 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, p, {:sacrifice_n, n, kind, who}) do
     q = who(s, spell, who)
     least = if(q == p and is_integer(n), do: n, else: 1)
-    q != nil and length(sacrificeable(s, q, kind)) >= least
+    q != nil and length(sacrificeable(s, q, but_host(s, spell, kind))) >= least
   end
 
   defp possible?(s, spell, _p, {:remove_counter_of_choice, :source}) do
@@ -4464,7 +4464,14 @@ defmodule Doppelgang.Resolution do
   # "Other than enchanted creature": what the ability's source is attached to.
   defp but_host(s, spell, {kind, filters}) when is_list(filters) do
     host = spell.ability && attached_to(s, spell.ability.source)
-    {kind, Enum.map(filters, &if(&1 == :not_host, do: {:not_ids, List.wrap(host)}, else: &1))}
+    source = spell.ability && spell.ability.source
+
+    {kind,
+     Enum.map(filters, fn
+       :not_host -> {:not_ids, List.wrap(host)}
+       :another -> {:not_ids, List.wrap(source)}
+       filter -> filter
+     end)}
   end
 
   defp but_host(_s, _spell, kind), do: kind
@@ -14919,6 +14926,12 @@ defmodule Doppelgang.Resolution do
 
   defp target_filters(filters, spell, s) do
     Enum.map(filters, fn
+      {:combat_with, how, {:target, i}} ->
+        {:combat_with, how, Enum.at(spell.targets, i)}
+
+      {:combat_with, how, :subject} ->
+        {:combat_with, how, {:permanent, spell.ability && spell.ability.subject}}
+
       {who, {:target, i}} when who in [:controller, :owner, :attached_to] ->
         {who, Enum.at(spell.targets, i)}
 

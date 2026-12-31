@@ -180,11 +180,16 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
-  defp asked(%State{pending: {:choose_colour, p, id, _}}),
+  defp asked(%State{pending: {:choose_colour, p, id, _}} = s),
     do: %Decision{
       player: p,
       kind: :colour,
-      options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      options:
+        for(
+          c <- ~w(W U B R G)a,
+          not match?(%{card: %{choose_colour: {:not, ^c}}}, State.permanent(s, id)),
+          do: {:colour, c}
+        ),
       context: %{permanent: id}
     }
 

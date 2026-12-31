@@ -777,6 +777,16 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and length(game.players[&1].graveyard) >= n))
 
+  def holds?(game, :most_cards_in_hand, player, _object) do
+    size = &cards(game.players[&1].hand)
+    Enum.all?(game.order, &(&1 == player or size.(&1) < size.(player)))
+  end
+
+  def holds?(game, {:graveyard_mana_values_at_least, n}, player, _object) do
+    values = for o <- game.players[player].graveyard, uniq: true, do: Card.mana_value(o.card)
+    length(values) >= n
+  end
+
   def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
@@ -857,6 +867,7 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
+  def holds?(_game, {:source_is, :monstrous}, _player, %Doppelgang.Object{} = o), do: o.monstrous
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
   # "You own a card in exile that has an Adventure."
   def holds?(game, {:owns_in_exile, filters}, player, _object) do
