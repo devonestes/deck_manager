@@ -846,6 +846,17 @@ defmodule Doppelgang.Characteristics do
   def hexproof_from?(game, %Object{} = object, source),
     do: has_any_quality?(game, source, hexproof_from(game, object))
 
+  @doc """
+  101.2: "~ can't be the target of black spells or abilities from black sources", whoever controls them
+  (`{:untargetable_by, :both | :spells, quality}`, printed on the card).
+  """
+  def untargetable_by?(game, %Object{card: card}, source, spell?) do
+    case for {:untargetable_by, what, q} <- card.keywords, what == :both or spell?, do: q do
+      [] -> false
+      qualities -> has_any_quality?(game, source, qualities)
+    end
+  end
+
   defp hexproof_from(game, object) do
     for {:hexproof_from, q} <- keywords(game, object),
         q <- if(q == :own_colours, do: own_colours(game, object), else: [q]),

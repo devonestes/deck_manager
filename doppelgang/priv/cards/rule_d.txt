@@ -625,3 +625,15 @@ Glorious Enforcer {5}{W}{W}
 Creature — Angel 5/5
 Flying, lifelink
 At the beginning of each combat, if you have more life than an opponent, this creature gains double strike until end of turn.
+
+Mercenary Informer {2}{W}
+Creature — Human Rebel Mercenary 2/1
+This creature can't be the target of black spells or abilities from black sources.
+{2}{W}: Put target nontoken Mercenary on the bottom of its owner's library.
+
+Dragon Wings {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has flying.
+Cycling {1}{U} ({1}{U}, Discard this card: Draw a card.)
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.

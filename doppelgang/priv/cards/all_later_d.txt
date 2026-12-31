@@ -329,6 +329,11 @@ Legendary Creature — Dwarf Cleric 3/3
 When Barrowin enters, venture into the dungeon. (Enter the first room or advance to the next room.)
 Whenever Barrowin attacks, return up to one creature card with mana value 3 or less from your graveyard to the battlefield if you've completed a dungeon.
 
+Bartel Runeaxe {3}{B}{R}{G}
+Legendary Creature — Giant Warrior 6/5
+Vigilance
+Bartel Runeaxe can't be the target of Aura spells.
+
 Battering Wurm {6}{G}
 Creature — Wurm 4/3
 Bloodthirst 1 (If an opponent was dealt damage this turn, this creature enters with a +1/+1 counter on it.)
@@ -1364,9 +1369,34 @@ Draconian Cylix {3}
 Artifact
 {2}, {T}, Discard a card at random: Regenerate target creature.
 
+Dragon Breath {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has haste.
+{R}: Enchanted creature gets +1/+0 until end of turn.
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.
+
 Dragon Cultist {4}{R}
 Legendary Enchantment — Background
 Commander creatures you own have "At the beginning of your end step, if a source you controlled dealt 5 or more damage this turn, create a 4/4 red Dragon creature token with flying."
+
+Dragon Fangs {1}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has trample.
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.
+
+Dragon Scales {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+2 and has vigilance.
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.
+
+Dragon Shadow {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+0 and has fear. (It can't be blocked except by artifact creatures and/or black creatures.)
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.
 
 Drannith Healer {1}{W}
 Creature — Human Cleric 2/2
@@ -2661,6 +2691,10 @@ Karametra's Blessing {W}
 Instant
 Target creature gets +2/+2 until end of turn. If it's an enchanted creature or enchantment creature, it also gains hexproof and indestructible until end of turn. (It can't be the target of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy it.)
 
+Karplusan Strider {3}{G}
+Creature — Yeti 3/4
+This creature can't be the target of blue or black spells.
+
 Kathari Bomber {1}{B}{R}
 Creature — Bird Shaman 2/2
 Flying
@@ -3920,6 +3954,11 @@ Instant
 Buyback—Sacrifice a land. (You may sacrifice a land in addition to any other costs as you cast this spell. If you do, put this card into your hand as it resolves.)
 You gain 2 life.
 
+Rebel Informer {2}{B}
+Creature — Human Mercenary Rebel 1/2
+This creature can't be the target of white spells or abilities from white sources.
+{3}: Put target nontoken Rebel on the bottom of its owner's library.
+
 Reckless Bushwhacker {2}{R}
 Creature — Goblin Warrior Ally 2/1
 Surge {1}{R} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)
@@ -4557,6 +4596,12 @@ Devoid (This card has no color.)
 Ingest (Whenever this creature deals combat damage to a player, that player exiles the top card of their library.)
 {2}: This creature gets +1/+1 until end of turn.
 
+Smoke Shroud {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has flying.
+When a Ninja you control enters, you may return this card from your graveyard to the battlefield attached to that creature.
+
 Smoldering Marsh
 Land — Swamp Mountain
 ({T}: Add {B} or {R}.)
@@ -4813,6 +4858,11 @@ Creature — Phoenix 4/2
 Flying
 If it's neither day nor night, it becomes day as this creature enters.
 Whenever day becomes night or night becomes day, you may pay {1}{R}. If you do, return this card from your graveyard to the battlefield tapped.
+
+Suq'Ata Firewalker {1}{U}{U}
+Creature — Human Wizard 0/1
+This creature can't be the target of red spells or abilities from red sources.
+{T}: This creature deals 1 damage to any target.
 
 Surprise Deployment {3}{W}
 Instant

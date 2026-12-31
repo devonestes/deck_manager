@@ -752,4 +752,29 @@ defmodule Doppelgang.RuleDTest do
 
     assert mine(s, first, "Anurid Brushhopper") != []
   end
+
+  test "not the target of black spells or abilities, its controller's either" do
+    {s, first, _} = two()
+    {[informer, bear], s} = put_all(s, first, ["Mercenary Informer", "Grizzly Bears"])
+    {id, s} = give(s, first, "Undying Evil")
+    s = act!(s, {:cast, id})
+    assert {:target, {:permanent, bear}} in options(s)
+    refute {:target, {:permanent, informer}} in options(s)
+  end
+
+  test "an Aura from the graveyard, on what entered" do
+    {s, first, _} = two()
+    s = buried(s, first, "Dragon Wings")
+    s = plays(s, first, "Craw Wurm", [:accept, :yes])
+    wurm = only(s, first, "Craw Wurm").id
+    assert has?(s, wurm, :flying)
+  end
+
+  test "a clash won returns the spell to its owner's hand" do
+    {s, first, second} = two()
+    s = s |> top(first, "Craw Wurm") |> top(first, "Plains") |> top(second, "Plains")
+    s = plays(s, first, "Research the Deep")
+    assert "Research the Deep" in hand(s, first)
+    refute "Research the Deep" in graveyard(s, first)
+  end
 end

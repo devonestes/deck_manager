@@ -585,6 +585,7 @@ defmodule Doppelgang.Target do
   defp protected?(game, o, card, caster, spell?),
     do:
       Characteristics.protected_from?(game, o, card) or
+        Characteristics.untargetable_by?(game, o, card, spell?) or
         (spell? and Characteristics.has?(game, o, {:protection, :spells})) or
         (not spell? and o.controller != caster and
            Characteristics.has?(game, o, {:hexproof_from, :abilities})) or

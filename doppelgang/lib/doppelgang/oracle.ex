@@ -35056,6 +35056,22 @@ defmodule Doppelgang.Oracle do
         triggers = dd_replace(triggers, {:return_to_hand, :source}, {:return_source_to_hand})
         {add(card, :graveyard_triggers, triggers), spell_text, tokens}
 
+      # 101.2: "~ can't be the target of black spells or abilities from black sources."
+      match =
+          m.(
+            ~r/^~ can't be the target of (\w+)(?: or (\w+))? spells( or abilities from \1 sources)?\.$/
+          ) ->
+        [_, a, b, both] = match ++ List.duplicate("", 4 - length(match))
+        what = if both == "", do: :spells, else: :both
+
+        keywords =
+          for q <- [a, b], q != "" do
+            {:untargetable_by, what,
+             quality(q) || quality(q <> "s") || throw({:unsupported, line})}
+          end
+
+        {add(card, :keywords, keywords), spell_text, tokens}
+
       # Keywords whose reminder text the grammar reads.
       said = dd_reminder(line) ->
         line(said, spell?, acc)
@@ -35647,6 +35663,11 @@ defmodule Doppelgang.Oracle do
         read = one_sentence(String.replace(text, "that creature's power", "its power"), ctx)
         said = inspect(Enum.drop(read.effects, length(ctx.effects)), limit: :infinity)
         if said =~ ~r/power, #{ctx.it}\}/, do: read
+
+      # 303.4f: an Aura from the graveyard, on what triggered the ability.
+      text == "return ~ from your graveyard to the battlefield attached to that creature" and
+          ctx.it == :subject ->
+        emit(ctx, {:return_source_attached, :subject})
 
       # 705: how many were won is X.
       text == "flip a coin until you lose a flip" ->
