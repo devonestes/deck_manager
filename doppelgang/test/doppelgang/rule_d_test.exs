@@ -446,4 +446,211 @@ defmodule Doppelgang.RuleDTest do
     refute Doppelgang.Condition.holds?(s, {:monarch_is, :opponent}, first)
     assert Doppelgang.Condition.holds?(%{s | monarch: second}, {:monarch_is, :opponent}, first)
   end
+
+  describe "more keywords" do
+    test "embalm: a white Zombie token that's a copy" do
+      {s, first, _} = two()
+      s = buried(s, first, "Tah-Crop Skirmisher")
+      [card] = State.player(s, first).graveyard
+      s = s |> act!({:activate_in_graveyard, card.id, 0}) |> pay() |> resolve()
+      token = only(s, first, "Tah-Crop Skirmisher")
+      assert token.token
+      assert Card.colours(token.card) == [:W]
+      assert :zombie in token.card.subtypes and :snake in token.card.subtypes
+      assert graveyard(s, first) == []
+    end
+
+    test "transmute finds a card of the same mana value" do
+      {s, first, _} = two()
+
+      s =
+        s
+        |> top(first, "Hill Giant")
+        |> top(first, "Centaur Courser")
+        |> top(first, "Grizzly Bears")
+
+      {id, s} = give(s, first, "Drift of Phantasms")
+      s = s |> act!({:activate_in_hand, id, 0}) |> pay()
+      s = pass_until(s, &(decision(&1).kind != :priority))
+      found = for {_, card} <- options(s), is_integer(card), do: card
+      names = for o <- State.player(s, first).library, o.id in found, do: o.card.name
+      assert Enum.uniq(names) == ["Centaur Courser"]
+    end
+
+    test "conspire copies the spell" do
+      {s, first, second} = two()
+      {_, s} = put_all(s, first, ["Hill Giant", "Raging Goblin"])
+      {id, s} = give(s, first, "Burn Trail")
+
+      s =
+        s
+        |> act!({:cast, id})
+        |> asked([:copy, {:target, {:player, second}}])
+        |> finish(choose([{:target, {:player, second}}]))
+
+      assert life(s, second) == 14
+    end
+
+    test "amplify counts the cards in hand of its type" do
+      {s, first, _} = two()
+      {_, s} = give(s, first, "Craw Wurm")
+      {_, s} = give(s, first, "Glowering Rogon")
+      s = plays(s, first, "Glowering Rogon")
+      assert counters(s, only(s, first, "Glowering Rogon").id, :p1p1) == 1
+    end
+
+    test "tribute: the opponent chooses" do
+      {s, first, second} = two()
+      {id, s} = give(s, first, "Fanatic of Xenagos")
+      s = s |> cast(id) |> pass_until(&(decision(&1).kind == :enter_with))
+      assert decision(s).player == second
+      paid = s |> act!({:enter_with, [{:tribute, 1}]}) |> finish()
+      assert size(paid, only(paid, first, "Fanatic of Xenagos").id) == {4, 4}
+      not_paid = s |> act!({:enter_with, []}) |> finish()
+      fanatic = only(not_paid, first, "Fanatic of Xenagos").id
+      assert size(not_paid, fanatic) == {4, 4}
+      assert has?(not_paid, fanatic, :haste)
+      refute has?(paid, only(paid, first, "Fanatic of Xenagos").id, :haste)
+    end
+
+    test "read ahead starts at the chapter chosen" do
+      {s, first, _} = two()
+      n = length(State.hand(s, first))
+      s = plays(s, first, "Love Song of Night and Day", [{:enter_with, [{:lore, 2}]}])
+      assert counters(s, only(s, first, "Love Song of Night and Day").id, :lore) == 2
+      assert length(State.hand(s, first)) == n
+      assert mine(s, first, "Bird") != []
+    end
+
+    test "enlist adds the tapped creature's power" do
+      {s, first, _} = start()
+      {[crusher, giant], s} = put_all(s, first, ["Barkweave Crusher", "Hill Giant"])
+      s = s |> to_attacks() |> act!({:attack, crusher}) |> act!(:done)
+      s = finish(s, choose([{:choose, giant}, {:permanent, giant}]))
+      assert State.permanent(s, giant).tapped
+      assert {5, _} = size(s, crusher)
+    end
+
+    test "surge and prowl have their turns" do
+      {s, first, second} = two()
+      {surge, s} = give(s, first, "Crush of Tentacles")
+      {prowl, s} = give(s, first, "Earwig Squad")
+      refute {:cast_with, surge, :surge} in options(s)
+      refute {:cast_with, prowl, :prowl} in options(s)
+      s = plays(s, first, "Hill Giant")
+      assert {:cast_with, surge, :surge} in options(s)
+      {goblin, s} = put(s, first, "Raging Goblin")
+      s = s |> deal(goblin, {:player, second}, 1, :combat_damage) |> settle()
+      assert {:cast_with, prowl, :prowl} in options(s)
+    end
+
+    test "cipher: a copy each time the creature deals combat damage" do
+      {s, first, second} = two()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {id, s} = give(s, first, "Shadow Slice")
+
+      s =
+        s
+        |> cast(id, [{:player, second}])
+        |> finish(fn d -> Enum.find(d.options, hd(d.options), &(inspect(&1) =~ "#{bear}")) end)
+
+      assert life(s, second) == 17
+      assert [%{card: %{name: "Shadow Slice"}}] = State.player(s, first).exile
+      s = deal(s, bear, {:player, second}, 2, :combat_damage)
+      s = settle(s, choose([{:target, {:player, second}}, :accept]))
+      assert life(s, second) == 12
+      assert length(State.player(s, first).exile) == 1
+    end
+
+    test "{Q} untaps, and only what's tapped" do
+      {s, first, _} = two()
+      {gleaner, s} = put(s, first, "Farmstead Gleaner")
+      refute {:activate, gleaner, 0} in options(s)
+      s = State.tap(s, gleaner) |> activate(gleaner, 0) |> resolve()
+      refute State.permanent(s, gleaner).tapped
+      assert counters(s, gleaner, :p1p1) == 1
+    end
+
+    test "the world rule: the newest stays" do
+      {s, first, _} = two()
+      s = plays(s, first, "Concordant Crossroads")
+      s = plays(s, first, "Storm World")
+      assert mine(s, first, "Concordant Crossroads") == []
+      assert mine(s, first, "Storm World") != []
+    end
+
+    test "cards exiled for X" do
+      {s, first, _} = two()
+      s = Enum.reduce(1..3, s, fn _, s -> buried(s, first, "Grizzly Bears") end)
+      n = length(State.hand(s, first))
+      {id, s} = give(s, first, "Skeletal Scrying")
+      s = s |> act!({:cast, id}) |> asked([{:x, 2}]) |> finish()
+      assert length(State.hand(s, first)) == n + 2
+      assert Enum.count(graveyard(s, first), &(&1 == "Grizzly Bears")) == 1
+    end
+  end
+
+  describe "times and who may" do
+    test "destroyed at end of combat" do
+      {s, first, second} = start()
+      {[specter], s} = put_all(s, second, ["Dread Specter"])
+      {giant, s} = put(s, first, "Trained Armodon")
+      s = s |> to_attacks() |> attack([giant]) |> block([{specter, giant}])
+      s = pass_until(s, &(&1.step == :main2 and &1.stack == []))
+      refute on_battlefield?(s, giant)
+    end
+
+    test "any player may activate it" do
+      {s, first, second} = two()
+      {wall, s} = put(s, second, "Quicksilver Wall")
+      s = s |> activate(wall, 0) |> resolve()
+      refute on_battlefield?(s, wall)
+      assert "Quicksilver Wall" in hand(s, second)
+      assert first != second
+    end
+
+    test "only when attacked" do
+      {s, first, second} = start()
+      {bear, s} = put(s, second, "Grizzly Bears")
+      s = rich(s, first, 1)
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :main1 and &1.priority == first))
+      {id, s} = give(s, first, "Just Fate")
+      refute {:cast, id} in options(s)
+      s = pass_until(s, &(&1.step == :declare_attackers))
+      s = s |> act!({:attack, bear}) |> act!(:done)
+      s = pass_until(s, &(&1.priority == first))
+      assert {:cast, id} in options(s)
+      s = s |> cast(id, [{:permanent, bear}]) |> resolve()
+      refute on_battlefield?(s, bear)
+    end
+
+    test "a card discarded at random as a cost" do
+      {s, first, second} = two()
+      hand = State.hand(s, first)
+      {id, s} = give(s, first, "Sonic Burst")
+      s = s |> cast(id, [{:player, second}]) |> resolve()
+      assert life(s, second) == 16
+      assert length(State.hand(s, first)) == length(hand) - 1
+    end
+
+    test "a land that shows a card of either type, or enters tapped" do
+      {s, first, _} = table()
+      {trail, s} = give(s, first, "Game Trail")
+      {forest, s} = give(s, first, "Forest")
+      s = act!(s, {:play_land, trail})
+      assert {:behold, forest} in options(s)
+      shown = act!(s, {:behold, forest})
+      refute only(shown, first, "Game Trail").tapped
+      assert only(act!(s, :decline), first, "Game Trail").tapped
+    end
+
+    test "a flip card turns into its other half" do
+      {s, first, _} = two()
+      {student, s} = put(s, first, "Jushi Apprentice")
+      s = Enum.reduce(1..9, s, fn _, s -> s |> give(first, "Plains") |> elem(1) end)
+      s = s |> activate(student, 0) |> resolve()
+      assert State.permanent(s, student).card.name == "Tomoya the Revealer"
+      assert size(s, student) == {2, 3}
+    end
+  end
 end

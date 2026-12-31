@@ -254,7 +254,7 @@ defmodule Doppelgang.Rules do
       options:
         case State.permanent(s, id).pay_life_or_tap do
           # 701.4a: what's beheld, on the battlefield or in the hand.
-          {:behold, _} = behold ->
+          {kind, _} = behold when kind in [:behold, :reveal] ->
             for(i <- Casting.beholdable(s, p, behold), do: {:behold, i}) ++ [:decline]
 
           n ->
@@ -335,6 +335,14 @@ defmodule Doppelgang.Rules do
   end
 
   # 702.82: any number of what may be devoured, one at a time (what entered with it isn't there yet).
+  defp as_enters(_s, :with, _p, %{enters_choices: [%{tribute: n} | _]}),
+    do: {:enter_with, [{:enter_with, [{:tribute, n}]}, {:enter_with, []}]}
+
+  defp as_enters(_s, :with, _p, %{enters_choices: [:read_ahead | _]} = o) do
+    last = Enum.max(for %{when: {:chapter, n}} <- o.card.triggers, do: n)
+    {:enter_with, for(n <- 1..last, do: {:enter_with, [{:lore, n}]})}
+  end
+
   defp as_enters(s, :with, p, %{enters_choices: [%{devour: n, of: of} | _]} = o) do
     food =
       for other <- s.battlefield,
@@ -1102,6 +1110,19 @@ defmodule Doppelgang.Rules do
     do: %{s | attack_targets: Map.put(s.attack_targets, id, what)}
 
   defp enter_with(s, id, {:counter, kind}), do: enter_with(s, id, {:counter, kind, 1})
+
+  defp enter_with(s, _id, {:counter, _kind, 0}), do: s
+
+  # 702.104a: the counters an opponent chose to put on it, and that they did.
+  defp enter_with(s, id, {:tribute, n}) do
+    s
+    |> enter_with(id, {:counter, :p1p1, n})
+    |> State.update_permanent(id, &%{&1 | paid: Map.put(&1.paid, :tribute, 1)})
+  end
+
+  # 702.155a: the chapter a Saga with read ahead starts from.
+  defp enter_with(s, id, {:lore, n}),
+    do: State.update_permanent(s, id, &%{&1 | counters: Map.put(&1.counters, :lore, n)})
 
   defp enter_with(s, id, {:counter, kind, n}) do
     n = State.counters_put(s, State.permanent(s, id), kind, n)

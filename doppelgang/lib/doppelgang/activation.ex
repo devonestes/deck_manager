@@ -74,7 +74,17 @@ defmodule Doppelgang.Activation do
           activatable?(s, p, o, ability),
           do: {:activate_in_exile, o.id, i}
 
-    on_battlefield ++ in_hand ++ in_graveyard ++ in_exile
+    on_battlefield ++ of_others(s, p) ++ in_hand ++ in_graveyard ++ in_exile
+  end
+
+  # 602.2: "Any player may activate this ability." (`anyone: true`)
+  defp of_others(s, p) do
+    for o <- s.battlefield,
+        o.controller != p,
+        {%{kind: :activated, anyone: true} = ability, i} <- Enum.with_index(o.card.abilities),
+        not restricted?(s, o),
+        activatable?(s, p, o, ability),
+        do: {:activate, o.id, i}
   end
 
   # 602.5: "Activated abilities of sources with the chosen name can't be activated unless they're
@@ -481,6 +491,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
+  # 107.6, 302.6.
+  defp payable?(s, _p, o, :untap_self, _except), do: o.tapped and not sick?(s, o)
   defp payable?(_s, _p, o, :tap_self, _except), do: not o.tapped
 
   defp payable?(s, _p, o, :sacrifice, _except),
@@ -493,6 +505,10 @@ defmodule Doppelgang.Activation do
 
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
+
+  defp payable?(s, p, _o, {:discard_random, n}, _except),
+    do: length(State.hand(s, p)) >= n
+
   defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :bottom_from_graveyard, _except), do: true
@@ -566,6 +582,20 @@ defmodule Doppelgang.Activation do
 
   defp counters(o, :any), do: o.counters |> Map.values() |> Enum.sum()
   defp counters(o, kind), do: Map.get(o.counters, kind, 0)
+
+  @doc "701.9b: `p` discards `n` cards at random."
+  def discard_random(s, p, n) do
+    Enum.reduce(1..n//1, s, fn _, s ->
+      case State.hand(s, p) do
+        [] ->
+          s
+
+        hand ->
+          {i, rng} = :rand.uniform_s(length(hand), s.rng)
+          %{s | rng: rng} |> State.discard(p, Enum.at(hand, i - 1).id) |> elem(1)
+      end
+    end)
+  end
 
   @doc "302.6: a summoning-sick creature without haste can't pay {T}."
   def sick?(game, o),
@@ -721,6 +751,14 @@ defmodule Doppelgang.Activation do
   end
 
   defp pay(s, :tap, source, _ability), do: State.tap(s, source)
+
+  defp pay(s, :untap_self, source, _ability) do
+    s
+    |> State.update_permanent(source, &Doppelgang.Turn.untap_permanent/1)
+    |> State.event({:untap, source})
+    |> State.event({:becomes_untapped, source})
+  end
+
   defp pay(s, :tap_self, source, _ability), do: State.tap(s, source)
 
   # 702.151: "Unattach this".
@@ -813,6 +851,9 @@ defmodule Doppelgang.Activation do
   end
 
   # Discarding the whole hand as a cost.
+  defp pay(s, {:discard_random, n}, _source, ability),
+    do: discard_random(s, ability.controller, n)
+
   defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 
   # 701.17a: milling a card puts the top card of the library into the graveyard.

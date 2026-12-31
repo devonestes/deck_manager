@@ -70,6 +70,9 @@ defmodule Doppelgang.Oracle.Conditions do
     "offspring" => :offspring,
     "squad" => :squad,
     "sneak" => :sneak,
+    "surge" => :surge,
+    "prowl" => :prowl,
+    "freerunning" => :freerunning,
     "mayhem" => :mayhem
   }
 

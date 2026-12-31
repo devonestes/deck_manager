@@ -2360,8 +2360,15 @@ defmodule Doppelgang.Triggers do
           do: (n -> n + to - from)
 
     case State.permanent(s, id) do
-      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(s, o, 0, n - since)
-      _ -> []
+      # 702.155a: with read ahead, only of the chapter it starts from.
+      %{counters: %{lore: n}, card: %{enters_choosing: :read_ahead}} = o when n - since > 0 ->
+        chapters(s, o, n - since - 1, n - since)
+
+      %{counters: %{lore: n}} = o when n - since > 0 ->
+        chapters(s, o, 0, n - since)
+
+      _ ->
+        []
     end
   end
 

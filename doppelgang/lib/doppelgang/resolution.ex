@@ -7304,6 +7304,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each_token, _effect}), do: nil
   defp target_index({:flip_coin}), do: nil
   defp target_index({:clash}), do: nil
+  defp target_index({:enlist}), do: :source
+  defp target_index({:enlisted, which}), do: which
   defp target_index({:encode, which}), do: which
   defp target_index({:exile_self_suspended, _n}), do: nil
   defp target_index({:flip_until_lost}), do: nil
@@ -13029,6 +13031,31 @@ defmodule Doppelgang.Resolution do
     s
     |> State.update_spell(spell.id, &%{&1 | then_exile: true})
     |> State.add_effect(id, %{triggers: [trigger], until: :indefinite})
+  end
+
+  # 702.154a: as it attacks, a nonattacking creature that could be tapped for a cost, tapped to add
+  # its power to the attacker's.
+  defp apply_effect(s, {:enlist}, _spell, {:permanent, id}) do
+    ids =
+      for o <- Characteristics.creatures(s),
+          o.controller == State.permanent(s, id).controller,
+          o.id != id and not o.tapped and o.id not in s.attackers,
+          not Doppelgang.Activation.sick?(s, o),
+          do: o.id
+
+    if ids == [],
+      do: s,
+      else: {:then, [{:each_chosen, {0, 1}, {:creature, [{:ids, ids}]}, [{:enlisted, :each}]}], s}
+  end
+
+  defp apply_effect(s, {:enlisted, _}, spell, {:permanent, id}) do
+    power = Characteristics.power(s, State.permanent(s, id))
+    s = State.tap(s, id)
+    source = spell.ability.source
+
+    if State.permanent(s, source),
+      do: apply_effect(s, {:pump, power, 0, :source}, spell, {:permanent, source}),
+      else: s
   end
 
   # 702.112a: if it isn't renowned, N +1/+1 counters, and it becomes renowned.

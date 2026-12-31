@@ -232,7 +232,8 @@ defmodule Doppelgang.Damage do
 
   # Those that stop everything come first, so that the others aren't used up for nothing (616.1).
   defp shields(s) do
-    turn = for %{shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
+    # (`shield: :regenerate` is no shield against damage.)
+    turn = for %{shield: %{} = shield} = e <- s.effects, do: {e, shield, e.player, e.by}
 
     lasting =
       for o <- Characteristics.saying(s, :prevents),

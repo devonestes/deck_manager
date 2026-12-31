@@ -862,6 +862,17 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:monarch_is, :opponent}, player, _object),
     do: game.monarch not in [nil, player]
 
+  def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
+
+  def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
+    do: Enum.any?(game.players, fn {p, o} -> p != player and length(o.graveyard) >= n end)
+
+  def holds?(game, {:step_in, steps}, _player, _object), do: game.step in steps
+
+  # 508.6: "if you've been attacked this step".
+  def holds?(game, :attacked_this_step, player, _object),
+    do: game.step == :declare_attackers and game.active != player and game.attackers != []
+
   # 700.8d: a creature in your party of each of the four types.
   def holds?(game, :full_party, player, _object), do: Doppelgang.Tally.party(game, player) >= 4
   def holds?(game, {:day_night, now}, _player, _object), do: game.day_night == now

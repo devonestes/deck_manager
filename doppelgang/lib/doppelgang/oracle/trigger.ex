@@ -1596,6 +1596,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp verb([{:word, w} | rest]) when w in ["discards", "discard"], do: discarded(rest)
 
+  defp verb([{:word, "cycle"}, {:word, a}, {:noun, :card} | rest]) when a in ["a", "another"],
+    do: {:ok, {:acts, [:cycle], %{}}, rest}
+
   defp verb([{:word, w}, :self | rest]) when w in ["cycles", "cycle"],
     do: {:ok, :cycles_self, rest}
 

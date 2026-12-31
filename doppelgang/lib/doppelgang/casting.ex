@@ -1909,7 +1909,12 @@ defmodule Doppelgang.Casting do
   # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
   # a sacrifice for each once X is chosen; so is "pay X life" (`{:life_x}`).
   defp x_costs?(costs) when is_list(costs),
-    do: Enum.any?(costs, &(&1 in [{:life_x}, {:blight_x}] or match?({:sacrifice_x, _}, &1)))
+    do:
+      Enum.any?(
+        costs,
+        &(&1 in [{:life_x}, {:blight_x}] or
+            match?({kind, _} when kind in [:sacrifice_x, :each_x], &1))
+      )
 
   defp x_costs?(_costs), do: false
 
@@ -1984,6 +1989,8 @@ defmodule Doppelgang.Casting do
   defp with_x_costs(costs, n) do
     Enum.flat_map(costs, fn
       {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      # "Exile X cards from your graveyard": one of a cost for each.
+      {:each_x, cost} -> List.duplicate(cost, n)
       # 701.68: X -1/-1 counters on one creature of theirs (none, for 0).
       {:blight_x} when n == 0 -> []
       {:blight_x} -> [{:choose_a, {:put_counters, :m1m1, n, {:creature, [{:controller, :you}]}}}]
@@ -1997,6 +2004,9 @@ defmodule Doppelgang.Casting do
       # Without those that have to stay to make the mana for it.
       {:sacrifice_x, r} ->
         enough?(s, p, {:cost, :sacrifice, r}, n, nil, id, with_x(mana, n))
+
+      {:each_x, cost} ->
+        can_pay?(s, p, List.duplicate(cost, n), nil, id, with_x(mana, n))
 
       {:blight_x} ->
         n <= reduction(s, p, {:greatest_toughness, {:creature, [{:controller, :you}]}})
@@ -2225,7 +2235,17 @@ defmodule Doppelgang.Casting do
   701.4a: what `p` may choose to behold: the permanents they control with that subtype and the
   cards with it in their hand (but not `self`, the card being cast).
   """
-  def beholdable(s, p, {:behold, subtype}, self \\ nil) do
+  def beholdable(s, p, what, self \\ nil)
+
+  # (Of cards in hand only: "you may reveal an Elf card from your hand".)
+  def beholdable(s, p, {:reveal, filters}, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(filters, &Target.card_holds?(o.card, &1)),
+        do: o.id
+  end
+
+  def beholdable(s, p, {:behold, subtype}, self) do
     for(
       o <- s.battlefield,
       o.controller == p,
@@ -3571,7 +3591,7 @@ defmodule Doppelgang.Casting do
     tapped ++
       others ++
       exiled ++
-      for({kind, n} <- costs, kind in [:life, :energy], do: {:cost, kind, n}) ++
+      for({kind, n} <- costs, kind in [:life, :energy, :discard_random], do: {:cost, kind, n}) ++
       for({:forages} <- costs, do: {:cost, :forages, nil})
   end
 
@@ -3604,6 +3624,7 @@ defmodule Doppelgang.Casting do
     # (119.4b: a player whose life total is below 0 pays 0 life all the same.)
     State.can_pay_life?(s, p, life) and State.player(s, p).energy >= energy and
       hand_pays?(s, p, choices, source, self) and
+      random_left?(s, p, costs, choices, self) and
       choices
       |> Enum.frequencies()
       |> Enum.all?(fn
@@ -3614,6 +3635,17 @@ defmodule Doppelgang.Casting do
         {choice, n} ->
           enough?(s, p, choice, n, source, self, mana)
       end)
+  end
+
+  # Whether there are cards to discard at random besides those discarded by choice.
+  defp random_left?(s, p, costs, choices, self) do
+    case Enum.sum(for {:discard_random, n} <- costs, do: n) do
+      0 ->
+        true
+
+      n ->
+        Enum.count(State.hand(s, p), &(&1.id != self)) >= n + Enum.count(choices, &from_hand?/1)
+    end
   end
 
   # Whether the hand has a card of its own for each of the `choices` paid from it: one land
@@ -3839,7 +3871,7 @@ defmodule Doppelgang.Casting do
   # "Exile another creature card from your graveyard".
   defp choosable(s, p, {:cost, :exile, {:other_card, types}}, _source, self) do
     for o <- s |> State.player(p) |> graveyard_without(self),
-        Enum.any?(types, &(&1 in o.card.types)),
+        types == [] or Enum.any?(types, &(&1 in o.card.types)),
         do: o.id
   end
 
@@ -3950,7 +3982,7 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :choose, {:reveal, filters}}, _source, self) do
     for o <- State.hand(s, p),
         o.id != self,
-        Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+        Enum.any?(filters, &Target.card_holds?(o.card, &1)),
         do: o.id
   end
 
@@ -5679,6 +5711,10 @@ defmodule Doppelgang.Casting do
     |> Doppelgang.Events.apply({:pay_life, p, n})
     |> continue(p, id, rest, cost)
   end
+
+  # 701.9b: "discard a card at random".
+  defp pay_cost(s, p, id, [{:cost, :discard_random, n} | rest], cost),
+    do: s |> Activation.discard_random(p, n) |> continue(p, id, rest, cost)
 
   # 701.57.
   defp pay_cost(s, p, id, [{:cost, :forages, _} | rest], cost),

@@ -335,3 +335,192 @@ Demonic Collusion {3}{B}{B}
 Sorcery
 Buyback—Discard two cards. (You may discard two cards in addition to any other costs as you cast this spell. If you do, put this card into your hand as it resolves.)
 Search your library for a card, put that card into your hand, then shuffle.
+
+Tah-Crop Skirmisher {1}{U}
+Creature — Snake Warrior 2/1
+Embalm {3}{U} ({3}{U}, Exile this card from your graveyard: Create a token that's a copy of it, except it's a white Zombie Snake Warrior with no mana cost. Embalm only as a sorcery.)
+
+Drift of Phantasms {2}{U}
+Creature — Spirit 0/5
+Defender (This creature can't attack.)
+Flying
+Transmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)
+
+Burn Trail {3}{R}
+Sorcery
+Burn Trail deals 3 damage to any target.
+Conspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)
+
+Glowering Rogon {5}{G}
+Creature — Beast 4/4
+Amplify 1 (As this creature enters, put a +1/+1 counter on it for each Beast card you reveal in your hand.)
+
+Fanatic of Xenagos {1}{R}{G}
+Creature — Centaur Warrior 3/3
+Trample
+Tribute 1 (As this creature enters, an opponent of your choice may put a +1/+1 counter on it.)
+When this creature enters, if tribute wasn't paid, it gets +1/+1 and gains haste until end of turn.
+
+Love Song of Night and Day {2}{W}
+Enchantment — Saga
+Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)
+I — You and target opponent each draw two cards.
+II — Create a 1/1 white Bird creature token with flying.
+III — Put a +1/+1 counter on each of up to two target creatures.
+
+Barkweave Crusher {3}{G}
+Creature — Elemental Warrior 2/5
+Enlist (As this creature attacks, you may tap a nonattacking creature you control without summoning sickness. When you do, add its power to this creature's until end of turn.)
+
+Crush of Tentacles {4}{U}{U}
+Sorcery
+Surge {3}{U}{U} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)
+Return all nonland permanents to their owners' hands. If this spell's surge cost was paid, create an 8/8 blue Octopus creature token.
+
+Earwig Squad {3}{B}{B}
+Creature — Goblin Rogue 5/3
+Prowl {2}{B} (You may cast this for its prowl cost if you dealt combat damage to a player this turn with a Goblin or Rogue.)
+When this creature enters, if its prowl cost was paid, search target opponent's library for three cards and exile them. Then that player shuffles.
+
+Wings of the Guard {1}{W}
+Creature — Bird 1/1
+Flying
+Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+
+Khenra Eternal {1}{B}
+Creature — Zombie Jackal Warrior 2/2
+Afflict 1 (Whenever this creature becomes blocked, defending player loses 1 life.)
+
+Benthic Infiltrator {2}{U}
+Creature — Eldrazi Drone 1/4
+Devoid (This card has no color.)
+Ingest (Whenever this creature deals combat damage to a player, that player exiles the top card of their library.)
+This creature can't be blocked.
+
+Marchesa's Infiltrator {2}{U}
+Creature — Human Rogue 1/1
+Dethrone (Whenever this creature attacks the player with the most life or tied for most life, put a +1/+1 counter on it.)
+Whenever this creature deals combat damage to a player, draw a card.
+
+Grim Harvest {1}{B}
+Instant
+Return target creature card from your graveyard to your hand.
+Recover {2}{B} (When a creature is put into your graveyard from the battlefield, you may pay {2}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card.)
+
+Concordant Crossroads {G}
+World Enchantment
+All creatures have haste.
+
+Storm World {R}
+World Enchantment
+At the beginning of each player's upkeep, this enchantment deals X damage to that player, where X is 4 minus the number of cards in their hand.
+
+Farmstead Gleaner {3}
+Artifact Creature — Scarecrow 2/2
+This creature doesn't untap during your untap step.
+{2}, {Q}: Put a +1/+1 counter on this creature. ({Q} is the untap symbol.)
+
+Hidden Gibbons {G}
+Enchantment
+When an opponent casts an instant spell, if this permanent is an enchantment, it becomes a 4/4 Ape creature.
+
+Black Vise {1}
+Artifact
+As this artifact enters, choose an opponent.
+At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is the number of cards in their hand minus 4.
+
+Serra Ascendant {W}
+Creature — Human Monk 1/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+As long as you have 30 or more life, this creature gets +5/+5 and has flying.
+
+Order of Sacred Dusk {6}{W}{B}
+Creature — Vampire Knight 5/5
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Flying, lifelink, haste
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+Other Vampires you control have exalted.
+
+Sea of Clouds
+Land
+This land enters tapped unless you have two or more opponents.
+{T}: Add {W} or {U}.
+
+Nimana Skitter-Sneak {3}{B}
+Creature — Human Rogue 3/4
+As long as an opponent has eight or more cards in their graveyard, this creature gets +1/+0 and has menace. (It can't be blocked except by two or more creatures.)
+
+Shadow Slice {4}{B}
+Sorcery
+Target opponent loses 3 life.
+Cipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)
+
+Brotherhood Ambushers {4}{B}
+Creature — Human Assassin 6/3
+Freerunning {3}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)
+
+Fierce Guardianship {2}{U}
+Instant
+If you control a commander, you may cast this spell without paying its mana cost.
+Counter target noncreature spell.
+
+War Room
+Land
+{T}: Add {C}.
+{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card.
+
+Skeletal Scrying {X}{B}
+Instant
+As an additional cost to cast this spell, exile X cards from your graveyard.
+You draw X cards and you lose X life.
+
+Porcuparrot {3}{R}
+Creature — Bird Beast 3/4
+Mutate {2}{R} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)
+{T}: This creature deals X damage to any target, where X is the number of times this creature has mutated.
+
+Dread Specter {3}{B}
+Creature — Specter 2/2
+Whenever this creature blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat.
+
+Quicksilver Wall {2}{U}
+Creature — Wall 1/6
+Defender (This creature can't attack.)
+{4}: Return this creature to its owner's hand. Any player may activate this ability.
+
+Just Fate {2}{W}
+Instant
+Cast this spell only during the declare attackers step and only if you've been attacked this step.
+Destroy target attacking creature.
+
+Sonic Burst {1}{R}
+Instant
+As an additional cost to cast this spell, discard a card at random.
+Sonic Burst deals 4 damage to any target.
+
+Game Trail
+Land
+As this land enters, you may reveal a Mountain or Forest card from your hand. If you don't, this land enters tapped.
+{T}: Add {R} or {G}.
+
+Jushi Apprentice {1}{U}
+Creature — Human Wizard 1/2
+{2}{U}, {T}: Draw a card. If you have nine or more cards in hand, flip this creature.
+//
+Tomoya the Revealer
+Legendary Creature — Human Wizard 2/3
+{3}{U}{U}, {T}: Target player draws X cards, where X is the number of cards in your hand.
+
+Drannith Stinger {1}{R}
+Creature — Human Wizard 2/2
+Whenever you cycle another card, this creature deals 1 damage to each opponent.
+Cycling {1} ({1}, Discard this card: Draw a card.)
+
+Ogre Shaman {3}{R}{R}
+Creature — Ogre Shaman 3/3
+{2}, Discard a card at random: This creature deals 2 damage to any target.
+
+Wall of Junk {2}
+Artifact Creature — Wall 0/7
+Defender (This creature can't attack.)
+When this creature blocks, return it to its owner's hand at end of combat. (Return it only if it's on the battlefield.)
