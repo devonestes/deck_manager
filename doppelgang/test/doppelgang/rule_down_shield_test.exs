@@ -38,6 +38,26 @@ defmodule Doppelgang.RuleDownShieldTest do
     assert counters(State.turn_face_up(s, first, down), down, :p1p1) == 0
   end
 
+  test "morph for a cost besides mana, without the stack" do
+    for {name, card} <- [
+          {"Gathan Raiders", "Grizzly Bears"},
+          {"Dragon's Eye Savants", "Wind Drake"}
+        ] do
+      {s, first, _} = two()
+      {id, s} = give(s, first, name)
+      s = s |> cast_with(id, :morph) |> finish()
+      s = State.update_player(s, first, &%{&1 | hand: []})
+      [down] = for o <- s.battlefield, o.card.face_down, do: o.id
+      refute {:turn_face_up, down} in options(s)
+      {_, s} = give(s, first, card)
+      s = act!(s, {:turn_face_up, down})
+      s = if decision(s).kind == :priority, do: s, else: act!(s, hd(options(s)))
+      assert %{card: %{name: ^name}} = State.permanent(s, down)
+      refute Enum.any?(s.stack, &match?(%{ability: %{face_up: true}}, &1))
+      assert hand(s, first) == if(name == "Gathan Raiders", do: [], else: [card])
+    end
+  end
+
   describe "a shield for the turn" do
     test "prevents the next 1 damage, once" do
       {s, first, second} = two()
@@ -341,6 +361,120 @@ defmodule Doppelgang.RuleDownShieldTest do
       [squid] = for o <- s.battlefield, o.card.name == "Squid", do: o.id
       assert has?(s, squid, {:landwalk, :island})
       assert {:activate, assassin, 0} in options(s)
+    end
+  end
+
+  test "no more than twice each turn" do
+    {s, first, _} = two()
+    {bats, s} = put(s, first, "Vampire Bats")
+    s = s |> activate(bats, 0) |> finish() |> activate(bats, 0) |> finish()
+    assert size(s, bats) == {2, 1}
+    refute {:activate, bats, 0} in options(s)
+  end
+
+  test "any player may take it; if no one does, it happens" do
+    for {answers, cards, lost} <- [
+          {[:no, :no], 3, {0, 0}},
+          {[:no, :yes], 0, {0, 5}},
+          {[:yes], 0, {5, 0}}
+        ] do
+      {s, first, second} = two()
+      {id, s} = give(s, first, "Browbeat")
+      before = {length(hand(s, first)) - 1, life(s, first), life(s, second)}
+      s = cast(s, id, [{:player, first}])
+      s = pass_until(s, &(:yes in options(&1)))
+      s = Enum.reduce(answers, s, &act!(&2, &1)) |> finish()
+      {n, mine, theirs} = before
+
+      assert {length(hand(s, first)) - n, mine - life(s, first), theirs - life(s, second)} ==
+               {cards, elem(lost, 0), elem(lost, 1)}
+    end
+  end
+
+  test "turned face down, and up again; one without flying can't attack; islandwalk is no use" do
+    {s, first, second} = two()
+
+    {[wall, bear, drake], s} =
+      put_all(s, first, ["Wall of Deceit", "Grizzly Bears", "Wind Drake"])
+
+    s = s |> activate(wall, 0) |> finish()
+    assert {2, 2} == size(s, wall)
+    assert {:turn_face_up, wall} in options(s)
+
+    {_, s} = put(s, second, "Moat")
+    attackers = for {:attack, id} <- options(to_attacks(s)), do: id
+    assert drake in attackers and bear not in attackers
+
+    {walker, s} = put(s, first, "Shore Snapper")
+    s = State.add_effect(s, walker, %{keywords: [{:landwalk, :island}]})
+    {_, s} = put(s, second, "Island")
+    {giant, s} = put(s, second, "Hill Giant")
+
+    blocks? =
+      &Doppelgang.Combat.can_block?(&1, State.permanent(&1, giant), State.permanent(&1, walker))
+
+    refute blocks?.(s)
+    {_, s} = put(s, first, "Undertow")
+    assert blocks?.(s)
+  end
+
+  describe "a shield" do
+    test "divided among several" do
+      {s, first, second} = two()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {giant, s} = put(s, second, "Hill Giant")
+      {id, s} = give(s, first, "Remedy")
+
+      s =
+        cast_choosing(s, id, [
+          {:target, {:permanent, bear}},
+          {:target, {:player, first}},
+          :done,
+          {:divide, 2}
+        ])
+
+      s = finish(s)
+      before = life(s, first)
+      s = deal(s, giant, [{:permanent, bear}, {:player, first}], 3)
+      assert {State.permanent(s, bear).damage, before - life(s, first)} == {1, 0}
+      assert s |> deal(giant, {:player, first}, 3) |> life(first) == before - 3
+    end
+
+    test "about the colour chosen, for its opponent's spells back at them" do
+      {s, first, second} = two()
+      {judgment, s} = put(s, second, "Harsh Judgment")
+      s = State.update_permanent(s, judgment, &%{&1 | colour: :R})
+      {mine, theirs} = {life(s, first), life(s, second)}
+      s = plays(s, first, "Lightning Bolt", [{:player, second}])
+      assert {mine - life(s, first), theirs - life(s, second)} == {3, 0}
+    end
+
+    test "until their next turn" do
+      {s, first, second} = two()
+      {giant, s} = put(s, second, "Hill Giant")
+      {kiora, s} = put(s, first, "Kiora, the Crashing Wave", counters: %{loyalty: 2})
+      s = s |> activate(kiora, 0, [{:target, {:permanent, giant}}]) |> finish()
+      before = life(s, first)
+      s = pass_until(s, &(&1.active == second and &1.step == :main1 and &1.priority != nil))
+      assert s |> deal(giant, {:player, first}, 3) |> life(first) == before
+      s = pass_until(s, &(&1.active == first and &1.step == :draw and &1.priority != nil))
+      assert s |> deal(giant, {:player, first}, 3) |> life(first) == before - 3
+    end
+
+    test "gives life only for a black source's damage; half of it" do
+      for {name, change} <- [{"Bog Imp", 1}, {"Grizzly Bears", 0}] do
+        {s, first, second} = two()
+        {source, s} = put(s, second, name)
+        s = plays(s, first, "Shadowbane", [{:choose, source}])
+        before = life(s, first)
+        assert s |> deal(source, {:player, first}, 1) |> life(first) == before + change
+      end
+
+      {s, first, second} = two()
+      {_, s} = put(s, first, "Gisela, Blade of Goldnight")
+      {giant, s} = put(s, second, "Hill Giant")
+      before = life(s, first)
+      assert s |> deal(giant, {:player, first}, 3) |> life(first) == before - 1
     end
   end
 

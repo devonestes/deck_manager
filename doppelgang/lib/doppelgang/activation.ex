@@ -566,6 +566,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:life, n}, _except), do: State.can_pay_life?(s, p, n)
   # 701.57: that the cost paid with it is foraging.
   defp payable?(_s, _p, _o, {:forages}, _except), do: true
+  defp payable?(s, p, _o, {:reveal_one, filters}, _except), do: revealed(s, p, filters) != nil
+
   # 122.1f. (X may be 0.)
   defp payable?(_s, _p, _o, {:energy, :x}, _except), do: true
   defp payable?(s, p, _o, {:energy, n}, _except), do: State.player(s, p).energy >= n
@@ -676,6 +678,28 @@ defmodule Doppelgang.Activation do
         )
   end
 
+  defp revealed(s, p, filters) do
+    Enum.find(State.hand(s, p), fn o -> Enum.all?(filters, &Target.card_holds?(o.card, &1)) end)
+  end
+
+  @doc "Whether `p` can pay the cost besides mana for which a face-down permanent turns face up (702.37e)."
+  def face_up?(s, p, %{card: %{original: %Card{morph_cost: cost}}} = o) when cost != nil,
+    do: activatable?(s, p, o, face_up_ability(cost))
+
+  def face_up?(_s, _p, _o), do: false
+
+  @doc "Has `p` pay that cost, as an ability's is; it's turned face up at once (`Casting.continue/5`)."
+  def start_face_up(s, p, o) do
+    ability = face_up_ability(o.card.original.morph_cost)
+    object = on_stack(p, o, ability)
+    object = %{object | id: s.next_id, ability: Map.put(object.ability, :face_up, true)}
+    s = %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
+    Casting.continue(s, p, object.id, Casting.cost_choices_of(ability.cost), mana(ability.cost))
+  end
+
+  defp face_up_ability(cost),
+    do: %{kind: :activated, cost: cost, targets: [], effects: [{:turn_face_up, :source}]}
+
   # The ability as an object on the stack (602.2a), without its id yet.
   defp on_stack(p, source, ability) do
     other =
@@ -729,6 +753,9 @@ defmodule Doppelgang.Activation do
         s
     end
   end
+
+  defp pay(s, {:reveal_one, filters}, _source, %{controller: p}),
+    do: State.event(s, {:reveal_in_hand, p, revealed(s, p, filters).card.name})
 
   defp pay(s, :tap, source, _ability), do: State.tap(s, source)
   defp pay(s, :tap_self, source, _ability), do: State.tap(s, source)

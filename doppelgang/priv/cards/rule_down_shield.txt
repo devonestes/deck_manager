@@ -158,3 +158,65 @@ Draw a card.
 Doran, the Siege Tower {W}{B}{G}
 Legendary Creature — Treefolk Shaman 0/5
 Each creature assigns combat damage equal to its toughness rather than its power.
+
+Vampire Bats {B}
+Creature — Bat 0/1
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+{B}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
+
+Browbeat {2}{R}
+Sorcery
+Any player may have Browbeat deal 5 damage to them. If no one does, target player draws three cards.
+
+Wall of Deceit {1}{U}
+Creature — Wall 0/5
+Defender (This creature can't attack.)
+{3}: Turn this creature face down.
+Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Moat {2}{W}{W}
+Enchantment
+Creatures without flying can't attack.
+
+Shore Snapper {2}{B}
+Creature — Beast 2/2
+{U}: This creature gains islandwalk until end of turn. (It can't be blocked as long as defending player controls an Island.)
+
+Undertow {2}{U}
+Enchantment
+Creatures with islandwalk can be blocked as though they didn't have islandwalk.
+
+Gathan Raiders {3}{R}{R}
+Creature — Human Warrior 3/3
+Hellbent — This creature gets +2/+2 as long as you have no cards in hand.
+Morph—Discard a card. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Dragon's Eye Savants {1}{U}
+Creature — Human Wizard 0/6
+Morph—Reveal a blue card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, look at target opponent's hand.
+
+Remedy {1}{W}
+Instant
+Prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose.
+
+Harsh Judgment {2}{W}{W}
+Enchantment
+As this enchantment enters, choose a color.
+If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.
+
+Kiora, the Crashing Wave {2}{G}{U}
+Legendary Planeswalker — Kiora 2
+[+1]: Until your next turn, prevent all damage that would be dealt to and dealt by target permanent an opponent controls.
+[−1]: Draw a card. You may play an additional land this turn.
+[−5]: You get an emblem with "At the beginning of your end step, create a 9/9 blue Kraken creature token."
+
+Shadowbane {1}{W}
+Instant
+The next time a source of your choice would deal damage to you and/or creatures you control this turn, prevent that damage. If damage from a black source is prevented this way, you gain that much life.
+
+Gisela, Blade of Goldnight {4}{R}{W}{W}
+Legendary Creature — Angel 5/5
+Flying, first strike
+If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
+If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.

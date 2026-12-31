@@ -1089,6 +1089,17 @@ defmodule Doppelgang.Casting do
           uniq: true,
           do: action
 
+    # (For a cost besides mana.)
+    face_up =
+      for o <- Characteristics.speakers(s),
+          o.card.face_down,
+          o.controller == p,
+          {:turn_face_up, o.id} not in face_up,
+          may_turn_face_up?(s, o),
+          Activation.face_up?(s, p, o),
+          do: {:turn_face_up, o.id},
+          into: face_up
+
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
   end
 
@@ -2331,6 +2342,18 @@ defmodule Doppelgang.Casting do
 
   def start_foretell(%State{priority: p} = s, id, {:face_up, x}) do
     o = State.permanent(s, id)
+
+    if Activation.face_up?(s, p, o),
+      do: Activation.start_face_up(s, p, o),
+      else: start_face_up(s, p, id, o, x)
+  end
+
+  def start_foretell(%State{priority: p} = s, id, {:unlock_door, name} = action) do
+    half = Enum.find(Card.locked_doors(State.permanent(s, id).card), &(&1.name == name))
+    pay_foretell(%{s | pending: {:foretelling, p, id, unlock_cost(s, p, half), action}})
+  end
+
+  defp start_face_up(s, p, id, o, x) do
     action = if x, do: {:turn_face_up, id, x}, else: {:turn_face_up, id}
     ways = for {^action, cost} <- face_up_ways(s, o), do: cost
 
@@ -2345,11 +2368,6 @@ defmodule Doppelgang.Casting do
     # (X is kept as the permanent's, for what it does as it's turned face up, 107.3.)
     s = if x, do: State.update_permanent(s, id, &%{&1 | x: x}), else: s
     pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
-  end
-
-  def start_foretell(%State{priority: p} = s, id, {:unlock_door, name} = action) do
-    half = Enum.find(Card.locked_doors(State.permanent(s, id).card), &(&1.name == name))
-    pay_foretell(%{s | pending: {:foretelling, p, id, unlock_cost(s, p, half), action}})
   end
 
   # "Unlock costs you pay cost {1} less."
@@ -5508,19 +5526,14 @@ defmodule Doppelgang.Casting do
     cost = Enum.reject(cost, &(&1 == 0))
     s = Activation.pay_other_costs(s, id)
 
-    if cost == [] do
-      s = as_cast(s, p, id)
-      s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
-
-      # 608.2g: cast while something resolves, which goes on from there.
-      if s.resume do
-        s = Doppelgang.Resolution.resume(s)
-        if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
-      else
-        Turn.give_priority(s, p)
-      end
+    if cost == [] and match?([%{id: ^id, ability: %{face_up: true}} | _], s.stack) do
+      # 116.2b: turning it face up doesn't use the stack; only its cost was paid there.
+      [%{ability: %{source: source}} | stack] = s.stack
+      s = %{s | stack: stack, pending: nil, passed: MapSet.new()}
+      s = if State.permanent(s, source), do: State.turn_face_up(s, p, source), else: s
+      Turn.give_priority(s, p)
     else
-      %{s | pending: {:casting, p, id, [], cost}}
+      paid(s, p, id, cost)
     end
   end
 
@@ -5585,6 +5598,23 @@ defmodule Doppelgang.Casting do
     if match?(%Decision{kind: :target, options: []}, decision(s)),
       do: impossible(s, p, id),
       else: s
+  end
+
+  defp paid(s, p, id, cost) do
+    if cost == [] do
+      s = as_cast(s, p, id)
+      s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
+
+      # 608.2g: cast while something resolves, which goes on from there.
+      if s.resume do
+        s = Doppelgang.Resolution.resume(s)
+        if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
+      else
+        Turn.give_priority(s, p)
+      end
+    else
+      %{s | pending: {:casting, p, id, [], cost}}
+    end
   end
 
   # 601.2e, 602.2b, 733.1: a target it needs isn't there, so it can't be cast or activated after all: the

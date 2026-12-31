@@ -1035,6 +1035,8 @@ defmodule Doppelgang.Mana do
   def used_up?(_s, _object, _ability), do: false
 
   # 702.142: "Creatures you control can boast twice during each of your turns rather than once."
+  defp times(_s, _object, %{times: n}), do: n
+
   defp times(s, object, ability) do
     if Map.get(ability, :boast, false) and State.player_has?(s, object.controller, :boast_twice),
       do: 2,

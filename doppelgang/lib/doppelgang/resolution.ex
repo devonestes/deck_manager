@@ -7278,6 +7278,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:source_chooses, _name}), do: nil
   defp target_index({:next_spell_free, _filters}), do: nil
   defp target_index({:shield, _shield}), do: nil
+  defp target_index({:shield_divided, _targets, _shield}), do: nil
   defp target_index({:turn_face_down, what}), do: what
   defp target_index({:unpreventable_by_this}), do: nil
   defp target_index({:cant_block_it, who, _whom}), do: who
@@ -8893,6 +8894,18 @@ defmodule Doppelgang.Resolution do
       else: State.update_permanent(s, id, &%{&1 | card: Card.face_down(&1.card)})
   end
 
+  # 601.2d: a shield for each target, as divided.
+  defp apply_effect(s, {:shield_divided, {:each_from, i}, shield}, spell, nil) do
+    for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(i), reduce: s do
+      s ->
+        n = Enum.at(spell.division || [], k - i) || 0
+
+        if n > 0 and target != nil and legal_target?(s, spell, k, target),
+          do: apply_effect(s, {:shield, %{shield | to: [target], amount: n}}, spell, nil),
+          else: s
+    end
+  end
+
   # 615.12: what this spell or ability deals from now on can't be prevented.
   defp apply_effect(s, {:unpreventable_by_this}, spell, nil) do
     id = if spell.ability, do: spell.ability.source, else: spell.id
@@ -8912,6 +8925,7 @@ defmodule Doppelgang.Resolution do
     amount =
       case shield.amount do
         :all -> :all
+        half when half in [:half_up, :half_down] -> half
         {:all_but, n} -> {:all_but, amount(s, spell, n)}
         {:amount, n} -> amount(s, spell, n)
         n -> n
@@ -8920,6 +8934,7 @@ defmodule Doppelgang.Resolution do
     then =
       for t <- shield.then do
         case t do
+          {:from, quality, {:deal, to}} -> {:from, quality, {:deal, shield_side(s, spell, to)}}
           {:deal, to} -> {:deal, shield_side(s, spell, to)}
           {:counters, kind, on} -> {:counters, kind, shield_side(s, spell, on)}
           t -> t
@@ -15062,6 +15077,14 @@ defmodule Doppelgang.Resolution do
   defp shield_sources(s, p, _then), do: sources(s, p)
 
   # Who and what a shield is about, as `Doppelgang.Damage` compares them.
+  # (What was chosen as the source entered.)
+  defp shield_side(s, spell, {:chosen, :chosen_colour}) do
+    case shield_side(s, spell, [:chosen_colour]) do
+      [one] -> {:chosen, one}
+      [] -> []
+    end
+  end
+
   defp shield_side(s, spell, {both, side}) when both in [:or_to, :or_by] do
     case shield_side(s, spell, side) do
       [] -> []
@@ -15084,6 +15107,9 @@ defmodule Doppelgang.Resolution do
 
       :attached ->
         for id when is_integer(id) <- [attached_to(s, source)], do: {:permanent, id}
+
+      chosen when chosen in [:chosen_colour, :chosen_type] ->
+        Damage.chosen(chosen, known(s, source))
 
       {:all, requirement} ->
         [{:all, with_targets(requirement, spell, s)}]

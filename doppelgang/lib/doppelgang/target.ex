@@ -1440,7 +1440,7 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, :face_down, _caster, _source), do: o.card.face_down
   # (A face-down one has no abilities, 708.2a.)
   defp holds?(_game, o, :with_morph, _caster, _source),
-    do: not o.card.face_down and o.card.morph not in [nil, []]
+    do: not o.card.face_down and (o.card.morph not in [nil, []] or o.card.morph_cost != nil)
 
   defp holds?(game, o, :within_controllers_graveyard, _caster, _source),
     do: mana_value(game, o) <= yard(game, o.controller)

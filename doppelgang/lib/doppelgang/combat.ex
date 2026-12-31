@@ -554,10 +554,12 @@ defmodule Doppelgang.Combat do
   end
 
   defp evaded?(game, {:landwalk, type}, blocker, _blocking) do
-    not Enum.any?(game.battlefield, fn o ->
-      o.controller == blocker.controller and Card.land?(o.card) and
-        type in Characteristics.subtypes(game, o)
-    end)
+    State.player_has?(game, blocker.controller, {:landwalk_ignored, type}) or
+      State.player_has?(game, blocker.controller, {:landwalk_ignored, :any}) or
+      not Enum.any?(game.battlefield, fn o ->
+        o.controller == blocker.controller and Card.land?(o.card) and
+          type in Characteristics.subtypes(game, o)
+      end)
   end
 
   # 702.36b: fear, blocked only by artifact creatures and/or black creatures.
