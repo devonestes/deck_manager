@@ -703,4 +703,27 @@ defmodule Doppelgang.RuleDTest do
     s = pass_until(s, &(&1.active == first and &1.step == :draw and &1.stack == []))
     assert mills.(s) == [{second, 2}]
   end
+
+  test "all of what's said until end of turn ends then" do
+    {s, first, _} = start()
+    {[taranika, bear], s} = put_all(s, first, ["Taranika, Akroan Veteran", "Grizzly Bears"])
+    s = s |> to_attacks() |> act!({:attack, taranika}) |> act!(:done)
+    s = finish(s, choose([{:target, {:permanent, bear}}]))
+    assert size(s, bear) == {4, 4}
+    assert has?(s, bear, :indestructible)
+    s = pass_until(s, &(&1.turn == 4))
+    assert size(s, bear) == {2, 2}
+    refute has?(s, bear, :indestructible)
+  end
+
+  test "spells that target it cost its opponents more" do
+    {s, first, second} = table()
+    {elemental, s} = put(s, second, "Boreal Elemental")
+    {bear, s} = put(s, second, "Grizzly Bears")
+    s = lands(s, first, "Mountain", 2)
+    {id, s} = give(s, first, "Lightning Bolt")
+    s = act!(s, {:cast, id})
+    assert {:target, {:permanent, bear}} in options(s)
+    refute {:target, {:permanent, elemental}} in options(s)
+  end
 end

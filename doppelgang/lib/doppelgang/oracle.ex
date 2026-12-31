@@ -6711,6 +6711,8 @@ defmodule Doppelgang.Oracle do
         {"spells", " of the chosen type"} -> {:chosen_type, nil, nil}
         {_, " from anywhere other than your hand"} -> {what, {:not, :hand}, nil}
         {_, " from " <> zones} -> {what, {:in, cast_zones(zones, line)}, nil}
+        # (Of the permanent that says it, only what makes them dearer: `TargetCost`.)
+        {_, " that target ~"} when whose == "your opponents" -> {what, nil, :self}
         {_, " that target " <> object} -> {what, nil, requirement(object, [:a])}
         # "Each spell that's red or green": red or green spells.
         {"spell", " that's " <> colours} -> {colours <> " spells", nil, nil}
@@ -35585,10 +35587,28 @@ defmodule Doppelgang.Oracle do
         emit(ctx, may_opponent)
 
       # "Until end of turn, target creature gains flying and has base toughness 1."
-      match = Regex.run(~r/^until end of turn, ((?:target|~|up to one target|each) .+)$/, text) ->
+      match =
+          Regex.run(
+            ~r/^until end of turn, ((?:target|~|up to one target|each|it|that creature|they|those creatures|enchanted creature|equipped creature|another target) .+)$/,
+            text
+          ) ->
         said = Enum.at(match, 1)
         if said =~ ~r/ this turn| until /, do: throw({:unsupported, text})
-        one_sentence("#{said} until end of turn", ctx)
+        read = one_sentence("#{said} until end of turn", ctx)
+        {old, new} = Enum.split(read.effects, length(ctx.effects))
+
+        # (All of it lasts until then, not only what's said last.)
+        new =
+          Enum.map(new, fn
+            {:become, %{until: :indefinite} = what, whom} ->
+              {:become, Map.delete(what, :until), whom}
+
+            effect ->
+              effect
+          end)
+
+        if inspect(new, limit: :infinity) =~ ":indefinite", do: throw({:unsupported, text})
+        %{read | effects: old ++ new}
 
       # "Put a +1/+1 counter on each creature you control and a loyalty counter on each
       # planeswalker you control."
@@ -35600,6 +35620,30 @@ defmodule Doppelgang.Oracle do
         )
         |> Enum.map(&"put #{String.replace_prefix(&1, "put ", "")}")
         |> Enum.reduce(ctx, &one_sentence/2)
+
+      # "(You may) have target creature get -1/-1 until end of turn": it does.
+      match =
+          Regex.run(
+            ~r/^have ((?:another |up to one )?(?:other )?target .+?|that creature|enchanted creature|equipped creature|~|it) (get|gain|fight|become|lose|connive|phase|block)\b(.+)$/,
+            text
+          ) ->
+        [_, who, verb, what] = match
+        one_sentence("#{who} #{verb}s#{what}", ctx)
+
+      # With two players there's one opponent to choose, who's "that player" from here on.
+      text == "choose an opponent" ->
+        Map.put(ctx, :player, :each_opponent)
+
+      match = Regex.run(~r/^you and (that player|target opponent) each (\w+)( .+)$/, text) ->
+        [_, who, verb, what] = match
+        ctx = one_sentence("you #{verb}#{what}", ctx)
+        one_sentence("#{who} #{verb}s#{what}", ctx)
+
+      # "Its power", of the creature targeted.
+      String.contains?(text, "that creature's power") and is_integer(ctx.it) ->
+        read = one_sentence(String.replace(text, "that creature's power", "its power"), ctx)
+        said = inspect(Enum.drop(read.effects, length(ctx.effects)), limit: :infinity)
+        if said =~ ~r/power, #{ctx.it}\}/, do: read
 
       # 705: how many were won is X.
       text == "flip a coin until you lose a flip" ->

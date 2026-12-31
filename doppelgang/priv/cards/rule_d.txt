@@ -594,3 +594,21 @@ Duskwalker {B}
 Creature — Human Minion 1/1
 Kicker {3}{B} (You may pay an additional {3}{B} as you cast this spell.)
 If this creature was kicked, it enters with two +1/+1 counters on it and with fear. (It can't be blocked except by artifact creatures and/or black creatures.)
+
+Fourth Bridge Prowler {B}
+Creature — Human Rogue 1/1
+When this creature enters, you may have target creature get -1/-1 until end of turn.
+
+Taranika, Akroan Veteran {1}{W}{W}
+Legendary Creature — Human Soldier 3/3
+Vigilance
+Whenever Taranika attacks, untap another target creature you control. Until end of turn, that creature has base power and toughness 4/4 and gains indestructible.
+
+Boreal Elemental {4}{U}
+Creature — Elemental 3/4
+Flying
+Spells your opponents cast that target this creature cost {2} more to cast.
+
+Diviner Spirit {4}{U}
+Creature — Spirit 2/4
+Whenever this creature deals combat damage to a player, you and that player each draw that many cards.
