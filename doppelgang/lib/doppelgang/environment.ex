@@ -45,6 +45,10 @@ defmodule Doppelgang.Environment do
       title: "Edge of Eternities",
       file: Path.expand("../../priv/sets/eoe.txt", __DIR__)
     },
+    otj: %{
+      title: "Outlaws of Thunder Junction",
+      file: Path.expand("../../priv/sets/otj.txt", __DIR__)
+    },
     spm: %{
       title: "Marvel's Spider-Man",
       file: Path.expand("../../priv/sets/spm.txt", __DIR__)

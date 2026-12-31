@@ -75,6 +75,8 @@ defmodule Doppelgang.Turn do
         late_combats: 0,
         main_after: nil,
         extra_upkeeps: 0,
+        later_upkeeps: 0,
+        upkeeps_after: nil,
         extra_beginnings: 0,
         after_beginning: nil,
         impossible: [],
@@ -150,6 +152,15 @@ defmodule Doppelgang.Turn do
       # 500.8: an additional upkeep step after this one.
       _ when s.step == :upkeep and s.extra_upkeeps > 0 ->
         enter(%{s | extra_upkeeps: s.extra_upkeeps - 1}, :upkeep)
+
+      # Upkeep steps after this combat phase, and then what follows it.
+      _ when s.step == :end_of_combat and s.later_upkeeps > 0 ->
+        n = s.later_upkeeps - 1
+        s = %{s | later_upkeeps: 0, extra_upkeeps: n, upkeeps_after: :end_of_combat}
+        enter(s, :upkeep)
+
+      _ when s.step == :upkeep and s.upkeeps_after != nil ->
+        end_step(%{s | step: s.upkeeps_after, upkeeps_after: nil})
 
       # An additional beginning phase after this main phase (the last to be said comes first), and
       # what would have followed this phase after it.
@@ -476,6 +487,15 @@ defmodule Doppelgang.Turn do
     # 514.2: "until end of turn" and "this turn" effects end; others last longer: "until your
     # next turn", those with no duration (611.2), and once-only delayed triggered abilities
     # still waiting (603.7b).
+    # (A flashback cost given for the turn: the card's own again.)
+    s =
+      for %{flashback_given: id} <- s.effects, reduce: s do
+        s ->
+          State.update_card(s, id, fn o ->
+            %{o | card: %{o.card | flashback: Card.get_any(o.card.name).flashback}}
+          end)
+      end
+
     effects = Enum.filter(s.effects, &lasting?(s, &1))
     s = %{State.put_battlefield(s, battlefield) | effects: effects, pending: nil}
     s = Enum.reduce(regained, s, &State.event(&2, &1))
@@ -1139,7 +1159,7 @@ defmodule Doppelgang.Turn do
   # Until the turn whose combat phases they are is over.
   defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).
-  defp lasting?(_s, %{until: {:while_tapped, _}}), do: true
+  defp lasting?(_s, %{until: {kind, _}}) when kind in [:while_tapped, :while_attached], do: true
   defp lasting?(_s, %{until: {:leaves, _}}), do: true
 
   defp lasting?(s, %{until: {:while_counter, _}, object: id}), do: State.permanent(s, id) != nil

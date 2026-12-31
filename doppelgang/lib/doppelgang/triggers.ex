@@ -873,6 +873,11 @@ defmodule Doppelgang.Triggers do
         a
         |> Map.put(:subject, occurrence.id)
         |> Map.put(:subjects, for({:permanent, id} <- targeted, do: id))
+        |> then(
+          &if once = occurrence.info[:once],
+            do: Map.put(&1, :once, {once, l.id, occurrence.id, t}),
+            else: &1
+        )
 
       # "Deals combat damage to a creature": once for each, "that creature".
       Map.get(opts, :to) == :creature ->
@@ -890,8 +895,9 @@ defmodule Doppelgang.Triggers do
 
       # "Whenever this Equipment becomes unattached from a permanent, ... that permanent";
       # attached to a creature, that creature.
+      # (And what was attached to it, for "as long as that Aura is attached to it".)
       host = Map.get(occurrence.info, :host) ->
-        Map.put(a, :subject, host)
+        a |> Map.put(:subject, host) |> Map.put(:attached, occurrence.id)
 
       occurrence.id != nil ->
         Map.put(a, :subject, occurrence.id)
@@ -984,6 +990,18 @@ defmodule Doppelgang.Triggers do
   end
 
   defp nth?(_s, nil, _subject, _occurrence, _l), do: true
+
+  # "Other than your first spell that turn".
+  defp nth?(
+         s,
+         {:over, n},
+         {:spell, filters},
+         %{events: [:cast | _], info: %{complete: false}} = o,
+         l
+       ) do
+    casts = casts_this_turn(s, o.player, o.id)
+    Enum.count(casts, &Target.spell?(&1, filters, l.controller)) > n
+  end
 
   defp nth?(s, n, {:spell, filters}, %{events: [:cast | _], info: %{complete: false}} = o, l) do
     casts = casts_this_turn(s, o.player, o.id)
@@ -1101,6 +1119,9 @@ defmodule Doppelgang.Triggers do
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
       attacked?(s, Map.get(opts, :attacked), info, l) and
+      (not Map.get(opts, :host_outvalued, false) or outvalued?(s, info)) and
+      (not Map.get(opts, :equal_toughness, false) or
+         Map.get(info, :amount) == Map.get(info, :toughness)) and
       damage?(Map.get(opts, :damage), Map.get(info, :combat)) and
       (not Map.get(opts, :untapped, false) or Map.get(info, :untapped, false)) and
       Map.get(opts, :counter) in [nil, Map.get(info, :counter)] and
@@ -1130,6 +1151,25 @@ defmodule Doppelgang.Triggers do
         else: opts[:turn] == :enchanted or turn?(Map.get(opts, :turn), s.active, l.controller)
       )
   end
+
+  # As it is, or was as it left the battlefield (608.2h).
+  defp toughness(s, id) do
+    case {State.permanent(s, id), s.last_known[id]} do
+      {%{} = o, _} -> Characteristics.toughness(s, o)
+      {nil, %{power_toughness: {_, toughness}}} -> toughness
+      _ -> nil
+    end
+  end
+
+  # 202.3: what an Aura is attached to has no greater mana value than it.
+  defp outvalued?(s, %{host: host, attached: aura}) do
+    with %{} = host <- permanent_or_known(s, host),
+         %{} = aura <- permanent_or_known(s, aura),
+         do: Target.mana_value(s, host) <= Target.mana_value(s, aura),
+         else: (_ -> false)
+  end
+
+  defp outvalued?(_s, _info), do: false
 
   # "The first upkeep each turn": there may be more of them (500.8).
   defp first_step?(_s, opts) when not is_map_key(opts, :first), do: true
@@ -1245,7 +1285,7 @@ defmodule Doppelgang.Triggers do
   end
 
   defp targeted?(_s, {:player, p}, {:any_of, wanted}, l),
-    do: p == l.controller and :you in wanted
+    do: :player in wanted or (p == l.controller and :you in wanted)
 
   defp targeted?(_s, _target, _requirement, _l), do: false
 
@@ -1519,7 +1559,7 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:becomes_attached, id, host}) do
     case State.permanent(s, id) do
       nil -> []
-      o -> [occurrence([:becomes_attached], o, %{host: host})]
+      o -> [occurrence([:becomes_attached], o, %{host: host, attached: id})]
     end
   end
 
@@ -1663,6 +1703,14 @@ defmodule Doppelgang.Triggers do
     [%{events: [:cycle], id: id, object: nil, player: p, info: %{}, extra: [self]}]
   end
 
+  # 702.170: "when this card becomes plotted", in exile.
+  defp occurrences(s, {:plotted, p, id}) do
+    for o <- State.player(s, p).exile, o.id == id do
+      self = listener(%{id: id, controller: p, card: o.card}, o.card.triggers, true)
+      %{events: [:becomes_plotted], id: id, object: nil, player: p, info: %{}, extra: [self]}
+    end
+  end
+
   # A spell that dealt the damage has left the stack by now: only who controlled it is
   # known ("a source you control", `source_controller`). A source dealing damage to
   # players and permanents at once triggers an ability once (`once`).
@@ -1690,6 +1738,7 @@ defmodule Doppelgang.Triggers do
       to: {:permanent, controller},
       recipient: target,
       creature: damaged != nil and Characteristics.creature?(s, damaged),
+      toughness: damaged && toughness(s, target),
       recipient_subtypes: if(damaged, do: Characteristics.subtypes(s, damaged), else: []),
       amount: amount,
       source_controller: p,
@@ -1933,9 +1982,20 @@ defmodule Doppelgang.Triggers do
 
   defp occurrences(_s, _event), do: []
 
+  # 602.2b: an activated ability with this target, once however many it has.
+  defp activated_targeting(s, p, stack_id, target) do
+    if Enum.any?(State.this_turn(s), &match?({:activate, _, _, ^stack_id}, &1)) do
+      info = %{complete: true, targets: [target], once: {:activated, stack_id}}
+      [%{occurrence([:activates_targeting], nil, info) | player: p, id: stack_id}]
+    else
+      []
+    end
+  end
+
   # 700.13a: a player commits a crime as they cast a spell, activate an ability or put a
   # triggered ability on the stack that targets an opponent, something an opponent controls or a
-  # card in an opponent's graveyard: once, however many of its targets do (`once`).
+  # card in an opponent's graveyard: once, however many of its targets do (`once`). (And what
+  # triggers on an ability's targets.)
   defp crime(s, p, stack_id, target) do
     theirs? =
       case target do
@@ -1946,9 +2006,12 @@ defmodule Doppelgang.Triggers do
         _ -> false
       end
 
-    if theirs?,
-      do: [%{occurrence([:crime], nil, %{once: {:crime, stack_id}}) | player: p}],
-      else: []
+    crime =
+      if theirs?,
+        do: [%{occurrence([:crime], nil, %{once: {:crime, stack_id}}) | player: p}],
+        else: []
+
+    crime ++ activated_targeting(s, p, stack_id, target)
   end
 
   defp in_graveyard?(s, p, id), do: Enum.any?(State.player(s, p).graveyard, &(&1.id == id))
@@ -2218,6 +2281,16 @@ defmodule Doppelgang.Triggers do
   """
   def condition_holds?(_s, %{condition: nil}), do: true
 
+  # "If none of them were cast or no mana was spent to cast them", of those that entered.
+  def condition_holds?(s, %{condition: :subjects_unpaid} = ability) do
+    Enum.all?(Map.get(ability, :subjects, []), fn id ->
+      o = permanent_or_known(s, id)
+
+      o == nil or not o.cast or
+        Condition.holds?(s, :nothing_spent_on, o.controller, o)
+    end)
+  end
+
   # 702.100a: evolve, "if that creature has greater power or toughness than this creature"
   # (702.100c: as it last existed, if it has left the battlefield).
   def condition_holds?(s, %{condition: :evolve, source: source, subject: entered}) do
@@ -2418,6 +2491,7 @@ defmodule Doppelgang.Triggers do
         since: Map.get(t.trigger, :since, s.event_count),
         subject: Map.get(t, :subject),
         subjects: Map.get(t, :subjects, []),
+        attached: Map.get(t, :attached),
         # 607.2: the cards a delayed one is about ("those cards that are still exiled").
         those: Map.get(t.trigger, :those, []),
         amount: Map.get(t, :amount),

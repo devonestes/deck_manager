@@ -1,0 +1,932 @@
+booster|play
+variant|16|breakingNews=1,common=6,foil=1,land=1,rareMythicWithShowcase=1,uncommon=3,wildcard=1
+variant|4|breakingNews=1,common=5,foil=1,land=1,rareMythicWithShowcase=1,theList=1,uncommon=3,wildcard=1
+variant|4|breakingNews=1,common=6,foil=1,foilLand=1,rareMythicWithShowcase=1,uncommon=3,wildcard=1
+variant|1|breakingNews=1,common=5,foil=1,foilLand=1,rareMythicWithShowcase=1,theList=1,uncommon=3,wildcard=1
+sheet|breakingNews|plain|false
+card|Abrupt Decay|2
+card|Anguished Unmaking|2
+card|Archive Trap|2
+card|Archmage's Charm|2
+card|Back for More|9
+card|Bedevil|2
+card|Buried in the Garden|9
+card|Clear Shot|9
+card|Collective Defiance|2
+card|Commandeer|2
+card|Contagion Engine|2
+card|Crackle with Power|2
+card|Crime|2
+card|Cruel Ultimatum|2
+card|Decimate|2
+card|Decisive Denial|9
+card|Detention Sphere|2
+card|Dust Bowl|2
+card|Electrodominance|2
+card|Endless Detour|2
+card|Essence Capture|9
+card|Fell the Mighty|2
+card|Fierce Retribution|9
+card|Fling|9
+card|Force of Vigor|2
+card|Fractured Identity|2
+card|Grindstone|2
+card|Heartless Pillage|9
+card|Hindering Light|9
+card|Humiliate|9
+card|Hypothesizzle|9
+card|Imp's Mischief|2
+card|Indomitable Creativity|2
+card|Ionize|2
+card|Journey to Nowhere|9
+card|Leyline Binding|2
+card|Mana Drain|2
+card|Mindbreak Trap|2
+card|Mindslaver|2
+card|Murder|9
+card|Oko, Thief of Crowns|2
+card|Outlaws' Merriment|2
+card|Overwhelming Forces|2
+card|Pariah|2
+card|Path to Exile|2
+card|Pest Infestation|2
+card|Primal Command|2
+card|Primal Might|2
+card|Reanimate|2
+card|Repulse|9
+card|Ride Down|9
+card|Savage Smash|9
+card|Siphon Insight|2
+card|Skewer the Critics|9
+card|Skullcrack|2
+card|Surgical Extraction|2
+card|Terminal Agony|9
+card|Thornado|9
+card|Thoughtseize|2
+card|Tyrant's Scorn|9
+card|Unlicensed Hearse|2
+card|Vanishing Verse|2
+card|Villainous Wealth|2
+card|Void Rend|2
+card|Voidslime|2
+sheet|common|plain|false
+card|Ambush Gigapede|1
+card|Ankle Biter|1
+card|Armored Armadillo|1
+card|Blacksnag Buzzard|1
+card|Boneyard Desecrator|1
+card|Bridled Bighorn|1
+card|Bristlepack Sentry|1
+card|Cactarantula|1
+card|Conduit Pylons|1
+card|Consuming Ashes|1
+card|Corrupted Conviction|1
+card|Dance of the Tumbleweeds|1
+card|Daring Thunder-Thief|1
+card|Deadeye Duelist|1
+card|Desert's Due|1
+card|Desperate Bloodseeker|1
+card|Discerning Peddler|1
+card|Djinn of Fool's Fall|1
+card|Drover Grizzly|1
+card|Eriette's Lullaby|1
+card|Explosive Derailment|1
+card|Failed Fording|1
+card|Fake Your Own Death|1
+card|Freestrider Commando|1
+card|Geyser Drake|1
+card|Giant Beaver|1
+card|Gold Pan|1
+card|Hardbristle Bandit|1
+card|Harrier Strix|1
+card|Highway Robbery|1
+card|Holy Cow|1
+card|Inventive Wingsmith|1
+card|Irascible Wolverine|1
+card|Iron-Fist Pulverizer|1
+card|Jailbreak Scheme|1
+card|Loan Shark|1
+card|Mine Raider|1
+card|Mirage Mesa|1
+card|Mourner's Surprise|1
+card|Mystical Tether|1
+card|Nezumi Linkbreaker|1
+card|Oasis Gardener|1
+card|Outlaw Medic|1
+card|Outlaws' Fury|1
+card|Overzealous Muscle|1
+card|Patient Naturalist|1
+card|Peerless Ropemaster|1
+card|Phantom Interference|1
+card|Prickly Pair|1
+card|Quick Draw|1
+card|Quilled Charger|1
+card|Raven of Fell Omens|1
+card|Razzle-Dazzler|1
+card|Reach for the Sky|1
+card|Reckless Lackey|1
+card|Rodeo Pyromancers|1
+card|Rooftop Assassin|1
+card|Seize the Secrets|1
+card|Silver Deputy|1
+card|Skulduggery|1
+card|Slickshot Vault-Buster|1
+card|Snakeskin Veil|1
+card|Spinewoods Paladin|1
+card|Spring Splasher|1
+card|Stagecoach Security|1
+card|Steer Clear|1
+card|Sterling Hound|1
+card|Sterling Keykeeper|1
+card|Sterling Supplier|1
+card|Stop Cold|1
+card|Take Up the Shield|1
+card|Take the Fall|1
+card|Throw from the Saddle|1
+card|Thunder Salvo|1
+card|Trained Arynx|1
+card|Trick Shot|1
+card|Tumbleweed Rising|1
+card|Vault Plunderer|1
+card|Vengeful Townsfolk|1
+card|Voracious Varmint|1
+card|Wanted Griffin|1
+sheet|foil|foil|false
+card|Akul the Unrepentant|144180
+card|Aloe Alchemist|367416
+card|Ambush Gigapede|821800
+card|Ankle Biter|821800
+card|Annie Flash, the Veteran|72090
+card|Annie Joins Up|144180
+card|Another Round|144180
+card|Archangel of Tithes|72090
+card|Archmage's Newt|144180
+card|Arid Archway|367416
+card|Armored Armadillo|821800
+card|Assimilation Aegis|72090
+card|At Knifepoint|367416
+card|Aven Interrupter|144180
+card|Badlands Revival|367416
+card|Bandit's Haul|367416
+card|Baron Bertram Graywater|367416
+card|Beastbond Outcaster|367416
+card|Betrayal at the Vault|367416
+card|Binding Negotiation|367416
+card|Blacksnag Buzzard|821800
+card|Blood Hustler|367416
+card|Blooming Marsh|144180
+card|Boneyard Desecrator|821800
+card|Bonny Pall, Clearcutter|144180
+card|Boom Box|367416
+card|Botanical Sanctum|144180
+card|Bounding Felidar|367416
+card|Bovine Intervention|367416
+card|Breeches, the Blastmaker|144180
+card|Bridled Bighorn|821800
+card|Brimstone Roundup|367416
+card|Bristlepack Sentry|821800
+card|Bristly Bill, Spine Sower|72090
+card|Bruse Tarl, Roving Rancher|144180
+card|Bucolic Ranch|367416
+card|Cactarantula|821800
+card|Cactusfolk Sureshot|367416
+card|Calamity, Galloping Inferno|144180
+card|Canyon Crab|367416
+card|Caught in the Crossfire|367416
+card|Caustic Bronco|144180
+card|Claim Jumper|144180
+card|Colossal Rattlewurm|144180
+card|Concealed Courtyard|144180
+card|Conduit Pylons|821800
+card|Congregation Gryff|367416
+card|Consuming Ashes|821800
+card|Corrupted Conviction|821800
+card|Cunning Coyote|367416
+card|Dance of the Tumbleweeds|821800
+card|Daring Thunder-Thief|821800
+card|Deadeye Duelist|821800
+card|Deepmuck Desperado|367416
+card|Demonic Ruckus|367416
+card|Desert's Due|821800
+card|Desperate Bloodseeker|821800
+card|Discerning Peddler|821800
+card|Djinn of Fool's Fall|821800
+card|Doc Aurlock, Grizzled Genius|367416
+card|Double Down|72090
+card|Drover Grizzly|821800
+card|Duelist of the Mind|144180
+card|Dust Animus|144180
+card|Emergent Haunting|367416
+card|Eriette's Lullaby|821800
+card|Eriette, the Beguiler|144180
+card|Ertha Jo, Frontier Mentor|367416
+card|Explosive Derailment|821800
+card|Failed Fording|821800
+card|Fake Your Own Death|821800
+card|Fblthp, Lost on the Range|144180
+card|Ferocification|367416
+card|Final Showdown|72090
+card|Fleeting Reflection|367416
+card|Form a Posse|367416
+card|Forsaken Miner|367416
+card|Fortune, Loyal Steed|144180
+card|Freestrider Commando|821800
+card|Freestrider Lookout|144180
+card|Frontier Seeker|367416
+card|Full Steam Ahead|367416
+card|Geralf, the Fleshwright|72090
+card|Getaway Glamer|367416
+card|Geyser Drake|821800
+card|Ghired, Mirror of the Wilds|72090
+card|Giant Beaver|821800
+card|Gila Courser|367416
+card|Gisa, the Hellraiser|72090
+card|Gold Pan|821800
+card|Gold Rush|367416
+card|Goldvein Hydra|72090
+card|Great Train Heist|144180
+card|Hardbristle Bandit|821800
+card|Harrier Strix|821800
+card|Hell to Pay|144180
+card|Hellspur Brute|367416
+card|Hellspur Posse Boss|144180
+card|High Noon|144180
+card|Highway Robbery|821800
+card|Hollow Marauder|367416
+card|Holy Cow|821800
+card|Honest Rutstein|367416
+card|Insatiable Avarice|144180
+card|Inspiring Vantage|144180
+card|Intimidation Campaign|367416
+card|Intrepid Stablemaster|367416
+card|Inventive Wingsmith|821800
+card|Irascible Wolverine|821800
+card|Iron-Fist Pulverizer|821800
+card|Jace Reawakened|72090
+card|Jailbreak Scheme|821800
+card|Jem Lightfoote, Sky Explorer|367416
+card|Jolene, Plundering Pugilist|367416
+card|Kaervek, the Punisher|144180
+card|Kambal, Profiteering Mayor|144180
+card|Kellan Joins Up|144180
+card|Kellan, the Kid|72090
+card|Kraum, Violent Cacophony|367416
+card|Lassoed by the Law|367416
+card|Laughing Jasper Flint|144180
+card|Lavaspur Boots|367416
+card|Lazav, Familiar Stranger|367416
+card|Lilah, Undefeated Slickshot|144180
+card|Lively Dirge|367416
+card|Loan Shark|821800
+card|Longhorn Sharpshooter|367416
+card|Luxurious Locomotive|367416
+card|Magda, the Hoardmaster|144180
+card|Magebane Lizard|367416
+card|Make Your Own Luck|367416
+card|Malcolm, the Eyes|144180
+card|Map the Frontier|367416
+card|Marauding Sphinx|367416
+card|Marchesa, Dealer of Death|144180
+card|Metamorphic Blast|367416
+card|Mine Raider|821800
+card|Mirage Mesa|821800
+card|Miriam, Herd Whisperer|367416
+card|Mobile Homestead|367416
+card|Mourner's Surprise|821800
+card|Mystical Tether|821800
+card|Neutralize the Guards|367416
+card|Nezumi Linkbreaker|821800
+card|Nimble Brigand|367416
+card|Nurturing Pixie|367416
+card|Oasis Gardener|821800
+card|Obeka, Splitter of Seconds|144180
+card|Oko, the Ringleader|72090
+card|Omenport Vigilante|367416
+card|One Last Job|144180
+card|Ornery Tumblewagg|144180
+card|Outcaster Greenblade|367416
+card|Outcaster Trailblazer|144180
+card|Outlaw Medic|821800
+card|Outlaw Stitcher|367416
+card|Outlaws' Fury|821800
+card|Overzealous Muscle|821800
+card|Patient Naturalist|821800
+card|Peerless Ropemaster|821800
+card|Phantom Interference|821800
+card|Pillage the Bog|144180
+card|Pitiless Carnage|144180
+card|Plan the Heist|367416
+card|Prairie Dog|367416
+card|Prickly Pair|821800
+card|Prosperity Tycoon|367416
+card|Quick Draw|821800
+card|Quilled Charger|821800
+card|Railway Brawler|72090
+card|Rakdos Joins Up|144180
+card|Rakdos, the Muscle|72090
+card|Rakish Crew|367416
+card|Rambling Possum|367416
+card|Rattleback Apothecary|367416
+card|Raucous Entertainer|367416
+card|Raven of Fell Omens|821800
+card|Razzle-Dazzler|821800
+card|Reach for the Sky|821800
+card|Reckless Lackey|821800
+card|Redrock Sentinel|367416
+card|Requisition Raid|367416
+card|Resilient Roadrunner|367416
+card|Return the Favor|367416
+card|Rictus Robber|367416
+card|Riku of Many Paths|144180
+card|Rise of the Varmints|367416
+card|Rodeo Pyromancers|821800
+card|Rooftop Assassin|821800
+card|Roxanne, Starfall Savant|144180
+card|Rush of Dread|144180
+card|Rustler Rampage|367416
+card|Ruthless Lawbringer|367416
+card|Sandstorm Verge|367416
+card|Satoru, the Infiltrator|144180
+card|Scalestorm Summoner|367416
+card|Scorching Shot|367416
+card|Seize the Secrets|821800
+card|Selvala, Eager Trailblazer|72090
+card|Seraphic Steed|144180
+card|Servant of the Stinger|367416
+card|Shackle Slinger|367416
+card|Shepherd of the Clouds|367416
+card|Sheriff of Safe Passage|367416
+card|Shifting Grift|367416
+card|Shoot the Sheriff|367416
+card|Silver Deputy|821800
+card|Skulduggery|821800
+card|Slick Sequence|367416
+card|Slickshot Lockpicker|367416
+card|Slickshot Show-Off|144180
+card|Slickshot Vault-Buster|821800
+card|Smuggler's Surprise|144180
+card|Snakeskin Veil|821800
+card|Spinewoods Armadillo|367416
+card|Spinewoods Paladin|821800
+card|Spirebluff Canal|144180
+card|Spring Splasher|821800
+card|Stagecoach Security|821800
+card|Steer Clear|821800
+card|Step Between Worlds|144180
+card|Sterling Hound|821800
+card|Sterling Keykeeper|821800
+card|Sterling Supplier|821800
+card|Stingerback Terror|144180
+card|Stoic Sphinx|144180
+card|Stop Cold|821800
+card|Stubborn Burrowfiend|367416
+card|Taii Wakeen, Perfect Shot|144180
+card|Take Up the Shield|821800
+card|Take for a Ride|367416
+card|Take the Fall|821800
+card|Terror of the Peaks|72090
+card|The Gitrog, Ravenous Ride|72090
+card|The Key to the Vault|144180
+card|This Town Ain't Big Enough|367416
+card|Three Steps Ahead|144180
+card|Throw from the Saddle|821800
+card|Thunder Lasso|367416
+card|Thunder Salvo|821800
+card|Tinybones Joins Up|144180
+card|Tinybones, the Pickpocket|72090
+card|Tomb Trawler|367416
+card|Trained Arynx|821800
+card|Trash the Town|367416
+card|Treasure Dredger|367416
+card|Trick Shot|821800
+card|Tumbleweed Rising|821800
+card|Unfortunate Accident|367416
+card|Unscrupulous Contractor|367416
+card|Vadmir, New Blood|144180
+card|Vault Plunderer|821800
+card|Vengeful Townsfolk|821800
+card|Vial Smasher, Gleeful Grenadier|367416
+card|Visage Bandit|367416
+card|Voracious Varmint|821800
+card|Vraska Joins Up|144180
+card|Vraska, the Silencer|72090
+card|Wanted Griffin|821800
+card|Wrangler of the Damned|367416
+card|Wylie Duke, Atiin Hero|144180
+sheet|foilLand|foil|false
+card|Abraded Bluffs|3
+card|Bristling Backwoods|3
+card|Creosote Heath|3
+card|Eroded Canyon|3
+card|Festering Gulch|3
+card|Forest|6
+card|Forlorn Flats|3
+card|Island|6
+card|Jagged Barrens|3
+card|Lonely Arroyo|3
+card|Lush Oasis|3
+card|Mountain|6
+card|Plains|6
+card|Soured Springs|3
+card|Swamp|6
+sheet|land|plain|false
+card|Abraded Bluffs|3
+card|Bristling Backwoods|3
+card|Creosote Heath|3
+card|Eroded Canyon|3
+card|Festering Gulch|3
+card|Forest|6
+card|Forlorn Flats|3
+card|Island|6
+card|Jagged Barrens|3
+card|Lonely Arroyo|3
+card|Lush Oasis|3
+card|Mountain|6
+card|Plains|6
+card|Soured Springs|3
+card|Swamp|6
+sheet|rareMythicWithShowcase|plain|false
+card|Akul the Unrepentant|12
+card|Annie Flash, the Veteran|6
+card|Annie Joins Up|12
+card|Another Round|12
+card|Archangel of Tithes|6
+card|Archmage's Newt|12
+card|Assimilation Aegis|6
+card|Aven Interrupter|12
+card|Blooming Marsh|12
+card|Bonny Pall, Clearcutter|12
+card|Botanical Sanctum|12
+card|Breeches, the Blastmaker|12
+card|Bristly Bill, Spine Sower|6
+card|Bruse Tarl, Roving Rancher|12
+card|Calamity, Galloping Inferno|12
+card|Caustic Bronco|12
+card|Claim Jumper|12
+card|Colossal Rattlewurm|12
+card|Concealed Courtyard|12
+card|Double Down|6
+card|Duelist of the Mind|12
+card|Dust Animus|12
+card|Eriette, the Beguiler|12
+card|Fblthp, Lost on the Range|12
+card|Final Showdown|6
+card|Fortune, Loyal Steed|12
+card|Freestrider Lookout|12
+card|Geralf, the Fleshwright|6
+card|Ghired, Mirror of the Wilds|6
+card|Gisa, the Hellraiser|6
+card|Goldvein Hydra|6
+card|Great Train Heist|12
+card|Hell to Pay|12
+card|Hellspur Posse Boss|12
+card|High Noon|12
+card|Insatiable Avarice|12
+card|Inspiring Vantage|12
+card|Jace Reawakened|6
+card|Kaervek, the Punisher|12
+card|Kambal, Profiteering Mayor|12
+card|Kellan Joins Up|12
+card|Kellan, the Kid|6
+card|Laughing Jasper Flint|12
+card|Lilah, Undefeated Slickshot|12
+card|Magda, the Hoardmaster|12
+card|Malcolm, the Eyes|12
+card|Marchesa, Dealer of Death|12
+card|Obeka, Splitter of Seconds|12
+card|Oko, the Ringleader|6
+card|One Last Job|12
+card|Ornery Tumblewagg|12
+card|Outcaster Trailblazer|12
+card|Pillage the Bog|12
+card|Pitiless Carnage|12
+card|Railway Brawler|6
+card|Rakdos Joins Up|12
+card|Rakdos, the Muscle|6
+card|Riku of Many Paths|12
+card|Roxanne, Starfall Savant|12
+card|Rush of Dread|12
+card|Satoru, the Infiltrator|12
+card|Selvala, Eager Trailblazer|6
+card|Seraphic Steed|12
+card|Slickshot Show-Off|12
+card|Smuggler's Surprise|12
+card|Spirebluff Canal|12
+card|Step Between Worlds|12
+card|Stingerback Terror|12
+card|Stoic Sphinx|12
+card|Taii Wakeen, Perfect Shot|12
+card|Terror of the Peaks|6
+card|The Gitrog, Ravenous Ride|6
+card|The Key to the Vault|12
+card|Three Steps Ahead|12
+card|Tinybones Joins Up|12
+card|Tinybones, the Pickpocket|6
+card|Vadmir, New Blood|12
+card|Vraska Joins Up|12
+card|Vraska, the Silencer|6
+card|Wylie Duke, Atiin Hero|12
+sheet|theList|plain|false
+card|Ancient Cornucopia|59
+card|Brazen Borrower|15
+card|Bristlebud Farmer|59
+card|Collector's Cage|59
+card|Desert|15
+card|Desertion|15
+card|Esoteric Duplicator|59
+card|Fomori Vault|59
+card|Generous Plunderer|59
+card|Grand Abolisher|59
+card|Greed's Gambit|59
+card|Harvester of Misery|59
+card|Hostile Investigator|59
+card|Legion Extruder|59
+card|Loot, the Key to Everything|59
+card|Lost Jitte|59
+card|Lotus Ring|59
+card|Memory Vessel|59
+card|Molten Duplication|59
+card|Morbid Opportunist|15
+card|Mystic Snake|15
+card|Nexus of Becoming|59
+card|Notion Thief|15
+card|Oltec Matterweaver|59
+card|Omenpath Journey|59
+card|Pest Control|59
+card|Port Razer|15
+card|Prismatic Vista|15
+card|Rest in Peace|59
+card|Sandstorm Salvager|59
+card|Scapeshift|15
+card|Simulacrum Synthesizer|59
+card|Stoneforge Mystic|15
+card|Sword of Wealth and Power|59
+card|Tarnation Vista|59
+card|Territory Forge|59
+card|Torpor Orb|59
+card|Transmutation Font|59
+card|Vaultborn Tyrant|59
+card|Worldwalker Helm|59
+sheet|uncommon|plain|false
+card|Aloe Alchemist|1
+card|Arid Archway|1
+card|At Knifepoint|1
+card|Badlands Revival|1
+card|Bandit's Haul|1
+card|Baron Bertram Graywater|1
+card|Beastbond Outcaster|1
+card|Betrayal at the Vault|1
+card|Binding Negotiation|1
+card|Blood Hustler|1
+card|Boom Box|1
+card|Bounding Felidar|1
+card|Bovine Intervention|1
+card|Brimstone Roundup|1
+card|Bucolic Ranch|1
+card|Cactusfolk Sureshot|1
+card|Canyon Crab|1
+card|Caught in the Crossfire|1
+card|Congregation Gryff|1
+card|Cunning Coyote|1
+card|Deepmuck Desperado|1
+card|Demonic Ruckus|1
+card|Doc Aurlock, Grizzled Genius|1
+card|Emergent Haunting|1
+card|Ertha Jo, Frontier Mentor|1
+card|Ferocification|1
+card|Fleeting Reflection|1
+card|Form a Posse|1
+card|Forsaken Miner|1
+card|Frontier Seeker|1
+card|Full Steam Ahead|1
+card|Getaway Glamer|1
+card|Gila Courser|1
+card|Gold Rush|1
+card|Hellspur Brute|1
+card|Hollow Marauder|1
+card|Honest Rutstein|1
+card|Intimidation Campaign|1
+card|Intrepid Stablemaster|1
+card|Jem Lightfoote, Sky Explorer|1
+card|Jolene, Plundering Pugilist|1
+card|Kraum, Violent Cacophony|1
+card|Lassoed by the Law|1
+card|Lavaspur Boots|1
+card|Lazav, Familiar Stranger|1
+card|Lively Dirge|1
+card|Longhorn Sharpshooter|1
+card|Luxurious Locomotive|1
+card|Magebane Lizard|1
+card|Make Your Own Luck|1
+card|Map the Frontier|1
+card|Marauding Sphinx|1
+card|Metamorphic Blast|1
+card|Miriam, Herd Whisperer|1
+card|Mobile Homestead|1
+card|Neutralize the Guards|1
+card|Nimble Brigand|1
+card|Nurturing Pixie|1
+card|Omenport Vigilante|1
+card|Outcaster Greenblade|1
+card|Outlaw Stitcher|1
+card|Plan the Heist|1
+card|Prairie Dog|1
+card|Prosperity Tycoon|1
+card|Rakish Crew|1
+card|Rambling Possum|1
+card|Rattleback Apothecary|1
+card|Raucous Entertainer|1
+card|Redrock Sentinel|1
+card|Requisition Raid|1
+card|Resilient Roadrunner|1
+card|Return the Favor|1
+card|Rictus Robber|1
+card|Rise of the Varmints|1
+card|Rustler Rampage|1
+card|Ruthless Lawbringer|1
+card|Sandstorm Verge|1
+card|Scalestorm Summoner|1
+card|Scorching Shot|1
+card|Servant of the Stinger|1
+card|Shackle Slinger|1
+card|Shepherd of the Clouds|1
+card|Sheriff of Safe Passage|1
+card|Shifting Grift|1
+card|Shoot the Sheriff|1
+card|Slick Sequence|1
+card|Slickshot Lockpicker|1
+card|Spinewoods Armadillo|1
+card|Stubborn Burrowfiend|1
+card|Take for a Ride|1
+card|This Town Ain't Big Enough|1
+card|Thunder Lasso|1
+card|Tomb Trawler|1
+card|Trash the Town|1
+card|Treasure Dredger|1
+card|Unfortunate Accident|1
+card|Unscrupulous Contractor|1
+card|Vial Smasher, Gleeful Grenadier|1
+card|Visage Bandit|1
+card|Wrangler of the Damned|1
+sheet|wildcard|plain|false
+card|Akul the Unrepentant|8964
+card|Aloe Alchemist|19656
+card|Ambush Gigapede|61040
+card|Ankle Biter|61040
+card|Annie Flash, the Veteran|4482
+card|Annie Joins Up|8964
+card|Another Round|8964
+card|Archangel of Tithes|4482
+card|Archmage's Newt|8964
+card|Arid Archway|19656
+card|Armored Armadillo|61040
+card|Assimilation Aegis|4482
+card|At Knifepoint|19656
+card|Aven Interrupter|8964
+card|Badlands Revival|19656
+card|Bandit's Haul|19656
+card|Baron Bertram Graywater|19656
+card|Beastbond Outcaster|19656
+card|Betrayal at the Vault|19656
+card|Binding Negotiation|19656
+card|Blacksnag Buzzard|61040
+card|Blood Hustler|19656
+card|Blooming Marsh|8964
+card|Boneyard Desecrator|61040
+card|Bonny Pall, Clearcutter|8964
+card|Boom Box|19656
+card|Botanical Sanctum|8964
+card|Bounding Felidar|19656
+card|Bovine Intervention|19656
+card|Breeches, the Blastmaker|8964
+card|Bridled Bighorn|61040
+card|Brimstone Roundup|19656
+card|Bristlepack Sentry|61040
+card|Bristly Bill, Spine Sower|4482
+card|Bruse Tarl, Roving Rancher|8964
+card|Bucolic Ranch|19656
+card|Cactarantula|61040
+card|Cactusfolk Sureshot|19656
+card|Calamity, Galloping Inferno|8964
+card|Canyon Crab|19656
+card|Caught in the Crossfire|19656
+card|Caustic Bronco|8964
+card|Claim Jumper|8964
+card|Colossal Rattlewurm|8964
+card|Concealed Courtyard|8964
+card|Conduit Pylons|61040
+card|Congregation Gryff|19656
+card|Consuming Ashes|61040
+card|Corrupted Conviction|61040
+card|Cunning Coyote|19656
+card|Dance of the Tumbleweeds|61040
+card|Daring Thunder-Thief|61040
+card|Deadeye Duelist|61040
+card|Deepmuck Desperado|19656
+card|Demonic Ruckus|19656
+card|Desert's Due|61040
+card|Desperate Bloodseeker|61040
+card|Discerning Peddler|61040
+card|Djinn of Fool's Fall|61040
+card|Doc Aurlock, Grizzled Genius|19656
+card|Double Down|4482
+card|Drover Grizzly|61040
+card|Duelist of the Mind|8964
+card|Dust Animus|8964
+card|Emergent Haunting|19656
+card|Eriette's Lullaby|61040
+card|Eriette, the Beguiler|8964
+card|Ertha Jo, Frontier Mentor|19656
+card|Explosive Derailment|61040
+card|Failed Fording|61040
+card|Fake Your Own Death|61040
+card|Fblthp, Lost on the Range|8964
+card|Ferocification|19656
+card|Final Showdown|4482
+card|Fleeting Reflection|19656
+card|Form a Posse|19656
+card|Forsaken Miner|19656
+card|Fortune, Loyal Steed|8964
+card|Freestrider Commando|61040
+card|Freestrider Lookout|8964
+card|Frontier Seeker|19656
+card|Full Steam Ahead|19656
+card|Geralf, the Fleshwright|4482
+card|Getaway Glamer|19656
+card|Geyser Drake|61040
+card|Ghired, Mirror of the Wilds|4482
+card|Giant Beaver|61040
+card|Gila Courser|19656
+card|Gisa, the Hellraiser|4482
+card|Gold Pan|61040
+card|Gold Rush|19656
+card|Goldvein Hydra|4482
+card|Great Train Heist|8964
+card|Hardbristle Bandit|61040
+card|Harrier Strix|61040
+card|Hell to Pay|8964
+card|Hellspur Brute|19656
+card|Hellspur Posse Boss|8964
+card|High Noon|8964
+card|Highway Robbery|61040
+card|Hollow Marauder|19656
+card|Holy Cow|61040
+card|Honest Rutstein|19656
+card|Insatiable Avarice|8964
+card|Inspiring Vantage|8964
+card|Intimidation Campaign|19656
+card|Intrepid Stablemaster|19656
+card|Inventive Wingsmith|61040
+card|Irascible Wolverine|61040
+card|Iron-Fist Pulverizer|61040
+card|Jace Reawakened|4482
+card|Jailbreak Scheme|61040
+card|Jem Lightfoote, Sky Explorer|19656
+card|Jolene, Plundering Pugilist|19656
+card|Kaervek, the Punisher|8964
+card|Kambal, Profiteering Mayor|8964
+card|Kellan Joins Up|8964
+card|Kellan, the Kid|4482
+card|Kraum, Violent Cacophony|19656
+card|Lassoed by the Law|19656
+card|Laughing Jasper Flint|8964
+card|Lavaspur Boots|19656
+card|Lazav, Familiar Stranger|19656
+card|Lilah, Undefeated Slickshot|8964
+card|Lively Dirge|19656
+card|Loan Shark|61040
+card|Longhorn Sharpshooter|19656
+card|Luxurious Locomotive|19656
+card|Magda, the Hoardmaster|8964
+card|Magebane Lizard|19656
+card|Make Your Own Luck|19656
+card|Malcolm, the Eyes|8964
+card|Map the Frontier|19656
+card|Marauding Sphinx|19656
+card|Marchesa, Dealer of Death|8964
+card|Metamorphic Blast|19656
+card|Mine Raider|61040
+card|Mirage Mesa|61040
+card|Miriam, Herd Whisperer|19656
+card|Mobile Homestead|19656
+card|Mourner's Surprise|61040
+card|Mystical Tether|61040
+card|Neutralize the Guards|19656
+card|Nezumi Linkbreaker|61040
+card|Nimble Brigand|19656
+card|Nurturing Pixie|19656
+card|Oasis Gardener|61040
+card|Obeka, Splitter of Seconds|8964
+card|Oko, the Ringleader|4482
+card|Omenport Vigilante|19656
+card|One Last Job|8964
+card|Ornery Tumblewagg|8964
+card|Outcaster Greenblade|19656
+card|Outcaster Trailblazer|8964
+card|Outlaw Medic|61040
+card|Outlaw Stitcher|19656
+card|Outlaws' Fury|61040
+card|Overzealous Muscle|61040
+card|Patient Naturalist|61040
+card|Peerless Ropemaster|61040
+card|Phantom Interference|61040
+card|Pillage the Bog|8964
+card|Pitiless Carnage|8964
+card|Plan the Heist|19656
+card|Prairie Dog|19656
+card|Prickly Pair|61040
+card|Prosperity Tycoon|19656
+card|Quick Draw|61040
+card|Quilled Charger|61040
+card|Railway Brawler|4482
+card|Rakdos Joins Up|8964
+card|Rakdos, the Muscle|4482
+card|Rakish Crew|19656
+card|Rambling Possum|19656
+card|Rattleback Apothecary|19656
+card|Raucous Entertainer|19656
+card|Raven of Fell Omens|61040
+card|Razzle-Dazzler|61040
+card|Reach for the Sky|61040
+card|Reckless Lackey|61040
+card|Redrock Sentinel|19656
+card|Requisition Raid|19656
+card|Resilient Roadrunner|19656
+card|Return the Favor|19656
+card|Rictus Robber|19656
+card|Riku of Many Paths|8964
+card|Rise of the Varmints|19656
+card|Rodeo Pyromancers|61040
+card|Rooftop Assassin|61040
+card|Roxanne, Starfall Savant|8964
+card|Rush of Dread|8964
+card|Rustler Rampage|19656
+card|Ruthless Lawbringer|19656
+card|Sandstorm Verge|19656
+card|Satoru, the Infiltrator|8964
+card|Scalestorm Summoner|19656
+card|Scorching Shot|19656
+card|Seize the Secrets|61040
+card|Selvala, Eager Trailblazer|4482
+card|Seraphic Steed|8964
+card|Servant of the Stinger|19656
+card|Shackle Slinger|19656
+card|Shepherd of the Clouds|19656
+card|Sheriff of Safe Passage|19656
+card|Shifting Grift|19656
+card|Shoot the Sheriff|19656
+card|Silver Deputy|61040
+card|Skulduggery|61040
+card|Slick Sequence|19656
+card|Slickshot Lockpicker|19656
+card|Slickshot Show-Off|8964
+card|Slickshot Vault-Buster|61040
+card|Smuggler's Surprise|8964
+card|Snakeskin Veil|61040
+card|Spinewoods Armadillo|19656
+card|Spinewoods Paladin|61040
+card|Spirebluff Canal|8964
+card|Spring Splasher|61040
+card|Stagecoach Security|61040
+card|Steer Clear|61040
+card|Step Between Worlds|8964
+card|Sterling Hound|61040
+card|Sterling Keykeeper|61040
+card|Sterling Supplier|61040
+card|Stingerback Terror|8964
+card|Stoic Sphinx|8964
+card|Stop Cold|61040
+card|Stubborn Burrowfiend|19656
+card|Taii Wakeen, Perfect Shot|8964
+card|Take Up the Shield|61040
+card|Take for a Ride|19656
+card|Take the Fall|61040
+card|Terror of the Peaks|4482
+card|The Gitrog, Ravenous Ride|4482
+card|The Key to the Vault|8964
+card|This Town Ain't Big Enough|19656
+card|Three Steps Ahead|8964
+card|Throw from the Saddle|61040
+card|Thunder Lasso|19656
+card|Thunder Salvo|61040
+card|Tinybones Joins Up|8964
+card|Tinybones, the Pickpocket|4482
+card|Tomb Trawler|19656
+card|Trained Arynx|61040
+card|Trash the Town|19656
+card|Treasure Dredger|19656
+card|Trick Shot|61040
+card|Tumbleweed Rising|61040
+card|Unfortunate Accident|19656
+card|Unscrupulous Contractor|19656
+card|Vadmir, New Blood|8964
+card|Vault Plunderer|61040
+card|Vengeful Townsfolk|61040
+card|Vial Smasher, Gleeful Grenadier|19656
+card|Visage Bandit|19656
+card|Voracious Varmint|61040
+card|Vraska Joins Up|8964
+card|Vraska, the Silencer|4482
+card|Wanted Griffin|61040
+card|Wrangler of the Damned|19656
+card|Wylie Duke, Atiin Hero|8964

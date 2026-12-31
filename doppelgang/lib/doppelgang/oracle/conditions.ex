@@ -75,6 +75,16 @@ defmodule Doppelgang.Oracle.Conditions do
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           # 603.4: of a creature as it enters, or of those that did.
+           {"it wasn't cast or no mana was spent to cast it",
+            {:any_of, [{:not, :cast}, :nothing_spent_on]}},
+           {"none of them were cast or no mana was spent to cast them", :subjects_unpaid},
+           # 506.1.
+           {"it's your combat phase", {:all_of, [:in_combat, :your_turn]}},
+           {"~ is saddled", {:source_is, :saddled}},
+           {"an opponent searched their library this turn",
+            {:happened, [{:search, :opponent, %{}}], 1}},
+           {"~ doesn't have a flying counter on it", {:not, {:counters_at_least, :flying, 1}}},
            {"a land card was milled this way", {:milled_any, :land}},
            {"a creature card was milled this way", {:milled_any, :creature}},
            {"you have the initiative", :initiative},

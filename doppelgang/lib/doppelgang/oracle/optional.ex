@@ -153,6 +153,15 @@ defmodule Doppelgang.Oracle.Optional do
   defp action(_text, [{:word, "discard"}, {:word, "a"}, {:type, type}, {:noun, :card}]),
     do: {:ok, {:discard, type}}
 
+  # "Discard a nonland card".
+  defp action(_text, [
+         {:word, "discard"},
+         {:word, "a"},
+         {:non, {:type, :land}},
+         {:noun, :card}
+       ]),
+       do: {:ok, {:discard, :nonland}}
+
   # 701.59a: "collect evidence N", exiling cards from their graveyard with total mana value
   # N or greater.
   defp action(_text, [{:word, "collect"}, {:word, "evidence"}, {:number, n}]) when is_integer(n),

@@ -218,6 +218,14 @@ defmodule Doppelgang.Characteristics do
     )
   end
 
+  # (Only events are asked, 121.1.)
+  defp cda_amount(game, o, :drawn_this_turn),
+    do: Enum.count(Doppelgang.State.this_turn(game), &(&1 == {:draw, o.controller}))
+
+  # 607.2a.
+  defp cda_amount(game, o, :cards_exiled_with_source),
+    do: length(Doppelgang.Target.exiled_with(game, o.id))
+
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
@@ -1476,7 +1484,7 @@ defmodule Doppelgang.Characteristics do
     cards =
       for {_, player} <- game.players,
           o <- player.exile,
-          o.id in ids and type in o.card.types,
+          o.id in ids and (type == :any or type in o.card.types),
           do: o
 
     abilities = cards |> Enum.sort_by(& &1.id) |> Enum.flat_map(&Card.abilities(&1.card))
@@ -1897,7 +1905,7 @@ defmodule Doppelgang.Characteristics do
               dying_exiled power_up_again damage_to_counters
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_dredge graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
-              hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
+              hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top plot_for_less plots_from_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_costs
               spells_have spells_uncounterable

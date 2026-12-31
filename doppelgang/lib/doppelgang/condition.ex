@@ -927,6 +927,10 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:colour_spent_on, colour}, player, object),
     do: Enum.any?(spent_on(game, player, object), &(&1 == colour))
 
+  # (What a permanent spell cost, its permanent remembers.)
+  def holds?(_game, :nothing_spent_on, _player, %{ability: nil, cast: true, spent: spent}),
+    do: Enum.sum(Map.values(spent)) == 0
+
   def holds?(game, :nothing_spent_on, player, object), do: spent_on(game, player, object) == []
 
   # 505.1: a main phase; "your" main phase is during your turn.

@@ -113,6 +113,8 @@ defmodule Doppelgang.View do
       impossible: s.impossible,
       controlled: s.controlled,
       extra_upkeeps: s.extra_upkeeps,
+      later_upkeeps: s.later_upkeeps,
+      upkeeps_after: s.upkeeps_after,
       extra_beginnings: s.extra_beginnings,
       after_beginning: s.after_beginning,
       extra_turns: s.extra_turns,

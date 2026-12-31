@@ -737,6 +737,10 @@ defmodule Doppelgang.Card do
     cda: nil,
     prevents: [],
     plot: nil,
+    # "Plotting cards from your hand costs {2} less."
+    plot_for_less: nil,
+    # "The top card of your library has plot. The plot cost is equal to its mana cost."
+    plots_from_top: false,
     madness: nil,
     # "If ~ would enter, you may discard a land card instead. If you do, put ~ onto the
     # battlefield. If you don't, put it into its owner's graveyard" (614.1a, 614.12a): the

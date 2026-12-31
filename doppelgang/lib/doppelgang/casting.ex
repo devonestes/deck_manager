@@ -105,6 +105,9 @@ defmodule Doppelgang.Casting do
     # turn."
     by_effect? =
       Enum.any?(s.effects, fn
+        %{plays_no_hand: true, player: ^p} ->
+          from == :hand
+
         %{opponents_cant_cast: requirement, player: q} ->
           q != p and prohibited_spell?(card, x, requirement, from)
 
@@ -1043,6 +1046,24 @@ defmodule Doppelgang.Casting do
 
   defp face_up_cost(_object), do: nil
 
+  # 601.2f: "Plotting cards from your hand costs {2} less.": generic mana only.
+  defp plot_cost(s, p, cost) do
+    less =
+      Enum.sum(
+        for o <- Characteristics.saying(s, :plot_for_less),
+            o.controller == p,
+            do: o.card.plot_for_less || 0
+      )
+
+    {cost, _} =
+      Enum.map_reduce(cost, less, fn
+        n, left when is_integer(n) -> {max(n - left, 0), max(left - n, 0)}
+        symbol, left -> {symbol, left}
+      end)
+
+    Enum.reject(cost, &(&1 == 0))
+  end
+
   defp foretell_options_on_turn(%State{} = s, p) do
     if s.active == p do
       foretell =
@@ -1055,7 +1076,20 @@ defmodule Doppelgang.Casting do
         for o <- State.hand(s, p),
             o.card.plot,
             sorcery_speed?(s, p),
-            Mana.affordable?(s, p, o.card.plot),
+            Mana.affordable?(s, p, plot_cost(s, p, o.card.plot)),
+            do: {:plot, o.id}
+
+      # "The top card of your library has plot", for its mana cost.
+      from_top =
+        for [o | _] <- [State.player(s, p).library],
+            not Card.land?(o.card),
+            sorcery_speed?(s, p),
+            Enum.any?(
+              Characteristics.saying(s, :plots_from_top),
+              &(&1.controller == p and &1.card.plots_from_top)
+            ),
+            not Enum.member?(o.card.mana_cost, :X),
+            Mana.affordable?(s, p, o.card.mana_cost),
             do: {:plot, o.id}
 
       # 709.5e, 116.2: a locked door is unlocked for its mana cost, as a sorcery.
@@ -1065,7 +1099,7 @@ defmodule Doppelgang.Casting do
             Mana.affordable?(Mana.special(s, o, :unlock_door), p, unlock_cost(s, p, half)),
             do: {:unlock_door, o.id, half.name}
 
-      foretell ++ plot ++ unlock
+      foretell ++ plot ++ from_top ++ unlock
     else
       []
     end
@@ -2089,8 +2123,15 @@ defmodule Doppelgang.Casting do
   end
 
   def start_foretell(%State{priority: p} = s, id, :plot) do
-    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
-    %{s | pending: {:foretelling, p, id, card.plot, :plot}}
+    case Enum.find(State.hand(s, p), &(&1.id == id)) do
+      %{card: card} ->
+        pay_foretell(%{s | pending: {:foretelling, p, id, plot_cost(s, p, card.plot), :plot}})
+
+      # (On top of the library, for its mana cost.)
+      nil ->
+        cost = hd(State.player(s, p).library).card.mana_cost
+        pay_foretell(%{s | pending: {:foretelling, p, id, cost, :plot}})
+    end
   end
 
   def start_foretell(%State{priority: p} = s, id, :face_up) do
@@ -2143,6 +2184,12 @@ defmodule Doppelgang.Casting do
 
   # 116.2g: it goes straight to the hand, a card of the game from now on.
   # 508.1h-j: attacking a player who says it costs mana (`Doppelgang.Combat`).
+  defp pay_foretell(%State{pending: {:foretelling, p, _, cost, {:block, blocks}}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [],
+      do: Doppelgang.Combat.blocks_paid(s, p, blocks),
+      else: s
+  end
+
   defp pay_foretell(%State{pending: {:foretelling, p, _, cost, {:attack, declared, exerted}}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [],
       do: Doppelgang.Combat.attack_paid(%{s | pending: nil, priority: nil}, p, declared, exerted),
@@ -2165,7 +2212,9 @@ defmodule Doppelgang.Casting do
 
   defp pay_foretell(%State{pending: {:foretelling, p, id, cost, action}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [] do
-      {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
+      hand? = Enum.any?(State.hand(s, p), &(&1.id == id))
+      zone = if hand?, do: :hand, else: :library
+      {card, s} = State.move(%{s | pending: nil}, p, zone, id, :exile)
 
       # 702.62a: suspended with that many time counters, and not cast by permission.
       s =
@@ -2187,7 +2236,8 @@ defmodule Doppelgang.Casting do
       s = if action == :foretell, do: State.face_down(s, card.id, [p]), else: s
 
       s
-      |> State.event({action, p, card.id})
+      |> then(&if(hand?, do: State.event(&1, {action, p, card.id}), else: &1))
+      |> then(&if(action == :plot, do: State.event(&1, {:plotted, p, card.id}), else: &1))
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
@@ -3625,6 +3675,10 @@ defmodule Doppelgang.Casting do
   @doc "508.1h: `p` pays `n` for attacking with `declared`."
   def start_attack_cost(%State{} = s, p, n, declared, exerted),
     do: %{s | pending: {:foretelling, p, nil, [n], {:attack, declared, exerted}}, priority: p}
+
+  @doc "509.1d: paying {n} for the blocks declared."
+  def start_block_cost(%State{} = s, p, n, blocks),
+    do: %{s | pending: {:foretelling, p, nil, [n], {:block, blocks}}, priority: p}
 
   @doc """
   702.34a: casting with flashback. The card goes from the graveyard to the

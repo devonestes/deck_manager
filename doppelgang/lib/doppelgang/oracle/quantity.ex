@@ -609,6 +609,11 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  # "2 plus the number of other spells you've cast this turn".
+  def parse([{:number, n}, {:word, "plus"} | rest]) when is_integer(n) do
+    with {:ok, q, rest} <- parse(rest), do: {:ok, {:plus, n, q}, rest}
+  end
+
   # "The total number of": the number of.
   def parse([{:word, "the"}, {:word, "total"}, {:word, "number"}, {:word, "of"} | rest]),
     do: count(rest)
@@ -681,45 +686,79 @@ defmodule Doppelgang.Oracle.Quantity do
   @spec count([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
   def count(tokens)
 
-  # 122.1f: "poison counter your opponents have".
+  # "Other spells you've cast this turn": than the one asking, a spell itself (or that brought the
+  # permanent asking).
   def count([
-        {:word, "poison"},
-        {:word, counter},
-        {:word, "your"},
-        {:plural, {:noun, :opponent}},
-        {:word, "have"} | rest
-      ])
-      when counter in ["counter", "counters"],
-      do: {:ok, :opponents_poison, rest}
+        {:word, "other"},
+        {:plural, {:noun, :spell}} | [{:word, "you've"}, {:word, "cast"} | _] = rest
+      ]) do
+    with {:ok, q, rest} <- count([{:plural, {:noun, :spell}} | rest]),
+         do: {:ok, {:plus, -1, q}, rest}
+  end
 
-  # "Spells you've cast this turn" (the spell asking it among them).
+  # 205.2a: "card types among other nonland permanents you control".
+  def count([kind, {:word, types}, {:word, "among"} | rest] = tokens)
+      when types in ["type", "types"] and kind == {:noun, :card} do
+    with {:ok, %Object{determiner: nil} = object, after_it} <- Object.parse(rest),
+         {:ok, {:permanent, _} = requirement} <- Object.requirement(object) do
+      {:ok, {:card_types_among, requirement}, after_it}
+    else
+      _ -> count_more(tokens)
+    end
+  end
+
+  # 702.122c: "creature that crewed it this turn".
   def count([
-        {:plural, {:noun, :spell}},
-        {:word, "you've"},
-        {:word, "cast"},
+        {:type, :creature},
+        {:word, "that"},
+        {:word, "crewed"},
+        {:word, "it"},
         {:word, "this"},
         {:word, "turn"} | rest
-      ]) do
+      ]),
+      do: {:ok, {:count, {:creature, [:crewed_source]}}, rest}
+
+  def count(tokens), do: count_more(tokens)
+
+  # 122.1f: "poison counter your opponents have".
+  defp count_more([
+         {:word, "poison"},
+         {:word, counter},
+         {:word, "your"},
+         {:plural, {:noun, :opponent}},
+         {:word, "have"} | rest
+       ])
+       when counter in ["counter", "counters"],
+       do: {:ok, :opponents_poison, rest}
+
+  # "Spells you've cast this turn" (the spell asking it among them).
+  defp count_more([
+         {:plural, {:noun, :spell}},
+         {:word, "you've"},
+         {:word, "cast"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]) do
     with {:ok, events, false, 1} <- Trigger.happened("you've cast a spell"),
          do: {:ok, {:happened_count, events}, rest},
          else: (_ -> :error)
   end
 
   # "Creatures that entered the battlefield under your control this turn", lands.
-  def count([
-        noun,
-        {:word, "that"},
-        {:word, "entered"},
-        {:word, "the"},
-        {:word, "battlefield"},
-        {:word, "under"},
-        {:word, "your"},
-        {:word, "control"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ])
-      when elem(noun, 0) == :type or
-             (elem(noun, 0) == :plural and elem(elem(noun, 1), 0) == :type) do
+  defp count_more([
+         noun,
+         {:word, "that"},
+         {:word, "entered"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "under"},
+         {:word, "your"},
+         {:word, "control"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when elem(noun, 0) == :type or
+              (elem(noun, 0) == :plural and elem(elem(noun, 1), 0) == :type) do
     {:type, type} = with {:plural, noun} <- noun, do: noun
 
     requirement =
@@ -731,20 +770,20 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "Card type among spells you've cast this turn", each once.
-  def count([
-        {:noun, :card},
-        {:word, "type"},
-        {:word, "among"},
-        {:plural, {:noun, :spell}},
-        {:word, "you've"},
-        {:word, "cast"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]),
-      do: {:ok, :card_types_cast_this_turn, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, "type"},
+         {:word, "among"},
+         {:plural, {:noun, :spell}},
+         {:word, "you've"},
+         {:word, "cast"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, :card_types_cast_this_turn, rest}
 
   # 105.1: "color among other artifacts you control", each colour once.
-  def count([{:word, color}, {:word, "among"} | rest]) when color in ["color", "colors"] do
+  defp count_more([{:word, color}, {:word, "among"} | rest]) when color in ["color", "colors"] do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
            Object.requirement(object),
@@ -753,139 +792,139 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # 509.1: "creature blocking it", the creature that triggered the ability.
-  def count([{:type, :creature}, {:word, "blocking"}, {:word, "it"} | rest]),
+  defp count_more([{:type, :creature}, {:word, "blocking"}, {:word, "it"} | rest]),
     do: {:ok, :blocking_subject, rest}
 
   # "For each card put into a graveyard this way", from anywhere.
-  def count([
-        {:noun, :card},
-        {:word, "put"},
-        {:word, "into"},
-        {:word, "a"},
-        {:word, "graveyard"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]),
-      do: {:ok, {:this_way, [{:to_graveyard, {:cards, [:any]}, %{}}]}, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "a"},
+         {:word, "graveyard"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, {:this_way, [{:to_graveyard, {:cards, [:any]}, %{}}]}, rest}
 
   # "For each card put into your graveyard this way": from the library, by the spell or ability
   # itself.
-  def count([
-        {:noun, :card},
-        {:word, "put"},
-        {:word, "into"},
-        {:word, "your"},
-        {:word, "graveyard"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]),
-      do: {:ok, :put_into_graveyard_this_way, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "your"},
+         {:word, "graveyard"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, :put_into_graveyard_this_way, rest}
 
   # "For each card returned to your hand this way": by the spell or ability itself.
-  def count([
-        {:noun, :card},
-        {:word, "returned"},
-        {:word, "to"},
-        {:word, "your"},
-        {:word, "hand"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]),
-      do: {:ok, :returned_this_way, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, "returned"},
+         {:word, "to"},
+         {:word, "your"},
+         {:word, "hand"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, :returned_this_way, rest}
 
   # 205.2a: "card types among cards in your graveyard", "card type among cards in all
   # graveyards".
-  def count([
-        {:noun, :card},
-        {:word, type},
-        {:word, "among"},
-        {:plural, {:noun, :card}},
-        {:word, "in"},
-        {:word, whose},
-        {:word, graveyard} | rest
-      ])
-      when type in ["type", "types"] and
-             {whose, graveyard} in [{"your", "graveyard"}, {"all", "graveyards"}] do
+  defp count_more([
+         {:noun, :card},
+         {:word, type},
+         {:word, "among"},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, whose},
+         {:word, graveyard} | rest
+       ])
+       when type in ["type", "types"] and
+              {whose, graveyard} in [{"your", "graveyard"}, {"all", "graveyards"}] do
     zone = if whose == "your", do: :graveyard, else: :all_graveyards
     {:ok, {:card_types_among, zone}, rest}
   end
 
   # "Card type among cards discarded this way".
-  def count([
-        {:noun, :card},
-        {:word, type},
-        {:word, "among"},
-        {:plural, {:noun, :card}},
-        {:word, "discarded"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ])
-      when type in ["type", "types"],
-      do: {:ok, {:card_types_among, :discarded_this_way}, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, type},
+         {:word, "among"},
+         {:plural, {:noun, :card}},
+         {:word, "discarded"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ])
+       when type in ["type", "types"],
+       do: {:ok, {:card_types_among, :discarded_this_way}, rest}
 
   # 702.157a: "for each time its squad cost was paid".
-  def count([
-        {:word, "time"},
-        {:word, "its"},
-        {:word, keyword},
-        {:word, "cost"},
-        {:word, "was"},
-        {:word, "paid"} | rest
-      ])
-      when is_map_key(@paid_costs, keyword),
-      do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
+  defp count_more([
+         {:word, "time"},
+         {:word, "its"},
+         {:word, keyword},
+         {:word, "cost"},
+         {:word, "was"},
+         {:word, "paid"} | rest
+       ])
+       when is_map_key(@paid_costs, keyword),
+       do: {:ok, {:times_paid, @paid_costs[keyword]}, rest}
 
   # 702.66a, 607.2: "instant and sorcery card exiled with it", of the cards exiled from the
   # graveyard to pay for it as it was cast.
-  def count([
-        {:type, a},
-        {:word, "and"},
-        {:type, b},
-        {:noun, :card},
-        {:word, "exiled"},
-        {:word, "with"},
-        {:word, "it"} | rest
-      ]),
-      do: {:ok, {:exiled_to_cast, [a, b]}, rest}
+  defp count_more([
+         {:type, a},
+         {:word, "and"},
+         {:type, b},
+         {:noun, :card},
+         {:word, "exiled"},
+         {:word, "with"},
+         {:word, "it"} | rest
+       ]),
+       do: {:ok, {:exiled_to_cast, [a, b]}, rest}
 
   # 702.33c: "for each time it was kicked", "the number of times ~ was kicked".
-  def count([{:word, time}, it, {:word, "was"}, {:word, "kicked"} | rest])
-      when time in ["time", "times"] and it in [{:word, "it"}, :self],
-      do: {:ok, {:times_paid, :multikicker}, rest}
+  defp count_more([{:word, time}, it, {:word, "was"}, {:word, "kicked"} | rest])
+       when time in ["time", "times"] and it in [{:word, "it"}, :self],
+       do: {:ok, {:times_paid, :multikicker}, rest}
 
   # Domain (207.2c): "basic land type among lands you control".
-  def count([
-        {:supertype, :basic},
-        {:type, :land},
-        {:word, type},
-        {:word, "among"},
-        {:plural, {:type, :land}},
-        {:word, "you"},
-        {:word, "control"} | rest
-      ])
-      when type in ["type", "types"],
-      do: {:ok, {:basic_land_types, :you}, rest}
+  defp count_more([
+         {:supertype, :basic},
+         {:type, :land},
+         {:word, type},
+         {:word, "among"},
+         {:plural, {:type, :land}},
+         {:word, "you"},
+         {:word, "control"} | rest
+       ])
+       when type in ["type", "types"],
+       do: {:ok, {:basic_land_types, :you}, rest}
 
   # Converge (207.2c): "colors of mana spent to cast it", of the spell or permanent "it" is.
-  def count([
-        {:word, color},
-        {:word, "of"},
-        {:word, "mana"},
-        {:word, "spent"},
-        {:word, "to"},
-        {:word, "cast"},
-        it | rest
-      ])
-      when color in ["color", "colors"] and it in [{:word, "it"}, :self],
-      do: {:ok, {:colours_spent, :it}, rest}
+  defp count_more([
+         {:word, color},
+         {:word, "of"},
+         {:word, "mana"},
+         {:word, "spent"},
+         {:word, "to"},
+         {:word, "cast"},
+         it | rest
+       ])
+       when color in ["color", "colors"] and it in [{:word, "it"}, :self],
+       do: {:ok, {:colours_spent, :it}, rest}
 
   # 202.3: "different mana value among nonland permanents you control", each value once.
-  def count([
-        {:word, "different"},
-        {:word, "mana"},
-        {:word, "value"},
-        {:word, "among"} | rest
-      ]) do
+  defp count_more([
+         {:word, "different"},
+         {:word, "mana"},
+         {:word, "value"},
+         {:word, "among"} | rest
+       ]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
            Object.requirement(object),
@@ -894,44 +933,44 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "For each dilemma you've faced this turn".
-  def count([
-        {:word, "dilemma"},
-        {:word, "you've"},
-        {:word, "faced"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]),
-      do: {:ok, {:happened_count, [{:dilemma, :you, %{}}]}, rest}
+  defp count_more([
+         {:word, "dilemma"},
+         {:word, "you've"},
+         {:word, "faced"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:happened_count, [{:dilemma, :you, %{}}]}, rest}
 
   # 700.2: "times you chose a mode for that spell", the one the ability triggered on.
-  def count([
-        {:word, "times"},
-        {:word, "you"},
-        {:word, "chose"},
-        {:word, "a"},
-        {:word, "mode"},
-        {:word, "for"},
-        {:word, "that"},
-        {:noun, :spell} | rest
-      ]),
-      do: {:ok, :modes_chosen, rest}
+  defp count_more([
+         {:word, "times"},
+         {:word, "you"},
+         {:word, "chose"},
+         {:word, "a"},
+         {:word, "mode"},
+         {:word, "for"},
+         {:word, "that"},
+         {:noun, :spell} | rest
+       ]),
+       do: {:ok, :modes_chosen, rest}
 
   # "For each graveyard with seven or more cards in it."
-  def count([
-        {:word, "graveyard"},
-        {:word, "with"},
-        {:number, n},
-        {:word, "or"},
-        {:word, "more"},
-        {:plural, {:noun, :card}},
-        {:word, "in"},
-        {:word, "it"} | rest
-      ])
-      when is_integer(n),
-      do: {:ok, {:graveyards_of, n}, rest}
+  defp count_more([
+         {:word, "graveyard"},
+         {:word, "with"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :card}},
+         {:word, "in"},
+         {:word, "it"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:graveyards_of, n}, rest}
 
   # 201.2: "differently named lands you control", each name once.
-  def count([{:word, "differently"}, {:word, "named"} | rest]) do
+  defp count_more([{:word, "differently"}, {:word, "named"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, {kind, _} = requirement} when kind in [:creature, :permanent] <-
            Object.requirement(object),
@@ -940,8 +979,8 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # 205.3m: "creature types among non-Borg creatures you control", each type once.
-  def count([{:type, :creature}, {:word, type}, {:word, "among"} | rest])
-      when type in ["type", "types"] do
+  defp count_more([{:type, :creature}, {:word, type}, {:word, "among"} | rest])
+       when type in ["type", "types"] do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, {:creature, _} = requirement} <- Object.requirement(object),
          do: {:ok, {:creature_types_among, requirement}, rest},
@@ -949,18 +988,18 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "Cards named ~ in your graveyard".
-  def count([
-        {:plural, {:noun, :card}},
-        {:word, "named"},
-        :self,
-        {:word, "in"},
-        {:word, "your"},
-        {:word, "graveyard"} | rest
-      ]),
-      do: {:ok, :namesakes_in_graveyard, rest}
+  defp count_more([
+         {:plural, {:noun, :card}},
+         {:word, "named"},
+         :self,
+         {:word, "in"},
+         {:word, "your"},
+         {:word, "graveyard"} | rest
+       ]),
+       do: {:ok, :namesakes_in_graveyard, rest}
 
   # "Counters among creatures you control", of every kind.
-  def count([{:word, "counters"}, {:word, "among"} | rest]) do
+  defp count_more([{:word, "counters"}, {:word, "among"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object),
          do: {:ok, {:counters_among, :any, requirement}, rest},
@@ -968,19 +1007,19 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "Card named ~ in each graveyard".
-  def count([
-        {:noun, :card},
-        {:word, "named"},
-        :self,
-        {:word, "in"},
-        {:word, "each"},
-        {:word, "graveyard"} | rest
-      ]),
-      do: {:ok, :namesakes_in_graveyards, rest}
+  defp count_more([
+         {:noun, :card},
+         {:word, "named"},
+         :self,
+         {:word, "in"},
+         {:word, "each"},
+         {:word, "graveyard"} | rest
+       ]),
+       do: {:ok, :namesakes_in_graveyards, rest}
 
   # "The number of opponents who control a creature with power 4 or greater": with two players,
   # one or none.
-  def count([{:plural, {:noun, :opponent}}, {:word, "who"}, {:word, "control"} | rest]) do
+  defp count_more([{:plural, {:noun, :opponent}}, {:word, "who"}, {:word, "control"} | rest]) do
     with {:ok, %Object{} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object),
          do: {:ok, {:if, {:opponent_controls, 1, requirement}, 1}, rest},
@@ -988,92 +1027,97 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # 702.40a: "other spell cast before it this turn", by anyone.
-  def count([
-        {:word, "other"},
-        {:noun, :spell},
-        {:word, "cast"},
-        {:word, "before"},
-        {:word, "it"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]),
-      do: {:ok, {:spells_cast_before, :any}, rest}
+  defp count_more([
+         {:word, "other"},
+         {:noun, :spell},
+         {:word, "cast"},
+         {:word, "before"},
+         {:word, "it"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:spells_cast_before, :any}, rest}
 
   # "For each creature destroyed this way", "the number of creatures destroyed this way".
-  def count([creature, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest])
-      when creature in [{:type, :creature}, {:plural, {:type, :creature}}] do
+  defp count_more([creature, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest])
+       when creature in [{:type, :creature}, {:plural, {:type, :creature}}] do
     {:ok, events} = Trigger.read("a creature dies")
     {:ok, {:this_way, events}, rest}
   end
 
   # "Mounts and/or Vehicles that entered the battlefield under your control this turn".
-  def count([
-        {:plural, {:subtype, a}},
-        {:word, "and/or"},
-        {:plural, {:subtype, b}},
-        {:word, "that"},
-        {:word, "entered"},
-        {:word, "the"},
-        {:word, "battlefield"},
-        {:word, "under"},
-        {:word, "your"},
-        {:word, "control"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]) do
+  defp count_more([
+         {:plural, {:subtype, a}},
+         {:word, "and/or"},
+         {:plural, {:subtype, b}},
+         {:word, "that"},
+         {:word, "entered"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "under"},
+         {:word, "your"},
+         {:word, "control"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]) do
     requirement = {:permanent, [{:subtypes, [a, b]}, {:controller, :you}]}
     {:ok, {:happened_count, [{:enters, requirement, %{}}]}, rest}
   end
 
   # "For each permanent destroyed this way".
-  def count([{:noun, :permanent}, {:word, "destroyed"}, {:word, "this"}, {:word, "way"} | rest]) do
+  defp count_more([
+         {:noun, :permanent},
+         {:word, "destroyed"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]) do
     {:ok, events} = Trigger.read("a permanent is put into a graveyard from the battlefield")
     {:ok, {:this_way, events}, rest}
   end
 
   # "The number of creatures attacking you."
-  def count([
-        {:plural, {:type, :creature}},
-        {:word, "attacking"},
-        {:word, "you"} | rest
-      ]),
-      do: {:ok, :attacking_you, rest}
+  defp count_more([
+         {:plural, {:type, :creature}},
+         {:word, "attacking"},
+         {:word, "you"} | rest
+       ]),
+       do: {:ok, :attacking_you, rest}
 
   # "For each creature card exiled this way": of the cards the spell or ability exiled.
-  def count([
-        {:type, type},
-        {:noun, :card},
-        {:word, "exiled"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]),
-      do: {:ok, {:exiled_cards_this_way, [type]}, rest}
+  defp count_more([
+         {:type, type},
+         {:noun, :card},
+         {:word, "exiled"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]),
+       do: {:ok, {:exiled_cards_this_way, [type]}, rest}
 
   # "The number of creatures exiled this way": by the spell or ability itself.
-  def count([
-        {:plural, {:type, :creature}},
-        {:word, "exiled"},
-        {:word, "this"},
-        {:word, "way"} | rest
-      ]) do
+  defp count_more([
+         {:plural, {:type, :creature}},
+         {:word, "exiled"},
+         {:word, "this"},
+         {:word, "way"} | rest
+       ]) do
     {:ok, events} = Trigger.read("a creature is exiled from the battlefield")
     {:ok, {:this_way, events}, rest}
   end
 
   # 122.1: "experience counter you have".
-  def count([
-        {:word, "experience"},
-        {:word, counter},
-        {:word, "you"},
-        {:word, "have"} | rest
-      ])
-      when counter in ["counter", "counters"],
-      do: {:ok, :experience, rest}
+  defp count_more([
+         {:word, "experience"},
+         {:word, counter},
+         {:word, "you"},
+         {:word, "have"} | rest
+       ])
+       when counter in ["counter", "counters"],
+       do: {:ok, :experience, rest}
 
   # "Creature that died under your control this turn", "creatures that were exiled under your
   # opponents' control this turn".
-  def count([type, {:word, "that"} | rest])
-      when type in [{:type, :creature}, {:plural, {:type, :creature}}] do
+  defp count_more([type, {:word, "that"} | rest])
+       when type in [{:type, :creature}, {:plural, {:type, :creature}}] do
     died = [{:word, "died"}, {:word, "under"}, {:word, "your"}, {:word, "control"}]
     exiled = Lexer.lex("were exiled under your opponents' control")
 
@@ -1105,20 +1149,20 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "The number of creatures that died this turn": how many times the event happened.
-  def count([
-        {:plural, {:type, :creature}},
-        {:word, "that"},
-        {:word, "died"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]) do
+  defp count_more([
+         {:plural, {:type, :creature}},
+         {:word, "that"},
+         {:word, "died"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]) do
     {:ok, events, false, 1} = Trigger.happened("a creature died")
     {:ok, {:happened_count, events}, rest}
   end
 
   # "For each charge counter removed this way".
-  def count([counter, {:word, "removed"}, {:word, "this"}, {:word, "way"} | rest])
-      when elem(counter, 0) in [:counter, :plural] do
+  defp count_more([counter, {:word, "removed"}, {:word, "this"}, {:word, "way"} | rest])
+       when elem(counter, 0) in [:counter, :plural] do
     case counter do
       {:counter, kind} -> {:ok, {:removed_this_way, kind}, rest}
       {:plural, {:counter, kind}} -> {:ok, {:removed_this_way, kind}, rest}
@@ -1127,38 +1171,46 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "+1/+1 counters on ~", "a counter on ~".
-  def count([{:plural, {:counter, kind}} | rest]), do: on_self({:source_counters, kind}, rest)
-  def count([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
+  defp count_more([{:plural, {:counter, kind}} | rest]),
+    do: on_self({:source_counters, kind}, rest)
 
-  def count([{:word, counter} | rest]) when counter in ["counter", "counters"],
+  defp count_more([{:counter, kind} | rest]), do: on_self({:source_counters, kind}, rest)
+
+  defp count_more([{:word, counter} | rest]) when counter in ["counter", "counters"],
     do: on_self({:source_counters, :any}, rest)
 
   # 903.8: there are no commanders here, so none is ever cast from the command zone.
-  def count([{:word, "time"} | rest]) do
+  defp count_more([{:word, "time"} | rest]) do
     said = Lexer.lex("you've cast your commander from the command zone this game")
     if List.starts_with?(rest, said), do: {:ok, 0, Enum.drop(rest, length(said))}, else: :error
   end
 
   # "Instant and sorcery spell you've cast this turn".
-  def count([
-        {:type, a},
-        {:word, "and"},
-        {:type, b},
-        {:noun, :spell},
-        {:word, "you've"},
-        {:word, "cast"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]),
-      do:
-        {:ok,
-         {:happened_count, [{:cast, {:spell, [{:types, [a, b]}, {:controller, :you}]}, %{}}]},
-         rest}
+  defp count_more([
+         {:type, a},
+         {:word, "and"},
+         {:type, b},
+         {:noun, :spell},
+         {:word, "you've"},
+         {:word, "cast"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do:
+         {:ok,
+          {:happened_count, [{:cast, {:spell, [{:types, [a, b]}, {:controller, :you}]}, %{}}]},
+          rest}
 
   # "Card you've drawn this turn", "creature you've cast this turn": how many times the
   # event happened (`Doppelgang.Oracle.Trigger.happened/1`).
-  def count([card, {:word, "you've"}, {:word, verb}, {:word, "this"}, {:word, "turn"} | rest])
-      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+  defp count_more([
+         card,
+         {:word, "you've"},
+         {:word, verb},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
     with {:ok, events, false, 1} <-
            Trigger.happened([{:word, "you've"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
          do: {:ok, {:occurrences, events}, rest},
@@ -1167,8 +1219,8 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # "Card discarded this way": the events of that kind since the spell or ability began to
   # resolve.
-  def count([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
-      when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
+  defp count_more([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+       when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
     with {:ok, events, false, 1} <-
            Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
          do: {:ok, {:this_way, events}, rest},
@@ -1176,8 +1228,8 @@ defmodule Doppelgang.Oracle.Quantity do
   end
 
   # "Nonland card discarded this way".
-  def count([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
-      when card in [{:noun, :card}, {:plural, {:noun, :card}}] and elem(kind, 0) in [:type, :non] do
+  defp count_more([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+       when card in [{:noun, :card}, {:plural, {:noun, :card}}] and elem(kind, 0) in [:type, :non] do
     with {:ok, events, false, 1} <-
            Trigger.happened([
              {:word, "you"},
@@ -1192,28 +1244,28 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # With two players, the opponent if you attacked them, not only a planeswalker of theirs, this
   # turn.
-  def count([
-        {:plural, {:noun, :opponent}},
-        {:word, "you"},
-        {:word, "attacked"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ]),
-      do: {:ok, {:if, happened("you attacked", %{attacked: :opponent}), 1}, rest}
+  defp count_more([
+         {:plural, {:noun, :opponent}},
+         {:word, "you"},
+         {:word, "attacked"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ]),
+       do: {:ok, {:if, happened("you attacked", %{attacked: :opponent}), 1}, rest}
 
   # With two players, the opponent if they lost life this turn.
-  def count([
-        opponent,
-        {:word, "who"},
-        {:word, "lost"},
-        {:word, "life"},
-        {:word, "this"},
-        {:word, "turn"} | rest
-      ])
-      when opponent in [{:noun, :opponent}, {:plural, {:noun, :opponent}}],
-      do: {:ok, {:if, happened("an opponent lost life"), 1}, rest}
+  defp count_more([
+         opponent,
+         {:word, "who"},
+         {:word, "lost"},
+         {:word, "life"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when opponent in [{:noun, :opponent}, {:plural, {:noun, :opponent}}],
+       do: {:ok, {:if, happened("an opponent lost life"), 1}, rest}
 
-  def count(tokens) do
+  defp count_more(tokens) do
     case Object.parse(tokens) do
       {:ok, %Object{determiner: nil} = object, rest} -> counted(object, rest)
       _ -> :error

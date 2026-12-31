@@ -166,6 +166,9 @@ defmodule Doppelgang.State do
             # 500.8: how many upkeep steps follow this one, and how many beginning phases follow this
             # main phase; and the step that comes after such a phase.
             extra_upkeeps: 0,
+            # Upkeep steps to come once this phase is over (500.8), and the step they come after.
+            later_upkeeps: 0,
+            upkeeps_after: nil,
             extra_beginnings: 0,
             after_beginning: nil,
             # What the tokens an effect creates are: `:ask`, `:plain` or `{:copies, permanent_id}`
@@ -1174,6 +1177,13 @@ defmodule Doppelgang.State do
           })
         end)
         |> event({:put_onto_battlefield, p, o.card.name, o.id})
+        # 701.3b: attached as it enters.
+        |> then(
+          &if(is_integer(o.attached_to),
+            do: event(&1, {:becomes_attached, o.id, o.attached_to}),
+            else: &1
+          )
+        )
 
       {permanent(s, o.id), s}
     end
@@ -1757,7 +1767,13 @@ defmodule Doppelgang.State do
           s
       end
 
-    {moved, s |> end_while_on_battlefield(object.id) |> end_copies({:leaves, object.id})}
+    s =
+      s
+      |> end_while_on_battlefield(object.id)
+      |> end_copies({:leaves, object.id})
+      |> end_copies({:while_attached, object.id})
+
+    {moved, s}
   end
 
   @doc "707.2: copy effects that last until now end; each copy is what it was before again."
@@ -1823,7 +1839,7 @@ defmodule Doppelgang.State do
   defp end_while_on_battlefield(s, id) do
     {ended, effects} =
       Enum.split_with(s.effects, fn
-        %{until: {kind, source}} = e when kind in [:leaves, :while_tapped] ->
+        %{until: {kind, source}} = e when kind in [:leaves, :while_tapped, :while_attached] ->
           source == id or e.object == id
 
         _ ->
@@ -2013,6 +2029,16 @@ defmodule Doppelgang.State do
        else: do_set_attached(s, id, host)
   end
 
+  # 611.2b: "for as long as ~ is attached to it".
+  defp end_while_attached(s, id) do
+    {ended, effects} = Enum.split_with(s.effects, &match?(%{until: {:while_attached, ^id}}, &1))
+
+    ended
+    |> Enum.filter(&match?(%{control: _}, &1))
+    |> Enum.reduce(%{s | effects: effects}, &give_back(&2, &1))
+    |> end_copies({:while_attached, id})
+  end
+
   defp do_set_attached(s, id, host) do
     before = with %{attached_to: attached} <- permanent(s, id), do: attached
     was = match?(%{attached_to: was} when was != nil and was != host, permanent(s, id))
@@ -2026,7 +2052,7 @@ defmodule Doppelgang.State do
       end)
 
     s = if host in [nil, before], do: s, else: no_creature_before(s, id)
-    s = if was, do: event(s, {:becomes_unattached, id, old}), else: s
+    s = if was, do: s |> event({:becomes_unattached, id, old}) |> end_while_attached(id), else: s
     if host in [nil, before], do: s, else: event(s, {:becomes_attached, id, host})
   end
 

@@ -93,7 +93,7 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
+  @spell_qualities ~w(coloured toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
                       single_target permanent chosen_type chosen x_in_cost)a
 
   @typedoc """
@@ -235,6 +235,8 @@ defmodule Doppelgang.Oracle.Object do
          {object, rest} = other(object, rest),
          {adjectives, rest} = adjectives(rest, []),
          {[_ | _] = nouns, plural, rest} <- nouns(rest, object.determiner) do
+      {adjectives, nouns} = outlaws(adjectives, nouns)
+
       {qualifiers, other, rest} = qualifiers(in_graveyard(object, rest), [], false)
 
       {:ok,
@@ -248,6 +250,23 @@ defmodule Doppelgang.Oracle.Object do
        }, rest}
     else
       _ -> :error
+    end
+  end
+
+  # 700.12: an outlaw is an Assassin, Mercenary, Pirate, Rogue or Warlock.
+  @outlaws ~w(assassin mercenary pirate rogue warlock)a
+
+  defp outlaws(adjectives, nouns) do
+    adjectives =
+      Enum.flat_map(adjectives, fn
+        {:not_subtype, :outlaw} -> for s <- @outlaws, do: {:not_subtype, s}
+        filter -> [filter]
+      end)
+
+    case nouns do
+      [[{:subtype, :outlaw}]] -> {adjectives, for(s <- @outlaws, do: [{:subtype, s}])}
+      [[{:subtype, :outlaw} | group]] -> {adjectives ++ [{:subtypes, @outlaws}], [group]}
+      _ -> {adjectives, nouns}
     end
   end
 

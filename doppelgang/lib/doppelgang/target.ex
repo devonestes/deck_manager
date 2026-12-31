@@ -256,6 +256,12 @@ defmodule Doppelgang.Target do
           {:counter, kind} ->
             Map.get(o.counters, kind, 0) > 0
 
+          {:owner, :opponent} ->
+            p != caster
+
+          :face_up ->
+            o.seers == nil
+
           # 702.185: "exiled card with warp".
           :warp ->
             o.seers == nil and Enum.any?(o.card.alternative_costs, &(&1.kind == :warp))
@@ -807,6 +813,7 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:colours, colours}), do: Enum.any?(Card.colours(card), &(&1 in colours))
   def card_holds?(card, {:not_colour, colour}), do: colour not in Card.colours(card)
   def card_holds?(card, :colourless), do: Card.colours(card) == []
+  def card_holds?(card, :coloured), do: Card.colours(card) != []
   def card_holds?(card, :multicoloured), do: length(Card.colours(card)) > 1
   def card_holds?(card, :monocoloured), do: length(Card.colours(card)) == 1
   def card_holds?(card, {:supertype, supertype}), do: supertype in card.supertypes
@@ -1275,6 +1282,19 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :colourless, _caster, _source),
     do: Characteristics.colours(game, o) == []
 
+  # 201.2: named unlike what was sacrificed for the cost being paid.
+  defp holds?(game, o, :unlike_sacrificed, _caster, _source) do
+    case Map.get(game, :pending) do
+      {:casting, _, id, _, _} ->
+        game.events
+        |> Enum.take_while(&(not match?({:activate, _, _, ^id}, &1)))
+        |> Enum.all?(&(not match?({:sacrifice, _, name, _} when name == o.card.name, &1)))
+
+      _ ->
+        true
+    end
+  end
+
   defp holds?(game, o, :coloured, _caster, _source),
     do: Characteristics.colours(game, o) != []
 
@@ -1498,6 +1518,9 @@ defmodule Doppelgang.Target do
     written = State.permanent(game, source) || get_in(game.last_known, [source, :object])
     written != nil and Characteristics.name(game, o) == written.card.name
   end
+
+  defp holds?(game, o, {:not_named, :self}, caster, source),
+    do: not holds?(game, o, {:named, :self}, caster, source)
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
 

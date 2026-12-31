@@ -101,6 +101,8 @@ defmodule Doppelgang.Determinize do
       impossible: Map.get(view, :impossible, []),
       controlled: Map.get(view, :controlled, %{}),
       extra_upkeeps: Map.get(view, :extra_upkeeps, 0),
+      later_upkeeps: Map.get(view, :later_upkeeps, 0),
+      upkeeps_after: Map.get(view, :upkeeps_after),
       extra_beginnings: Map.get(view, :extra_beginnings, 0),
       after_beginning: Map.get(view, :after_beginning),
       minimum_deck: Map.get(view, :minimum_deck, 40),

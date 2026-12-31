@@ -215,7 +215,8 @@ defmodule Doppelgang.CardSetTest do
           {:tla, "Avatar: The Last Airbender"},
           {:spm, "Marvel's Spider-Man"},
           {:tmt, "Teenage Mutant Ninja Turtles"},
-          {:ecl, "Lorwyn Eclipsed"}
+          {:ecl, "Lorwyn Eclipsed"},
+          {:otj, "Outlaws of Thunder Junction"}
         ] do
       parsed = "priv/sets/#{code}.txt" |> File.read!() |> CardSet.parse()
       assert parsed.booster == "play"
@@ -228,7 +229,7 @@ defmodule Doppelgang.CardSetTest do
 
   test "every card of every set is in the engine, so none is left out of the packs" do
     for id <-
-          [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl] ++
+          [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl, :otj] ++
             [:trk, :hob, :msh, :sos, :fra, :fin, :neo, :fdn] do
       assert {id, missing(id)} == {id, []}
       {ready, all} = Environment.ready(id)
@@ -343,6 +344,7 @@ defmodule Doppelgang.CardSetTest do
                :mh3,
                :msh,
                :neo,
+               :otj,
                :sos,
                :spm,
                :tdm,

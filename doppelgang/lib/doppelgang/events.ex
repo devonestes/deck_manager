@@ -84,8 +84,14 @@ defmodule Doppelgang.Events do
     # or a permanent that player controls, it deals double that damage instead").
     lasting =
       if event == :damage,
-        do: for(%{damage_to: ^p, change: change} <- s.effects, do: change),
-        else: lasting(s, event, opts[:object])
+        do:
+          for(%{damage_to: ^p, change: change} <- s.effects, do: change) ++
+            for(
+              %{noncombat_damage: change, player: by} <- s.effects,
+              opts[:kind] == :noncombat and opts[:by] == by,
+              do: change
+            ),
+        else: lasting(s, event, opts[:object], opts[:kind])
 
     case changes(s, Characteristics.saying(s, :replacements), event, p, opts, lasting) do
       [] ->
@@ -98,10 +104,19 @@ defmodule Doppelgang.Events do
   end
 
   # "Until end of turn, if one or more counters would be put on a permanent you control, ...".
-  defp lasting(s, :put_counters, %{controller: c}),
-    do: for(%{counters_changed: change, player: ^c} <- s.effects, do: change)
+  # (`{kind, change}`: counters of that kind on creatures.)
+  defp lasting(s, :put_counters, %{controller: c} = o, kind) do
+    for %{counters_changed: change, player: ^c} <- s.effects,
+        n =
+          (case change do
+             {:creatures, ^kind, n} -> if Characteristics.creature?(s, o), do: n
+             {:creatures, _, _} -> nil
+             n -> n
+           end),
+        do: n
+  end
 
-  defp lasting(_s, _event, _object), do: []
+  defp lasting(_s, _event, _object, _kind), do: []
 
   defp changes(_s, [], _event, _p, _opts, acc), do: acc
 

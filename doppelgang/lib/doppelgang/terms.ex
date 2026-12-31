@@ -33,7 +33,7 @@ defmodule Doppelgang.Terms do
     # not in itself: the card plays from elsewhere if another of these terms lets someone play what was
     # exiled, and mills if none does (`Doppelgang.Traits`).
     plays_elsewhere:
-      ~w(may_cast_milled cast_top_if_equal top_taken plays_from_hand play_from_top reveal_for_colours exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
+      ~w(plots_from_top play_exiled_not_hand may_cast_milled cast_top_if_equal top_taken plays_from_hand play_from_top reveal_for_colours exile_lesser_to_cast may_play_exiled play_exiled cast_among cascade discover cast_card ripple
          may_cast_source_from_exile may_play_outvalued may_cast_from_graveyard may_play_from_graveyard
          may_cast_from_graveyard_card graveyard_adventure becomes_plotted grant_flashback grant_harmonize
          grant_while_exiled exile_casting cast_from_top lands_from_library_top lands_from_graveyard
@@ -41,7 +41,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(copy_attached copy_all_yours grant_embalm copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(copy_each_subject copy_attached copy_all_yours grant_embalm copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns:
@@ -65,7 +65,7 @@ defmodule Doppelgang.Terms do
          land_type creature_type add_colours set_base_power reconfigure bestow elsewhere is_elsewhere)a,
     # Your other spells and abilities cost less, or nothing.
     cheapens:
-      ~w(next_spell_free next_spell_has next_spell_costs_less spells_cost_less ability_cost_reductions free_casts any_colour_for first_equip_free
+      ~w(plot_for_less next_spell_free next_spell_has next_spell_costs_less spells_cost_less ability_cost_reductions free_casts any_colour_for first_equip_free
          no_mana_cost equipped_for_less)a,
     # The opponent can do less: dearer or forbidden spells and attacks, cards that don't reach or
     # leave the graveyard as they should, abilities taken away.
@@ -89,7 +89,8 @@ defmodule Doppelgang.Terms do
     # The game is won or lost outright (104.2b, 104.3e).
     ends_game: ~w(win_game lose_game)a,
     # Damage, triggers or counters count for more: doubled, added to, not to be prevented.
-    amplifies: ~w(damage_changed unpreventable triggers_again double double_counters
+    amplifies:
+      ~w(noncombat_damage_plus damage_changed unpreventable triggers_again double double_counters
          counters_changed)a,
     # A life total goes up, down, or to a number.
     changes_life:
@@ -127,7 +128,7 @@ defmodule Doppelgang.Terms do
       ~w(per_named_alike per_creature_type per_greatest_value per_happened per_attached per_every per_namesake per_player)a,
     # Chance decides: a coin, a die, a card at random.
     random:
-      ~w(flip_coins at_random discard_at_random flip_coin roll discard_random exile_random put_random)a,
+      ~w(put_random_exiled flip_coins at_random discard_at_random flip_coin roll discard_random exile_random put_random)a,
     # A hand is shown.
     peeks: ~w(reveal_hand behold)a,
     # A graveyard goes back into its library.
@@ -202,7 +203,7 @@ defmodule Doppelgang.Terms do
     attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
-      ~w(turn_exiled_up reveal_top_card exiled_enters_tapped hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
+      ~w(top_to turn_exiled_up reveal_top_card exiled_enters_tapped hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
          put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
          owner_puts_top_permanent)a,
@@ -223,7 +224,7 @@ defmodule Doppelgang.Terms do
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(subjects_unpaid initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
@@ -236,7 +237,8 @@ defmodule Doppelgang.Terms do
          total_power_at_least card_exiled_this_turn life_gained_at_least opponent_controls
          opponent_has_more_cards fits with_attached warped_this_turn was_creature x_at_least your_turn)a,
     # A kind of counter or permanent that a condition or a replacement is about.
-    kinds: ~w(charge spacecraft glimmer rat otter frog bird)a,
+    kinds:
+      ~w(assassin mercenary pirate rogue warlock charge spacecraft glimmer rat otter frog bird)a,
     # Costs that are mana symbols, or paid with a counter: the cost inputs count the mana.
     costs:
       ~w(exile_symbols choose_a sacrifice_many exile_x W U B R G C put_counter remove_counter_a)a

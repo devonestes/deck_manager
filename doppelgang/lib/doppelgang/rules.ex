@@ -438,6 +438,13 @@ defmodule Doppelgang.Rules do
   defp silent_combat?(s),
     do: s.step in @combat and Characteristics.saying(s, :silent_combat) != []
 
+  # "They can't play cards from their hand."
+  defp lands_in_hand(s, p) do
+    if Enum.any?(s.effects, &match?(%{plays_no_hand: true, player: ^p}, &1)),
+      do: [],
+      else: State.hand(s, p)
+  end
+
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
   # A land in exile it may play counts as its land play too (305.2).
@@ -446,8 +453,8 @@ defmodule Doppelgang.Rules do
   defp land_plays(s, p) do
     if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
       do:
-        for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
-          for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
+        for(o <- lands_in_hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+          for(o <- lands_in_hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
           for(
             {o, _} <- Casting.in_their_hands(s, p),
             land = Casting.land_play(o, :play_land),

@@ -194,9 +194,14 @@ defmodule Doppelgang.Combat do
     }
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
+    # 509.1c: only as many block as can be paid for, and nobody has to pay to block.
+    each = block_cost(s, p)
+    more = if each == 0, do: :any, else: more_blockers(s, p, each, blocks)
+
     # 509.1b: one that can't block alone is declared after another.
     free =
       for o <- State.creatures(s, p),
+          more == :any or more > 0 or Enum.any?(blocks, &(elem(&1, 0) == o.id)),
           not o.tapped,
           blocks_left?(s, o, blocks),
           blocks != [] or not has?(s, o, :cant_block_alone),
@@ -206,7 +211,10 @@ defmodule Doppelgang.Combat do
 
     options =
       case {half_blocked_menace(s, attackers, blocks),
-            provoked(s, free, attackers, blocks) ++ must_block(s, free, attackers, blocks)} do
+            if(each == 0,
+              do: provoked(s, free, attackers, blocks) ++ must_block(s, free, attackers, blocks),
+              else: []
+            )} do
         # 509.1b: a menace attacker with one blocker needs another before blocks are done.
         {%{} = attacker, _} ->
           for b <- free,
@@ -225,6 +233,8 @@ defmodule Doppelgang.Combat do
                 {b.id, a.id} not in blocks,
                 can_block?(s, b, a),
                 menace_satisfiable?(s, a, blocks, free),
+                more == :any or min_blockers(s, a) in [1 | Enum.to_list(1..more//1)] or
+                  Enum.any?(blocks, &(elem(&1, 1) == a.id)),
                 not enough_blockers?(s, a, blocks),
                 do: {:block, b.id, a.id}
 
@@ -280,10 +290,12 @@ defmodule Doppelgang.Combat do
     do: %{s | pending: {:declare_blockers, p, blocks ++ [{blocker, attacker}]}}
 
   # 509.2: once blocks are declared the active player gets priority.
+  # (509.1d: once what blocking costs is paid.)
   def apply(%State{pending: {:declare_blockers, p, blocks}} = s, :done) do
-    %{s | pending: nil, blocks: blocks}
-    |> State.event({:block, p, blocks})
-    |> Turn.give_priority(s.active)
+    case block_cost(s, p) * blockers(blocks) do
+      0 -> blocks_paid(s, p, blocks)
+      n -> Doppelgang.Casting.start_block_cost(s, p, n, blocks)
+    end
   end
 
   def apply(
@@ -339,6 +351,36 @@ defmodule Doppelgang.Combat do
     do: if(Doppelgang.Condition.holds?(s, condition, o.controller, o), do: n)
 
   defp attack_costs(_s, _o, _said), do: nil
+
+  @doc "The blocks declared, once what they cost is paid."
+  def blocks_paid(s, p, blocks) do
+    %{s | pending: nil, blocks: blocks}
+    |> State.event({:block, p, blocks})
+    |> Turn.give_priority(s.active)
+  end
+
+  defp blockers(blocks), do: blocks |> Enum.uniq_by(&elem(&1, 0)) |> length()
+
+  # "As long as ~ is attacking, creatures can't block unless their controller pays {1} for each of
+  # those creatures": whoever controls the permanent that says so.
+  defp block_cost(s, p) do
+    Enum.sum(
+      for o <- Characteristics.saying(s, :player_has),
+          o.controller != p,
+          {:if, condition, {:block_costs, n}} <- o.card.player_has,
+          Doppelgang.Condition.holds?(s, condition, o.controller, o),
+          do: n
+    )
+  end
+
+  # How many more creatures than those declared `p` could pay for blocking with.
+  defp more_blockers(s, p, each, blocks) do
+    there = blockers(blocks)
+
+    Enum.find(length(State.creatures(s, p))..1//-1, 0, fn k ->
+      Doppelgang.Mana.affordable?(s, p, [each * (there + k)])
+    end)
+  end
 
   @doc "The attack declared, once what it costs is paid."
   def attack_paid(s, p, declared, exerted) do
