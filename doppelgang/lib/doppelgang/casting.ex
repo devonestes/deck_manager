@@ -2462,11 +2462,15 @@ defmodule Doppelgang.Casting do
     %{decision | player: State.next_player(s, p)}
   end
 
+  # 728.1: what can't be paid to its end is taken back (`:decline`).
   def decision(%State{pending: {:foretelling, p, id, cost, _}} = s) do
+    paying = paying_special(s)
+    options = Mana.payment_options(paying, p, cost) ++ Mana.life_steps(paying, p, cost)
+
     %Decision{
       player: p,
       kind: :pay,
-      options: Mana.payment_options(paying_special(s), p, cost),
+      options: if(options == [], do: [:decline], else: options),
       context: %{foretell: id, cost: cost}
     }
   end
@@ -4534,6 +4538,24 @@ defmodule Doppelgang.Casting do
 
   def apply(%State{pending: {:foretelling, p, _, _, _}} = s, :life_for_mana),
     do: Mana.life_for_mana(s, p)
+
+  def apply(%State{pending: {:foretelling, p, id, cost, action}} = s, {:phyrexian, _} = symbol) do
+    {cost, _} = Mana.less_for_life(paying_special(s), p, cost, symbol)
+
+    s
+    |> Doppelgang.Events.apply({:pay_life, p, 2})
+    |> Map.put(:pending, {:foretelling, p, id, cost, action})
+    |> pay_foretell()
+  end
+
+  def apply(%State{pending: {:foretelling, p, _, _, {:attack, _, _}}} = s, :decline),
+    do: Doppelgang.Combat.attack_paid(%{s | pending: nil, priority: nil}, p, [], [])
+
+  def apply(%State{pending: {:foretelling, p, _, _, {:block, _}}} = s, :decline),
+    do: Doppelgang.Combat.blocks_paid(s, p, [])
+
+  def apply(%State{pending: {:foretelling, p, _, _, _}} = s, :decline),
+    do: Turn.give_priority(%{s | pending: nil}, p)
 
   # 702.143a: the card is exiled face down, and may be cast on a later turn for its
   # foretell cost. (Face down, only its owner should know what it is; the engine shows it

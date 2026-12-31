@@ -1874,7 +1874,9 @@ defmodule Doppelgang.Mana do
     end)
   end
 
-  # The mana cost being paid (casting a spell or activating an ability), if any.
+  # The mana cost being paid (casting a spell, activating an ability or a special action), if any.
   defp being_paid(%State{pending: {:casting, _, _, [], cost}}), do: cost
+  defp being_paid(%State{pending: {:foretelling, _, _, cost, _}}), do: cost
+  defp being_paid(%State{pending: {:resolving, _, {:pay_or, _, _, cost, _, _}, _}}), do: cost
   defp being_paid(_s), do: []
 end
