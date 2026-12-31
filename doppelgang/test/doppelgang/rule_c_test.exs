@@ -975,4 +975,118 @@ defmodule Doppelgang.RuleCTest do
     s = s |> State.leave_battlefield(o(s, geists), :graveyard) |> elem(1)
     refute has?(s, giant, :doesnt_untap)
   end
+
+  test "steps and phases skipped, once" do
+    {s, first, second} = two()
+    s = play(s, first, "Fatigue", [{:target, {:player, second}}])
+    s = play(s, first, "Stonehorn Dignitary", [], [{:target, {:player, second}}])
+    {bear, s} = put(s, second, "Grizzly Bears")
+    held = length(hand(s, second))
+    s = pass_until(s, &(&1.active == second and &1.step == :main1))
+    assert length(hand(s, second)) == held
+    s = pass_until(s, &(&1.step not in [:main1]))
+    assert s.step == :main2
+    s = pass_until(s, &(&1.active == second and &1.turn > 3 and &1.step == :main1))
+    assert length(hand(s, second)) == held + 1
+    s = pass_until(s, &(&1.step not in [:main1, :beginning_of_combat]))
+    assert s.step == :declare_attackers and o(s, bear) != nil
+  end
+
+  test "an untap step skipped" do
+    {s, first, _} = two()
+    {[jelly, forest], s} = put_all(s, first, ["Avizoa", "Forest"])
+    s = s |> use_it(jelly, 0) |> act!({:activate, forest, 0})
+    s = pass_until(s, &(&1.active == first and &1.turn > 1 and &1.step == :upkeep))
+    assert o(s, forest).tapped
+    s = pass_until(s, &(&1.active == first and &1.turn > 3 and &1.step == :upkeep))
+    refute o(s, forest).tapped
+  end
+
+  test "creatures of the enchanted player" do
+    {s, first, second} = two()
+    {mine, s} = put(s, first, "Hill Giant")
+    {giant, s} = put(s, second, "Hill Giant")
+    s = play(s, first, "Curse of Death's Hold", [{:target, {:player, second}}])
+    assert size(s, mine) == {3, 3}
+    assert size(s, giant) == {2, 2}
+  end
+
+  test "less power than what was sacrificed" do
+    {s, first, _} = two()
+
+    {[lena, bear, giant], s} =
+      put_all(s, first, ["Lena, Selfless Champion", "Grizzly Bears", "Hill Giant"])
+
+    s = use_it(s, lena, 0)
+    assert has?(s, bear, :indestructible)
+    refute has?(s, giant, :indestructible)
+  end
+
+  test "nobody else's creature there" do
+    {s, first, second} = two()
+    {beetle, s} = put(s, first, "Vexing Beetle")
+    assert size(s, beetle) == {6, 6}
+    {_, s} = put(s, second, "Grizzly Bears")
+    assert size(s, beetle) == {3, 3}
+  end
+
+  test "the ability with one target alone is changed" do
+    {s, first, second} = two()
+    {[pinger, bear], s} = put_all(s, second, ["Prodigal Pyromancer", "Grizzly Bears"])
+    s = pass_until(s, &(&1.active == second and &1.step == :main1))
+    {id, s} = give(s, first, "Reroute")
+    s = s |> activate(pinger, 0, [{:target, {:player, first}}])
+    s = pass_until(s, &(&1.priority == first))
+    assert {:cast, id} in options(s)
+    assert o(s, bear) != nil
+  end
+
+  test "three cards they reveal, one of them chosen" do
+    {s, first, second} = two()
+    {_, s} = Enum.map_reduce(1..5, s, fn _, s -> give(s, second, "Hill Giant") end)
+    held = length(hand(s, second))
+    {id, s} = give(s, first, "Blackmail")
+    s = s |> act!({:cast, id}) |> act!({:target, {:player, second}}) |> pay()
+    s = pass_until(s, &(&1.pending != nil))
+
+    s =
+      Enum.reduce(1..3, s, fn _, s ->
+        assert decision(s).player == second
+        act!(s, hd(options(s)))
+      end)
+
+    assert decision(s).player == first
+    assert length(options(s)) == 3
+    s = s |> act!(hd(options(s))) |> finish()
+    assert length(hand(s, second)) == held - 1
+  end
+
+  test "a card at random from a hand, measured" do
+    {s, first, second} = two()
+    s = State.update_player(s, second, &%{&1 | hand: []})
+    {_, s} = give(s, second, "Hill Giant")
+    {id, s} = put(s, first, "Planeswalker's Fury")
+    before = life(s, second)
+    s = use_it(s, id, 0, [{:target, {:player, second}}])
+    assert life(s, second) == before - 4
+    assert length(hand(s, second)) == 1
+  end
+
+  test "each player may, in turn order, for themselves" do
+    {s, first, second} = two()
+    {id, s} = put(s, first, "Veteran Explorer")
+    lands = fn s, p -> for(o <- s.battlefield, o.controller == p, do: o.id) -- [id] end
+    s = %{s | battlefield: Enum.reject(s.battlefield, &(&1.controller == second))}
+    before = lands.(s, first)
+
+    {shock, s} = give(s, first, "Shock")
+    s = s |> act!({:cast, shock}) |> act!(target(id)) |> pay()
+    s = pass_until(s, &(&1.pending != nil))
+    assert %{player: ^first, options: [_, _]} = decision(s)
+    s = act!(s, :no)
+    assert %{player: ^second} = decision(s)
+    s = s |> act!(:yes) |> finish()
+    assert lands.(s, first) == before
+    assert length(lands.(s, second)) == 2
+  end
 end

@@ -271,7 +271,20 @@ defmodule Doppelgang.Turn do
     Enum.any?(s.effects, &(match?(%{skip_combat_of: ^p}, &1) and &1.since < s.turn))
   end
 
+  # 500.11: a step or phase someone skips ("{:skip_next, step, who}"): nothing of it happens, what
+  # was to be skipped is, and the next one is there.
   defp enter(s, step) do
+    case Enum.find(s.effects, &(Map.get(&1, :skips) == {s.active, step})) do
+      nil ->
+        entered(s, step)
+
+      skip ->
+        step = if step == :beginning_of_combat, do: :end_of_combat, else: step
+        end_step(%{s | step: step, effects: List.delete(s.effects, skip)})
+    end
+  end
+
+  defp entered(s, step) do
     %{s | step: step, passed: MapSet.new(), priority: nil}
     |> State.event({:step, step})
     |> start(step)
@@ -1191,6 +1204,8 @@ defmodule Doppelgang.Turn do
   # "Until the end of your next turn."
   defp lasting?(s, %{until: {:end_of_turn, turn}}), do: s.turn < turn
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
+  # Until it's skipped.
+  defp lasting?(_s, %{skips: _}), do: true
   # Until the turn whose combat phases they are is over.
   defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).

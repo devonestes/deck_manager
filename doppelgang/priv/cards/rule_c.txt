@@ -332,6 +332,55 @@ Cadaverous Bloom {3}{B}{G}
 Enchantment
 Exile a card from your hand: Add {B}{B} or {G}{G}.
 
+Blackmail {B}
+Sorcery
+Target player reveals three cards from their hand and you choose one of them. That player discards that card.
+
+Planeswalker's Fury {2}{R}
+Enchantment
+{3}{R}: Target opponent reveals a card at random from their hand. This enchantment deals damage equal to that card's mana value to that player. Activate only as a sorcery.
+
+Veteran Explorer {G}
+Creature — Human Soldier Scout 1/1
+When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.
+
+Thrull Surgeon {1}{B}
+Creature — Thrull 1/1
+{1}{B}, Sacrifice this creature: Look at target player's hand and choose a card from it. That player discards that card. Activate only as a sorcery.
+
+Fatigue {1}{U}
+Sorcery
+Target player skips their next draw step.
+
+Stonehorn Dignitary {3}{W}
+Creature — Rhino Soldier 1/4
+When this creature enters, target opponent skips their next combat phase.
+
+Avizoa {3}{U}
+Creature — Jellyfish 2/2
+Flying
+{0}: This creature gets +2/+2 until end of turn. You skip your next untap step. Activate only once each turn.
+
+Curse of Death's Hold {3}{B}{B}
+Enchantment — Aura Curse
+Enchant player
+Creatures enchanted player controls get -1/-1.
+
+Lena, Selfless Champion {4}{W}{W}
+Legendary Creature — Human Knight 3/3
+When Lena enters, create a 1/1 white Soldier creature token for each nontoken creature you control.
+Sacrifice Lena: Creatures you control with power less than Lena's power gain indestructible until end of turn.
+
+Vexing Beetle {4}{G}
+Creature — Insect 3/3
+This spell can't be countered.
+This creature gets +3/+3 as long as no opponent controls a creature.
+
+Reroute {1}{R}
+Instant
+Change the target of target activated ability with a single target. (Mana abilities can't be targeted.)
+Draw a card.
+
 Kavu Titan {1}{G}
 Creature — Kavu 2/2
 Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)

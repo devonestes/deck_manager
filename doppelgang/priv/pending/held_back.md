@@ -36,3 +36,5 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - "its power" of whichever of two creatures attacked: Tanuki Transplanter
 - counters removed from what granted the ability, to pay for it: Hankyu
 - cards drawn this way by others: Communal Brewing
+- a card in a graveyard with less power than the permanent: Mirko, Obsessive Theorist
+- a payment for each counter removed, not one for all: Delaying Shield

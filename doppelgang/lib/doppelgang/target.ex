@@ -217,6 +217,7 @@ defmodule Doppelgang.Target do
           # 113.3b-c.
           :triggered -> not Map.has_key?(o.ability, :costs)
           :activated -> Map.has_key?(o.ability, :costs)
+          other -> stack_filters?(game, o, [other], caster)
         end),
         do: {:spell, o.id}
   end
@@ -1315,13 +1316,19 @@ defmodule Doppelgang.Target do
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
   defp holds?(game, o, {:power_than_source, than}, _caster, source) do
-    case source && State.permanent(game, source) do
+    # 113.7a: as it last was, once it's gone ("Sacrifice ~: Creatures with lesser power ...").
+    own =
+      case source && State.permanent(game, source) do
+        nil -> with({n, _} <- get_in(game.last_known, [source, :power_toughness]), do: n)
+        source -> Characteristics.power(game, source)
+      end
+
+    case own do
       nil ->
         false
 
-      source ->
+      own ->
         power = Characteristics.power(game, o)
-        own = Characteristics.power(game, source)
 
         Characteristics.creature?(game, o) and
           if(than == :less, do: power < own, else: power > own)
@@ -1696,6 +1703,14 @@ defmodule Doppelgang.Target do
     do: not holds?(game, o, {:named, :self}, caster, source)
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
+
+  # 303.4: of the player the source is attached to, or was last.
+  defp holds?(game, o, {:controller, :enchanted_player}, _caster, source) do
+    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
+      %{attached_to: {:player, p}} -> o.controller == p
+      _ -> false
+    end
+  end
 
   # 108.3: "permanents you don't own".
   defp holds?(_game, o, {:owner, :opponent}, caster, _source), do: o.owner != caster

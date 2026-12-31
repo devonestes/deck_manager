@@ -1015,6 +1015,27 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
 
+  # 303.4: of the player the source is attached to.
+  defp qualifier([{:word, "enchanted"}, {:noun, :player}, {:word, "controls"} | rest]),
+    do: {{:controller, :enchanted_player}, rest}
+
+  defp qualifier([
+         {:word, "that's"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
+  defp qualifier([
+         {:word, "that"},
+         {:word, "are"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
   # A player who is a target, or the one last mentioned: worked out by the effect.
   defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "controls"} | rest])
        when noun in [:player, :opponent],

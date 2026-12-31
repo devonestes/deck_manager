@@ -1,3 +1,8 @@
+Abandon Hope {X}{1}{B}
+Sorcery
+As an additional cost to cast this spell, discard X cards.
+Look at target opponent's hand and choose X cards from it. That player discards those cards.
+
 Abolish {1}{W}{W}
 Instant
 You may discard a Plains card rather than pay this spell's mana cost.
@@ -49,6 +54,10 @@ When this creature is turned face up, put a +1/+1 counter on each other Dragon c
 Acolyte's Reward {1}{W}
 Instant
 Prevent the next X damage that would be dealt to target creature this turn, where X is your devotion to white. If damage is prevented this way, Acolyte's Reward deals that much damage to any target. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)
+
+Acquisitions Expert {1}{B}
+Creature — Human Rogue 1/2
+When this creature enters, target opponent reveals a number of cards from their hand equal to the number of creatures in your party. You choose one of those cards. That player discards that card. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 
 Admonition Angel {3}{W}{W}{W}
 Creature — Angel 6/6
@@ -479,6 +488,10 @@ Instant
 Prevent all combat damage target creature would deal this turn.
 Prevent all combat damage that would be dealt to target creature this turn.
 
+Bala Ged Thief {3}{B}
+Creature — Human Rogue Ally 2/2
+Whenever this creature or another Ally you control enters, target player reveals a number of cards from their hand equal to the number of Allies you control. You choose one of them. That player discards that card.
+
 Balduvian Hydra {X}{R}{R}
 Creature — Hydra 0/1
 This creature enters with X +1/+0 counters on it.
@@ -680,6 +693,11 @@ Blind Seer {2}{U}{U}
 Legendary Creature — Human Wizard 3/3
 {1}{U}: Target spell or permanent becomes the color of your choice until end of turn.
 
+Blinding Angel {3}{W}{W}
+Creature — Angel 2/4
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Whenever this creature deals combat damage to a player, that player skips their next combat phase.
+
 Blinding Fog {2}{G}
 Instant
 Prevent all damage that would be dealt to creatures this turn. Creatures you control gain hexproof until end of turn. (They can't be the targets of spells or abilities your opponents control.)
@@ -783,6 +801,15 @@ Legendary Creature — Human Artificer 3/3
 Each creature you control that's a Food or a Golem gets +2/+2 and has trample.
 Whenever another nontoken creature you control dies, you may exile it. If you do, create a token that's a copy of that creature, except it's a 1/1 Food Golem artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice this token: You gain 3 life."
 
+Briar Patch {1}{G}{G}
+Enchantment
+Whenever a creature attacks you, it gets -1/-0 until end of turn.
+
+Brine Elemental {4}{U}{U}
+Creature — Elemental 5/4
+Morph {5}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, each opponent skips their next untap step.
+
 Brink of Disaster {2}{B}{B}
 Enchantment — Aura
 Enchant creature or land
@@ -836,6 +863,10 @@ Equip {3}
 Cabal Conditioning {6}{B}
 Sorcery
 Any number of target players each discard a number of cards equal to the greatest mana value among permanents you control.
+
+Cabal Interrogator {1}{B}
+Creature — Zombie Wizard 1/1
+{X}{B}, {T}: Target player reveals X cards from their hand and you choose one of them. That player discards that card. Activate only as a sorcery.
 
 Calamity Bearer {2}{R}{R}
 Creature — Giant Berserker 3/4
@@ -1128,6 +1159,11 @@ Enchant creature
 As long as enchanted creature is blue, it gets +1/+1 and has shroud. (It can't be the target of spells or abilities.)
 As long as enchanted creature is red, it gets +1/+1 and has haste.
 
+Clutch of Undeath {3}{B}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3 as long as it's a Zombie. Otherwise, it gets -3/-3.
+
 Coalition Flag {W}
 Enchantment — Aura
 Enchant creature you control
@@ -1318,6 +1354,11 @@ Creature — Elf Artificer 1/1
 Fabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)
 Whenever this creature attacks, you may have other attacking creatures get +X/+X until end of turn, where X is this creature's power.
 
+Curse of Clinging Webs {2}{G}
+Enchantment — Aura Curse
+Enchant player
+Whenever a nontoken creature enchanted player controls dies, exile it and you create a 1/2 green Spider creature token with reach.
+
 Curse of Leeches {2}{B}
 Enchantment — Aura Curse
 Enchant player
@@ -1335,6 +1376,16 @@ Curse of Unbinding {6}{U}
 Enchantment — Aura Curse
 Enchant player
 At the beginning of enchanted player's upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard.
+
+Curse of the Nightly Hunt {2}{R}
+Enchantment — Aura Curse
+Enchant player
+Creatures enchanted player controls attack each combat if able.
+
+Curse of the Restless Dead {2}{B}
+Enchantment — Aura Curse
+Enchant player
+Whenever a land enchanted player controls enters, you create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
 
 D'Avenant Healer {1}{W}{W}
 Creature — Human Cleric Archer 1/2
@@ -1467,11 +1518,6 @@ Defiling Tears {2}{B}
 Instant
 Until end of turn, target creature becomes black, gets +1/-1, and gains "{B}: Regenerate this creature."
 
-Delaying Shield {3}{W}
-Enchantment
-If damage would be dealt to you, put that many delay counters on this enchantment instead.
-At the beginning of your upkeep, remove all delay counters from this enchantment. For each delay counter removed this way, you lose 1 life unless you pay {1}{W}.
-
 Deluxe Dragster {4}{U}
 Artifact — Vehicle 4/3
 This Vehicle can't be blocked except by Vehicles.
@@ -1512,6 +1558,11 @@ Land
 If you control two or more other lands, this land enters tapped.
 {T}: Add {R}.
 {3}{R}: Until end of turn, this land becomes a 3/2 red Goblin creature with "Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking." It's still a land.
+
+Denethor, Stone Seer {1}{U}
+Legendary Creature — Human Noble 1/3
+When Denethor enters, scry 2.
+{3}{R}, {T}, Sacrifice Denethor: Target player becomes the monarch. Denethor deals 3 damage to any target.
 
 Departed Deckhand {1}{U}
 Creature — Spirit Pirate 2/2
@@ -1564,6 +1615,10 @@ Disciple of Kangee {2}{W}
 Creature — Human Wizard 2/2
 {U}, {T}: Target creature gains flying and becomes blue until end of turn.
 
+Disciple of Phenax {2}{B}{B}
+Creature — Human Cleric 1/3
+When this creature enters, target player reveals a number of cards from their hand equal to your devotion to black. You choose one of them. That player discards that card. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
+
 Distorting Lens {2}
 Artifact
 {T}: Target permanent becomes the color of your choice until end of turn.
@@ -1600,6 +1655,11 @@ Whenever you cast an instant or sorcery spell, choose one —
 • Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
 • Scry 1.
 
+Dogmeat, Ever Loyal {R}{G}{W}
+Legendary Creature — Dog 3/3
+When Dogmeat enters, mill five cards, then return an Aura or Equipment card from your graveyard to your hand.
+Whenever a creature you control that's enchanted or equipped attacks, create a Junk token. (It's an artifact with "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.")
+
 Dollhouse of Horrors {5}
 Artifact
 {1}, {T}, Exile a creature card from your graveyard: Create a token that's a copy of the exiled card, except it's a 0/0 Construct artifact in addition to its other types and it has "This token gets +1/+1 for each Construct you control." It gains haste until end of turn. Activate only as a sorcery.
@@ -1613,6 +1673,18 @@ Dominus of Fealty {U/R}{U/R}{U/R}{U/R}{U/R}
 Creature — Spirit Avatar 4/4
 Flying
 At the beginning of your upkeep, you may gain control of target permanent until end of turn. If you do, untap it and it gains haste until end of turn.
+
+Doomsday Specter {2}{U}{B}
+Creature — Specter 2/3
+Flying
+When this creature enters, return a blue or black creature you control to its owner's hand.
+Whenever this creature deals combat damage to a player, look at that player's hand and choose a card from it. The player discards that card.
+
+Dovin, Architect of Law {4}{W}{U}
+Legendary Planeswalker — Dovin 5
+[+1]: You gain 2 life and draw a card.
+[−1]: Tap target creature. It doesn't untap during its controller's next untap step.
+[−9]: Tap all permanents target opponent controls. That player skips their next untap step.
 
 Draconian Cylix {3}
 Artifact
@@ -1775,6 +1847,10 @@ Dwarven Strike Force {4}{R}
 Creature — Dwarf Berserker 4/3
 Discard a card at random: This creature gains first strike and haste until end of turn.
 
+Eager Construct {2}
+Artifact Creature — Construct 2/2
+When this creature enters, each player may scry 1. (To scry 1, look at the top card of your library, then you may put that card on the bottom.)
+
 Eaten by Spiders {2}{G}
 Instant
 Destroy target creature with flying and all Equipment attached to that creature.
@@ -1844,6 +1920,11 @@ Embermaw Hellion {3}{R}{R}
 Creature — Hellion 4/5
 Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
 If another red source you control would deal damage to a permanent or player, it deals that much damage plus 1 to that permanent or player instead.
+
+Emberwilde Captain {3}{R}
+Creature — Djinn Pirate 4/2
+When this creature enters, you become the monarch.
+Whenever an opponent attacks you while you're the monarch, this creature deals damage to that player equal to the number of cards in their hand.
 
 Emergent Growth {3}{G}
 Sorcery
@@ -2108,6 +2189,13 @@ Land
 Firefright Mage {R}
 Creature — Goblin Spellshaper 1/1
 {1}{R}, {T}, Discard a card: Target creature can't be blocked this turn except by artifact creatures and/or red creatures.
+
+Firja's Retribution {1}{W}{W}{B}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create a 4/4 white Angel Warrior creature token with flying and vigilance.
+II — Until end of turn, Angels you control gain "{T}: Destroy target creature with power less than this creature's power."
+III — Angels you control gain double strike until end of turn.
 
 First Sliver's Chosen {4}{W}
 Creature — Sliver 3/3
@@ -2382,6 +2470,11 @@ General's Regalia {3}
 Artifact
 {3}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to target creature you control instead.
 
+Genestealer Locus {3}{U}
+Creature — Tyranid Human 3/3
+Neurotraumal Rod — Whenever a creature attacks you, it gets -1/-0 until end of turn.
+Whenever a creature attacks one of your opponents, it gets +0/+1 until end of turn.
+
 Genju of the Cedars {G}
 Enchantment — Aura
 Enchant Forest
@@ -2474,6 +2567,11 @@ Legendary Planeswalker — Gideon 5
 [+2]: Untap all creatures you control. Those creatures get +1/+1 until end of turn.
 [0]: Until end of turn, Gideon becomes a 5/5 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn.
 [−10]: Creatures you control get +2/+2 until end of turn. Tap all creatures your opponents control.
+
+Gift of Fangs {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 as long as it's a Vampire. Otherwise, it gets -2/-2.
 
 Gift of Tusks {U}
 Instant
@@ -2792,6 +2890,17 @@ Creature — Human Cleric 1/1
 {T}: Prevent the next 2 damage that would be dealt to any target this turn.
 Threshold — {T}: Prevent the next 4 damage that would be dealt to any target this turn. Activate only if there are seven or more cards in your graveyard.
 
+Halvar, God of Battle {2}{W}{W}
+Legendary Creature — God 4/4
+Creatures you control that are enchanted or equipped have double strike.
+At the beginning of each combat, you may attach target Aura or Equipment attached to a creature you control to target creature you control.
+//
+Sword of the Realms {1}{W}
+Legendary Artifact — Equipment
+Equipped creature gets +2/+0 and has vigilance.
+Whenever equipped creature dies, return it to its owner's hand.
+Equip {1}{W}
+
 Hammerhead Shark {1}{U}
 Creature — Shark 2/3
 This creature can't attack unless defending player controls an Island.
@@ -2969,6 +3078,10 @@ Creature — Human Wizard 1/1
 You may choose not to untap this creature during your untap step.
 {1}{U}, {T}: Target creature you control other than this creature has shroud for as long as this creature remains tapped. (It can't be the target of spells or abilities.)
 
+Hissing Miasma {1}{B}{B}
+Enchantment
+Whenever a creature attacks you, its controller loses 1 life.
+
 Hive of the Eye Tyrant
 Land
 If you control two or more other lands, this land enters tapped.
@@ -3083,6 +3196,11 @@ Legendary Creature — Phyrexian Human Artificer 1/1
 When Ich-Tekik enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
 Whenever an artifact is put into a graveyard from the battlefield, put a +1/+1 counter on Ich-Tekik and a +1/+1 counter on each Golem you control.
 Partner (You can have two commanders if both have partner.)
+
+Ignite Memories {4}{R}
+Sorcery
+Target player reveals a card at random from their hand. Ignite Memories deals damage to that player equal to that card's mana value.
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)
 
 Ignoble Soldier {2}{W}
 Creature — Human Soldier 3/1
@@ -3274,6 +3392,12 @@ Choose one —
 • Tap target creature.
 • Prevent the next 1 damage that would be dealt to any target this turn.
 
+Ivory Gargoyle {4}{W}
+Creature — Gargoyle 2/2
+Flying
+When this creature dies, return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step.
+{4}{W}: Exile this creature.
+
 Ivory Guardians {4}{W}{W}
 Creature — Giant Cleric 3/3
 Protection from red
@@ -3340,6 +3464,10 @@ Joven's Tools {6}
 Artifact
 {4}, {T}: Target creature can't be blocked this turn except by Walls.
 
+Jungle Wayfinder {2}{G}
+Creature — Elf Warrior 3/3
+When this creature enters, each player may search their library for a basic land card, reveal it, put it into their hand, then shuffle.
+
 Junkyo Bell {4}
 Artifact
 At the beginning of your upkeep, you may have target creature you control get +X/+X until end of turn, where X is the number of creatures you control. If you do, sacrifice that creature at the beginning of the next end step.
@@ -3381,6 +3509,10 @@ Whenever this creature deals combat damage to a creature, tap that creature and 
 Kavu Howler {4}{G}{G}
 Creature — Kavu 4/5
 When this creature enters, reveal the top four cards of your library. Put all Kavu cards revealed this way into your hand and the rest on the bottom of your library in any order.
+
+Kavu Runner {3}{R}
+Creature — Kavu 3/3
+This creature has haste as long as no opponent controls a white or blue creature.
 
 Kaya's Guile {1}{W}{B}
 Instant
@@ -3996,6 +4128,11 @@ Flying
 Whenever a nontoken creature you control dies, investigate.
 Clues you control have exalted. (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn for each instance of exalted among permanents you control.)
 
+Merfolk Spy {U}
+Creature — Merfolk Rogue 1/1
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+Whenever this creature deals combat damage to a player, that player reveals a card at random from their hand.
+
 Merfolk Wayfinder {2}{U}
 Creature — Merfolk Scout 1/2
 Flying
@@ -4034,6 +4171,10 @@ Creature — Human Monk Cleric 2/1
 Vigilance
 {T}: Prevent the next 1 damage that would be dealt to any target this turn.
 
+Mind Warp {X}{3}{B}
+Sorcery
+Look at target player's hand and choose X cards from it. That player discards those cards.
+
 Mine Layer {3}{R}
 Creature — Dwarf 1/1
 {1}{R}, {T}: Put a mine counter on target land.
@@ -4048,6 +4189,10 @@ When Minsc enters, create Boo, a legendary 1/1 red Hamster creature token with t
 Miracle Worker {W}
 Creature — Human Cleric 1/1
 {T}: Destroy target Aura attached to a creature you control.
+
+Mire's Toll {B}
+Sorcery
+Target player reveals a number of cards from their hand equal to the number of Swamps you control. You choose one of them. That player discards that card.
 
 Mirror Entity {2}{W}
 Creature — Shapeshifter 1/1
@@ -4091,6 +4236,12 @@ Mole Worms {2}{B}
 Creature — Worm 1/1
 You may choose not to untap this creature during your untap step.
 {T}: Tap target land. It doesn't untap during its controller's untap step for as long as this creature remains tapped.
+
+Molten Firebird {4}{R}
+Creature — Phoenix 2/2
+Flying
+When this creature dies, return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step.
+{4}{R}: Exile this creature.
 
 Molten Hydra {1}{R}
 Creature — Hydra 1/1
@@ -4329,6 +4480,11 @@ Flash
 Flying
 Whenever you cast your first spell during each opponent's turn, look at the top two cards of your library. Put one of those cards into your hand and the other into your graveyard.
 
+Nyx Infusion {2}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 as long as it's an enchantment. Otherwise, it gets -2/-2.
+
 Oasis
 Land
 {T}: Prevent the next 1 damage that would be dealt to target creature this turn.
@@ -4377,6 +4533,10 @@ Legendary Planeswalker — Oko 4
 [+1]: Put two +1/+1 counters on up to one target creature you control.
 [0]: Until end of turn, Oko becomes a copy of target creature you control. Prevent all damage that would be dealt to him this turn.
 [−7]: Until end of turn, each creature you control has base power and toughness 10/10 and gains trample.
+
+Old-Growth Dryads {G}
+Creature — Dryad 3/3
+When this creature enters, each opponent may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
 
 On Serra's Wings {3}{W}
 Legendary Enchantment — Aura
@@ -4596,6 +4756,11 @@ Creature — Illusion 3/3
 Flying; fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 Cumulative upkeep {B} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 
+Phyrexian Boon {2}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+1 as long as it's black. Otherwise, it gets -1/-2.
+
 Phyrexian Gremlins {2}{B}
 Creature — Phyrexian Gremlin 1/1
 You may choose not to untap this creature during your untap step.
@@ -4679,6 +4844,18 @@ If this creature was kicked, it enters with two +1/+1 counters on it.
 Plague Wight {1}{B}
 Creature — Zombie 2/1
 Whenever this creature becomes blocked, each creature blocking it gets -1/-1 until end of turn.
+
+Planeswalker's Favor {2}{G}
+Enchantment
+{3}{G}: Target opponent reveals a card at random from their hand. Target creature gets +X/+X until end of turn, where X is the revealed card's mana value.
+
+Planeswalker's Mirth {2}{W}
+Enchantment
+{3}{W}: Target opponent reveals a card at random from their hand. You gain life equal to that card's mana value.
+
+Planeswalker's Scorn {2}{B}
+Enchantment
+{3}{B}: Target opponent reveals a card at random from their hand. Target creature gets -X/-X until end of turn, where X is the revealed card's mana value. Activate only as a sorcery.
 
 Plaza of Harmony
 Land
@@ -5090,11 +5267,6 @@ Reptilian Reflection {2}{R}
 Enchantment
 Whenever you cycle a card, you may have this enchantment become a 5/4 Dinosaur creature with trample and haste in addition to its other types until end of turn.
 
-Reroute {1}{R}
-Instant
-Change the target of target activated ability with a single target. (Mana abilities can't be targeted.)
-Draw a card.
-
 Resilient Khenra {1}{G}
 Creature — Jackal Wizard 2/2
 When this creature enters, you may have target creature get +X/+X until end of turn, where X is this creature's power.
@@ -5132,6 +5304,11 @@ Retrieve {2}{G}
 Sorcery
 Return up to one target creature card and up to one target noncreature permanent card from your graveyard to your hand. Exile Retrieve.
 
+Revenant Patriarch {4}{B}
+Creature — Spirit 4/3
+When this creature enters, if {W} was spent to cast it, target player skips their next combat phase.
+This creature can't block.
+
 Revered Elder {2}{W}
 Creature — Human Cleric 1/2
 {1}: Prevent the next 1 damage that would be dealt to this creature this turn.
@@ -5139,6 +5316,10 @@ Creature — Human Cleric 1/2
 Reward the Faithful {W}
 Instant
 Any number of target players each gain life equal to the greatest mana value among permanents you control.
+
+Reyav, Master Smith {R}{W}
+Legendary Creature — Dwarf Artificer 2/2
+Whenever a creature you control that's enchanted or equipped attacks, that creature gains double strike until end of turn.
 
 Rhonas's Last Stand {G}{G}
 Sorcery
@@ -5403,6 +5584,11 @@ Saprazzan Outrigger {3}{U}
 Creature — Merfolk 5/5
 When this creature attacks or blocks, put it on top of its owner's library at end of combat.
 
+Sarcomancy {B}
+Enchantment
+When this enchantment enters, create a 2/2 black Zombie creature token.
+At the beginning of your upkeep, if there are no Zombies on the battlefield, this enchantment deals 1 damage to you.
+
 Satyr Piper {2}{G}
 Creature — Satyr Rogue 2/1
 {3}{G}: Target creature must be blocked this turn if able.
@@ -5483,6 +5669,12 @@ This land enters tapped.
 As this land enters, choose a color other than blue.
 {T}: Add {U} or one mana of the chosen color.
 
+Sea Legs {U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +0/+2 as long as it's a Pirate. Otherwise, it gets -2/-0.
+
 Sea Monster {4}{U}{U}
 Creature — Serpent 6/6
 This creature can't attack unless defending player controls an Island.
@@ -5550,6 +5742,11 @@ Enchantment — Aura
 Enchant creature
 Enchanted creature can't be blocked except by artifact creatures and/or white creatures.
 
+Seer's Vision {2}{U}{B}
+Enchantment
+Your opponents play with their hands revealed.
+Sacrifice this enchantment: Look at target player's hand and choose a card from it. That player discards that card. Activate only as a sorcery.
+
 Segmented Krotiq {5}{G}
 Creature — Insect 6/5
 Megamorph {6}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)
@@ -5590,6 +5787,11 @@ Serra Paladin {2}{W}{W}
 Creature — Human Knight 2/2
 {T}: Prevent the next 1 damage that would be dealt to any target this turn.
 {1}{W}{W}, {T}: Target creature gains vigilance until end of turn.
+
+Serra's Boon {2}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+2 as long as it's white. Otherwise, it gets -2/-1.
 
 Serrated Biskelion {3}
 Artifact Creature — Construct 2/2
@@ -5726,6 +5928,11 @@ Creature — Kraken 6/6
 {6}{U}{U}: Monstrosity 4. (If this creature isn't monstrous, put four +1/+1 counters on it and it becomes monstrous.)
 When this creature becomes monstrous, tap up to four target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control this creature.
 
+Shisato, Whispering Hunter {3}{G}
+Legendary Creature — Snake Warrior 2/2
+At the beginning of your upkeep, sacrifice a Snake.
+Whenever Shisato deals combat damage to a player, that player skips their next untap step.
+
 Shore Snapper {2}{B}
 Creature — Beast 2/2
 {U}: This creature gains islandwalk until end of turn. (It can't be blocked as long as defending player controls an Island.)
@@ -5812,6 +6019,10 @@ Singe {R}
 Instant
 Singe deals 1 damage to target creature. That creature becomes black until end of turn.
 
+Singe-Mind Ogre {2}{B}{R}
+Creature — Ogre Mutant 3/2
+When this creature enters, target player reveals a card at random from their hand, then loses life equal to that card's mana value.
+
 Singing Tree {3}{G}
 Creature — Plant 0/3
 {T}: Target attacking creature has base power 0 until end of turn.
@@ -5864,6 +6075,10 @@ As long as this creature is monstrous, it has hexproof. (It can't be the target 
 Skittering Invasion {7}
 Kindred Sorcery — Eldrazi
 Create five 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."
+
+Skittish Kavu {1}{R}
+Creature — Kavu 1/1
+This creature gets +1/+1 as long as no opponent controls a white or blue creature.
 
 Sky Tether {W}
 Enchantment — Aura
@@ -6144,6 +6359,11 @@ Enchantment Creature — Beast 4/1
 Bestow {4}{G} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
 This creature blocks each combat if able.
 Enchanted creature gets +4/+1 and blocks each combat if able.
+
+Spirit Mirror {2}{W}{W}
+Enchantment
+At the beginning of your upkeep, if there are no Reflection tokens on the battlefield, create a 2/2 white Reflection creature token.
+{0}: Destroy target Reflection.
 
 Spirit Shackle {B}{B}
 Enchantment — Aura
@@ -6472,6 +6692,11 @@ Legendary Creature — Human Noble Hero 2/2
 When T'Chaka enters, mill three cards, then you may put an artifact or land card from among the milled cards into your hand.
 {3}, Exile this card from your graveyard: You become the monarch. Activate only if you control your commander.
 
+Tahngarth's Rage {R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+0 as long as it's attacking. Otherwise, it gets -2/-1.
+
 Talus Paladin {3}{W}
 Creature — Human Knight Ally 2/3
 Whenever this creature or another Ally you control enters, you may have Allies you control gain lifelink until end of turn, and you may put a +1/+1 counter on this creature.
@@ -6725,6 +6950,11 @@ Creature — Human Rogue 1/1
 Flash
 Whenever this creature or another Rogue you control enters, each opponent mills two cards.
 As long as an opponent has eight or more cards in their graveyard, this creature gets +2/+1 and has deathtouch.
+
+Thieving Sprite {2}{B}
+Creature — Faerie Rogue 1/1
+Flying
+When this creature enters, target player reveals X cards from their hand, where X is the number of Faeries you control. You choose one of those cards. That player discards that card.
 
 Thor, Asgard's Avenger {2}{R}{R}
 Legendary Creature — God Warrior Hero 4/4
@@ -7078,6 +7308,11 @@ Sorcery
 Draw three cards.
 Adamant — If at least three blue mana was spent to cast this spell, scry 3.
 
+Unliving Psychopath {2}{B}{B}
+Creature — Zombie Assassin 0/4
+{B}: This creature gets +1/-1 until end of turn.
+{B}, {T}: Destroy target creature with power less than this creature's power.
+
 Unseen Walker {1}{G}
 Creature — Dryad 1/1
 Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
@@ -7245,6 +7480,12 @@ First strike
 This creature can't attack unless defending player controls an Island.
 When you control no Islands, sacrifice this creature.
 {U}: This creature gains flying until end of turn.
+
+Vodalian Mindsinger {1}{U}{U}
+Creature — Merfolk Wizard 2/2
+Kicker {1}{R} and/or {1}{G}
+This creature enters with two +1/+1 counters on it for each time it was kicked.
+When this creature enters, gain control of target creature with power less than this creature's power for as long as you control this creature.
 
 Vodalian Mystic {1}{U}
 Creature — Merfolk Wizard 1/1
@@ -7637,6 +7878,11 @@ Indestructible
 As long as your devotion to red and green is less than seven, Xenagos isn't a creature.
 At the beginning of combat on your turn, another target creature you control gains haste and gets +X/+X until end of turn, where X is that creature's power.
 
+Yasova Dragonclaw {2}{G}
+Legendary Creature — Human Warrior 4/2
+Trample
+At the beginning of combat on your turn, you may pay {1}{U/R}{U/R}. If you do, gain control of target creature an opponent controls with power less than Yasova Dragonclaw's power until end of turn, untap that creature, and it gains haste until end of turn.
+
 Zarda, the Power Princess {3}{W}
 Legendary Creature — Human Warrior Hero 2/4
 Flying
@@ -7694,3 +7940,9 @@ Zuo Ci, the Mocking Sage {1}{G}{G}
 Legendary Creature — Human Advisor 1/2
 Hexproof (This creature can't be the target of spells or abilities your opponents control.)
 Zuo Ci can't be blocked by creatures with horsemanship.
+
+Éomer, King of Rohan {3}{R}{W}
+Legendary Creature — Human Noble 2/2
+Double strike
+Éomer enters with a +1/+1 counter on it for each other Human you control.
+When Éomer enters, target player becomes the monarch. Éomer deals damage equal to its power to any target.

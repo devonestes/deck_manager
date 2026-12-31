@@ -3095,7 +3095,9 @@ defmodule Doppelgang.Resolution do
   # "If it's an artifact card": the card being looked at.
   # Of the cards revealed as it resolves (`{:reveal_cards, ...}`), one there is such a card.
   defp holds?(s, spell, {:revealed_is, filters}) do
-    Enum.any?(revealed_cards(s, spell, :found), fn {_, o} ->
+    shown = revealed_cards(s, spell, :found) ++ revealed_from_hand(s, spell)
+
+    Enum.any?(shown, fn {_, o} ->
       Enum.all?(filters, &Target.card_holds?(o.card, &1))
     end)
   end
@@ -7600,6 +7602,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:next_flash, _filters}), do: :you
   defp target_index({:keep_total_power, _n}), do: nil
   defp target_index({:skip_combats, i}), do: i
+  defp target_index({:skip_next, _step, who}), do: who
+  defp target_index({:become_monarch, who}), do: who
   defp target_index({:next_combat_only, _requirement}), do: nil
   defp target_index({:owner_cant_cast_namesakes, _i, _until}), do: nil
   defp target_index({:set_life, _n, who}), do: who
@@ -7822,6 +7826,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:attach_entered, i}), do: i
   defp target_index({:exile_until, i, _events}), do: i
   defp target_index({:as_each, _who, _effect}), do: nil
+  defp target_index({:each_as, _who, _effects}), do: nil
   defp target_index({:return_to_battlefield_attached, i}), do: i
   defp target_index({:rebound}), do: nil
   defp target_index({:suspend_tick}), do: nil
@@ -8326,6 +8331,10 @@ defmodule Doppelgang.Resolution do
        do: {:choice, {:retarget, spell.controller, id, [{:change, k}], []}, s},
        else: s
   end
+
+  # 500.11: `Turn` skips it.
+  defp apply_effect(s, {:skip_next, step, _who}, _spell, {:player, p}),
+    do: State.add_effect(s, nil, %{skips: {p, step}, until: :skipped})
 
   # 500.11: their next turn has no combat phase (`Turn`).
   defp apply_effect(s, {:skip_combats, _}, _spell, {:player, p}),
@@ -10280,6 +10289,12 @@ defmodule Doppelgang.Resolution do
   end
 
   # The same thing, so many times.
+  # 101.4: each in turn order does it, as "you" of it.
+  defp apply_effect(s, {:each_as, who, effects}, spell, nil) do
+    players = if who == :each_player, do: apnap(s), else: apnap(s) -- [spell.controller]
+    {:then, for(p <- players, effect <- effects, do: as_player(p, effect))}
+  end
+
   defp apply_effect(s, {:repeated, n, effect}, spell, nil),
     do: {:then, List.duplicate(effect, max(amounts(s, spell, n), 0))}
 
@@ -11249,6 +11264,21 @@ defmodule Doppelgang.Resolution do
   # 701.20: cards of a library revealed, `{:top, n}` or `{:until, kind, n}` of that kind are (or the library
   # is out of cards), which stay there (`:revealed_cards`: those found and the rest) until they're put
   # somewhere (`{:revealed_put, which, to}`).
+  defp apply_effect(s, {:reveal_cards, :random_in_hand, _who}, _spell, {:player, p}) do
+    {cards, rng} = shuffled(State.hand(s, p), s.rng)
+
+    case cards do
+      [] ->
+        State.event(s, {:revealed_top, p, 0})
+
+      [o | _] ->
+        %{s | rng: rng}
+        |> State.event({:reveal, p, o.card.name, :hand})
+        |> State.event({:revealed_top, p, Card.mana_value(o.card)})
+        |> State.event({:revealed_from_hand, p, o.id})
+    end
+  end
+
   defp apply_effect(s, {:reveal_cards, how, _who}, _spell, {:player, p}) do
     library = State.player(s, p).library
 
@@ -13089,6 +13119,9 @@ defmodule Doppelgang.Resolution do
     do: s |> State.update_permanent(id, &%{&1 | solved: true}) |> State.event({:solved, id})
 
   # 724.1, 724.3: a player who becomes the monarch takes it from whoever was.
+  defp apply_effect(s, {:become_monarch, _who}, spell, player),
+    do: apply_effect(s, {:become_monarch}, spell, player)
+
   defp apply_effect(s, {:become_monarch}, _spell, {:player, p}),
     do: %{s | monarch: p} |> State.event({:monarch, p})
 
@@ -13967,6 +14000,23 @@ defmodule Doppelgang.Resolution do
         ids = %{found: found, rest: rest, all: found ++ rest}[which],
         o <- State.player(s, p).library,
         o.id in ids,
+        do: {p, o}
+  end
+
+  defp as_player(p, {:may, _who, first, then, otherwise}) do
+    [first, then, otherwise] =
+      for e <- [first, then, otherwise], do: Enum.map(e, &as_player(p, &1))
+
+    {:may, {:player, p}, first, then, otherwise}
+  end
+
+  defp as_player(p, effect), do: {:as_player, p, effect}
+
+  # What was revealed at random from a hand and is there still.
+  defp revealed_from_hand(s, spell) do
+    for {:revealed_from_hand, p, id} <- events_of(s, spell),
+        o <- State.hand(s, p),
+        o.id == id,
         do: {p, o}
   end
 

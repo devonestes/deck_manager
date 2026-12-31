@@ -34893,21 +34893,58 @@ defmodule Doppelgang.Oracle do
     {:unsupported, _} -> nil
   end
 
+  # The one filter in other words.
+  defp cc_said_so(line, spell?, acc) do
+    case String.replace(
+           line,
+           ~r/ with power less than ~'s(?: power)?(?! \w*power)/,
+           " with lesser power"
+         ) do
+      ^line -> cc_said_too(line, spell?, acc)
+      said -> plain_line(said, spell?, acc)
+    end
+  end
+
   # (Of a spell, what it does, not what a permanent is.)
-  defp cc_said_so(line, true, {card, spell_text, tokens}) do
+  defp cc_said_too(line, true, {card, spell_text, tokens}) do
     if line =~ ~r/don't untap during your next untap step\.$/,
       do: {card, spell_text ++ [line], tokens}
   end
 
+  # "Enchanted creature gets +1/+2 as long as it's a Pirate. Otherwise, it gets -2/-0": of what it's on.
+  defp cc_said_too("Enchanted creature " <> rest = line, false, acc) do
+    case Regex.run(
+           ~r/^(gets .+?) as long as it's (an? .+?|\w+)\. Otherwise, it (gets .+)\.$/,
+           rest
+         ) do
+      [_, gets, is, otherwise] ->
+        {card, spell_text, tokens} = acc
+        is = if is =~ ~r/^an? /, do: is, else: "a #{is} permanent"
+        on = {:attached_to, requirement(is, [:a])}
+
+        statics =
+          for {what, condition} <- [{gets, on}, {otherwise, {:not, on}}] do
+            %{power: 0, toughness: 0, keywords: []}
+            |> Map.merge(cc_changes(what, []))
+            |> Map.merge(%{affects: :attached, condition: condition})
+          end
+
+        {add(card, :statics, statics), spell_text, tokens}
+
+      nil ->
+        cc_said_otherwise(line, false, acc)
+    end
+  end
+
   # 702: keywords with a semicolon between, one line's.
-  defp cc_said_so(line, false, acc) when binary_part(line, byte_size(line) - 1, 1) != "." do
+  defp cc_said_too(line, false, acc) when binary_part(line, byte_size(line) - 1, 1) != "." do
     case String.split(line, "; ") do
       [_, _ | _] = parts -> Enum.reduce(parts, acc, &plain_line(upper_first(&1), false, &2))
       _ -> cc_said_otherwise(line, false, acc)
     end
   end
 
-  defp cc_said_so(line, spell?, acc), do: cc_said_otherwise(line, spell?, acc)
+  defp cc_said_too(line, spell?, acc), do: cc_said_otherwise(line, spell?, acc)
 
   defp cc_said_otherwise(line, spell?, acc) do
     said =
@@ -35501,6 +35538,12 @@ defmodule Doppelgang.Oracle do
       text in ["~ attacked or blocked this combat", "it attacked or blocked this combat"] ->
         read_condition("~ attacked or blocked this turn", :source)
 
+      match = Regex.run(~r/^there are no (.+) on the battlefield$/, text) ->
+        {:ok, {:not, {:on_battlefield_at_least, 1, requirement(Enum.at(match, 1), [nil])}}}
+
+      match = Regex.run(~r/^no opponent controls (an? .+)$/, text) ->
+        {:ok, {:not, {:opponent_controls, requirement(Enum.at(match, 1), [:a])}}}
+
       text == "it entered this turn" ->
         read_condition("~ entered this turn", :source)
 
@@ -35605,6 +35648,13 @@ defmodule Doppelgang.Oracle do
       event =~ ~r/^enchanted \w+ is put into a graveyard$/ ->
         [{:put_into_graveyard, :attached, %{}}]
 
+      # 508.1b.
+      event == "an opponent attacks you" ->
+        [{:attacks, {:creature, [controller: :opponent]}, %{batch: true, attacked: :you}}]
+
+      event == "a creature attacks you" ->
+        [{:attacks, :creature, %{attacked: :you}}]
+
       # 511.
       event == "end of combat" ->
         [{:beginning, :end_of_combat, %{}}]
@@ -35651,11 +35701,139 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  defp cc_look(look, "the player " <> discards, rest, ctx),
+    do: cc_look(look, "that player " <> discards, rest, ctx)
+
+  defp cc_look(look, discards, rest, ctx) do
+    case Regex.run(
+           ~r/^look at (target player|target opponent|that player)'s hand and choose (a card|\w+ cards) from it$/,
+           look
+         ) do
+      [_, who, "a card"] ->
+        sentences(
+          ["#{who} reveals their hand", "you choose a card from it", discards | rest],
+          ctx
+        )
+
+      [_, who, n]
+      when discards in ["that player discards those cards", "the player discards those cards"] ->
+        n = if n == "X cards", do: {:amount, :x}, else: number(String.replace(n, " cards", ""))
+        {who, ctx} = player(who, ctx)
+        choose = {:repeated, n, {:choose_from_hand, who, :any, :discard}}
+        sentences(rest, ctx |> emit({:reveal_hand, who}) |> emit(choose))
+
+      _ ->
+        nil
+    end
+  end
+
+  # 101.4: what each of them does or may do, as if each were "you".
+  @cc_theirs ~w(draw scry surveil mill discard gain_life lose_life search_land search_card shuffle_library create_tokens may)a
+  defp cc_each(who, said, rest, ctx) do
+    said =
+      said
+      |> String.replace(~r/\btheir\b/, "your")
+      |> String.replace(~r/\bthey (?=control|own)/, "you ")
+
+    {also, rest} = Enum.split_while(rest, &(&1 in ["shuffle", "then shuffle"]))
+
+    inner =
+      case sentences(["you may " <> said | also], %{ctx | effects: [], targets: []}) do
+        %{targets: []} = inner -> inner
+        _ -> throw({:unsupported, said})
+      end
+
+    if not cc_each?(inner.effects), do: throw({:unsupported, said})
+    sentences(rest, emit(ctx, {:each_as, who, inner.effects}))
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  defp cc_each?(effects) do
+    not (inspect(effects, limit: :infinity) =~ ~r/controller: |:amount|:it\b|:chosen/) and
+      Enum.all?(effects, fn
+        {:may, :you, a, b, c} -> cc_each?(a) and cc_each?(b) and cc_each?(c)
+        effect -> elem(effect, 0) in @cc_theirs
+      end)
+  end
+
   # A clause that has to be read.
   defp cc_do(text, ctx), do: clause(text, ctx) || throw({:unsupported, text})
 
+  # 701.20a: some of their hand, which they choose, and one of those is discarded.
+  defp cc_sentences([first, then | rest], ctx) do
+    said =
+      Regex.run(
+        ~r/^(target player|target opponent|that player) reveals (.+?) cards from their hand(?: equal to (.+?))?(?: and you choose one of (?:them|those cards))?$/,
+        first
+      )
+
+    {discarded, rest} =
+      if first =~ " and you choose one", do: {then, rest}, else: List.pop_at(rest, 0)
+
+    chosen? =
+      first =~ " and you choose one" or
+        then in ["you choose one of them", "you choose one of those cards"]
+
+    if said != nil and chosen? and
+         discarded in ["that player discards that card", "the player discards that card"] do
+      {n, more} =
+        case said do
+          [_, _, "a number of", more] -> {nil, more}
+          [_, _, "X"] -> {{:amount, :x}, nil}
+          [_, _, n] -> {number(n), nil}
+          _ -> throw({:unsupported, first})
+        end
+
+      {who, ctx} = player(Enum.at(said, 1), ctx)
+      n = n || {:amount, amount(more)}
+      sentences(rest, emit(ctx, {:reveal_some_choose, n, who}))
+    else
+      cc_sentences_too(
+        [
+          first,
+          then
+          | if(said != nil and first =~ " and you choose one",
+              do: rest,
+              else: List.wrap(discarded) ++ rest
+            )
+        ],
+        ctx
+      )
+    end
+  end
+
+  defp cc_sentences(all, ctx), do: cc_sentences_too(all, ctx)
+
+  # "Look at their hand and choose a card from it": as revealed, and so for each of several.
+  defp cc_sentences_too([look, "that player discards " <> _ = discards | rest], ctx) do
+    cc_look(look, discards, rest, ctx)
+  end
+
+  defp cc_sentences_too([look, "the player discards " <> _ = discards | rest], ctx) do
+    cc_look(look, discards, rest, ctx)
+  end
+
+  defp cc_sentences_too([each | rest], ctx)
+       when binary_part(each, 0, min(9, byte_size(each))) in [
+              "each play",
+              "each oppo",
+              "each othe"
+            ] do
+    case Regex.run(
+           ~r/^each (player|opponent|other player) may (?!have |pay |choose |play |cast |look )(.+)$/,
+           each
+         ) do
+      [_, who, said] ->
+        cc_each(if(who == "player", do: :each_player, else: :each_opponent), said, rest, ctx)
+
+      nil ->
+        nil
+    end
+  end
+
   # What's said of the sentence before.
-  defp cc_sentences(["otherwise, " <> otherwise | rest], %{effects: [_ | _]} = ctx) do
+  defp cc_sentences_too(["otherwise, " <> otherwise | rest], %{effects: [_ | _]} = ctx) do
     {before, [last]} = Enum.split(ctx.effects, -1)
 
     done = fn put ->
@@ -35671,7 +35849,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # 106.4: the mana just added stays.
-  defp cc_sentences(
+  defp cc_sentences_too(
          ["until end of turn, you don't lose this mana as steps and phases end" | rest],
          ctx
        ) do
@@ -35709,7 +35887,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # (Untapped first: "target attacking creature" is one no more once it's out of combat.)
-  defp cc_sentences(["remove " <> said | rest], ctx) do
+  defp cc_sentences_too(["remove " <> said | rest], ctx) do
     with [_, what] <- Regex.run(~r/^(target .+) from combat and untap it$/, said) do
       {on, ctx} = object(what, ctx)
       sentences(rest, ctx |> emit({:untap, on}) |> emit({:remove_from_combat, on}))
@@ -35719,7 +35897,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # 118.12: as one sentence.
-  defp cc_sentences(
+  defp cc_sentences_too(
          [
            "at the beginning of your next upkeep, pay " <> cost,
            "if you don't, you lose the game" | rest
@@ -35736,7 +35914,7 @@ defmodule Doppelgang.Oracle do
          )
 
   # "Create two ... tokens. They have «0»": as if said with them.
-  defp cc_sentences([create, has | rest], ctx)
+  defp cc_sentences_too([create, has | rest], ctx)
        when has in ["they have «0»", "they have «1»", "it has «0»", "it has «1»"] do
     if create =~ ~r/^create .+ tokens?$/ do
       quote = String.slice(has, -3..-1//1)
@@ -35747,7 +35925,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # 603.7: exiled now, and back at the next end step.
-  defp cc_sentences(
+  defp cc_sentences_too(
          [
            "exile " <> what,
            "return " <> back | rest
@@ -35772,7 +35950,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # Kinship and its like: the top card, revealed if they like when it's of a kind.
-  defp cc_sentences([look, "if it" <> is, "if you do, " <> then | rest], ctx)
+  defp cc_sentences_too([look, "if it" <> is, "if you do, " <> then | rest], ctx)
        when look in [
               "look at the top card of your library",
               "you may look at the top card of your library"
@@ -35800,7 +35978,7 @@ defmodule Doppelgang.Oracle do
   end
 
   # 701.20: all of a kind among the cards revealed.
-  defp cc_sentences(["reveal the top " <> top, "put all " <> put | rest], ctx) do
+  defp cc_sentences_too(["reveal the top " <> top, "put all " <> put | rest], ctx) do
     with [_, n] <- Regex.run(~r/^#{@number} cards of your library$/, top),
          [_, kind, order] <-
            Regex.run(
@@ -35837,13 +36015,13 @@ defmodule Doppelgang.Oracle do
   end
 
   # 707.12, 607.2a: of the card its source exiled.
-  defp cc_sentences(
+  defp cc_sentences_too(
          ["copy the exiled card", "you may cast the copy without paying its mana cost" | rest],
          ctx
        ),
        do: sentences(rest, emit(ctx, {:cast_copy, :exiled}))
 
-  defp cc_sentences(
+  defp cc_sentences_too(
          [
            "you may copy the exiled card",
            "if you do, you may cast the copy without paying its mana cost" | rest
@@ -35852,7 +36030,12 @@ defmodule Doppelgang.Oracle do
        ),
        do: sentences(rest, emit(ctx, {:cast_copy, :exiled}))
 
-  defp cc_sentences(_sentences, _ctx), do: nil
+  defp cc_sentences_too([said | rest], %{player: player} = ctx) when player != nil do
+    if said =~ ~r/^that player (?:skips|reveals a card at random)/,
+      do: with(%{} = ctx <- cc_clause(said, ctx), do: sentences(rest, ctx))
+  end
+
+  defp cc_sentences_too(_sentences, _ctx), do: nil
 
   defp cc_kept(mana, amount) do
     case Map.to_list(mana) do
@@ -36323,6 +36506,36 @@ defmodule Doppelgang.Oracle do
         [_, who, n] = match
         {who, ctx} = player(who, ctx)
         emit(ctx, {:set_life, String.to_integer(n), who})
+
+      # 500.11.
+      match =
+          Regex.run(
+            ~r/^(you|target player|target opponent|that player|each opponent) skips? (?:your|their) next (untap step|draw step|combat phase)$/,
+            text
+          ) ->
+        [_, who, step] = match
+        {who, ctx} = if who == "you", do: {:you, ctx}, else: player(who, ctx)
+
+        step =
+          %{"untap step" => :untap, "draw step" => :draw, "combat phase" => :beginning_of_combat}[
+            step
+          ]
+
+        emit(ctx, {:skip_next, step, who})
+
+      # 724.1.
+      match =
+          Regex.run(~r/^(target player|target opponent|that player) becomes the monarch$/, text) ->
+        {who, ctx} = player(Enum.at(match, 1), ctx)
+        emit(ctx, {:become_monarch, who})
+
+      match =
+          Regex.run(
+            ~r/^(target player|target opponent|that player) reveals a card at random from their hand$/,
+            text
+          ) ->
+        {who, ctx} = zone_revealer(Enum.at(match, 1), ctx)
+        emit(%{ctx | it: :revealed}, {:reveal_cards, :random_in_hand, who})
 
       text == "put a card from your hand on top of your library" ->
         emit(ctx, {:put_back, 1})

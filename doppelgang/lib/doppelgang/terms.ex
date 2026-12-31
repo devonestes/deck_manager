@@ -153,7 +153,8 @@ defmodule Doppelgang.Terms do
     removes:
       ~w(bites_together exile_linked damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses pick_some pick_rest sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
-    taps: ~w(remove_from_combat skip_combats detain skip_untap cant_untap deals_no_damage)a,
+    taps:
+      ~w(remove_from_combat skip_next skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps:
       ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
@@ -195,7 +196,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
+      ~w(each_as as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
          delayed_about each_card each_token ids if_target in_exile instead must of_targeting one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
