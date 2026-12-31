@@ -174,3 +174,25 @@ When this creature enters, target player discards a card. This creature deals da
 Flame Burst {1}{R}
 Instant
 Flame Burst deals X damage to any target, where X is 2 plus the number of cards named Flame Burst in all graveyards.
+
+Fettergeist {2}{U}
+Creature — Spirit 3/4
+Flying
+At the beginning of your upkeep, sacrifice this creature unless you pay {1} for each other creature you control.
+
+Flunk {1}{B}
+Instant
+Target creature gets -X/-X until end of turn, where X is 7 minus the number of cards in that creature's controller's hand.
+
+Kaya's Wrath {W}{W}{B}{B}
+Sorcery
+Destroy all creatures. You gain life equal to the number of creatures you controlled that were destroyed this way.
+
+Song of Blood {1}{R}
+Sorcery
+Mill four cards. Whenever a creature attacks this turn, it gets +1/+0 until end of turn for each creature card put into your graveyard this way.
+
+Death's Approach {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -X/-X, where X is the number of creature cards in its controller's graveyard.

@@ -17422,6 +17422,9 @@ defmodule Doppelgang.Oracle do
         },
         else: ctx
 
+    # What was done "this way" is known as a delayed triggered ability is made (603.7).
+    ctx = %{ctx | effects: known_now(ctx.effects, false)}
+
     # What's said of "the sacrificed creature" is filled in as it's sacrificed.
     outside =
       for effect <- ctx.effects,
@@ -17434,6 +17437,28 @@ defmodule Doppelgang.Oracle do
        do: throw({:unsupported, "that creature's power"}),
        else: ctx
   end
+
+  # (Of its first effect: after that it may be what the delayed ability itself did.)
+  defp known_now({:delayed, %{effects: [first | rest]} = trigger, who}, _later?),
+    do: {:delayed, %{trigger | effects: [known_now(first, true) | known_now(rest, false)]}, who}
+
+  defp known_now({:amount, {:now, _}} = amount, _later?), do: amount
+
+  defp known_now({:amount, amount}, true) do
+    if inspect(amount) =~ ~r/(?:done|measured|total)_this_way/,
+      do: {:amount, {:now, amount}},
+      else: {:amount, amount}
+  end
+
+  defp known_now(t, later?) when is_tuple(t),
+    do: t |> Tuple.to_list() |> known_now(later?) |> List.to_tuple()
+
+  defp known_now([_ | _] = l, later?), do: Enum.map(l, &known_now(&1, later?))
+
+  defp known_now(m, later?) when is_map(m) and not is_struct(m),
+    do: Map.new(m, fn {k, v} -> {k, known_now(v, later?)} end)
+
+  defp known_now(term, _later?), do: term
 
   defp replace_term(term, term, with_this), do: with_this
   defp replace_term(l, a, b) when is_list(l), do: Enum.map(l, &replace_term(&1, a, b))
@@ -18183,6 +18208,9 @@ defmodule Doppelgang.Oracle do
   defp x_filters(term, _amount), do: term
 
   defp replace_x({:amount, :x}, amount), do: {:amount, amount}
+
+  # "Unless you pay {X}, where X is ...": so much generic mana.
+  defp replace_x({:pay_mana, [:X]}, amount), do: {:pay_mana, {:for_each, [1], amount}}
 
   # 603.12: what was done "this way" is known as a reflexive ability is made, not once it
   # resolves (`{:now, amount}`).
@@ -22229,7 +22257,7 @@ defmodule Doppelgang.Oracle do
   # The sentence with X read, and X then the amount; or nil.
   defp with_amount({said, amount, last?}, before) do
     # (Another X than the spell's own.)
-    [head | rest] = String.split(said, ~r/(?<![\w{])[+-]?X\b/, parts: 2)
+    [head | rest] = String.split(said, ~r/(?<![\w{])[+-]?X\b|\{X\}/, parts: 2)
 
     if rest == [] or Regex.match?(~r/\bX\b/, Enum.join(rest) |> String.replace(~r"^/[+-]?X", "")),
       do: throw({:unsupported, said})
@@ -22367,8 +22395,11 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp settle(:its_controller, head, last?, before, ctx) do
-    case settle(:it, head, last?, before, ctx) do
+  defp settle(controller, head, last?, before, ctx)
+       when controller in [:its_controller, :that_controller] do
+    who = if controller == :its_controller, do: :it, else: :that
+
+    case settle(who, head, last?, before, ctx) do
       {:ok, i} when is_integer(i) -> {:ok, {:controller_of, i}}
       {:ok, :subject} -> {:ok, :subject_controller}
       _ -> :error

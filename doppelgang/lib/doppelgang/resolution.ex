@@ -5307,27 +5307,23 @@ defmodule Doppelgang.Resolution do
   end
 
   # What it was done to, of these qualities as a card.
-  defp amount(s, spell, {:done_this_way, what, filters}) do
-    done =
-      for event <- this_way(s, spell) do
-        case {what, event} do
-          {:sacrificed, {:sacrifice, _, _, id}} -> found(s, id)
-          {:destroyed, {:leaves, _, _, id, _}} -> found(s, id)
-          {:destroyed, {:dies, _, _, id}} -> found(s, id)
-          {:exiled_from_play, {:leaves, _, _, id, :exile}} -> found(s, id)
-          {:tapped, {:tap, id}} -> found(s, id)
-          {:discarded, {:discard, _, _, id}} -> found(s, id)
-          {:exiled, {:exiled_card, _, id}} -> found(s, id)
-          {:milled, {:mill, _, name}} -> only_card(name)
-          _ -> nil
-        end
-      end
+  defp amount(s, spell, {:done_this_way, what, filters}),
+    do: length(done_this_way(s, spell, what, filters))
 
-    Enum.count(done, fn
-      nil -> false
-      {:last, %{object: o}} -> done_to?(o, filters, spell)
-      o -> done_to?(o, filters, spell)
-    end)
+  # Their total power, the greatest mana value among them.
+  defp amount(s, spell, {:measured_this_way, how, measure, {:done_this_way, what, filters}}) do
+    measures = for o <- done_this_way(s, spell, what, filters), do: measure(s, o, measure)
+    if how == :total, do: max(Enum.sum(measures), 0), else: Enum.max([0 | measures])
+  end
+
+  defp amount(s, spell, {:different_powers, requirement}) do
+    for(
+      o <- s.battlefield,
+      Target.matches?(s, o, requirement, spell.controller, spell.ability && spell.ability.source),
+      uniq: true,
+      do: Characteristics.power(s, o)
+    )
+    |> length()
   end
 
   defp amount(s, spell, {:max, a, b}), do: max(amount(s, spell, a), amount(s, spell, b))
@@ -5868,6 +5864,30 @@ defmodule Doppelgang.Resolution do
       {:mill, _owner, name} when of == :milled -> only_card(name)
       {:reveal, _owner, name, _to} when of == :revealed -> only_card(name)
       _ -> nil
+    end)
+  end
+
+  # As they are, or as they last were on the battlefield.
+  defp done_this_way(s, spell, what, filters) do
+    done =
+      for event <- this_way(s, spell) do
+        case {what, event} do
+          {:sacrificed, {:sacrifice, _, _, id}} -> found(s, id)
+          {:destroyed, {:leaves, _, _, id, _}} -> found(s, id)
+          {:destroyed, {:dies, _, _, id}} -> found(s, id)
+          {:exiled_from_play, {:leaves, _, _, id, :exile}} -> found(s, id)
+          {:tapped, {:tap, id}} -> found(s, id)
+          {:discarded, {:discard, _, _, id}} -> found(s, id)
+          {:exiled, {:exiled_card, _, id}} -> found(s, id)
+          {:milled, {:mill, _, name}} -> only_card(name)
+          _ -> nil
+        end
+      end
+
+    Enum.filter(done, fn
+      nil -> false
+      {:last, %{object: o}} -> done_to?(o, filters, spell)
+      o -> done_to?(o, filters, spell)
     end)
   end
 

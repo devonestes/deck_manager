@@ -25,7 +25,9 @@ defmodule Doppelgang.Tally do
   def counts?({kind, n, a}) when kind in [:plus, :times, :per] and is_integer(n), do: counts?(a)
   def counts?({:half, _, a}), do: counts?(a)
   def counts?({:sum, a, b}), do: counts?(a) and counts?(b)
-  def counts?({:as_player, :opponent, a}), do: counts?(a)
+
+  def counts?({:as_player, who, a}) when who in [:opponent, :attached_controller],
+    do: counts?(a)
 
   def counts?({kind, {_, filters}})
       when kind in [:count, :greatest_mana_value, :total_mana_value, :different_names] and
@@ -81,6 +83,14 @@ defmodule Doppelgang.Tally do
 
   def count(game, of, {:as_player, :opponent, a}),
     do: count(game, %{of | controller: opponent(game, of)}, a)
+
+  # "The creature cards in its controller's graveyard", of what it's attached to.
+  def count(game, of, {:as_player, :attached_controller, a}) do
+    case of.attached_to && State.permanent(game, of.attached_to) do
+      %{controller: p} -> count(game, %{of | controller: p}, a)
+      _ -> 0
+    end
+  end
 
   def count(game, of, {:count, requirement}), do: game |> among(of, requirement) |> length()
 

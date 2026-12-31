@@ -322,4 +322,44 @@ defmodule Doppelgang.RuleAmountsTest do
     s = s |> act!({:cast, denied}) |> choosing()
     assert mine(s, me, "Serra Angel") == [] and length(tokens(s, me, :thopter)) == 5
   end
+
+  test "so much for each, or sacrifice it" do
+    {s, me, _, [geist, _, _]} = ready(["Fettergeist", "Grizzly Bears", "Grizzly Bears"], 1)
+    s = onward(s, &(&1.turn > s.turn and &1.active == me and &1.step == :draw))
+    assert on_battlefield?(s, geist)
+    assert Enum.count(s.battlefield, &(&1.controller == me and &1.tapped)) == 2
+
+    {s, me, _, [geist, _, _]} = ready(["Fettergeist", "Grizzly Bears", "Grizzly Bears"], 0)
+    s = onward(s, &(&1.turn > s.turn and &1.active == me and &1.step == :draw))
+    refute on_battlefield?(s, geist)
+  end
+
+  test "of the player who controls a target" do
+    {s, me, them, _} = ready([], 3)
+    {id, s} = put(s, them, "Serra Angel")
+    s = s |> cards(them, "Forest", 5) |> play(me, "Flunk", [at_permanent(id)])
+    assert size(s, id) == {2, 2}
+  end
+
+  test "yours among those destroyed" do
+    {s, me, them, _} = ready(["Grizzly Bears", "Serra Angel"])
+    {_, s} = put(s, them, "Serra Angel")
+    n = life(s, me)
+    s = play(s, me, "Kaya's Wrath")
+    assert life(s, me) == n + 2
+  end
+
+  test "done this way, known to what comes later" do
+    {s, me, _, [bear]} = ready(["Grizzly Bears"])
+    s = library(s, me, ["Grizzly Bears", "Forest", "Serra Angel", "Forest", "Forest", "Forest"])
+    s = play(s, me, "Song of Blood")
+
+    s =
+      s
+      |> pass_until(at(s.turn, :declare_attackers))
+      |> attack([bear])
+      |> onward(&(&1.step != :declare_attackers))
+
+    assert size(s, bear) == {4, 2}
+  end
 end

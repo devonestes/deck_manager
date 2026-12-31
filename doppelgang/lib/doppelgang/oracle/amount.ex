@@ -170,7 +170,14 @@ defmodule Doppelgang.Oracle.Amount do
         return: :index
       )
 
+    cost = Regex.run(~r/^(.*\bpays? )\{(\d+)\}$/, effect)
+
     cond do
+      # "Unless you pay {2} for each ...": {X}.
+      cost != nil ->
+        [_, head, n] = cost
+        [{head <> "{X}", String.to_integer(n)}]
+
       pump != nil or shrink != nil ->
         sign = if pump, do: "+", else: "-"
         [_, head, p, t, rest] = pump || shrink
@@ -219,7 +226,7 @@ defmodule Doppelgang.Oracle.Amount do
       for {at, _} <-
             positions(
               tail,
-              ~r/(?:,| (?:to|on|from|and|onto|into|until|under|you|divided|without|instead)\b)/
+              ~r/(?:,| (?:to|on|from|and|onto|into|until|under|you|divided|without|instead|can't|gets?|gains?|has|deals?|doesn't)\b)/
             ),
           do: at
 
@@ -257,6 +264,7 @@ defmodule Doppelgang.Oracle.Amount do
         [
           {~r/\bthat player('s| controls| owns| has)\b/, :that_player},
           {~r/\bits controller('s| controls)\b/, :its_controller},
+          {~r/\b(?:that|the) #{@thing}'s controller('s| controls)\b/, :that_controller},
           {~r/\btarget opponent('s| controls)\b/, {:target, :opponent}},
           {~r/\btarget player('s| controls)\b/, {:target, :player}},
           {~r/\bthe chosen player('s| controls)\b/, :that_player},
@@ -384,6 +392,8 @@ defmodule Doppelgang.Oracle.Amount do
       :self -> {:ok, :source}
       :it when it? -> {:ok, :source}
       who when who in [:attached, :opponent] -> {:ok, who}
+      # (An Aura's or Equipment's "its" is what it's attached to.)
+      :its_controller when not it? -> {:ok, :attached_controller}
       _ -> :error
     end)
   end

@@ -117,6 +117,11 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # Amounts said in fixed words.
   @phrases [
+    # (903: there are no commanders here.)
+    {"the greatest mana value of a commander you own on the battlefield or in the command zone",
+     0},
+    {"the mana value of a commander you own on the battlefield or in the command zone", 0},
+    {"the greatest mana value among your commanders", 0},
     {"the excess damage dealt this way", :excess_damage},
     {"the amount of excess damage dealt this way", :excess_damage},
     {"the amount of {E} you have", :energy},
@@ -143,6 +148,9 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # What's counted in fixed words. (102.2: with two players, one opponent.)
   @counted [
+    {"time you've cast a commander from the command zone this game", 0},
+    {"times you've cast a commander from the command zone this game", 0},
+    {"times you've cast your commander from the command zone this game", 0},
     {"cards exiled with it", :exiled_with},
     {"card exiled with it", :exiled_with},
     {"cards exiled with ~", :exiled_with},
@@ -707,6 +715,19 @@ defmodule Doppelgang.Oracle.Quantity do
   # 208.1: "the total toughness of creatures you control".
   def parse([{:word, "the"}, {:word, "total"}, {:word, "toughness"}, {:word, "of"} | rest]),
     do: greatest(:total_toughness, rest)
+
+  # "The total power of the creatures sacrificed this way", "the greatest mana value among cards
+  # discarded this way".
+  def parse([{:word, "the"}, {:word, most} | rest]) when most in ["total", "greatest"] do
+    with {:ok, measure, [{:word, of} | rest]} when of in ["of", "among"] <- Amount.measure(rest),
+         rest = with([{:word, "the"} | rest] <- rest, do: rest),
+         {:ok, {:done_this_way, _, _} = done, rest} <- happened_so(rest) do
+      {:ok, {:measured_this_way, if(most == "total", do: :total, else: :most), measure, done},
+       rest}
+    else
+      _ -> :error
+    end
+  end
 
   def parse(tokens), do: phrase(tokens, @phrase_tokens)
 
@@ -1321,6 +1342,11 @@ defmodule Doppelgang.Oracle.Quantity do
          :error <- phrase(tokens, @counted_tokens),
          :error <- had_enter(tokens) do
       case tokens do
+        # 208.1: "each different power among creatures you control".
+        [{:word, "different"}, {:word, power}, {:word, "among"} | rest]
+        when power in ["power", "powers"] ->
+          greatest(:different_powers, rest)
+
         [{:word, "different"}, {:word, "mana"}, {:word, value}, {:word, "among"} | rest]
         when value in ["value", "values"] ->
           different_values(rest)
@@ -1459,15 +1485,16 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # "Creatures tapped this way", "each land card milled this way": `{:done_this_way, what,
   # filters}`, of what the spell or ability did it to so far.
+  # ("Creatures you controlled that were destroyed this way.")
   defp done_this_way(what, verb, rest) when is_map_key(@done, verb) do
-    with {:ok, %Object{determiner: nil, other: false} = object, []} <- Object.parse(what),
-         {:ok, filters} <- done_to(object) do
-      # (Permanents, as they last existed, not cards in exile.)
-      card? = Enum.any?(object.nouns, &({:noun, :card} in &1))
-      done = if verb == "exiled" and not card?, do: :exiled_from_play, else: @done[verb]
-      {:ok, {:done_this_way, done, filters}, rest}
-    else
-      _ -> :error
+    case Enum.split(what, -4) do
+      {what, [{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:word, was}]}
+      when was in ["was", "were"] ->
+        with {:ok, {:done_this_way, done, filters}, rest} <- done_this_way(what, verb, rest),
+             do: {:ok, {:done_this_way, done, [:theirs | filters]}, rest}
+
+      _ ->
+        done_to_all(what, verb, rest)
     end
   end
 
@@ -1479,7 +1506,33 @@ defmodule Doppelgang.Oracle.Quantity do
     end
   end
 
+  # "Creature cards put into your graveyard this way."
+  defp done_this_way(what, "graveyard", rest) do
+    {what, put} = Enum.split(what, -3)
+
+    case put do
+      [{:word, "put"}, {:word, "into"}, {:word, whose}] when whose in ["your", "a", "their"] ->
+        card? = Enum.any?(what, &(&1 in [{:noun, :card}, {:plural, {:noun, :card}}]))
+        done_this_way(what, if(card?, do: "milled", else: "destroyed"), rest)
+
+      _ ->
+        :error
+    end
+  end
+
   defp done_this_way(_what, _verb, _rest), do: :error
+
+  defp done_to_all(what, verb, rest) do
+    with {:ok, %Object{determiner: nil, other: false} = object, []} <- Object.parse(what),
+         {:ok, filters} <- done_to(object) do
+      # (Permanents, as they last existed, not cards in exile.)
+      card? = Enum.any?(object.nouns, &({:noun, :card} in &1))
+      done = if verb == "exiled" and not card?, do: :exiled_from_play, else: @done[verb]
+      {:ok, {:done_this_way, done, filters}, rest}
+    else
+      _ -> :error
+    end
+  end
 
   defp done_to(object) do
     case object.adjectives == [] and object.qualifiers == [] and card_types(object.nouns) do
@@ -1519,6 +1572,17 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # "Charge counters on it": of the object last mentioned (`{:counters_on, :it, kind}`).
   # "+1/+1 counters on lands you control".
+  defp on_self({:source_counters, _} = q, [{:word, "among"} | rest]),
+    do: on_self(q, [{:word, "on"} | rest])
+
+  defp on_self({:source_counters, _} = q, [{:word, "on"}, {:word, "other"} | rest]) do
+    with {:ok, {:counters_among, kind, requirement}, rest} <-
+           on_self(q, [{:word, "on"} | rest]),
+         {of, filters} <- if(requirement == :creature, do: {:creature, []}, else: requirement),
+         do: {:ok, {:counters_among, kind, {of, [:another | filters]}}, rest},
+         else: (_ -> :error)
+  end
+
   defp on_self({:source_counters, kind}, [{:word, "on"} | [{:plural, _} | _] = rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object),
