@@ -1583,8 +1583,27 @@ defmodule Doppelgang.Characteristics do
     |> per_namesake(game, a, o)
     |> base_amount(game, a)
     |> keywords_of(game, a)
+    |> their_sources(a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
+
+  # 109.5: "enchanted creature can't be the target of spells or abilities your opponents control":
+  # the opponents of who controls the permanent that says so, whoever's creature it is.
+  defp their_sources(%{keywords: [_ | _] = keywords} = static, a) do
+    %{
+      static
+      | keywords:
+          Enum.map(keywords, fn
+            {:not_targeted_by, %{theirs: true} = what} ->
+              {:not_targeted_by, %{what | theirs: {:not, a.controller}}}
+
+            keyword ->
+              keyword
+          end)
+    }
+  end
+
+  defp their_sources(static, _a), do: static
 
   # 105.3: "enchanted land is the chosen color", the one chosen as it entered.
   defp chosen_colours(%{colours: :chosen} = static, %{colour: nil}),

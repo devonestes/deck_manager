@@ -602,10 +602,10 @@ defmodule Doppelgang.Target do
   # "Can't be the target of black spells or abilities from black sources."
   defp not_targeted_by?(game, o, card, caster, spell?) do
     Enum.any?(Characteristics.keywords(game, o), fn
-      {:not_targeted_by, %{spells: spells, abilities: abilities, theirs: theirs?}} ->
+      {:not_targeted_by, %{spells: spells, abilities: abilities, theirs: theirs}} ->
         kinds = if spell?, do: spells, else: abilities
 
-        not (theirs? and o.controller == caster) and
+        theirs?(theirs, o, caster) and
           (kinds == :any or
              (is_list(kinds) and
                 Enum.any?(kinds, &Characteristics.has_quality?(game, card, &1))))
@@ -614,6 +614,12 @@ defmodule Doppelgang.Target do
         false
     end)
   end
+
+  # Whose spells and abilities: anyone's (false), or those of the opponents of a player, who's the
+  # object's own controller unless another permanent says it (`{:not, player}`).
+  defp theirs?(false, _o, _caster), do: true
+  defp theirs?(true, o, caster), do: o.controller != caster
+  defp theirs?({:not, player}, _o, caster), do: player != caster
 
   # Whether what's choosing targets is a spell: an object on the stack that isn't an ability, or a
   # card that's yet to be put there (nil).

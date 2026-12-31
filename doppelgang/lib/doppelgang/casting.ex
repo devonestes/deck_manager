@@ -2839,13 +2839,7 @@ defmodule Doppelgang.Casting do
       if kinds != [],
         do:
           (for o <- convokers(s, p, kinds) do
-             tapped = State.update_permanent(s, o.id, &%{&1 | tapped: true})
-
-             case for(
-                    {_, left} = way <- convoke_ways(s, cost, o, kinds),
-                    left_payable?(tapped, p, card, left, kinds),
-                    do: way
-                  ) do
+             case payable_ways(s, p, card, cost, o, kinds) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -3382,6 +3376,16 @@ defmodule Doppelgang.Casting do
         [] -> cost
       end
     end)
+  end
+
+  # The ways tapping it can pay for something and leave a rest that can still be paid (tapped so, it
+  # makes no mana of its own).
+  defp payable_ways(s, p, card, cost, o, kinds) do
+    tapped = State.update_permanent(s, o.id, &%{&1 | tapped: true})
+
+    for {_, left} = way <- convoke_ways(s, cost, o, kinds),
+        left_payable?(tapped, p, card, left, kinds),
+        do: way
   end
 
   # 702.51a: tapping the creature pays `symbol`.
@@ -5391,15 +5395,12 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  def apply(%State{pending: {:casting, _, id, [], cost}} = s, {:convoke, creature}) do
-    [{symbol, _}] =
-      convoke_ways(
-        s,
-        cost,
-        State.permanent(s, creature),
-        tap_kinds(s, spell(s, id), spell(s, id).card)
-      )
-
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:convoke, creature}) do
+    spell = spell(s, id)
+    paying = Mana.spending(s, spell)
+    kinds = tap_kinds(paying, spell, spell.card)
+    o = State.permanent(paying, creature)
+    [{symbol, _}] = payable_ways(paying, p, spell.card, cost, o, kinds)
     convoke(s, creature, symbol)
   end
 
