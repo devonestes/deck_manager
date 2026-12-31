@@ -448,8 +448,8 @@ defmodule Doppelgang.OracleTest do
 
   describe "what it can't read is an error naming the text" do
     test "an unknown sentence" do
-      assert error("Yosei {G}\nInstant\nTarget player skips their next untap step.") ==
-               "target player skips their next untap step"
+      assert error("Yosei {G}\nInstant\nTarget player skips their next lunch.") ==
+               "target player skips their next lunch"
     end
 
     test "an unknown keyword" do
@@ -485,7 +485,7 @@ defmodule Doppelgang.OracleTest do
 
       Yosei {G}
       Instant
-      Target player skips their next untap step.
+      Target player skips their next lunch.
       """)
 
       error = assert_raise ArgumentError, fn -> Oracle.read!(path) end
