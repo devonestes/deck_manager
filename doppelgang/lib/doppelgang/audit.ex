@@ -220,6 +220,8 @@ defmodule Doppelgang.Audit do
         change = State.player(s, p).life - State.player(before, p).life,
         told = new |> Enum.map(&life_change(&1, p)) |> Enum.sum(),
         told != change,
+        # ("Damage that would reduce your life total to less than 1 reduces it to 1 instead.")
+        not (State.player_has?(before, p, :damage_leaves_one) and State.player(s, p).life == 1),
         do: {:life_unexplained, {p, change, told, Enum.uniq(for e <- new, do: elem(e, 0))}}
   end
 

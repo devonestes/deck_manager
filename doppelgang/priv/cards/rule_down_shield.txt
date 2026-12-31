@@ -296,3 +296,16 @@ Creature — Elemental 8/5
 This spell can't be countered.
 Haste
 This creature can't be the target of nongreen spells or abilities from nongreen sources.
+
+Fugitive Druid {3}{G}
+Creature — Human Druid 3/2
+Whenever this creature becomes the target of an Aura spell, you draw a card.
+
+Illuminator Virtuoso {1}{W}
+Creature — Human Rogue 1/1
+Double strike
+Whenever this creature becomes the target of a spell you control, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Gaea's Herald {1}{G}
+Creature — Elf 1/1
+Creature spells can't be countered.

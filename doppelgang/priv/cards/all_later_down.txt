@@ -298,10 +298,6 @@ Legendary Creature — Giant Warrior 6/5
 Vigilance
 Bartel Runeaxe can't be the target of Aura spells.
 
-Battle-Scarred Goblin {1}{R}
-Creature — Goblin Warrior 2/2
-Whenever this creature becomes blocked, it deals 1 damage to each creature blocking it.
-
 Battlefield Medic {1}{W}
 Creature — Human Cleric 1/1
 {T}: Prevent the next X damage that would be dealt to target creature this turn, where X is the number of Clerics on the battlefield.
@@ -573,10 +569,6 @@ Circle of Solace {3}{W}
 Enchantment
 As this enchantment enters, choose a creature type.
 {1}{W}: The next time a creature of the chosen type would deal damage to you this turn, prevent that damage.
-
-Cleansing Beam {4}{R}
-Instant
-Radiance — Cleansing Beam deals 2 damage to target creature and each other creature that shares a color with it.
 
 Clergy en-Vec {1}{W}
 Creature — Human Cleric 1/1
@@ -1130,10 +1122,6 @@ Creature — Human Soldier 2/2
 {1}: This creature gets +1/+1 until end of turn. Any player may activate this ability.
 {1}: This creature gets -1/-1 until end of turn. Any player may activate this ability.
 
-Flame Wave {3}{R}{R}{R}{R}
-Sorcery
-Flame Wave deals 4 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
-
 Flamebreak {R}{R}{R}
 Sorcery
 Flamebreak deals 3 damage to each creature without flying and each player. Creatures dealt damage this way can't be regenerated this turn.
@@ -1235,12 +1223,6 @@ Enchant creature
 This Aura enters with four healing counters on it.
 Remove a healing counter from this Aura: Prevent the next 1 damage that would be dealt to enchanted creature this turn.
 {2}{W}: Put a healing counter on this Aura.
-
-Gaea's Revenge {5}{G}{G}
-Creature — Elemental 8/5
-This spell can't be countered.
-Haste
-This creature can't be the target of nongreen spells or abilities from nongreen sources.
 
 Gandalf's Sanction {1}{U}{R}
 Sorcery
@@ -1829,10 +1811,6 @@ Creature — Human Cleric 2/5
 Morph {3}{W}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
 When this creature is turned face up, all damage that would be dealt to it this turn is dealt to target creature instead.
 
-Karplusan Strider {3}{G}
-Creature — Yeti 3/4
-This creature can't be the target of blue or black spells.
-
 Keeper of Tresserhorn {5}{B}
 Creature — Avatar 6/6
 Whenever this creature attacks and isn't blocked, it assigns no combat damage this turn and defending player loses 2 life.
@@ -1959,6 +1937,11 @@ Target creature gains flying until end of turn. Prevent all damage that would be
 Leave No Trace {1}{W}
 Instant
 Radiance — Destroy target enchantment and each other enchantment that shares a color with it.
+
+Leyline of Lifeforce {2}{G}{G}
+Enchantment
+If this card is in your opening hand, you may begin the game with it on the battlefield.
+Creature spells can't be countered.
 
 Lichenthrope {3}{G}{G}
 Creature — Plant Fungus 5/5
@@ -2346,6 +2329,10 @@ Defender (This creature can't attack.)
 Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
 {T}: The next time a source of your choice would deal damage this turn, that damage is dealt to Opal-Eye instead.
 {1}{W}: Prevent the next 1 damage that would be dealt to Opal-Eye this turn.
+
+Opaline Sliver {1}{W}{U}
+Creature — Sliver 2/2
+All Slivers have "Whenever this permanent becomes the target of a spell an opponent controls, you may draw a card."
 
 Oracle's Attendants {3}{W}
 Creature — Human Soldier 1/5
@@ -2771,6 +2758,11 @@ Snow Creature — Serpent 5/6
 This creature can't attack unless defending player controls a snow land.
 When you control no snow lands, sacrifice this creature.
 
+Root Sliver {3}{G}
+Creature — Sliver 2/2
+This spell can't be countered.
+Sliver spells can't be countered.
+
 Roterothopter {1}
 Artifact Creature — Thopter 0/2
 Flying
@@ -3088,6 +3080,11 @@ Creature — Snake Wizard 2/3
 Megamorph {4}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)
 When this creature is turned face up, counter target spell unless its controller pays {3}.
 
+Silverfur Partisan {2}{G}
+Creature — Wolf Warrior 2/2
+Trample
+Whenever a Wolf or Werewolf you control becomes the target of an instant or sorcery spell, create a 2/2 green Wolf creature token.
+
 Silverskin Armor {2}
 Artifact — Equipment
 Equipped creature gets +1/+1 and is an artifact in addition to its other types.
@@ -3283,11 +3280,6 @@ Statecraft {3}{U}
 Enchantment
 Prevent all combat damage that would be dealt to and dealt by creatures you control.
 
-Steadfast Armasaur {3}{W}
-Creature — Dinosaur 2/3
-Vigilance
-{1}{W}, {T}: This creature deals damage equal to its toughness to target creature blocking or blocked by it.
-
 Steam Frigate {2}{U}
 Creature — Human Pirate 3/3
 This creature can't attack unless defending player controls an Island.
@@ -3299,6 +3291,11 @@ This creature can't be blocked by creatures with flying.
 Stonewise Fortifier {1}{W}
 Creature — Human Wizard 2/2
 {4}{W}: Prevent all damage that would be dealt to this creature by target creature this turn.
+
+Stormchaser Drake {1}{U}
+Creature — Drake 2/1
+Flying
+Whenever this creature becomes the target of a spell you control, draw a card.
 
 Stormcrag Elemental {5}{R}
 Creature — Elemental 5/5
@@ -3403,6 +3400,12 @@ Creature — Insect 0/1
 Flying
 Whenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)
 
+Swarm Shambler {G}
+Creature — Fungus Beast 0/0
+This creature enters with a +1/+1 counter on it.
+Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls, create a 1/1 green Insect creature token.
+{1}, {T}: Put a +1/+1 counter on this creature.
+
 Swift Maneuver {1}{W}
 Instant
 Prevent the next 2 damage that would be dealt to any target this turn.
@@ -3425,6 +3428,12 @@ Whenever you cast a green spell, this creature gains forestwalk until end of tur
 Taunting Elf {G}
 Creature — Elf 0/1
 All creatures able to block this creature do so.
+
+Tectonic Giant {2}{R}{R}
+Creature — Elemental Giant 3/4
+Whenever this creature attacks or becomes the target of a spell an opponent controls, choose one —
+• This creature deals 3 damage to each opponent.
+• Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.
 
 Temper {X}{1}{W}
 Instant
@@ -3533,12 +3542,6 @@ Instant
 Kicker {1}{R} (You may pay an additional {1}{R} as you cast this spell.)
 Target creature gets -1/-0 until end of turn. If this spell was kicked, that creature blocks this turn if able.
 Draw a card.
-
-Tinder Wall {G}
-Creature — Plant Wall 0/3
-Defender (This creature can't attack.)
-Sacrifice this creature: Add {R}{R}.
-{R}, Sacrifice this creature: It deals 2 damage to target creature it's blocking.
 
 Tor Wauki the Younger {3}{B}{R}
 Legendary Creature — Human Archer 3/3
@@ -3874,6 +3877,10 @@ Whispersilk Cloak {3}
 Artifact — Equipment
 Equipped creature can't be blocked and has shroud. (It can't be the target of spells or abilities.)
 Equip {2}
+
+Wild Defiance {2}{G}
+Enchantment
+Whenever a creature you control becomes the target of an instant or sorcery spell, that creature gets +3/+3 until end of turn.
 
 Withstand {2}{W}
 Instant

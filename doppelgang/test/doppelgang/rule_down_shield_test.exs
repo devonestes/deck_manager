@@ -597,6 +597,24 @@ defmodule Doppelgang.RuleDownShieldTest do
       assert State.permanent(s, lion).damage == 3
     end
 
+    test "becomes the target of an Aura spell only; creature spells can't be countered" do
+      {s, first, second} = two()
+      {druid, s} = put(s, first, "Fugitive Druid")
+      n = length(hand(s, first))
+      s = plays(s, first, "Giant Growth", [{:permanent, druid}])
+      assert length(hand(s, first)) == n
+      s = plays(s, first, "Defang", [{:permanent, druid}])
+      assert length(hand(s, first)) == n + 1
+
+      {_, s} = put(s, second, "Gaea's Herald")
+      {bear, s} = give(s, first, "Grizzly Bears")
+      s = s |> cast(bear) |> then(&pass_until(rich(&1, second), fn s -> s.priority == second end))
+      {stop, s} = give(s, second, "Counterspell")
+      [%{id: spell} | _] = s.stack
+      s = s |> cast(stop, [{:spell, spell}]) |> finish()
+      assert mine(s, first, "Grizzly Bears") != []
+    end
+
     test "can't be the target of black spells" do
       {s, first, second} = two()
       {strider, s} = put(s, second, "Karplusan Strider")

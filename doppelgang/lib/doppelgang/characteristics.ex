@@ -2038,6 +2038,16 @@ defmodule Doppelgang.Characteristics do
         %{next_spell_has: ^keyword, player: p} -> p == spell.controller
         _ -> false
       end) or
+      (keyword == :cant_be_countered and
+         Enum.any?(saying(game, :player_has), fn o ->
+           Enum.any?(o.card.player_has, fn
+             {:everyone, {:spells_uncountered, filters}} ->
+               Doppelgang.Target.spell?(spell, filters, spell.controller, game)
+
+             _ ->
+               false
+           end)
+         end)) or
       Enum.any?(saying(game, :spells_are), fn o ->
         o.controller == spell.controller and
           Enum.any?(o.card.spells_are, fn {filters, k} ->

@@ -35559,6 +35559,13 @@ defmodule Doppelgang.Oracle do
           do: nil,
           else: bar_plain("", who, what, [], acc)
 
+      # 101.2: "Creature spells can't be countered.", whoever casts them.
+      match = Regex.run(~r/^((?:[A-Z]\w+ )?[Ss]pells) can't be countered\.$/, line) ->
+        said = Enum.at(match, 1)
+        filters = if said == "Spells", do: [], else: spells_said(said, line)
+        flag = {:everyone, {:spells_uncountered, filters}}
+        {add(card, :player_has, [flag]), spell_text, tokens}
+
       # 509.1c: "All creatures able to block ~ do so."
       match =
           Regex.run(

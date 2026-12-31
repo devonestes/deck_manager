@@ -1297,8 +1297,18 @@ defmodule Doppelgang.Oracle.Trigger do
       [{:word, "a"}, {:noun, :spell}, {:word, "or"}, {:noun, :ability} | rest] ->
         {:ok, {:becomes_target, :spell_or_ability}, rest}
 
-      [{:word, "a"}, {:noun, :spell} | rest] ->
-        {:ok, {:becomes_target, :spell}, rest}
+      # "A spell you control", "an Aura spell", "an instant or sorcery spell".
+      [{:word, a} | _] when a in ["a", "an"] ->
+        with {:ok, object, left} <- Object.parse(rest),
+             {:ok, spell} when spell == :spell or elem(spell, 0) == :spell <-
+               Object.requirement(object) do
+          case spell do
+            {:spell, [_ | _] = filters} -> {:ok, {:becomes_target, {:spell_of, filters}}, left}
+            _ -> {:ok, {:becomes_target, :spell}, left}
+          end
+        else
+          _ -> :error
+        end
 
       _ ->
         :error
@@ -1817,6 +1827,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
       {:becomes_target, nil} ->
         {:ok, :becomes_target, %{}}
+
+      {:becomes_target, {:spell_of, filters}} ->
+        {:ok, :becomes_target, %{by: :spell, spell: filters}}
 
       {:becomes_target, {by, player}} ->
         {:ok, :becomes_target, %{by: by, player: player}}

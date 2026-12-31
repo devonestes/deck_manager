@@ -1149,6 +1149,7 @@ defmodule Doppelgang.Triggers do
       blocker?(s, Map.get(opts, :blocker), info, l) and
       host?(s, Map.get(opts, :host), info, l) and
       by?(Map.get(opts, :by), Map.get(info, :by), l) and
+      by_spell?(s, Map.get(opts, :spell), info, l) and
       card?(Map.get(opts, :card), Map.get(info, :card)) and
       (not Map.get(opts, :chosen_name, false) or
          Map.get(l, :chosen_type) == {:named, Map.get(info, :source_name)}) and
@@ -1276,6 +1277,14 @@ defmodule Doppelgang.Triggers do
   defp from?(_zone, _from, _l), do: false
 
   # Who put the counters (122.6a).
+  # "Becomes the target of an Aura spell."
+  defp by_spell?(s, [_ | _] = filters, %{by: :spell, targeting: id}, l) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    spell != nil and Doppelgang.Target.spell?(spell, filters, l.controller, s)
+  end
+
+  defp by_spell?(_s, _filters, _info, _l), do: true
+
   defp by?(nil, _by, _l), do: true
   defp by?(:player, by, _l), do: by != nil
   defp by?(:you, by, l), do: by == l.controller
