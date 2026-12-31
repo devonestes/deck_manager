@@ -330,10 +330,38 @@ defmodule Doppelgang.AllReadableTest do
       {angel, s} = give(s, them, "Serra Angel")
       {id, s} = give(s, me, "Ionize")
       s = s |> cast(angel) |> act!(:pass)
-      s = s |> cast(id, [{:spell, angel}]) |> finish()
+      s = s |> cast(id, [{:spell, hd(s.stack).id}]) |> finish()
       assert "Serra Angel" in graveyard(s, them)
       assert life(s, them) == 18
       assert life(s, me) == 20
+    end
+
+    test "Wooden Stake: the Vampire, not the creature that wears it" do
+      {s, me, you} = start()
+      {dreadmaw, s} = put(s, me, "Colossal Dreadmaw")
+      {_, s} = put(s, me, "Wooden Stake", attached_to: dreadmaw)
+      {wall, s} = put(s, you, "Wall of Omens")
+      {vampire, s} = put(s, you, "Guul Draz Vampire")
+      s = s |> to_attacks() |> attack([dreadmaw])
+      s = s |> block([{wall, dreadmaw}, {vampire, dreadmaw}]) |> finish()
+      assert on_battlefield?(s, dreadmaw)
+      assert on_battlefield?(s, wall)
+      refute on_battlefield?(s, vampire)
+    end
+
+    test "Murder Investigation and Sister Hospitaller: its power and its mana value are not their own" do
+      {s, me, _you} = table()
+      {angel, s} = put(s, me, "Serra Angel")
+      {_, s} = put(s, me, "Murder Investigation", attached_to: angel)
+      s = s |> rich(me) |> rich(me)
+      {id, s} = give(s, me, "Murder")
+      s = s |> cast(id, [{:permanent, angel}]) |> finish()
+      assert Enum.count(s.battlefield, & &1.token) == 4
+
+      {id, s} = give(s, me, "Sister Hospitaller")
+      s = s |> cast(id) |> finish()
+      assert [_] = mine(s, me, "Serra Angel")
+      assert life(s, me) == 25
     end
 
     test "Lurebound Scarecrow: only while a permanent has the chosen color" do

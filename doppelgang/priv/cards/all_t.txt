@@ -557,11 +557,6 @@ Teardrop Kami {U}
 Creature — Spirit 1/1
 Sacrifice this creature: You may tap or untap target creature.
 
-Tears of Rage {2}{R}{R}
-Instant
-Cast this spell only during the declare attackers step.
-Attacking creatures you control get +X/+0 until end of turn, where X is the number of attacking creatures. Sacrifice those creatures at the beginning of the next end step.
-
 Tears of Valakut {1}{R}
 Instant
 This spell can't be countered.
@@ -1332,11 +1327,6 @@ Thaumaturge's Familiar {3}
 Artifact Creature — Bird 1/3
 Flying
 When this creature enters, scry 1.
-
-The Ancient One {U}{B}
-Legendary Creature — Spirit God 8/8
-Descend 8 — The Ancient One can't attack or block unless there are eight or more permanent cards in your graveyard.
-{2}{U}{B}: Draw a card, then discard a card. When you discard a card this way, target player mills cards equal to its mana value.
 
 The Art of Tea {1}{G}
 Instant — Lesson

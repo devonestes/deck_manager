@@ -882,7 +882,7 @@ defmodule Doppelgang.Triggers do
         })
 
       # "Blocks or becomes blocked by a creature": the other one, "that creature".
-      event in [:blocks_one, :blocked_by] and elem(t.when, 1) == :self ->
+      event in [:blocks_one, :blocked_by] and elem(t.when, 1) in [:self, :attached] ->
         Map.put(a, :subject, occurrence.info.blocker)
 
       once = Map.get(occurrence.info, :once) ->

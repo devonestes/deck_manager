@@ -246,11 +246,6 @@ Fading 5 (This enchantment enters with five fade counters on it. At the beginnin
 Remove a fade counter from this enchantment: Exile target land.
 When this enchantment leaves the battlefield, each player returns to the battlefield all cards they own exiled with it.
 
-Parallel Evolution {3}{G}{G}
-Sorcery
-For each creature token on the battlefield, its controller creates a token that's a copy of that creature.
-Flashback {4}{G}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-
 Paralyzing Grasp {2}{U}
 Enchantment — Aura
 Enchant creature

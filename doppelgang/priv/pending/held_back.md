@@ -3,15 +3,16 @@
 Each reads without an error, but would be read or played wrongly. By reason, to be fixed together.
 
 - "it" is what the spell has just put onto the battlefield or acted on: Back for More; Breaking; Curse of the Werefox; Underworld Fires
+- each player by what they themselves control: Batwing Brume; Stern Judge; Stronghold Discipline
 - each player choosing one of their own permanents or cards to return: Curfew; Fall of the Thran
 - a card with the same name as what triggered the ability: Harness the Storm; Remembrance
+- the mana value of a card discarded this way: Fiery Encore; The Ancient One
 - the mana value of a card exiled or returned this way: Nyla, Shirshu Sleuth; Sheoldred's Restoration
 - two different tokens of one name made by the same card: Wand of the Elements
 - additional mana for each of something as a land is tapped: Elvish Guidance
 - paying a mana cost that's looked up as the ability resolves: Pendrell Flux
 - comparing the mana value of a card that has changed zones: Bortuk Bonerattle
 - "it" is a card just put onto the battlefield after a player was the target: Realmbreaker, the Invasion Tree
-- the mana value of a card discarded this way: Fiery Encore
 - a token whose size is counted plus one: Consuming Blob
 - a plane card: No Way Out
 - exchanging a card in hand: Red Herring
@@ -21,3 +22,5 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - Auras attached to what triggered the ability: Treefolk Mystic
 - "its mana value" of a target, for an amount of energy: Electrosiphon
 - a delayed ability about a target chosen when it was made: Jaya, Fiery Negotiator
+- "those creatures" by what they were when the spell resolved: Tears of Rage
+- a token made by the controller of each creature: Parallel Evolution

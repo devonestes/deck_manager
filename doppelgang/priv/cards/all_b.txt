@@ -841,10 +841,6 @@ Battlewise Valor {1}{W}
 Instant
 Target creature gets +2/+2 until end of turn. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 
-Batwing Brume {1}{W/B}
-Instant
-Prevent all combat damage that would be dealt this turn if {W} was spent to cast this spell. Each player loses 1 life for each attacking creature they control if {B} was spent to cast this spell. (Do both if {W}{B} was spent.)
-
 Baxter, Fly in the Ointment {3}{U}
 Legendary Creature — Insect Mutant Scientist 2/2
 Whenever Baxter enters or attacks, each creature you control with a counter on it gains flying until end of turn.

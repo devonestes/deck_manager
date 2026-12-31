@@ -289,7 +289,7 @@ defmodule Doppelgang.Oracle do
     with {:ok, card, tokens} <- read do
       if unresolved?(card) or acts_on_itself?(card),
         do: {:error, card.name, "what \"it\" or \"that card\" is"},
-        else: {:ok, dead_as_card(card), tokens}
+        else: {:ok, card |> dead_as_card() |> spells_controller(), tokens}
     end
   end
 
@@ -309,6 +309,20 @@ defmodule Doppelgang.Oracle do
   defp itself?({:must, action, then}), do: itself?(action) or itself?(then)
   defp itself?({:reflexive, %{effects: effects}}), do: itself?(effects)
   defp itself?(_), do: false
+
+  # "Counter target spell. ~ deals 2 damage to that spell's controller": of the target, there's no event.
+  defp spells_controller(%{spell: %{targets: [target | _], effects: effects} = spell} = card)
+       when target == :spell or elem(target, 0) == :spell do
+    effects =
+      Enum.map(effects, fn
+        {kind, n, :event_player} -> {kind, n, {:controller_of, 0}}
+        effect -> effect
+      end)
+
+    %{card | spell: %{spell | effects: effects}}
+  end
+
+  defp spells_controller(card), do: card
 
   # 603.10a, 400.7: "When ~ dies, return this card to your hand": the card it is by then, not the permanent.
   defp dead_as_card(card) do
@@ -14009,16 +14023,19 @@ defmodule Doppelgang.Oracle do
 
   # 509.3c-d: "whenever ~ blocks or becomes blocked by a creature, ... that creature": once for each, whether it
   # blocks it or is blocked by it.
-  defp each_blocked([{:blocks, :self, opts}, {:blocked_by, :self, %{blocker: _} = by} = blocked])
-       when opts == %{},
-       do: [{:blocks_one, :self, by}, blocked]
+  defp each_blocked([{:blocks, who, opts}, {:blocked_by, who, %{blocker: _} = by} = blocked])
+       when opts == %{} and who in [:self, :attached],
+       do: [{:blocks_one, who, by}, blocked]
 
   defp each_blocked(events), do: events
 
   # "That creature" is then the other one of the pair (`Doppelgang.Triggers` makes it the subject).
   defp other_creature(overrides, events) do
     pair? =
-      Enum.all?(events, &(elem(&1, 0) in [:blocks_one, :blocked_by] and elem(&1, 1) == :self))
+      Enum.all?(
+        events,
+        &(elem(&1, 0) in [:blocks_one, :blocked_by] and elem(&1, 1) in [:self, :attached])
+      )
 
     if pair?, do: Map.put(overrides, :it, :subject), else: overrides
   end
@@ -15401,7 +15418,9 @@ defmodule Doppelgang.Oracle do
 
               # "Put X counters on it, where X is its power": the creature that triggered it.
               text == "its power" and
-                  (ctx.it == :subject or
+                  (ctx.it in [:subject, :subject_card] or
+                     (ctx.it == :token and
+                        Map.get(overrides, :it) in [:subject, :subject_card]) or
                      Enum.any?(ctx.effects, &match?({:put_counters, _, _, :subject}, &1))) ->
                 {:power, :subject}
 
@@ -26466,6 +26485,10 @@ defmodule Doppelgang.Oracle do
 
         # "Destroy target creature. You gain life equal to its mana value", "... its power": the
         # target's, as it last existed (608.2h).
+        # "Return target creature card from your graveyard to the battlefield. You gain life equal to its mana value."
+        {:quantity, :source_mana_value} when ctx.it == :entered ->
+          {:amount, :returned_mana_value}
+
         {:quantity, :source_mana_value} when is_integer(ctx.it) ->
           {:amount, {:mana_value, ctx.it}}
 

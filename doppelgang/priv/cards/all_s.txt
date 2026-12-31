@@ -8341,10 +8341,6 @@ Stern Dismissal {U}
 Instant
 Return target creature or enchantment an opponent controls to its owner's hand.
 
-Stern Judge {2}{W}
-Creature — Human Cleric 2/2
-{T}: Each player loses 1 life for each Swamp they control.
-
 Stern Lesson {2}{U}
 Instant
 Draw two cards, then discard a card. Create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
@@ -9180,10 +9176,6 @@ Creature — Human Cleric 1/1
 Kicker {3} (You may pay an additional {3} as you cast this spell.)
 Menace (This creature can't be blocked except by two or more creatures.)
 If this creature was kicked, it enters with two +1/+1 counters on it.
-
-Stronghold Discipline {2}{B}{B}
-Sorcery
-Each player loses 1 life for each creature they control.
 
 Stronghold Machinist {2}{U}
 Creature — Human Spellshaper 1/1

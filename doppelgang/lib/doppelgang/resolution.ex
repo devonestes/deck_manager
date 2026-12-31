@@ -5377,11 +5377,19 @@ defmodule Doppelgang.Resolution do
     )
   end
 
+  # (To a hand, or to the battlefield.)
   defp amount(s, spell, :returned_mana_value) do
-    Enum.find_value(events_of(s, spell), 0, fn
-      {:return_from_graveyard, _owner, name} -> Card.mana_value(Card.get_any(name))
-      _ -> nil
-    end)
+    to_hand =
+      Enum.find_value(events_of(s, spell), fn
+        {:return_from_graveyard, _owner, name} -> Card.mana_value(Card.get_any(name))
+        _ -> nil
+      end)
+
+    case to_hand || entered(s, spell) do
+      n when is_integer(n) -> n
+      %{card: card} -> Card.mana_value(card)
+      nil -> 0
+    end
   end
 
   defp amount(s, spell, :put_into_graveyard_this_way) do
