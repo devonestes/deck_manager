@@ -26,7 +26,7 @@ defmodule Doppelgang.Terms do
     selects:
       ~w(shuffle_under_looked milled_to_hand scry surveil dig look_top look_top_may_reveal put_from_among put_rest rest_exiled reveal_cards revealed_put reveal_until reveal_top_if
          exile_top_until top_revealed looks_at_top look_at_card search_keep put_this_way picks
-         separate_piles opponent_picks if_none_taken from_top bottom_from_hand)a,
+         separate_piles opponent_picks revealed_pick revealed_piles if_none_taken from_top bottom_from_hand)a,
     # Cards from a library to a graveyard or to exile for good.
     mills: ~w(those_to_graveyard mill exile_zone exile_but_bottom dredge)a,
     # Playing cards from somewhere other than the hand. Exiling the top of a library (`exile_top`) is
@@ -77,7 +77,7 @@ defmodule Doppelgang.Terms do
          cant_turn_face_up nobody_casts)a,
     # What the card costs you for having it.
     drawback:
-      ~w(energy_or_sacrifice cant_block_alone defender decayed cant_attack cant_block doesnt_untap cant_crew blocks_only no_mana_to_cast
+      ~w(attacks_for blocks_for energy_or_sacrifice cant_block_alone defender decayed cant_attack cant_block doesnt_untap cant_crew blocks_only no_mana_to_cast
          exiled_if_it_leaves exile_if_dies echo enters_unless flash_then_sacrificed cast_only
          remove_counter_or_sacrifice exert may_exert cant_block_these keeps_damage
          cant_attack_alone cant_be_beamed)a,
@@ -151,7 +151,7 @@ defmodule Doppelgang.Terms do
       ~w(exiled_target_to return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes:
-      ~w(bites_together exile_linked damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+      ~w(bites_together exile_linked damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses pick_some pick_rest sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
     taps: ~w(remove_from_combat skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
@@ -196,7 +196,7 @@ defmodule Doppelgang.Terms do
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
       ~w(as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
-         delayed_about each_card each_token ids if_target in_exile instead must one_of
+         delayed_about each_card each_token ids if_target in_exile instead must of_targeting one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
          card_exiled_with_source countered_source dealt_by pair vote_for mana_costs several

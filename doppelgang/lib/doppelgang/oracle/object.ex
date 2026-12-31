@@ -2030,6 +2030,15 @@ defmodule Doppelgang.Oracle.Object do
         end
       end
 
+    # "Enchanted creature or enchantment creature": the first alone is enchanted, or the second would say
+    # nothing.
+    [first | others] = groups
+
+    {groups, object} =
+      if object.adjectives != [] and Enum.any?(others, &(&1 != first and first -- &1 == [])),
+        do: {[first ++ object.adjectives | others], %{object | adjectives: []}},
+        else: {groups, object}
+
     # (A card, spell or player is none.)
     if Enum.any?(groups, &(nil in &1 or &1 == [])) or
          Enum.any?(object.qualifiers, &(not match?({:controller, _}, &1))),

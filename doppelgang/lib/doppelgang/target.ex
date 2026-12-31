@@ -926,6 +926,8 @@ defmodule Doppelgang.Target do
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
   def card_holds?(_card, {:put_there_this_turn, _from}), do: true
+  # (By the object, below.)
+  def card_holds?(_card, {:ids, _ids}), do: true
 
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
@@ -959,6 +961,7 @@ defmodule Doppelgang.Target do
   def card_holds?(card, :face_down), do: card.face_down
   def card_holds?(_card, :another), do: true
 
+  defp card_holds?(_game, object, {:ids, ids}) when is_list(ids), do: object.id in ids
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
 
   defp card_holds?(game, object, {:put_there_this_turn, from}),

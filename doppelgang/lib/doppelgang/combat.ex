@@ -64,7 +64,7 @@ defmodule Doppelgang.Combat do
               o = State.permanent(s, id),
               must_attack?(s, o) or has?(s, o, :attacks_that_player),
               # 508.1d: nobody has to pay to attack.
-              attack_cost(s, s.active) == 0,
+              attack_cost(s, s.active) + own_cost(s, o, :attacks_for) == 0,
               do: id
 
         %{s | pending: {:declare_attackers, s.active, required}}
@@ -148,15 +148,17 @@ defmodule Doppelgang.Combat do
           not enough_attackers?(s, State.permanent(s, w), declared),
           do: w
 
-    # 508.1h: only as many attack the player as can be paid for.
-    each = attack_cost(s, p)
-    at_player = Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+    # 508.1h: only as many attack as can be paid for.
+    costs = {attack_cost(s, p), attack_cost(s, p, :walkers)}
+    spent = attacks_cost(s, declared, costs)
 
-    at_player? = fn id ->
-      each == 0 or
+    payable? = fn id, walker ->
+      cost = attacker_cost(s, id, walker, costs)
+
+      cost == 0 or
         s
         |> tapped_to_attack(declared ++ [id])
-        |> Doppelgang.Mana.affordable?(p, [each * (at_player + 1)])
+        |> Doppelgang.Mana.affordable?(p, [spent + cost])
     end
 
     # 506.5, 508.1c: one that can't attack alone is declared after another.
@@ -168,8 +170,8 @@ defmodule Doppelgang.Combat do
         id not in declared,
         not alone?.(id),
         option <-
-          if(at_player?.(id), do: [{:attack, id}], else: []) ++
-            for(w <- walkers, do: {:attack, id, w}),
+          if(payable?.(id, nil), do: [{:attack, id}], else: []) ++
+            for(w <- walkers, payable?.(id, w), do: {:attack, id, w}),
         do: option
       ) ++
         for(
@@ -178,6 +180,7 @@ defmodule Doppelgang.Combat do
           not is_map_key(s.attack_targets, id),
           o = State.permanent(s, id),
           must_attack?(s, o) and not has?(s, o, :attacks_that_player),
+          payable?.(id, w),
           do: {:attack, id, w}
         ) ++ [:done]
 
@@ -202,6 +205,7 @@ defmodule Doppelgang.Combat do
     free =
       for o <- State.creatures(s, p),
           more == :any or more > 0 or Enum.any?(blocks, &(elem(&1, 0) == o.id)),
+          block_payable?(s, p, each, o, blocks),
           not o.tapped,
           blocks_left?(s, o, blocks),
           blocks != [] or not has?(s, o, :cant_block_alone),
@@ -295,7 +299,7 @@ defmodule Doppelgang.Combat do
   # 509.2: once blocks are declared the active player gets priority.
   # (509.1d: once what blocking costs is paid.)
   def apply(%State{pending: {:declare_blockers, p, blocks}} = s, :done) do
-    case block_cost(s, p) * blockers(blocks) do
+    case blocks_cost(s, block_cost(s, p), blocks) do
       0 -> blocks_paid(s, p, blocks)
       n -> Doppelgang.Casting.start_block_cost(s, p, n, blocks)
     end
@@ -322,7 +326,7 @@ defmodule Doppelgang.Combat do
   # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.1h-j: then what
   # attacking costs is paid. 508.2: then the active player gets priority.
   defp declared(s, p, declared, exerted) do
-    n = attack_cost(s, p) * Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+    n = attacks_cost(s, declared, {attack_cost(s, p), attack_cost(s, p, :walkers)})
     s = tapped_to_attack(s, declared)
 
     if n == 0,
@@ -338,22 +342,66 @@ defmodule Doppelgang.Combat do
 
   # "Creatures can't attack you unless their controller pays {1} for each of those creatures"
   # (`player_has: {:attack_costs, n}`), of `p`'s opponent's permanents.
-  defp attack_cost(s, p) do
+  #
+  # Those that say "attack you or planeswalkers you control" (`{:attack_costs, n, :walkers}`) cost as much
+  # for one that attacks a planeswalker, and "planeswalkers you control" (`:only_walkers`) only that.
+  defp attack_cost(s, p, attacked \\ :player) do
     Enum.sum(
       for o <- Characteristics.saying(s, :player_has),
           o.controller != p,
           said <- o.card.player_has,
-          n = attack_costs(s, o, said),
+          n = attack_costs(s, o, said, attacked),
           do: n
-    ) + Enum.sum(for %{attack_costs: n, player: q} <- s.effects, q != p, do: n)
+    ) +
+      Enum.sum(
+        for %{attack_costs: n, player: q} = effect <- s.effects,
+            q != p,
+            attacked == :player or Map.get(effect, :walkers, false),
+            do: n
+      )
   end
 
-  defp attack_costs(_s, _o, {:attack_costs, n}), do: n
+  defp attack_costs(_s, _o, {:attack_costs, n}, :player), do: n
 
-  defp attack_costs(s, o, {:if, condition, {:attack_costs, n}}),
-    do: if(Doppelgang.Condition.holds?(s, condition, o.controller, o), do: n)
+  defp attack_costs(s, o, {:attack_costs, n, of}, attacked) do
+    if of == :walkers or (of == :player and attacked == :player) or
+         (of == :only_walkers and attacked == :walkers),
+       do: Doppelgang.Tally.count(s, o, n)
+  end
 
-  defp attack_costs(_s, _o, _said), do: nil
+  defp attack_costs(s, o, {:if, condition, {kind, _} = costs}, attacked)
+       when kind == :attack_costs,
+       do:
+         if(Doppelgang.Condition.holds?(s, condition, o.controller, o),
+           do: attack_costs(s, o, costs, attacked)
+         )
+
+  defp attack_costs(_s, _o, _said, _attacked), do: nil
+
+  # What all of `declared` attacking costs, with what each of them does at a player and at a planeswalker.
+  defp attacks_cost(s, declared, costs),
+    do: Enum.sum(for id <- declared, do: attacker_cost(s, id, s.attack_targets[id], costs))
+
+  defp attacker_cost(s, id, walker, {at_player, at_walker}) do
+    # (A battle is no planeswalker.)
+    walker = walker && State.permanent(s, walker)
+
+    cost =
+      cond do
+        walker == nil -> at_player
+        :planeswalker in walker.card.types -> at_walker
+        true -> 0
+      end
+
+    cost + own_cost(s, State.permanent(s, id), :attacks_for)
+  end
+
+  # "Enchanted creature can't attack or block unless its controller pays {3}": `{:attacks_for, 3}`,
+  # `{:blocks_for, 3}`.
+  defp own_cost(_s, nil, _kind), do: 0
+
+  defp own_cost(s, o, kind),
+    do: Enum.sum(for {^kind, n} <- Characteristics.keywords(s, o), do: n)
 
   @doc "The blocks declared, once what they cost is paid."
   def blocks_paid(s, p, blocks) do
@@ -374,6 +422,21 @@ defmodule Doppelgang.Combat do
           Doppelgang.Condition.holds?(s, condition, o.controller, o),
           do: n
     )
+  end
+
+  defp blocks_cost(s, each, blocks) do
+    Enum.sum(
+      for id <- blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+          do: each + own_cost(s, State.permanent(s, id), :blocks_for)
+    )
+  end
+
+  # Whether what blocking costs this creature itself can be paid with the rest.
+  defp block_payable?(s, p, each, o, blocks) do
+    own = own_cost(s, o, :blocks_for)
+
+    own == 0 or Enum.any?(blocks, &(elem(&1, 0) == o.id)) or
+      Doppelgang.Mana.affordable?(s, p, [blocks_cost(s, each, blocks) + each + own])
   end
 
   # How many more creatures than those declared `p` could pay for blocking with.

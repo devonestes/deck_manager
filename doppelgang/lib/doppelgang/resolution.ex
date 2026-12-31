@@ -689,6 +689,17 @@ defmodule Doppelgang.Resolution do
     }
   end
 
+  def decision(
+        %State{pending: {:resolving, id, {:separate_piles, p, ids, by, :found}, rest}} = s
+      ),
+      do: decision(%{s | pending: {:resolving, id, {:separate_piles, p, ids, by}, rest}})
+
+  def decision(
+        %State{pending: {:resolving, id, {:choose_pile, q, p, up, down, :found}, rest}} = s
+      ),
+      do:
+        decision(%{s | pending: {:resolving, id, {:choose_pile, q, p, up, down, :revealed}, rest}})
+
   # Piles of revealed cards, separated by `by` (the cards' owner or their opponent).
   def decision(%State{pending: {:resolving, _id, {:separate_piles, p, ids, by}, _}} = s) do
     cards = for o <- State.player(s, p).library, o.id in ids, do: o
@@ -2285,6 +2296,21 @@ defmodule Doppelgang.Resolution do
   end
 
   def apply(
+        %State{pending: {:resolving, id, {:separate_piles, p, ids, _by, :found}, rest}} = s,
+        {:pile, up}
+      ),
+      do: %{s | pending: {:resolving, id, {:choose_pile, p, p, up, ids -- up, :found}, rest}}
+
+  def apply(
+        %State{pending: {:resolving, id, {:choose_pile, _q, p, up, down, :found}, rest}} = s,
+        pile
+      ) do
+    {found, left} = if pile == :face_up, do: {up, down}, else: {down, up}
+    spell = Enum.find(s.stack, &(&1.id == id))
+    %{s | pending: nil} |> State.event({:revealed_sorted, p, found, left}) |> run(spell, rest)
+  end
+
+  def apply(
         %State{pending: {:resolving, id, {:separate_piles, p, ids, by}, rest}} = s,
         {:pile, up}
       ) do
@@ -3677,6 +3703,21 @@ defmodule Doppelgang.Resolution do
       else: may(s, spell, {:may, p, amounts(s, spell, action), then, otherwise}, rest)
   end
 
+  # "Counter that spell or ability": what the ability is about is then the one that targets, if it's still
+  # there.
+  defp run(s, spell, [{:of_targeting, effects} | rest]) do
+    # (`Doppelgang.Triggers` says which.)
+    id = Map.get(spell.ability, :targeting)
+
+    if Enum.any?(s.stack, &(&1.id == id)) do
+      s = State.update_spell(s, spell.id, &%{&1 | ability: Map.put(&1.ability, :subject, id)})
+      spell = Enum.find(s.stack, spell, &(&1.id == spell.id))
+      run(s, spell, effects ++ rest)
+    else
+      run(s, spell, rest)
+    end
+  end
+
   # "Remove a bait counter from this Equipment. If you do, ...": what's required is done if
   # it can be (608.2c), and what follows only if it was.
   defp run(s, spell, [{:must, action, then} | rest]) do
@@ -3945,6 +3986,11 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, p, actions) when is_list(actions),
     do: Enum.all?(actions, &possible?(s, spell, p, &1))
 
+  defp possible?(_s, _spell, _p, {:pay_mana, :none}), do: false
+
+  defp possible?(s, spell, p, {:pay_mana, {kind, _, _, _} = cost}) when kind == :plus_for_each,
+    do: Mana.affordable?(s, p, unless_cost(s, spell, cost))
+
   defp possible?(s, spell, p, {:pay_mana, {:for_each, _, _} = cost}),
     do: Mana.affordable?(s, p, unless_cost(s, spell, cost))
 
@@ -4039,8 +4085,15 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  defp possible?(s, spell, p, {:put_chosen, requirement, _count, _to}),
-    do: chosen_cards(s, spell, p, requirement) != []
+  defp possible?(s, spell, p, {:put_chosen, requirement, count, _to}) do
+    least = with {n, _} when is_integer(n) <- count, do: max(n, 1), else: (_ -> 1)
+    length(chosen_cards(s, spell, p, requirement)) >= least
+  end
+
+  # "Exile the top creature card of your graveyard": only if there's one.
+  defp possible?(s, spell, p, {:each, {zone, types, [:topmost]}, _})
+       when zone == :card_in_your_graveyard,
+       do: chosen_cards(s, spell, p, {zone, types}) != []
 
   defp possible?(s, _spell, p, {:return_chosen, requirement}),
     do: returnable(s, p, requirement) != []
@@ -4057,8 +4110,10 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, spell, p, {:cast_among, which, _, pay}),
     do: castable_among(s, spell, p, which, pay) != []
 
-  defp possible?(s, _spell, p, {:discard, n, :you}) when is_integer(n),
-    do: length(State.hand(s, p)) >= n
+  # (118.12: whoever does it, all of it.)
+  defp possible?(s, spell, p, {kind, n, who})
+       when kind in [:discard, :discard_random] and is_integer(n),
+       do: not does?(s, spell, p, who) or length(State.hand(s, p)) >= n
 
   # "You may choose a nonland card from it": only if there's one.
   # (610.3c: "until ~ leaves", only while it's there.)
@@ -4101,9 +4156,11 @@ defmodule Doppelgang.Resolution do
   defp possible?(s, _spell, p, {:reveal_from_hand, filters}),
     do: Enum.any?(State.hand(s, p), &fits_card?(&1, filters))
 
-  defp possible?(s, spell, _p, {:sacrifice_n, _n, kind, who}) do
+  # (All of them, if it's theirs to do; another player made to sacrifice does what they can.)
+  defp possible?(s, spell, p, {:sacrifice_n, n, kind, who}) do
     q = who(s, spell, who)
-    q != nil and sacrificeable(s, q, kind) != []
+    least = if(q == p and is_integer(n), do: n, else: 1)
+    q != nil and length(sacrificeable(s, q, kind)) >= least
   end
 
   defp possible?(s, spell, _p, {:remove_counter_of_choice, :source}) do
@@ -4114,6 +4171,9 @@ defmodule Doppelgang.Resolution do
   end
 
   defp possible?(_s, _spell, _p, _effect), do: true
+
+  defp does?(_s, _spell, _p, :each_player), do: false
+  defp does?(s, spell, p, who), do: who(s, spell, who) == p
 
   # How a card an effect has them cast is paid for, within what else is said of it: what becomes
   # of the spell (`{:then_exile, types, pay}`), the most its mana value may be
@@ -4463,6 +4523,9 @@ defmodule Doppelgang.Resolution do
     %{s | pending: {:resolving, spell.id, {:pay_or, {:pay, :waterbend}, p, cost, [], []}, next}}
   end
 
+  defp perform(s, spell, p, [{:pay_mana, {:plus_for_each, _, _, _} = cost}], next),
+    do: perform(s, spell, p, [{:pay_mana, unless_cost(s, spell, cost)}], next)
+
   # Nothing to pay ({0}).
   defp perform(s, spell, _p, [{:pay_mana, []}], next), do: run(s, spell, next)
 
@@ -4682,6 +4745,10 @@ defmodule Doppelgang.Resolution do
   defp amounts(_s, spell, {:ids, :subjects}),
     do: {:ids, Enum.uniq(List.wrap(spell.ability[:subject]) ++ (spell.ability[:subjects] || []))}
 
+  # What players chose (`:pick_some`), and all but that.
+  defp amounts(s, spell, {kind, :picked}) when kind in [:ids, :not_ids],
+    do: {kind, for({:picked, id} <- events_of(s, spell), do: id)}
+
   defp amounts(s, spell, {:ids, :entered}),
     do: {:ids, for({:put_onto_battlefield, _, _, id} <- events_of(s, spell), do: id)}
 
@@ -4729,6 +4796,32 @@ defmodule Doppelgang.Resolution do
     case entered(s, spell) do
       nil -> []
       %{card: card} -> card.mana_cost |> Casting.with_x(0) |> Mana.reduce_generic(less)
+    end
+  end
+
+  # 118.6: what has no mana cost, that can't be paid (`:none`).
+  defp amounts(s, spell, {:mana_cost_of, of, less}) do
+    id =
+      case of do
+        :source ->
+          spell.ability && spell.ability.source
+
+        :subject ->
+          spell.ability && spell.ability.subject
+
+        i when is_integer(i) ->
+          with({_, id} <- Enum.at(spell.targets, i), do: id, else: (_ -> nil))
+
+        _ ->
+          nil
+      end
+
+    case known(s, id) do
+      %{card: %{mana_cost: [_ | _] = cost}} ->
+        cost |> Casting.with_x(0) |> Mana.reduce_generic(less)
+
+      _ ->
+        :none
     end
   end
 
@@ -7360,6 +7453,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:damage_creature_or_player, _n}), do: :you
   defp target_index({:shuffle_under_looked}), do: :you
   defp target_index({:attack_costs, _n}), do: :you
+  defp target_index({:attack_costs, _n, :walkers}), do: :you
   defp target_index({:become_solved, what}), do: what
   defp target_index({:suspect, what}), do: what
   defp target_index({:loses_printed, what}), do: what
@@ -7521,6 +7615,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:endure, _n, i, _token}), do: i
   defp target_index({:proliferate}), do: :you
   defp target_index({:proliferate_once}), do: :you
+  defp target_index({:pick_some, _count, _requirement, who}), do: who
+  defp target_index({:pick_rest, _requirement, _actions, _whose}), do: nil
+  defp target_index({:revealed_pick, _filters}), do: :you
+  defp target_index({:revealed_piles, _by}), do: :you
   defp target_index({:each_chosen, _count, _requirement, _actions}), do: nil
   defp target_index({:each_chosen, _count, _requirement, _actions, who}), do: who
   defp target_index({:enters_with_counters, _kind, _n, i}), do: i
@@ -7740,6 +7838,10 @@ defmodule Doppelgang.Resolution do
   # becomes (110.2a).
   defp apply_effect(s, {:take_control, _}, spell, {:spell, id}),
     do: State.update_spell(s, id, &%{&1 | controller: spell.controller})
+
+  # (Of each of several.)
+  defp apply_effect(s, {:take_control, :you, :each}, spell, {:permanent, _} = target),
+    do: apply_effect(s, {:take_control, :each}, spell, target)
 
   # 701.12: control with no end, to the spell's controller.
   defp apply_effect(s, {:take_control, _}, spell, {:permanent, id}) do
@@ -12494,6 +12596,11 @@ defmodule Doppelgang.Resolution do
     |> State.update_player(p, &%{&1 | library: looked ++ &1.library, known_top: length(looked)})
   end
 
+  defp apply_effect(s, {:attack_costs, n, :walkers}, _spell, {:player, p}) do
+    effect = %{attack_costs: n, walkers: true, player: p, until: {:next_turn, p}}
+    State.add_effect(s, nil, effect)
+  end
+
   defp apply_effect(s, {:attack_costs, n}, _spell, {:player, p}) do
     State.add_effect(s, nil, %{attack_costs: n, player: p, until: {:next_turn, p}})
   end
@@ -12821,6 +12928,72 @@ defmodule Doppelgang.Resolution do
     if choosable(s, spell, p, requirement) == [],
       do: s,
       else: {:choice, {:choose_each, p, count, requirement, [], actions}}
+  end
+
+  # 608.2d: what a player chooses is marked for what's done next, with it or with the rest: as many as they
+  # have, if that's fewer.
+  defp apply_effect(s, {:pick_some, {least, _} = count, requirement, _who}, spell, {:player, p}) do
+    case choosable(s, spell, p, requirement) do
+      there when length(there) <= least ->
+        Enum.reduce(there, s, &State.event(&2, {:picked, &1.id}))
+
+      _ ->
+        {:choice, {:choose_each, p, count, requirement, [], [{:pick, :each}]}}
+    end
+  end
+
+  defp apply_effect(s, {:pick, _}, _spell, {:permanent, id}), do: State.event(s, {:picked, id})
+  defp apply_effect(s, {:pick, _}, _spell, {:card, id}), do: State.event(s, {:picked, id})
+
+  defp apply_effect(s, {:pick_rest, requirement, actions, whose}, spell, nil) do
+    {:ids, picked} = amounts(s, spell, {:ids, :picked})
+
+    left =
+      for who <- whose,
+          p = who(s, spell, who),
+          do: {p, for(o <- choosable(s, spell, p, requirement), o.id not in picked, do: o.id)}
+
+    case actions do
+      # 701.21a: each sacrifices their own.
+      [{:sacrifice, :each} = action] ->
+        for {p, ids} <- left, id <- ids, reduce: s do
+          s -> apply_effect(s, action, %{spell | controller: p}, {:permanent, id})
+        end
+
+      _ ->
+        ids = {:ids, Enum.flat_map(left, &elem(&1, 1))}
+
+        rest =
+          if elem(requirement, 0) == :card_in_your_graveyard,
+            do: {:card_in_a_graveyard, :any, [ids]},
+            else: {:permanent, [ids]}
+
+        {:then, [{:each, rest, actions}], s}
+    end
+  end
+
+  # An opponent chooses one of the cards revealed (`{:revealed_put, ...}` then says where it and the others go).
+  defp apply_effect(s, {:revealed_pick, filters}, spell, {:player, p}) do
+    ids = for {_, o} <- revealed_cards(s, spell, :all), do: o.id
+
+    fitting =
+      for {_, o} <- revealed_cards(s, spell, :all),
+          Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+          do: o.id
+
+    case fitting do
+      [] -> State.event(s, {:revealed_sorted, p, [], ids})
+      [one] -> picked(s, p, one, [], {:found, ids})
+      fitting -> {:choice, {:opponent_picks, who_else(s, p), p, fitting, {:found, ids}}}
+    end
+  end
+
+  # An opponent separates them into two piles, and their owner chooses one.
+  defp apply_effect(s, {:revealed_piles, :opponent}, spell, {:player, p}) do
+    case for {_, o} <- revealed_cards(s, spell, :all), do: o.id do
+      [] -> s
+      ids -> {:choice, {:separate_piles, p, ids, who_else(s, p), :found}}
+    end
   end
 
   # 701.53a: incubate N, an Incubator token with N +1/+1 counters on it.
@@ -13484,7 +13657,12 @@ defmodule Doppelgang.Resolution do
   # The cards revealed as it resolves that are still in that library: the last ones `:found`, `:rest` or
   # `:all`, each with the player whose it is.
   defp revealed_cards(s, spell, which) do
-    for {:revealed_cards, p, found, rest} <- Enum.reverse(events_of(s, spell)),
+    events = events_of(s, spell)
+    # (As someone has sorted them since.)
+    sorted = Enum.find(events, &match?({:revealed_sorted, _, _, _}, &1))
+    events = if sorted, do: [put_elem(sorted, 0, :revealed_cards)], else: Enum.reverse(events)
+
+    for {:revealed_cards, p, found, rest} <- events,
         ids = %{found: found, rest: rest, all: found ++ rest}[which],
         o <- State.player(s, p).library,
         o.id in ids,
@@ -13758,6 +13936,9 @@ defmodule Doppelgang.Resolution do
         o.card.name == name,
         do: {zone, o}
   end
+
+  defp picked(s, p, card, _others, {:found, ids}),
+    do: State.event(s, {:revealed_sorted, p, [card], List.delete(ids, card)})
 
   defp picked(s, p, card, others, kind) do
     {_, s} = State.move(s, p, :library, card, :hand)

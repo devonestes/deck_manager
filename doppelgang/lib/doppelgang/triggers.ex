@@ -844,6 +844,13 @@ defmodule Doppelgang.Triggers do
         n -> Map.put(a, :amount, n)
       end
 
+    # "That spell or ability", which targets it.
+    a =
+      case occurrence.info do
+        %{targeting: id} -> Map.put(a, :targeting, id)
+        _ -> a
+      end
+
     # The player the event was by ("that spell's controller").
     a =
       case {Map.get(occurrence.info, :player), t.when} do
@@ -1465,7 +1472,7 @@ defmodule Doppelgang.Triggers do
            Enum.find(s.stack, &(&1.id == stack_id)),
          %{} = o <- permanent_or_known(s, id) do
       by = if ability, do: :ability, else: :spell
-      info = %{by: by, player: p, once: {:target, stack_id}}
+      info = %{by: by, player: p, targeting: stack_id, once: {:target, stack_id}}
       [occurrence([:becomes_target], o, info) | crime]
     else
       _ -> crime
@@ -1481,7 +1488,7 @@ defmodule Doppelgang.Triggers do
            Enum.find(s.stack, &(&1.id == stack_id)),
          %{ability: nil} = spell <- Enum.find(s.stack, &(&1.id == id)) do
       by = if ability, do: :ability, else: :spell
-      info = %{by: by, player: p, once: {:target, stack_id}, spell: true}
+      info = %{by: by, player: p, targeting: stack_id, once: {:target, stack_id}, spell: true}
       [occurrence([:becomes_target], spell, info) | crime]
     else
       _ -> crime
@@ -1491,7 +1498,7 @@ defmodule Doppelgang.Triggers do
   # (A player, of an ability.)
   defp occurrences(s, {:target, p, stack_id, {:player, player} = target}) do
     ability? = Enum.any?(s.stack, &(&1.id == stack_id and &1.ability != nil))
-    info = %{by: :ability, player: p, once: {:target, stack_id}}
+    info = %{by: :ability, player: p, targeting: stack_id, once: {:target, stack_id}}
 
     if(ability?, do: [%{occurrence([:becomes_target], nil, info) | player: player}], else: []) ++
       crime(s, p, stack_id, target)
@@ -1705,17 +1712,23 @@ defmodule Doppelgang.Triggers do
           for {:permanent, target} <- Enum.uniq(targets),
               o = permanent_or_known(s, target),
               o != nil,
-              do: occurrence([:becomes_target], o, %{by: :spell, player: p})
+              do: occurrence([:becomes_target], o, %{by: :spell, player: p, targeting: id})
 
         spells =
           for {:spell, target} <- Enum.uniq(targets),
               o = Enum.find(s.stack, &(&1.id == target and &1.ability == nil)),
-              do: occurrence([:becomes_target], o, %{by: :spell, player: p, spell: true})
+              do:
+                occurrence([:becomes_target], o, %{
+                  by: :spell,
+                  player: p,
+                  targeting: id,
+                  spell: true
+                })
 
         # 115.1: a player becomes the target of a spell, too.
         players =
           for {:player, target} <- Enum.uniq(targets) do
-            info = %{by: :spell, player: p, once: {:target, id}}
+            info = %{by: :spell, player: p, targeting: id, once: {:target, id}}
             %{occurrence([:becomes_target], nil, info) | player: target}
           end
 
@@ -2561,6 +2574,7 @@ defmodule Doppelgang.Triggers do
         subject: Map.get(t, :subject),
         subjects: Map.get(t, :subjects, []),
         attached: Map.get(t, :attached),
+        targeting: Map.get(t, :targeting),
         # 607.2: the cards a delayed one is about ("those cards that are still exiled").
         those: Map.get(t.trigger, :those, []),
         amount: Map.get(t, :amount),
@@ -2921,6 +2935,12 @@ defmodule Doppelgang.Triggers do
 
   def decision(%State{pending: {:trigger_modes, p, id, options, _}}),
     do: %Decision{player: p, kind: :choose_modes, options: options, context: %{ability: id}}
+
+  # 115.1: "of an opponent's choice".
+  def decision(%State{pending: {:trigger_targets, p, id, [{:by_opponent, r} | left], then}} = s) do
+    decision = decision(%{s | pending: {:trigger_targets, p, id, [r | left], then}})
+    %{decision | player: State.next_player(s, p)}
+  end
 
   def decision(%State{pending: {:trigger_targets, p, id, [{:divided, r, amount} | _], _}} = s) do
     object = Enum.find(s.stack, &(&1.id == id))

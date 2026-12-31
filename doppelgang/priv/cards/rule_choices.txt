@@ -1,0 +1,145 @@
+Bull Elephant {3}{G}
+Creature — Elephant 4/4
+When this creature enters, sacrifice it unless you return two Forests you control to their owner's hand.
+
+Barrow Ghoul {1}{B}
+Creature — Zombie 4/4
+At the beginning of your upkeep, sacrifice this creature unless you exile the top creature card of your graveyard.
+
+Hecatomb {1}{B}{B}
+Enchantment
+When this enchantment enters, sacrifice this enchantment unless you sacrifice four creatures.
+Tap an untapped Swamp you control: This enchantment deals 1 damage to any target.
+
+Plague Fiend {1}{B}
+Creature — Insect 1/1
+Whenever this creature deals combat damage to a creature, destroy that creature unless its controller pays {2}.
+
+Lava Blister {1}{R}
+Sorcery
+Destroy target nonbasic land unless its controller has Lava Blister deal 6 damage to them.
+
+Thrull Wizard {2}{B}
+Creature — Thrull Wizard 1/1
+{1}{B}: Counter target black spell unless that spell's controller pays {B} or {3}.
+
+Concerted Defense {U}
+Instant
+Counter target noncreature spell unless its controller pays {1} plus an additional {1} for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
+
+Rhystic Syphon {3}{B}{B}
+Sorcery
+Unless target player pays {3}, that player loses 5 life and you gain 5 life.
+
+Bellowing Mauler {4}{B}
+Creature — Ogre Warrior 4/6
+At the beginning of your end step, each player loses 4 life unless they sacrifice a nontoken creature of their choice.
+
+Nakaya Shade {1}{B}
+Creature — Shade 1/1
+{B}: This creature gets +1/+1 until end of turn unless any player pays {2}.
+
+Baird, Steward of Argive {2}{W}{W}
+Legendary Creature — Human Soldier 2/4
+Vigilance
+Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.
+
+Onakke Oathkeeper {1}{W}
+Creature — Ogre Spirit 0/4
+Creatures can't attack planeswalkers you control unless their controller pays {1} for each creature they control that's attacking a planeswalker you control.
+{4}{W}{W}, Exile this card from your graveyard: Return target planeswalker card from your graveyard to the battlefield.
+
+Brainwash {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack unless its controller pays {3}.
+
+Frost Titan {4}{U}{U}
+Creature — Giant 6/6
+Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.
+Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step.
+
+Shimmering Glasskite {3}{U}
+Creature — Spirit 2/3
+Flying
+Whenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability.
+
+Pendrell Flux {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "At the beginning of your upkeep, sacrifice this creature unless you pay its mana cost."
+
+Drekavac {1}{B}
+Creature — Beast 3/3
+When this creature enters, sacrifice it unless you discard a noncreature card.
+
+Blazing Salvo {R}
+Instant
+Blazing Salvo deals 3 damage to target creature unless that creature's controller has Blazing Salvo deal 5 damage to them.
+
+Sphere of Safety {4}{W}
+Enchantment
+Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.
+
+Faerie Impostor {U}
+Creature — Faerie Rogue 2/1
+Flying
+When this creature enters, sacrifice it unless you return another creature you control to its owner's hand.
+
+Divine Reckoning {2}{W}{W}
+Sorcery
+Each player chooses a creature they control. Destroy the rest.
+Flashback {5}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Wei Assassins {3}{B}{B}
+Creature — Human Soldier Assassin 3/2
+When this creature enters, target opponent chooses a creature they control. Destroy that creature.
+
+Animal Magnetism {4}{G}
+Sorcery
+Reveal the top five cards of your library. An opponent chooses a creature card from among them. Put that card onto the battlefield and the rest into your graveyard.
+
+Wormfang Crab {3}{U}
+Creature — Nightmare Crab 3/6
+This creature can't be blocked.
+When this creature enters, an opponent chooses a permanent you control other than this creature and exiles it.
+When this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+
+Archfiend of Depravity {3}{B}{B}
+Creature — Demon 5/4
+Flying
+At the beginning of each opponent's end step, that player chooses up to two creatures they control, then sacrifices the rest.
+
+Watchers of the Dead {2}
+Artifact Creature — Cat 2/2
+Exile this creature: Each opponent chooses two cards in their graveyard and exiles the rest.
+
+Urza's Sylex {3}
+Legendary Artifact
+{2}{W}{W}, {T}, Exile Urza's Sylex: Each player chooses six lands they control. Destroy all other permanents. Activate only as a sorcery.
+When Urza's Sylex is put into exile from the battlefield, you may pay {2}. If you do, search your library for a planeswalker card, reveal it, put it into your hand, then shuffle.
+
+Murmurs from Beyond {2}{U}
+Instant — Arcane
+Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand.
+
+Evangelize {4}{W}
+Sorcery
+Buyback {2}{W}{W} (You may pay an additional {2}{W}{W} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Gain control of target creature of an opponent's choice they control.
+
+Scrounge {2}{B}
+Sorcery
+Target opponent chooses an artifact card in their graveyard. Put that card onto the battlefield under your control.
+
+Cuombajj Witches {B}{B}
+Creature — Human Wizard 1/3
+{T}: This creature deals 1 damage to any target and 1 damage to any target of an opponent's choice.
+
+Mausoleum Turnkey {3}{B}
+Creature — Ogre Rogue 3/2
+When this creature enters, return target creature card of an opponent's choice from your graveyard to your hand.
+
+Covetous Elegy {4}{W}{B}
+Sorcery
+Each player chooses up to two creatures they control, then sacrifices the rest. Then you create a tapped Treasure token for each creature your opponents control.

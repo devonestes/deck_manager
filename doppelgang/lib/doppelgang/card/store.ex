@@ -21,7 +21,7 @@ defmodule Doppelgang.Card.Store do
     # (`set_foundations` was there before them.)
     name = String.replace_prefix(name, "set_foundations", "foundations")
     later = Enum.find_index(["neo_", "next_", "set_", "all_"], &String.starts_with?(name, &1))
-    {if(later, do: later + 1, else: 0), file}
+    {if(later, do: later + 1, else: 0), name == "all_later.txt", file}
   end
 
   card_files = [
@@ -30,6 +30,20 @@ defmodule Doppelgang.Card.Store do
   ]
 
   for file <- card_files, do: @external_resource(file)
+
+  # A card file added or removed is a change too (Mix asks this).
+  @card_folder Path.expand("../../../priv/cards", __DIR__)
+  @card_file_names @card_folder
+                   |> File.ls!()
+                   |> Enum.filter(&String.ends_with?(&1, ".txt"))
+                   |> Enum.sort()
+
+  @doc false
+  def __mix_recompile__? do
+    with {:ok, names} <- File.ls(@card_folder),
+         do: Enum.sort(Enum.filter(names, &String.ends_with?(&1, ".txt"))) != @card_file_names,
+         else: (_ -> false)
+  end
 
   named? = fn file, start -> String.starts_with?(Path.basename(file), start) end
 

@@ -1509,7 +1509,8 @@ defmodule Doppelgang.Oracle do
     plain_line(line, spell?, acc)
   catch
     {:unsupported, _} = stop ->
-      everyones_line(line, spell?, acc) || zone_line(line, spell?, acc) || throw(stop)
+      everyones_line(line, spell?, acc) || zone_line(line, spell?, acc) ||
+        pay_line(line, acc) || throw(stop)
   end
 
   defp everyones_line(_line, true, _acc), do: nil
@@ -15547,6 +15548,14 @@ defmodule Doppelgang.Oracle do
           "can't be activated unless they're mana abilities" ->
         [:cant_attack, :cant_block, :cant_crew, :cant_activate_nonmana]
 
+      # 508.1h, 509.1d.
+      "can't attack unless its controller pays {" <> n ->
+        [{:attacks_for, pay_generic(n, text)}]
+
+      "can't attack or block unless its controller pays {" <> n ->
+        n = pay_generic(n, text)
+        [{:attacks_for, n}, {:blocks_for, n}]
+
       _ ->
         case Regex.run(
                ~r/^can't be blocked by creatures with power (\d+) or (greater|less)$/,
@@ -18872,7 +18881,7 @@ defmodule Doppelgang.Oracle do
 
     case further_sentences(all, ctx) || beyond_sentences(all, ctx) || uncommon_sentences(all, ctx) ||
            zone_search(all, ctx) || zone_reveal(all, ctx) || zone_sentences(all, ctx) ||
-           more_sentences(sentence, rest, ctx) do
+           pick_sentences(all, ctx) || more_sentences(sentence, rest, ctx) do
       nil -> sentences_read(all, ctx)
       ctx -> ctx
     end
@@ -22725,8 +22734,13 @@ defmodule Doppelgang.Oracle do
   catch
     {:unsupported, _} = unread ->
       case done_by(sentence) do
-        nil -> Enum.find_value(Amount.as_x(sentence), &with_amount(&1, ctx)) || throw(unread)
-        done -> one_sentence(done, ctx)
+        nil ->
+          pay_turn(sentence, ctx) || pay_targeting(sentence, ctx) || pay_unless(sentence, ctx) ||
+            pick_target(sentence, ctx) ||
+            Enum.find_value(Amount.as_x(sentence), &with_amount(&1, ctx)) || throw(unread)
+
+        done ->
+          one_sentence(done, ctx)
       end
   end
 
@@ -30824,7 +30838,7 @@ defmodule Doppelgang.Oracle do
       # "Target player discards their hand, then draws that many cards."
       m =
           m.(
-            ~r/^(target player|target opponent) discards their hand, then draws that many cards$/
+            ~r/^(target player|target opponent|that player) discards their hand, then draws that many cards$/
           ) ->
         {who, ctx} = player(Enum.at(m, 1), ctx)
         ctx = ctx |> emit({:discard_hand, who, :counted}) |> emit({:draw, {:amount, :x}, who})
@@ -33452,4 +33466,548 @@ defmodule Doppelgang.Oracle do
           {:may_play_exiled, which, until, if(verb == "play", do: :play, else: :cast), pay, :you}
         )
   end
+
+  ## 118.12: "[something happens] unless [a player does something]"
+
+  @pay_payers "you|they|that player|any player|an(?:y)? opponent|target (?:player|opponent)|defending player|(?:its|their|that \\w+'s|that spell or ability's|enchanted \\w+'s) controller"
+
+  # Whatever happens unless a player does something: they may do it, and it happens if they don't
+  # (`{:may, payer, actions, [], effects}`). What they do is read as "you may ..., if you do" is.
+  defp pay_unless(sentence, ctx) do
+    said =
+      Regex.run(~r/^(?:then )?(.+?),? unless (#{@pay_payers}) (.+)$/, sentence) ||
+        with [_, payer, action, then] <-
+               Regex.run(~r/^unless (#{@pay_payers}) (.+?), (.+)$/, sentence),
+             do: [sentence, then, payer, action]
+
+    with [_, then, payer, action] <- said do
+      # (As often as that, not once for all of it.)
+      if String.starts_with?(then, "for each "), do: throw({:unsupported, sentence})
+      {who, inner} = pay_read(then, payer, ctx)
+
+      case who do
+        :each_player ->
+          effects =
+            for {who, to} <- [{:you, :you}, {:opponent, :each_opponent}],
+                do:
+                  {:may, who, pay_actions(action, who, ctx), [],
+                   replace_term(inner.effects, :each_player, to)}
+
+          %{inner | effects: ctx.effects ++ effects}
+
+        # Each in turn may (101.4).
+        :any_player ->
+          other = {:may, :opponent, pay_actions(action, :opponent, ctx), [], inner.effects}
+
+          emit(
+            %{inner | effects: ctx.effects},
+            {:may, :you, pay_actions(action, :you, ctx), [], [other]}
+          )
+
+        who ->
+          emit(
+            %{inner | effects: ctx.effects},
+            {:may, who, pay_actions(action, who, ctx), [], inner.effects}
+          )
+      end
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  # A player who's a target may be first named by what they do ("unless target player pays {3}, that player ...").
+  defp pay_read(then, "target " <> _ = payer, ctx) do
+    if String.contains?(then, "that player") do
+      {who, ctx} = player(payer, ctx)
+      {who, one_sentence(then, %{ctx | effects: [], player: who})}
+    else
+      player(payer, one_sentence(then, %{ctx | effects: []}))
+    end
+  end
+
+  defp pay_read(then, payer, ctx) do
+    inner = one_sentence(then, %{ctx | effects: []})
+    {pay_payer(payer, ctx, inner), inner}
+  end
+
+  defp pay_payer("you", _ctx, _inner), do: :you
+  defp pay_payer(said, _ctx, _inner) when said in ["an opponent", "any opponent"], do: :opponent
+  # (With two players, whoever its controller attacks.)
+  defp pay_payer("defending player", _ctx, _inner), do: :opponent
+  defp pay_payer("any player", _ctx, _inner), do: :any_player
+
+  defp pay_payer(said, ctx, inner) when said in ["they", "that player"] do
+    case pay_done_to(inner) || inner.subject do
+      :each_opponent -> :opponent
+      {:controller_of, _} = who -> who
+      :subject_controller -> :subject_controller
+      :you when said == "that player" and ctx.player != nil -> pay_player(ctx.player)
+      :you -> throw({:unsupported, said})
+      who when who in [:event_player, :each_player] or is_integer(who) -> who
+      nil when ctx.player != nil -> pay_player(ctx.player)
+      _ -> throw({:unsupported, said})
+    end
+  end
+
+  # The controller of the target just named, or of what triggered the ability.
+  defp pay_payer(said, ctx, inner) do
+    cond do
+      # (What triggered the ability, countered or destroyed.)
+      match?([{_, :subject}], inner.effects) and length(inner.targets) == length(ctx.targets) ->
+        :subject_controller
+
+      length(inner.targets) > length(ctx.targets) ->
+        i = length(inner.targets) - 1
+
+        if pay_owned?(Enum.at(inner.targets, i)),
+          do: {:controller_of, i},
+          else: throw({:unsupported, said})
+
+      is_integer(ctx.it) ->
+        {:controller_of, ctx.it}
+
+      ctx.it == :subject ->
+        :subject_controller
+
+      true ->
+        throw({:unsupported, said})
+    end
+  end
+
+  # The player something happens to, if it says one.
+  defp pay_done_to(%{effects: [{kind, _, who}]})
+       when kind in [:damage, :lose_life, :discard, :mill],
+       do:
+         if(who in [:you, :each_player] or (is_integer(who) and kind == :damage),
+           do: nil,
+           else: who
+         )
+
+  defp pay_done_to(_inner), do: nil
+
+  defp pay_player(who) when who in [:event_player, :opponent] or is_integer(who), do: who
+  defp pay_player(:each_opponent), do: :opponent
+  defp pay_player(who), do: throw({:unsupported, "unless #{inspect(who)}"})
+
+  # Something with a controller: a permanent, a spell or an ability.
+  defp pay_owned?({:up_to, r}), do: pay_owned?(r)
+  defp pay_owned?({kind, _}) when kind in [:permanent, :creature, :spell, :ability], do: true
+  defp pay_owned?({:any_of, kinds}), do: Enum.all?(kinds, &pay_owned?/1)
+  defp pay_owned?(kind), do: kind in [:permanent, :creature, :spell]
+
+  # 508.1h: "Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each
+  # of those creatures", an amount too.
+  defp pay_line(line, {card, spell_text, tokens}) do
+    with [_, whom, cost | where] <-
+           Regex.run(
+             ~r/^Creatures can't attack (you|you or planeswalkers you control|planeswalkers you control) unless their controller pays \{(\d+|X)\} for each (?:of those creatures|creature they control that's attacking (?:you|a planeswalker you control))(?:, where X is (.+))?\.$/,
+             line
+           ),
+         {:ok, n} <- pay_number(cost, where) do
+      flag =
+        case whom do
+          "you" -> {:attack_costs, n, :player}
+          "planeswalkers you control" -> {:attack_costs, n, :only_walkers}
+          _ -> {:attack_costs, n, :walkers}
+        end
+
+      {add(card, :player_has, [flag]), spell_text, tokens}
+    else
+      _ -> nil
+    end
+  end
+
+  # (Counted all the time.)
+  defp pay_number("X", [amount]) do
+    with {:ok, q} <- Quantity.read(amount), true <- Doppelgang.Tally.counts?(q), do: {:ok, q}
+  end
+
+  defp pay_number(n, []) when n != "X", do: {:ok, String.to_integer(n)}
+  defp pay_number(_cost, _where), do: nil
+
+  # "Until your next turn, creatures can't attack you or planeswalkers you control unless ...".
+  defp pay_turn("until your next turn, creatures can't attack you or " <> _ = sentence, ctx) do
+    case Regex.run(
+           ~r/^until your next turn, creatures can't attack you or planeswalkers you control unless their controller pays \{(\d+)\} for each of those creatures$/,
+           sentence
+         ) do
+      [_, n] -> emit(ctx, {:attack_costs, String.to_integer(n), :walkers})
+      nil -> nil
+    end
+  end
+
+  defp pay_turn(_sentence, _ctx), do: nil
+
+  # "Whenever ~ becomes the target of a spell or ability, counter that spell or ability [unless ...]": of what
+  # targets it, not of what became the target.
+  defp pay_targeting("counter that spell or ability", ctx),
+    do: emit(ctx, {:of_targeting, [{:counter, :subject}]})
+
+  defp pay_targeting("counter that spell or ability unless its controller " <> action, ctx) do
+    may =
+      {:may, :subject_controller, pay_actions(action, :subject_controller, ctx), [],
+       [{:counter, :subject}]}
+
+    emit(ctx, {:of_targeting, [may]})
+  end
+
+  defp pay_targeting(_sentence, _ctx), do: nil
+
+  defp pay_generic(n, text) do
+    case Integer.parse(n) do
+      {n, "}"} -> n
+      _ -> throw({:unsupported, text})
+    end
+  end
+
+  # What's done to avoid it, by `who`.
+  defp pay_actions(action, who, ctx) do
+    case Regex.run(
+           ~r/^ha(?:ve|s) (?:~ deal (\d+|X) damage to (?:them|you)|you draw a card)$/,
+           action
+         ) do
+      [_, n] ->
+        [{:damage, number(n), pay_to(who)}]
+
+      [_] ->
+        [{:draw, 1, :you}]
+
+      nil ->
+        yours = %{ctx | effects: [], targets: [], player: nil}
+        action = pay_yours(action, who)
+
+        pay_kept(action) ||
+          case sentences(["you may " <> action, "if you do, draw a card"], yours) do
+            %{targets: [], effects: [{:may, :you, actions, [{:draw, 1, :you}], []}]} ->
+              if who == :you, do: actions, else: Enum.map(actions, &pay_by(&1, who))
+
+            _ ->
+              throw({:unsupported, "unless they " <> action})
+          end
+    end
+  end
+
+  # "Return two Forests you control to their owner's hand", "discard a basic land card".
+  defp pay_kept(action) do
+    cond do
+      match =
+          Regex.run(
+            ~r/^return (two|three) (.+ you control) to (?:their|your) owner's hands?$/,
+            action
+          ) ->
+        [_, n, what] = match
+        n = number(n)
+        [{:each_chosen, {n, n}, requirement(what, [nil]), [{:return_to_hand, :each}]}]
+
+      match = Regex.run(~r/^discard (an? .+ card)$/, action) ->
+        if String.contains?(action, [",", " and "]), do: throw({:unsupported, action})
+        [{:discard_one, {:fits, card_filters(Enum.at(match, 1))}}]
+
+      # "{2} plus an additional {2} for each card in your hand".
+      match =
+          Regex.run(~r/^pay (\{\d+\})(?: plus an additional (\{\d+\}))? for each (.+)$/, action) ->
+        [_, first, more, of] = match
+
+        case Quantity.read("the number of " <> pay_plural(of)) do
+          {:ok, q} when more == "" -> [{:pay_mana, {:for_each, mana_cost(first), q}}]
+          {:ok, q} -> [{:pay_mana, {:plus_for_each, mana_cost(first), mana_cost(more), q}}]
+          :error -> throw({:unsupported, action})
+        end
+
+      # "{B} or {3}".
+      match = Regex.run(~r/^pay ((?:\{[^}]+\})+) or ((?:\{[^}]+\})+)$/, action) ->
+        [{:one_of, for(cost <- tl(match), do: {:pay_mana, mana_cost(cost)})}]
+
+      true ->
+        nil
+    end
+  end
+
+  defp pay_to(:opponent), do: :each_opponent
+  defp pay_to(who), do: who
+
+  # "Sacrifices a creature of their choice" as it's said to you.
+  defp pay_yours(action, _who) do
+    action
+    |> String.replace(
+      ~r/(^|, | and | or )(pay|sacrifice|discard|exile|return|tap|reveal|put|lose|mill)s\b/,
+      "\\1\\2"
+    )
+    |> String.replace(" of their choice", "")
+    |> String.replace(~r/\bthey control\b/, "you control")
+    |> String.replace(~r/\btheir\b/, "your")
+  end
+
+  # "Each card in your hand" as cards counted: "cards in your hand".
+  defp pay_plural(of) do
+    [first | rest] = String.split(of, " ")
+    said = if String.ends_with?(first, "s"), do: first, else: first <> "s"
+
+    if first in ~w(card creature),
+      do: Enum.join([said | rest], " "),
+      else: throw({:unsupported, of})
+  end
+
+  # What the player who chooses to does themselves, whoever they are, or is told whose it is.
+  defp pay_by({kind, _} = action, _who)
+       when kind in [:pay_mana, :pay_life, :pay_energy, :sacrifice_one, :discard_one],
+       do: action
+
+  defp pay_by({:return_chosen, _} = action, _who), do: action
+  defp pay_by({:each_chosen, _, _, [{:return_to_hand, :each}]} = action, _who), do: action
+  defp pay_by({:put_chosen, _, _, _} = action, _who), do: action
+  defp pay_by({:one_of, actions}, who), do: {:one_of, Enum.map(actions, &pay_by(&1, who))}
+  defp pay_by({:sacrifice_n, n, kind, :you}, who), do: {:sacrifice_n, n, kind, pay_to(who)}
+
+  defp pay_by({kind, n, :you}, who) when kind in [:discard, :discard_random],
+    do: {kind, n, pay_to(who)}
+
+  defp pay_by({:discard_hand, :you}, who), do: {:discard_hand, pay_to(who)}
+
+  defp pay_by(action, _who), do: throw({:unsupported, "unless they #{inspect(action)}"})
+
+  ## 608.2d: what another player chooses, or each player
+
+  # "Target creature of an opponent's choice they control": a target like any other, chosen by an
+  # opponent (`{:by_opponent, requirement}`).
+  defp pick_target(sentence, ctx) do
+    with [said, before, what | whose] <-
+           Regex.run(
+             ~r/^(.*)\b(target [\w ]+?|any target) of an opponent's choice( they control)?/,
+             sentence
+           ) do
+      whose = if whose == [], do: "", else: " an opponent controls"
+      left = binary_part(sentence, byte_size(said), byte_size(sentence) - byte_size(said))
+      read = one_sentence(before <> what <> whose <> left, ctx)
+      i = length(ctx.targets) + length(Regex.scan(~r/\btarget\b/, before))
+
+      if length(read.targets) - length(ctx.targets) !=
+           length(Regex.scan(~r/\btarget\b/, sentence)),
+         do: throw({:unsupported, sentence})
+
+      %{read | targets: List.update_at(read.targets, i, &{:by_opponent, &1})}
+    end
+  end
+
+  @pick_count "an?|one|two|three|four|five|six|up to one|up to two|up to three"
+
+  # "Each player chooses two creatures they control. Destroy the rest.", "target opponent chooses a creature
+  # they control. Destroy it.": what they choose is marked (`{:pick_some, count, requirement, who}`),
+  # and what's said next is of those (`{:ids, :picked}`) or of what they left (`{:pick_rest, ...}`).
+  defp pick_sentences([sentence | rest] = all, ctx) do
+    if sentence =~ ~r/^(?:each|target|an|that|defending) (?:player|opponent) chooses / or
+         sentence =~ ~r/^reveal the top \w+ cards of your library$/ do
+      zone_try(fn -> sentences_otherwise(all, ctx) end) ||
+        zone_try(fn -> pick_revealed(all, ctx) || pick_read(sentence, rest, ctx) end)
+    end
+  end
+
+  defp pick_read(sentence, rest, ctx) do
+    with [_, who, count, what | tail] <-
+           Regex.run(
+             ~r/^((?:each|target|an|that|defending) (?:player|opponent)) chooses (#{@pick_count}) (.+?)(?:(?:,? then|,? and) (sacrifices the rest|exiles the rest|exiles it|sacrifices it))?$/,
+             sentence
+           ) do
+      {whose, ctx} = pick_who(who, ctx)
+      count = pick_count(count)
+      requirement = pick_requirement(what, count)
+
+      picks = for who <- whose, do: {:pick_some, count, requirement, who}
+      before = %{ctx | effects: ctx.effects ++ picks}
+      about = {requirement, whose}
+
+      then =
+        case tail do
+          ["sacrifices " <> what] -> ["sacrifice " <> what | rest]
+          ["exiles " <> what] -> ["exile " <> what | rest]
+          [] -> rest
+        end
+
+      case pick_acts(then, about, before, []) do
+        {[], _rest} -> nil
+        {acts, rest} -> sentences(rest, %{before | effects: before.effects ++ acts, it: nil})
+      end
+    end
+  end
+
+  defp pick_who("each player", ctx), do: {[:you, :each_opponent], ctx}
+
+  defp pick_who(who, ctx) when who in ["each opponent", "an opponent", "defending player"],
+    do: {[:each_opponent], ctx}
+
+  defp pick_who("that player", %{player: who} = ctx)
+       when who in [:event_player, :each_opponent] or is_integer(who),
+       do: {[who], ctx}
+
+  defp pick_who("target " <> _ = who, ctx) do
+    {i, ctx} = player(who, ctx)
+    {[i], ctx}
+  end
+
+  defp pick_who(who, _ctx), do: throw({:unsupported, who})
+
+  defp pick_count("up to " <> n), do: {0, number(n)}
+  defp pick_count(n) when n in ["a", "an"], do: {1, 1}
+  defp pick_count(n), do: {number(n), number(n)}
+
+  # What they may choose, from the side of the player who chooses.
+  defp pick_requirement(what, {_, most}) do
+    said =
+      cond do
+        String.contains?(what, "you control") ->
+          String.replace(what, "you control", "an opponent controls")
+
+        what =~ ~r/ in their graveyard$/ ->
+          String.replace(what, "in their graveyard", "from your graveyard")
+
+        what =~ ~r/ they control$/ ->
+          String.replace(what, "they control", "you control")
+
+        true ->
+          throw({:unsupported, what})
+      end
+
+    requirement =
+      if most == 1, do: requirement("a " <> said, [:a]), else: requirement(said, [nil])
+
+    case requirement do
+      :creature_card_in_your_graveyard -> of_graveyard(requirement)
+      {:card_in_your_graveyard, _} -> of_graveyard(requirement)
+      {:card_in_your_graveyard, _, _} -> requirement
+      {kind, filters} when kind in [:permanent, :creature] and is_list(filters) -> requirement
+      _ -> throw({:unsupported, what})
+    end
+  end
+
+  # What's done with those chosen and those left, sentence by sentence, as long as it says so.
+  defp pick_acts([sentence | rest], about, ctx, acts) do
+    case pick_act(String.replace_prefix(sentence, "then ", ""), about, ctx) do
+      nil -> {acts, [sentence | rest]}
+      more -> pick_acts(rest, about, ctx, acts ++ more)
+    end
+  end
+
+  defp pick_acts([], _about, _ctx, acts), do: {acts, []}
+
+  defp pick_act(sentence, {requirement, whose}, ctx) do
+    inner = %{ctx | effects: [], it: :each}
+
+    cond do
+      match =
+          Regex.run(
+            ~r/^(destroy|sacrifice|exile|return) the rest(?: to their owners' hands)?$/,
+            sentence
+          ) ->
+        act =
+          case Enum.at(match, 1) do
+            "destroy" -> {:destroy, :each}
+            "sacrifice" -> {:sacrifice, :each}
+            "exile" -> {:exile, :each}
+            "return" -> {:return_to_hand, :each}
+          end
+
+        [{:pick_rest, requirement, [act], whose}]
+
+      elem(requirement, 0) == :card_in_your_graveyard and
+          sentence =~
+            ~r/^put (?:that card|those cards|it) onto the battlefield under your control$/ ->
+        picked = {:card_in_a_graveyard, :any, [{:ids, :picked}]}
+        [{:each, picked, [{:return_card, :each, %{control: :you, tapped: false, counters: %{}}}]}]
+
+      sentence =~ ~r/\ball other | not chosen this way\b/ ->
+        said =
+          sentence
+          |> String.replace(~r/\ball other /, "all ")
+          |> String.replace(" not chosen this way", "")
+
+        case one_sentence(said, %{inner | it: nil}).effects do
+          [{:each, {kind, filters}, actions}]
+          when kind in [:permanent, :creature] and is_list(filters) ->
+            [{:each, {kind, filters ++ [{:not_ids, :picked}]}, actions}]
+
+          [{:each, :creature, actions}] ->
+            [{:each, {:creature, [{:not_ids, :picked}]}, actions}]
+
+          _ ->
+            throw({:unsupported, sentence})
+        end
+
+      sentence =~
+          ~r/\b(?:it|(?:that|those|chosen) (?:creatures?|cards?|permanents?|lands?|artifacts?))\b/ ->
+        said =
+          sentence
+          |> String.replace(
+            ~r/\b(?:each of )?(?:that|those|the chosen) (?:creatures?|cards?|permanents?|lands?|artifacts?)(?! ?')/,
+            "it"
+          )
+          |> String.replace("their owners' hands", "its owner's hand")
+
+        # ("Tap and goad it.")
+        done =
+          case Regex.run(~r/^(\w+) and (\w+) it$/, said) do
+            [_, first, second] -> sentences([first <> " it", second <> " it"], inner)
+            nil -> one_sentence(said, inner)
+          end
+
+        if done.effects == [] or done.targets != ctx.targets or
+             not Enum.all?(done.effects, &(inspect(&1, limit: :infinity) =~ ":each")),
+           do: throw({:unsupported, sentence})
+
+        picked =
+          if elem(requirement, 0) == :card_in_your_graveyard,
+            do: {:card_in_a_graveyard, :any, [{:ids, :picked}]},
+            else: {:permanent, [{:ids, :picked}]}
+
+        [{:each, picked, done.effects}]
+
+      true ->
+        nil
+    end
+  end
+
+  # "Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your
+  # graveyard and the rest into your hand." Two piles of them too, separated by one player and chosen by the
+  # other.
+  defp pick_revealed(["reveal the top " <> n, choice, put | rest], ctx) do
+    with [_, n] <- Regex.run(~r/^(\w+) cards of your library$/, n),
+         how when how != nil <- pick_how(choice),
+         [_, first, second] <-
+           Regex.run(
+             ~r/^put (?:that card|one pile) (?:into|onto|on) (.+?) and (?:the rest|the other) (?:into|onto|on) (.+)$/,
+             put
+           ),
+         first when first != nil <- pick_place(first),
+         second when second != nil <- pick_place(second) do
+      ctx
+      |> emit({:reveal_cards, {:top, number(n)}, :you})
+      |> emit(how)
+      |> emit({:revealed_put, :found, first})
+      |> emit({:revealed_put, :rest, second})
+      |> then(&sentences(rest, &1))
+    else
+      _ -> nil
+    end
+  end
+
+  defp pick_revealed(_sentences, _ctx), do: nil
+
+  defp pick_how("an opponent chooses one of them"), do: {:revealed_pick, []}
+
+  defp pick_how("an opponent separates those cards into two piles"),
+    do: {:revealed_piles, :opponent}
+
+  defp pick_how(said) do
+    case Regex.run(~r/^an opponent chooses (an? .+? card) from among them$/, said) do
+      [_, what] -> {:revealed_pick, card_filters(what)}
+      nil -> nil
+    end
+  end
+
+  defp pick_place("your hand"), do: :hand
+  defp pick_place("your graveyard"), do: :graveyard
+  defp pick_place("the battlefield"), do: :battlefield
+  defp pick_place("the bottom of your library"), do: :bottom
+  defp pick_place("the bottom of your library in any order"), do: :bottom
+  defp pick_place("the bottom of your library in a random order"), do: :bottom_random
+  defp pick_place(_), do: nil
 end
