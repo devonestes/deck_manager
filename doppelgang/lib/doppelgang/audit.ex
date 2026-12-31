@@ -188,7 +188,7 @@ defmodule Doppelgang.Audit do
   end
 
   defp life_change({:gain_life, p, n}, p), do: n
-  defp life_change({kind, p, n}, p) when kind in [:lose_life, :pay_life], do: -n
+  defp life_change({kind, p, n}, p) when kind in [:lose_life, :pay_life, :more_life_lost], do: -n
 
   defp life_change({kind, _, {:player, p}, n}, p) when kind in [:damage, :combat_damage],
     do: -n

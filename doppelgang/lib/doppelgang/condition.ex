@@ -1029,7 +1029,8 @@ defmodule Doppelgang.Condition do
   # The life an opponent of `player` lost in an event, as `[{opponent, amount}]`.
   defp life_lost(event, player) do
     case event do
-      {kind, p, n} when kind in [:lose_life, :pay_life] and p != player and n > 0 ->
+      {kind, p, n}
+      when kind in [:lose_life, :pay_life, :more_life_lost] and p != player and n > 0 ->
         [{p, n}]
 
       {kind, _source, {:player, p}, n} when kind in [:damage, :combat_damage] and p != player ->

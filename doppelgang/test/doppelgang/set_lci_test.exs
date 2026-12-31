@@ -442,6 +442,14 @@ defmodule Doppelgang.SetLciTest do
       assert life(s, them) == 18
     end
 
+    test "damage costs twice the life, all of it counted" do
+      {s, me, them, _} = ready(["Bloodletter of Aclazotz"])
+      s = play(s, me, "Slick Sequence", [at_player(them)])
+      assert life(s, them) == 16
+      assert Doppelgang.Condition.holds?(s, {:opponent_lost_life_at_least, 4}, me, nil)
+      refute Doppelgang.Condition.holds?(s, {:opponent_lost_life_at_least, 5}, me, nil)
+    end
+
     test "an equip cost of mana or a card" do
       {s, me, _, [flail, _]} = ready(["Bloodthorn Flail", "Grizzly Bears"], 0)
       refute Enum.any?(options(s), &match?({:activate, ^flail, _}, &1))

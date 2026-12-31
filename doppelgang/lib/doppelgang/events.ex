@@ -54,12 +54,13 @@ defmodule Doppelgang.Events do
   def apply(s, {:damage_life, p, n}) do
     if State.player_has?(s, p, :life_locked),
       do: s,
-      else:
-        State.update_player(
-          s,
-          p,
-          &%{&1 | life: damaged(s, p, &1.life, replace(s, :lose_life, p, n))}
-        )
+      else: damage_life(s, p, n, replace(s, :lose_life, p, n))
+  end
+
+  # What's lost beyond the damage ("they lose twice that much life instead") is told apart.
+  defp damage_life(s, p, n, lost) do
+    s = State.update_player(s, p, &%{&1 | life: damaged(s, p, &1.life, lost)})
+    if lost > n, do: State.event(s, {:more_life_lost, p, lost - n}), else: s
   end
 
   # "Damage that would reduce your life total to less than 1 reduces it to 1 instead."

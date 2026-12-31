@@ -4391,7 +4391,9 @@ defmodule Doppelgang.Resolution do
     amount(s, object, amount)
   end
 
-  defp life_lost_by({kind, p, n}, you) when kind in [:lose_life, :pay_life] and p != you, do: n
+  defp life_lost_by({kind, p, n}, you)
+       when kind in [:lose_life, :pay_life, :more_life_lost] and p != you,
+       do: n
 
   defp life_lost_by({kind, _name, {:player, p}, n}, you)
        when kind in [:damage, :combat_damage] and p != you,
