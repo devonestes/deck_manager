@@ -9809,11 +9809,6 @@ Creature — Merfolk Rogue 2/3
 Tap another untapped Rogue you control: This creature can't be blocked this turn.
 Whenever this creature deals combat damage to a player, draw a card.
 
-Surestrike Trident {2}
-Artifact — Equipment
-Equipped creature has first strike and "{T}, Unattach Surestrike Trident: This creature deals damage equal to its power to target player or planeswalker."
-Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
-
 Surge Conductor {3}
 Artifact Creature — Robot 3/2
 Whenever another nontoken artifact you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)

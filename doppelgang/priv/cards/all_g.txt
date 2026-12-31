@@ -591,12 +591,6 @@ Creature — Human Soldier 2/3
 Legendary Humans you control have indestructible.
 {2}{W}{B}: Exile target card from a graveyard. If it was a creature card, create a 1/1 white Human Soldier creature token.
 
-General's Kabuto {4}
-Artifact — Equipment
-Equipped creature has shroud. (It can't be the target of spells or abilities.)
-Prevent all combat damage that would be dealt to equipped creature.
-Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-
 Generator Servant {1}{R}
 Creature — Elemental 2/1
 {T}, Sacrifice this creature: Add {C}{C}. If any of that mana is spent on a creature spell, it gains haste until end of turn. (That creature can attack and {T} as soon as it comes under your control.)
@@ -2969,10 +2963,6 @@ Graveyard Marshal {B}{B}
 Creature — Zombie Soldier 3/2
 {2}{B}, Exile a creature card from your graveyard: Create a tapped 2/2 black Zombie creature token.
 
-Graveyard Shovel {2}
-Artifact
-{2}, {T}: Target player exiles a card from their graveyard. If it's a creature card, you gain 2 life.
-
 Gravitic Punch {3}{R}
 Sorcery
 Target creature you control deals damage equal to its power to target player.
@@ -3700,11 +3690,6 @@ When this creature enters, target creature gets +1/+1 until end of turn.
 Guardian of Solitude {1}{U}
 Creature — Spirit 1/2
 Whenever you cast a Spirit or Arcane spell, target creature gains flying until end of turn.
-
-Guardian of Tazeem {3}{U}{U}
-Creature — Sphinx 4/5
-Flying
-Landfall — Whenever a land you control enters, tap target creature an opponent controls. If that land is an Island, that creature doesn't untap during its controller's next untap step.
 
 Guardian of Vitu-Ghazi {6}{G}{W}
 Creature — Elemental 4/7

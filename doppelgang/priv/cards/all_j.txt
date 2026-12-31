@@ -676,10 +676,6 @@ Justice Strike {R}{W}
 Instant
 Target creature deals damage to itself equal to its power.
 
-Justiciar's Portal {1}{W}
-Instant
-Exile target creature you control, then return that card to the battlefield under its owner's control. It gains first strike until end of turn.
-
 Juvenile Gloomwidow {G}{G}
 Creature — Spider 1/3
 Reach (This creature can block creatures with flying.)

@@ -1986,11 +1986,6 @@ Blinding Mage {1}{W}
 Creature — Human Wizard 1/2
 {W}, {T}: Tap target creature.
 
-Blinding Powder {1}
-Artifact — Equipment
-Equipped creature has "Unattach Blinding Powder: Prevent all combat damage that would be dealt to this creature this turn."
-Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-
 Blinding Souleater {3}
 Artifact Creature — Phyrexian Cleric 1/3
 {W/P}, {T}: Tap target creature. ({W/P} can be paid with either {W} or 2 life.)
@@ -2725,11 +2720,6 @@ Creature — Dragon 5/5
 Flash
 Flying
 When this creature enters, it deals 5 damage divided as you choose among any number of targets.
-
-Bogardan Phoenix {2}{R}{R}{R}
-Creature — Phoenix 3/3
-Flying
-When this creature dies, exile it if it had a death counter on it. Otherwise, return it to the battlefield under your control and put a death counter on it.
 
 Bogardan Rager {5}{R}
 Creature — Elemental 3/4

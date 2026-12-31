@@ -9,10 +9,6 @@ Wailing Ghoul {1}{B}
 Creature — Zombie 1/3
 When this creature enters, mill two cards. (Put the top two cards of your library into your graveyard.)
 
-Waiting in the Weeds {1}{G}{G}
-Sorcery
-Each player creates a 1/1 green Cat creature token for each untapped Forest they control.
-
 Wakanda Forever! {4}{G}{G}
 Sorcery
 Reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it. You may put a permanent card from among them into your hand. Put the rest into your graveyard.

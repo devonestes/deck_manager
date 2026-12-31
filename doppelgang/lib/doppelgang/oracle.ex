@@ -6118,7 +6118,8 @@ defmodule Doppelgang.Oracle do
         add(
           card,
           :statics,
-          for {type, symbol} <- @land_mana do
+          # (In an order that no compilation changes.)
+          for type <- [:forest, :plains, :island, :swamp, :mountain], symbol = @land_mana[type] do
             %{
               affects: {:your_type, :land},
               condition: nil,

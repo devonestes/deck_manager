@@ -956,13 +956,6 @@ Creature — Fungus Horror 3/3
 Color indicator: {G}
 At the beginning of your upkeep, you may exile a card from a graveyard. If a creature card was exiled this way, put a +1/+1 counter on this creature.
 
-Deathbringer Liege {2}{W/B}{W/B}{W/B}
-Creature — Horror 3/4
-Other white creatures you control get +1/+1.
-Other black creatures you control get +1/+1.
-Whenever you cast a white spell, you may tap target creature.
-Whenever you cast a black spell, you may destroy target creature if it's tapped.
-
 Deathbringer Regent {5}{B}{B}
 Creature — Dragon 5/6
 Flying

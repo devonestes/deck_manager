@@ -1605,12 +1605,6 @@ Replicate {2} (When you cast this spell, copy it for each time you paid its repl
 Enchant creature
 When enchanted creature dies, return it to the battlefield under your control.
 
-Chani, Blade of Sietch Tabr {3}{R}{G}
-Legendary Creature — Human Warrior 3/3
-Double strike
-You may play an additional land on each of your turns.
-Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature. If that land is a Desert, that creature gains vigilance, hexproof, and haste until end of turn.
-
 Channel the Suns {3}{G}
 Sorcery
 Add {W}{U}{B}{R}{G}.
@@ -3828,10 +3822,6 @@ Flying
 Counterintelligence {2}{U}{U}
 Sorcery
 Return one or two target creatures to their owners' hands.
-
-Counterlash {4}{U}{U}
-Instant
-Counter target spell. You may cast a spell that shares a card type with it from your hand without paying its mana cost.
 
 Countermand {2}{U}{U}
 Instant

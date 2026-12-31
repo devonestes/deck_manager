@@ -164,12 +164,6 @@ This creature doesn't untap during your untap step.
 {7}: Untap this creature.
 Whenever this creature attacks, it deals 7 damage to target creature defending player controls.
 
-Magebane Armor {3}
-Artifact — Equipment
-Equipped creature gets +2/+4 and loses flying.
-Prevent all noncombat damage that would be dealt to equipped creature.
-Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-
 Magefire Wings {U}{R}
 Enchantment — Aura
 Enchant creature

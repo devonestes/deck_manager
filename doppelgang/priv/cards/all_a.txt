@@ -1091,11 +1091,6 @@ Akoum Flameseeker {2}{R}
 Creature — Human Shaman Ally 3/2
 Cohort — {T}, Tap an untapped Ally you control: Discard a card. If you do, draw a card.
 
-Akoum Hellkite {4}{R}{R}
-Creature — Dragon 4/4
-Flying
-Landfall — Whenever a land you control enters, this creature deals 1 damage to any target. If that land is a Mountain, this creature deals 2 damage instead.
-
 Akoum Refuge
 Land
 This land enters tapped.
@@ -2158,10 +2153,6 @@ You may mill two cards. Then return up to two creature cards from your graveyard
 Anowon, the Ruin Sage {3}{B}{B}
 Legendary Creature — Vampire Shaman 4/3
 At the beginning of your upkeep, each player sacrifices a non-Vampire creature of their choice.
-
-Answered Prayers {1}{W}{W}
-Enchantment
-Whenever a creature you control enters, you gain 1 life. If this enchantment isn't a creature, it becomes a 3/3 Angel creature with flying in addition to its other types until end of turn.
 
 Ant Queen {3}{G}{G}
 Creature — Insect 5/5
