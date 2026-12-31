@@ -17359,7 +17359,15 @@ defmodule Doppelgang.Oracle do
           {where, ctx} =
             case where do
               {:open, amount} ->
-                {amount, ctx} = settled(amount, "", true, Map.merge(ctx, overrides), ctx)
+                {amount, ctx} =
+                  settled(
+                    amount,
+                    "",
+                    true,
+                    Map.merge(%{ctx | targets: targets, it: nil}, overrides),
+                    ctx
+                  )
+
                 {amount, filter_amounts(ctx, 0, amount)}
 
               where ->
@@ -22437,9 +22445,23 @@ defmodule Doppelgang.Oracle do
 
   # "That card" may be the one just discarded.
   defp settle(:that_card, head, last?, before, ctx) do
-    case settle(:that, head, last?, before, ctx) do
-      :error -> if inspect(before.effects) =~ ":discard", do: {:ok, :discarded}, else: :error
-      settled -> settled
+    settled = settle(:that, head, last?, before, ctx)
+
+    # (Nor is a permanent just targeted "that card".)
+    card? =
+      case settled do
+        {:ok, i} when is_integer(i) ->
+          i == before.it or
+            inspect(Enum.at(ctx.targets, i)) =~ ~r/:(?:creature_)?card_in_/
+
+        settled ->
+          settled != :error
+      end
+
+    cond do
+      card? -> settled
+      inspect(before.effects) =~ ":discard" -> {:ok, :discarded}
+      true -> :error
     end
   end
 
@@ -22491,7 +22513,7 @@ defmodule Doppelgang.Oracle do
             {:ok, it}
 
           _ ->
-            the_target(who, before)
+            the_target(who, ctx)
         end
     end
   end

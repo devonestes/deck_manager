@@ -409,4 +409,24 @@ defmodule Doppelgang.RuleAmountsTest do
     s = play(s, me, "Builder's Bane", [{:x, 3}])
     assert {life(s, me), life(s, them)} == {a - 2, b - 1}
   end
+
+  test "abilities everyone's creatures are given or lose are what may be activated" do
+    {s, me, _, [bear, stalker, basal, _]} =
+      ready(["Grizzly Bears", "Bighorner Rancher", "Plated Sliver", "Victual Sliver"])
+
+    can = fn s, id -> Enum.any?(options(s), &match?({:activate, ^id, _}, &1)) end
+    assert can.(s, basal) and can.(s, stalker) and not can.(s, bear)
+    s = play(s, me, "Humility")
+    refute can.(s, basal) or can.(s, stalker)
+    assert size(s, stalker) == {1, 1}
+  end
+
+  test "\"that spell\" is the one that triggered it, not the target" do
+    {s, me, them, _} = ready(["Mana Cannons"], 6)
+    n = life(s, them)
+    {angel, s} = give(s, me, "Serra Angel")
+    {backlash, s} = give(s, me, "Essence Backlash")
+    s = s |> cast(angel) |> act!({:cast, backlash}) |> choosing([at_player(them)])
+    assert life(s, them) == n - 2
+  end
 end

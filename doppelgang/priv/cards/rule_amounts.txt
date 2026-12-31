@@ -230,3 +230,15 @@ Enchanted creature gets +1/+1 for each of its colors.
 Builder's Bane {X}{X}{R}
 Sorcery
 Destroy X target artifacts. Builder's Bane deals damage to each player equal to the number of artifacts they controlled that were put into a graveyard this way.
+
+Humility {2}{W}{W}
+Enchantment
+All creatures lose all abilities and have base power and toughness 1/1.
+
+Victual Sliver {G}{W}
+Creature — Sliver 2/2
+All Slivers have "{2}, Sacrifice this permanent: You gain 4 life."
+
+Mana Cannons {2}{R}
+Enchantment
+Whenever you cast a multicolored spell, this enchantment deals X damage to any target, where X is the number of colors that spell is.

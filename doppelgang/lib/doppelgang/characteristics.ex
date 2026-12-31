@@ -536,12 +536,11 @@ defmodule Doppelgang.Characteristics do
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
-    # ..."), by printed type or subtype.
+    # ..."), or take them away ("all creatures lose all abilities").
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
-          %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype, :all_type, :your_creatures, :matching],
-          Map.has_key?(static, :abilities),
+          %{affects: {_kind, _} = affects} = static <- statics,
+          Map.has_key?(static, :abilities) or Map.has_key?(static, :loses_abilities),
           o <- battlefield,
           affects?(game, a, affects, o),
           do: o.id
