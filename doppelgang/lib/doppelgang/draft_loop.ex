@@ -69,7 +69,7 @@ defmodule Doppelgang.DraftLoop do
     do: "#{inspect(p)}, #{if net, do: "pick network", else: "no pick network"}"
 
   def initial(ctx, cfg),
-    do: with_archetypes(ctx, %{drafter: Drafter.heuristic(), value: PlayStart.judge(cfg.dir)})
+    do: with_archetypes(ctx, %{drafter: Drafter.heuristic(), value: PlayStart.judge(cfg[:dir])})
 
   def externals(ctx) do
     for {name, drafter} <- TrainEnv.external_drafters(ctx),

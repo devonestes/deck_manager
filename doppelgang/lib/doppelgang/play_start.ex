@@ -34,6 +34,8 @@ defmodule Doppelgang.PlayStart do
   def dir(dir), do: Path.join(dir, "start")
 
   @doc "The deck judge a loop in `stage_dir` (`<dir>/draft`, `<dir>/build`) begins with."
+  def judge(nil), do: DeckModel.load()
+
   def judge(stage_dir) do
     file = stage_dir |> Path.dirname() |> dir() |> Path.join("deck_value.etf")
     if File.exists?(file), do: DeckModel.load(file), else: DeckModel.load()

@@ -71,7 +71,7 @@ defmodule Doppelgang.BuildLoop do
     do: "#{inspect(p)}, #{if s, do: "student network", else: "no student network"}"
 
   def initial(ctx, cfg),
-    do: with_archetypes(ctx, %{builder: Builder.new([], value: PlayStart.judge(cfg.dir))})
+    do: with_archetypes(ctx, %{builder: Builder.new([], value: PlayStart.judge(cfg[:dir]))})
 
   # The builder the table already uses, where there is one (the archetype builder of a set with 17Lands data).
   def externals(ctx) do
