@@ -2796,10 +2796,6 @@ Muscle Burst {1}{G}
 Instant
 Target creature gets +X/+X until end of turn, where X is 3 plus the number of cards named Muscle Burst in all graveyards.
 
-Muscle Sliver {1}{G}
-Creature — Sliver 1/1
-All Sliver creatures get +1/+1.
-
 Mwonvuli Ooze {G}
 Creature — Ooze 1+*/1+*
 Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay {2} for each age counter on it.)

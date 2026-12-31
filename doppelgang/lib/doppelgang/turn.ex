@@ -271,7 +271,20 @@ defmodule Doppelgang.Turn do
     Enum.any?(s.effects, &(match?(%{skip_combat_of: ^p}, &1) and &1.since < s.turn))
   end
 
+  # 500.11: a step or phase someone skips ("{:skip_next, step, who}"): nothing of it happens, what
+  # was to be skipped is, and the next one is there.
   defp enter(s, step) do
+    case Enum.find(s.effects, &(Map.get(&1, :skips) == {s.active, step})) do
+      nil ->
+        entered(s, step)
+
+      skip ->
+        step = if step == :beginning_of_combat, do: :end_of_combat, else: step
+        end_step(%{s | step: step, effects: List.delete(s.effects, skip)})
+    end
+  end
+
+  defp entered(s, step) do
     %{s | step: step, passed: MapSet.new(), priority: nil}
     |> State.event({:step, step})
     |> start(step)
@@ -983,15 +996,33 @@ defmodule Doppelgang.Turn do
 
       :aura in o.card.subtypes ->
         Target.matches?(s, host, o.card.enchant, o.controller, o.id) and
-          not Characteristics.protected_from?(s, host, o)
+          not removed?(s, host, o)
 
       # 301.5c: an Equipment that's also a creature can't be attached to one (with reconfigure
       # it isn't a creature while it is).
       true ->
         :equipment in Characteristics.subtypes(s, o) and
           Characteristics.creature?(s, host) and not Characteristics.creature?(s, o) and
-          not Characteristics.protected_from?(s, host, o)
+          not removed?(s, host, o)
     end
+  end
+
+  # 702.16d-e: by its host's protection from it, unless what gives that says it doesn't remove it
+  # (`Card.stays_attached`).
+  defp removed?(s, host, o) do
+    keeps? = fn a ->
+      case a.card.stays_attached do
+        nil -> false
+        :self -> a.id == o.id
+        :auras -> :aura in o.card.subtypes
+      end
+    end
+
+    Characteristics.protected_from?(s, host, o) and
+      case Enum.split_with(Characteristics.static_sources(s), keeps?) do
+        {[], _} -> true
+        {_, others} -> Characteristics.protected_from?(%{s | statics: others}, host, o)
+      end
   end
 
   # 704.5q: a permanent with both +1/+1 and -1/-1 counters on it loses N of each, N the
@@ -1078,6 +1109,13 @@ defmodule Doppelgang.Turn do
          do: State.update_player(s, o.controller, &%{&1 | blessing: true}),
          else: s
     end)
+  end
+
+  @doc "702.131: the city's blessing for a player with ten or more permanents."
+  def blessed(s, p) do
+    if Enum.count(s.battlefield, &(&1.controller == p)) >= 10,
+      do: State.update_player(s, p, &%{&1 | blessing: true}),
+      else: s
   end
 
   # Storied, in the same way: three or more artifacts, legendaries, and/or Sagas.
@@ -1188,6 +1226,8 @@ defmodule Doppelgang.Turn do
   # "Until the end of your next turn."
   defp lasting?(s, %{until: {:end_of_turn, turn}}), do: s.turn < turn
   defp lasting?(_s, %{until: {:next_turn, _}}), do: true
+  # Until it's skipped.
+  defp lasting?(_s, %{skips: _}), do: true
   # Until the turn whose combat phases they are is over.
   defp lasting?(s, %{skip_combat_of: p, since: turn}), do: not (s.active == p and s.turn > turn)
   # Until a permanent leaves the battlefield (it ends as it does, `State`).

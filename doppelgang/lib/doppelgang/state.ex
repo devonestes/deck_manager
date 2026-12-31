@@ -334,14 +334,18 @@ defmodule Doppelgang.State do
 
   # 611.2b: "for as long as you control ~" ends as another player gains control of it.
   defp end_effects(%{effects: [_ | _]} = s, {:gain_control, p, id}) do
-    over? = &match?(%{until: {:leaves, ^id}, controlled_by: q} when q != p, &1)
-    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+    over? =
+      &match?(
+        %{until: {kind, ^id}, controlled_by: q} when q != p and kind in [:leaves, :while_tapped],
+        &1
+      )
+
+    end_those(s, over?)
   end
 
   # "For as long as ~ remains tapped."
   defp end_effects(%{effects: [_ | _]} = s, {:becomes_untapped, id}) do
-    over? = &match?(%{until: {:while_tapped, ^id}}, &1)
-    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+    end_those(s, &match?(%{until: {:while_tapped, ^id}}, &1))
   end
 
   # "For as long as it has a flood counter on it."
@@ -355,6 +359,19 @@ defmodule Doppelgang.State do
   end
 
   defp end_effects(s, _event), do: s
+
+  # (Control one of them took goes back.)
+  defp end_those(s, over?) do
+    case Enum.split_with(s.effects, over?) do
+      {[], _} ->
+        s
+
+      {ended, left} ->
+        ended
+        |> Enum.filter(&is_map_key(&1, :control))
+        |> Enum.reduce(%{s | effects: left}, &give_back(&2, &1))
+    end
+  end
 
   # 614.1c, 508.4: "If a creature you control would enter while you control an attacking creature,
   # instead it enters tapped and attacking." (`player_has: :enters_attacking`): the player, or a
@@ -390,6 +407,19 @@ defmodule Doppelgang.State do
     do:
       Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1)) or
         player_has?(s, p, :hand_revealed)
+
+  @doc "701.9b: `n` cards of `p`'s hand, at random."
+  def discard_random(s, p, n) do
+    {keyed, rng} =
+      Enum.map_reduce(hand(s, p), s.rng, fn o, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, o.id}, rng}
+      end)
+
+    for {_, id} <- keyed |> Enum.sort() |> Enum.take(n), reduce: %{s | rng: rng} do
+      s -> s |> discard(p, id) |> elem(1)
+    end
+  end
 
   @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
   def look_at_hand(s, p, q) do
@@ -1136,9 +1166,9 @@ defmodule Doppelgang.State do
   something, as another card type). `:attached` says `:with` attaches it.
   """
   def put_onto_battlefield(s, owner, from, id, opts \\ []) do
-    p = opts[:controller] || owner
-    aura? = unattached_aura?(s, owner, from, id, opts)
     entering = opts[:face] || card_in(s, owner, from, id)
+    p = entering_controller(s, entering, opts[:controller] || owner)
+    aura? = unattached_aura?(s, owner, from, id, opts)
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
     # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
@@ -1149,6 +1179,10 @@ defmodule Doppelgang.State do
        do: {nil, s},
        else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
   end
+
+  @doc "110.2a: who controls a permanent that `p` puts onto the battlefield: them, unless it says otherwise."
+  def entering_controller(s, %{enters_under: :opponent}, p), do: next_player(s, p)
+  def entering_controller(_s, _card, p), do: p
 
   defp whole_card_in(s, owner, zone, id),
     do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()

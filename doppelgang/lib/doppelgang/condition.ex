@@ -718,11 +718,24 @@ defmodule Doppelgang.Condition do
   # 106.7: a land they control could produce mana of that type: one of its mana abilities would
   # make it, whatever that costs. (Not one that asks the same of other lands, 106.7b: two of them
   # would ask each other for ever.)
-  def holds?(game, {:lands_could_produce, colour}, player, _object) do
+  def holds?(game, {:lands_could_produce, colour}, player, object),
+    do:
+      holds?(
+        game,
+        {:could_produce, {:permanent, [types: [:land], controller: :you]}, colour},
+        player,
+        object
+      )
+
+  # The same of whatever fits ("a Gate you control", "a land an opponent controls").
+  def holds?(game, {:could_produce, requirement, colour}, player, _object) do
     Enum.any?(game.battlefield, fn o ->
-      o.controller == player and :land in Doppelgang.Characteristics.types(game, o) and
+      Doppelgang.Target.matches?(game, o, requirement, player, nil) and
         Enum.any?(Doppelgang.Characteristics.abilities(game, o), fn
-          %{condition: {:lands_could_produce, _}} ->
+          %{condition: {asks, _}} when asks == :lands_could_produce ->
+            false
+
+          %{condition: {:could_produce, _, _}} ->
             false
 
           %{kind: :mana, chosen: chosen} ->
@@ -755,6 +768,8 @@ defmodule Doppelgang.Condition do
     spell != nil and spell.treasure_mana >= n
   end
 
+  # Of the spell or ability itself, as it resolves.
+  def holds?(_game, {:treasure_mana_spent, n}, _player, %{treasure_mana: spent}), do: spent >= n
   def holds?(_game, {:treasure_mana_spent, _n}, _player, _object), do: false
   def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
 
@@ -766,6 +781,21 @@ defmodule Doppelgang.Condition do
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
 
   def holds?(game, {:life_at_most, n}, player, _object), do: game.players[player].life <= n
+
+  def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
+    do: Enum.any?(game.order, &(&1 != player and length(game.players[&1].graveyard) >= n))
+
+  def holds?(game, :most_cards_in_hand, player, _object) do
+    size = &cards(game.players[&1].hand)
+    Enum.all?(game.order, &(&1 == player or size.(&1) < size.(player)))
+  end
+
+  def holds?(game, {:graveyard_mana_values_at_least, n}, player, _object) do
+    values = for o <- game.players[player].graveyard, uniq: true, do: Card.mana_value(o.card)
+    length(values) >= n
+  end
+
+  def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))
@@ -845,6 +875,7 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
+  def holds?(_game, {:source_is, :monstrous}, _player, %Doppelgang.Object{} = o), do: o.monstrous
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
   # "You own a card in exile that has an Adventure."
   def holds?(game, {:owns_in_exile, filters}, player, _object) do
@@ -862,18 +893,12 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:source_is, :solved}, _player, %Doppelgang.Object{} = o), do: o.solved
   def holds?(_game, {:source_is, :renowned}, _player, %Doppelgang.Object{} = o), do: o.renowned
-  def holds?(_game, {:source_is, :monstrous}, _player, %Doppelgang.Object{} = o), do: o.monstrous
 
   # 724.
   def holds?(game, {:monarch_is, :nobody}, _player, _object), do: game.monarch == nil
 
   def holds?(game, {:monarch_is, :opponent}, player, _object),
     do: game.monarch not in [nil, player]
-
-  def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
-
-  def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
-    do: Enum.any?(game.players, fn {p, o} -> p != player and length(o.graveyard) >= n end)
 
   def holds?(game, {:step_in, steps}, _player, _object), do: game.step in steps
 

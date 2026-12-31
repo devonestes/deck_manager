@@ -2266,6 +2266,14 @@ defmodule Doppelgang.Casting do
         do: o.id
   end
 
+  # (Only revealed from the hand: any of these.)
+  def beholdable(s, p, {:behold, {:reveal, subtypes}}, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(subtypes, &(&1 in o.card.subtypes)),
+        do: o.id
+  end
+
   def beholdable(s, p, {:behold, subtype}, self) do
     for(
       o <- s.battlefield,
@@ -3120,6 +3128,8 @@ defmodule Doppelgang.Casting do
     %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
     counters = for {:remove_counters, kind, :x} <- costs, do: kind
+    # "Remove all pain counters from this": that many.
+    all = for {:remove_counters, kind, :all} <- costs, do: kind
     s = Mana.spending(s, ability)
 
     except =
@@ -3133,6 +3143,7 @@ defmodule Doppelgang.Casting do
       mana = with_x(mana, n, colour)
 
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
+        Enum.all?(all, &(Map.get(State.permanent(s, source).counters, &1, 0) == n)) and
         Mana.affordable?(paying, p, mana, except) and
         ({:life_x} not in costs or State.player(paying, p).life >= n) and
         ({:energy, :x} not in costs or State.player(s, p).energy >= n) and
@@ -3149,7 +3160,8 @@ defmodule Doppelgang.Casting do
         object = %Object{id: source, card: ability.card}
         x_choices(s, p, named, ability.ability.targets, object)
       else
-        Enum.find(20..least//-1, least, payable?)..least//-1
+        there = for kind <- all, do: Map.get(State.permanent(s, source).counters, kind, 0)
+        Enum.find(Enum.max([20 | there])..least//-1, least, payable?)..least//-1
       end
 
     # Those with as many targets as they ask for ("Untap X target lands").
@@ -3650,7 +3662,10 @@ defmodule Doppelgang.Casting do
     energy = Enum.sum(for {:energy, n} <- costs, is_integer(n), do: n)
 
     # (119.4b: a player whose life total is below 0 pays 0 life all the same.)
+    random = Enum.sum(for {:discard_random, n} <- costs, do: n)
+
     State.can_pay_life?(s, p, life) and State.player(s, p).energy >= energy and
+      (random == 0 or Enum.count(State.hand(s, p), &(&1.id != self)) >= random) and
       hand_pays?(s, p, choices, source, self) and
       random_left?(s, p, costs, choices, self) and
       choices

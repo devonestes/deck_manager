@@ -35,3 +35,10 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - two "any number of" targets in one ability, the first effect reaching both: Filigree Vector
 - "as long as it has defender", which asks of its own keywords as they are worked out: Manor Gargoyle
 - what a countered spell was, asked once it has left the stack: Glorious Gale; Jace's Defeat
+- "that creature" is what the spell targets, not the spell: Loki, God of Lies
+- "its power" of whichever of two creatures attacked: Tanuki Transplanter
+- counters removed from what granted the ability, to pay for it: Hankyu
+- cards drawn this way by others: Communal Brewing
+- a card in a graveyard with less power than the permanent: Mirko, Obsessive Theorist
+- a payment for each counter removed, not one for all: Delaying Shield
+- each creature by itself gets something and must be blocked, read of the spell since rules were joined: Joraga Invocation

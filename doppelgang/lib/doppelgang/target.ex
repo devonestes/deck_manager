@@ -217,6 +217,7 @@ defmodule Doppelgang.Target do
           # 113.3b-c.
           :triggered -> not Map.has_key?(o.ability, :costs)
           :activated -> Map.has_key?(o.ability, :costs)
+          other -> stack_filters?(game, o, [other], caster)
         end),
         do: {:spell, o.id}
   end
@@ -858,6 +859,16 @@ defmodule Doppelgang.Target do
 
   defp related?(_game, :different, first, other), do: first != other
 
+  # "Another target creature with the same controller".
+  defp related?(game, :same_controller, {:permanent, a}, {:permanent, b}),
+    do: a != b and permanent_of(game, a).controller == permanent_of(game, b).controller
+
+  # 202.3: "with equal or lesser mana value".
+  defp related?(game, :no_greater_mana_value, {:permanent, a}, {:permanent, b}) do
+    [a, b] = for id <- [a, b], do: Enum.find(game.battlefield, &(&1.id == id))
+    a != nil and b != nil and mana_value(game, b) <= mana_value(game, a)
+  end
+
   defp related?(_game, _relation, _first, _other), do: false
 
   defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
@@ -1323,13 +1334,19 @@ defmodule Doppelgang.Target do
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
   defp holds?(game, o, {:power_than_source, than}, _caster, source) do
-    case source && State.permanent(game, source) do
+    # 113.7a: as it last was, once it's gone ("Sacrifice ~: Creatures with lesser power ...").
+    own =
+      case source && State.permanent(game, source) do
+        nil -> with({n, _} <- get_in(game.last_known, [source, :power_toughness]), do: n)
+        source -> Characteristics.power(game, source)
+      end
+
+    case own do
       nil ->
         false
 
-      source ->
+      own ->
         power = Characteristics.power(game, o)
-        own = Characteristics.power(game, source)
 
         Characteristics.creature?(game, o) and
           if(than == :less, do: power < own, else: power > own)
@@ -1515,6 +1532,20 @@ defmodule Doppelgang.Target do
   defp holds?(_game, o, :attached_to_source, _caster, source),
     do: source != nil and o.attached_to == source
 
+  # 509.1h: an attacker something was declared to block.
+  defp holds?(game, o, :blocked, _caster, _source),
+    do: Enum.any?(game.blocks, fn {_, attacker} -> attacker == o.id end)
+
+  # "Blocking ~", "blocked by ~", or either.
+  defp holds?(game, o, {:combat_with, how, who}, _caster, source) do
+    id = with({:permanent, id} <- who, do: id, else: (_ -> source))
+
+    Enum.any?(game.blocks, fn {blocker, attacker} ->
+      (how != :blocked_by and {blocker, attacker} == {o.id, id}) or
+        (how != :blocking and {blocker, attacker} == {id, o.id})
+    end)
+  end
+
   # Counters of that kind the player put on it this turn (122.6a).
   defp holds?(game, o, {:counters_put_this_turn, kind}, caster, _source) do
     id = o.id
@@ -1619,6 +1650,21 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, _o, {:attached_to, _}, _caster, _source), do: false
 
+  # 113.1: no rules text, printed or gained, or what it had taken away.
+  defp holds?(game, o, :no_abilities, _caster, _source) do
+    (card_holds?(o.card, :no_abilities) or Characteristics.abilities_lost?(game, o)) and
+      Characteristics.keywords(game, o) == [] and Characteristics.abilities(game, o) == [] and
+      Characteristics.triggers(game, o) == []
+  end
+
+  # "Attached to a creature you control".
+  defp holds?(game, o, {:host_is, requirement}, caster, source) do
+    case is_integer(o.attached_to) && Enum.find(game.battlefield, &(&1.id == o.attached_to)) do
+      %{} = host -> matches?(game, host, requirement, caster, source)
+      _ -> false
+    end
+  end
+
   defp holds?(game, o, {:min_toughness, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) >= n
 
@@ -1701,6 +1747,14 @@ defmodule Doppelgang.Target do
     do: not holds?(game, o, {:named, :self}, caster, source)
 
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
+
+  # 303.4: of the player the source is attached to, or was last.
+  defp holds?(game, o, {:controller, :enchanted_player}, _caster, source) do
+    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
+      %{attached_to: {:player, p}} -> o.controller == p
+      _ -> false
+    end
+  end
 
   # 108.3: "permanents you don't own".
   defp holds?(_game, o, {:owner, :opponent}, caster, _source), do: o.owner != caster

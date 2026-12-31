@@ -624,6 +624,7 @@ defmodule Doppelgang.Oracle.Object do
 
   defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
   defp adjective([{:word, "unblocked"} | rest]), do: {:unblocked, rest}
+  defp adjective([{:word, "blocked"} | rest]), do: {:blocked, rest}
   defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
 
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
@@ -1015,6 +1016,27 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
 
+  # 303.4: of the player the source is attached to.
+  defp qualifier([{:word, "enchanted"}, {:noun, :player}, {:word, "controls"} | rest]),
+    do: {{:controller, :enchanted_player}, rest}
+
+  defp qualifier([
+         {:word, "that's"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
+  defp qualifier([
+         {:word, "that"},
+         {:word, "are"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
   # A player who is a target, or the one last mentioned: worked out by the effect.
   defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "controls"} | rest])
        when noun in [:player, :opponent],
@@ -1210,6 +1232,34 @@ defmodule Doppelgang.Oracle.Object do
   # "An Equipment attached to ~".
   defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
     do: {:attached_to_source, rest}
+
+  # 509.1g-h: "creatures blocking ~", "blocked by ~", "blocking or blocked by ~".
+  defp qualifier([
+         {:word, "blocking"},
+         {:word, "or"},
+         {:word, "blocked"},
+         {:word, "by"},
+         :self | rest
+       ]),
+       do: {{:combat_with, :either, :source}, rest}
+
+  defp qualifier([{:word, "blocking"}, :self | rest]),
+    do: {{:combat_with, :blocking, :source}, rest}
+
+  defp qualifier([{:word, "blocked"}, {:word, "by"}, :self | rest]),
+    do: {{:combat_with, :blocked_by, :source}, rest}
+
+  # "Target Aura attached to a creature", "Auras attached to permanents you control".
+  defp qualifier([{:word, "attached"}, {:word, "to"} | rest]) do
+    with {:ok, %__MODULE__{determiner: d} = host, rest} when d in [:a, nil] <- parse(rest),
+         {:ok, requirement} <- requirement(host),
+         kind when kind in [:creature, :permanent] <-
+           if(is_tuple(requirement), do: elem(requirement, 0), else: requirement) do
+      {{:host_is, requirement}, rest}
+    else
+      _ -> nil
+    end
+  end
 
   # "Each creature you control that you've put one or more +1/+1 counters on this turn".
   defp qualifier([
@@ -1953,6 +2003,9 @@ defmodule Doppelgang.Oracle.Object do
 
   defp kind([[{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, [:triggered | filters]}}
+
+  defp kind([[{:noun, :activated}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, [:activated | filters]}}
 
   defp kind([[{:noun, :spell}]] = nouns, filters) do
     with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}

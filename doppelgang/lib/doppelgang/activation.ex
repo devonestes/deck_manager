@@ -178,7 +178,8 @@ defmodule Doppelgang.Activation do
   # Whether X is chosen for the cost ({X} in it, or "−X").
   defp x_cost?(cost),
     do:
-      :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
+      :X in mana(cost) or
+        Enum.any?(cost, &match?({:remove_counters, _, n} when n in [:x, :all], &1)) or
         Casting.x_choice?(cost) or {:discard_x} in cost or
         Enum.any?(cost, &(&1 in [{:life_x}, {:energy, :x}] or Casting.x_many?(&1)))
 
@@ -515,10 +516,7 @@ defmodule Doppelgang.Activation do
 
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
-
-  defp payable?(s, p, _o, {:discard_random, n}, _except),
-    do: length(State.hand(s, p)) >= n
-
+  defp payable?(s, p, _o, {:discard_random, n}, _except), do: length(State.hand(s, p)) >= n
   defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :bottom_from_graveyard, _except), do: true
@@ -535,7 +533,8 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :return_self, _except), do: true
 
   # 107.3: X may be 0.
-  defp payable?(_s, _p, _o, {:remove_counters, _kind, :x}, _except), do: true
+  defp payable?(_s, _p, _o, {:remove_counters, _kind, n}, _except) when n in [:x, :all],
+    do: true
 
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
@@ -824,7 +823,16 @@ defmodule Doppelgang.Activation do
 
   # Removing counters of a kind from the source. ("Remove a counter", of any kind, is a
   # choice its controller makes: `Doppelgang.Casting`.)
-  defp pay(s, {:remove_counters, kind, :x}, source, %{x: n}),
+  # (All of them: X is how many there are, `Casting.ability_x_values/5`.)
+  # (One paid by the permanent that granted the ability: no X was asked for.)
+  defp pay(s, {:remove_counters, kind, :all}, source, %{x: nil}) do
+    case State.permanent(s, source) do
+      %{counters: %{^kind => n}} when n > 0 -> remove_counters(s, source, kind, n)
+      _ -> s
+    end
+  end
+
+  defp pay(s, {:remove_counters, kind, how}, source, %{x: n}) when how in [:x, :all],
     do: if(n > 0, do: remove_counters(s, source, kind, n), else: s)
 
   defp pay(s, {:remove_counters, kind, n}, source, _ability),

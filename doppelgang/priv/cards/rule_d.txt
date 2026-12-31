@@ -429,11 +429,6 @@ Artifact
 As this artifact enters, choose an opponent.
 At the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is the number of cards in their hand minus 4.
 
-Serra Ascendant {W}
-Creature — Human Monk 1/1
-Lifelink (Damage dealt by this creature also causes you to gain that much life.)
-As long as you have 30 or more life, this creature gets +5/+5 and has flying.
-
 Order of Sacred Dusk {6}{W}{B}
 Creature — Vampire Knight 5/5
 Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
@@ -570,11 +565,6 @@ Death Watch {B}
 Enchantment — Aura
 Enchant creature
 When enchanted creature dies, its controller loses life equal to its power and you gain life equal to its toughness.
-
-Curse of the Bloody Tome {2}{U}
-Enchantment — Aura Curse
-Enchant player
-At the beginning of enchanted player's upkeep, that player mills two cards.
 
 Wavebreak Hippocamp {2}{U}
 Enchantment Creature — Horse Fish 2/2

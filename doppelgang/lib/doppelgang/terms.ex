@@ -94,7 +94,7 @@ defmodule Doppelgang.Terms do
          counters_changed)a,
     # A life total goes up, down, or to a number.
     changes_life:
-      ~w(set_life life_x exchange_life gain_life opponents_gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
+      ~w(exchange_life_with set_life life_x exchange_life gain_life opponents_gain_life gain_life_equal_to lose_life lose_life_equal pay_life pay_any_life)a,
     # Counters are taken off permanents.
     spends_counters:
       ~w(remove_counter_of_choice remove_any_counters remove_counter_each remove_counters remove_one_counter
@@ -142,7 +142,7 @@ defmodule Doppelgang.Terms do
       ~w(treasures_for_discovered create_card_token life_rounds create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(put_counters_divided more_loyalty gains_other_abilities counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
+      ~w(put_counters_divided more_loyalty gains_other_abilities counters_of_keywords put_counters move_one_counter transfer_counters counters_moved double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
@@ -153,7 +153,8 @@ defmodule Doppelgang.Terms do
     removes:
       ~w(bites_together exile_linked damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses pick_some pick_rest sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
-    taps: ~w(remove_from_combat skip_combats detain skip_untap cant_untap deals_no_damage)a,
+    taps:
+      ~w(remove_from_combat skip_next skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
     ramps:
       ~w(search_land add_mana add_mana_of firebend untap_lands reveal_top_land keep_mana mana_extra)a,
@@ -195,17 +196,18 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
+      ~w(each_as as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
          delayed_about each_card each_token ids if_target in_exile instead must of_targeting one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
          card_exiled_with_source countered_source dealt_by pair vote_for mana_costs several
          name_unlike as_player harness)a,
     # Attaching and unattaching: the Equipment or Aura and what it gives are read where they are.
-    attaching: ~w(attach_to_token attached_to unattach unattach_when_lost granter)a,
+    attaching:
+      ~w(attach_these host_is attach_to_token attached_to unattach unattach_when_lost granter)a,
     # Where cards that were looked at, revealed or exiled end up afterwards, and tidying a library.
     afterwards:
-      ~w(reveal_from_hand explore_after top_to turn_exiled_up reveal_top_card exiled_enters_tapped hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
+      ~w(exiled_with_to reveal_from_hand explore_after top_to turn_exiled_up reveal_top_card exiled_enters_tapped hands_to_library championed then_exile_subject put_back return_exiled return_cards exile_from_hand exile_namesakes exile_with_namesakes
          exile_with_counter exile_suspended shuffle_library into_library put_in_graveyard
          put_source_from_hand exiling_face_down reveal_looked exile_hand reveal_some_choose
          owner_puts_top_permanent)a,
@@ -213,20 +215,20 @@ defmodule Doppelgang.Terms do
     # again, what a spell notes as it is cast, a battle's defense number, the wrapper of "as long as",
     # the game begun again, and events that only start triggers.
     rare:
-      ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
+      ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control exchange_zones enters_under stays_attached tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
       ~w(loses_printed unsuspect cant_be_suspected give_control strive choose_secretly shield megamorph morph_cost shield_divided damage_spill unpreventable_by_this shield_from_creatures within_controllers_graveyard reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
-      ~w(spells_uncountered against_source shares_colour not_targeted_by blocks_shadow extra_blocks host_of_source landwalk_ignored unblocked_attack turn_face_down assigns_none assigns_unblocked blocks_any_number landwalk_of activated_by cant_block_it blocked_only_by not_blocked_by next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
+      ~w(spells_uncountered against_source shares_colour not_targeted_by blocks_shadow extra_blocks host_of_source landwalk_ignored unblocked_attack turn_face_down assigns_none assigns_unblocked blocks_any_number landwalk_of activated_by cant_block_it blocked_only_by not_blocked_by next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted blocked combat_with
          activate dilemma)a,
     # The number a static ability's count starts from; the bonus itself is read.
     static_counting: ~w(base_amount)a,
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(controls_more in_steps attackers_declared adventure owns_in_exile sources_dealt_at_least subjects_from suspected enchanted face_down made_fits exiled_this_way_at_most initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold others_and_in_graveyard graveyard_permanent_types_at_least subjects_unpaid
+      ~w(controls_more in_steps attackers_declared adventure owns_in_exile sources_dealt_at_least subjects_from suspected enchanted face_down made_fits exiled_this_way_at_most initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold others_and_in_graveyard graveyard_permanent_types_at_least subjects_unpaid could_produce most_cards_in_hand graveyard_mana_values_at_least monstrous opponents_at_least opponent_graveyard_at_least
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least

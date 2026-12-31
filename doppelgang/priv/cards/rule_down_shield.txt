@@ -174,10 +174,6 @@ Defender (This creature can't attack.)
 {3}: Turn this creature face down.
 Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
 
-Moat {2}{W}{W}
-Enchantment
-Creatures without flying can't attack.
-
 Shore Snapper {2}{B}
 Creature — Beast 2/2
 {U}: This creature gains islandwalk until end of turn. (It can't be blocked as long as defending player controls an Island.)
@@ -271,10 +267,6 @@ Flame Wave deals 4 damage to target player or planeswalker and each creature tha
 Cleansing Beam {4}{R}
 Instant
 Radiance — Cleansing Beam deals 2 damage to target creature and each other creature that shares a color with it.
-
-Battle-Scarred Goblin {1}{R}
-Creature — Goblin Warrior 2/2
-Whenever this creature becomes blocked, it deals 1 damage to each creature blocking it.
 
 Karplusan Strider {3}{G}
 Creature — Yeti 3/4

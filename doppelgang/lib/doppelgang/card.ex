@@ -563,6 +563,8 @@ defmodule Doppelgang.Card do
     # Mayhem: an alternative cost to cast it from the graveyard the turn it was discarded.
     mayhem: nil,
     escapes_with: %{},
+    enters_under: nil,
+    stays_attached: nil,
     retrace: false,
     rebound: false,
     # 702.62: suspend, `{time_counters, cost}`: exiled from the hand for its cost with that many
