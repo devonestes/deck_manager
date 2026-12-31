@@ -1276,6 +1276,26 @@ defmodule Doppelgang.Oracle.Object do
     end
   end
 
+  # "With power X or less" (107.3): X, wherever it's said what that is.
+  defp qualifier([
+         {:word, "with"},
+         {:word, stat},
+         {:number, :x},
+         {:word, "or"},
+         {:word, way} | rest
+       ])
+       when stat in ["power", "toughness"] and way in ["less", "greater"] do
+    kind =
+      case {stat, way} do
+        {"power", "less"} -> :max_power
+        {"power", "greater"} -> :min_power
+        {"toughness", "less"} -> :max_toughness
+        {"toughness", "greater"} -> :min_toughness
+      end
+
+    {{kind, :x}, rest}
+  end
+
   # "With power or toughness 2 or less": either is.
   defp qualifier([
          {:word, "with"},

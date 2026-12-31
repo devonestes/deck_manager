@@ -1249,7 +1249,7 @@ defmodule Doppelgang.Casting do
             do: x_values(s, p, card, nil, mana, :any) != [],
             # 107.3b: X is 0 for a spell cast without paying for it.
             else:
-              (enough_targets?(s, p, x_targets(Card.targets(card), 0), nil, card) and
+              (enough_targets?(s, p, x_targets(s, p, Card.targets(card), 0), nil, card) and
                  affordable?(after_life, p, card, mana)) or
                 (kicked_targets?(s, p, card, nil) and
                    affordable?(
@@ -1662,8 +1662,13 @@ defmodule Doppelgang.Casting do
 
   def reduction(_s, _p, {:if_targets, _requirement}), do: 0
 
+  # Any other amount.
+  def reduction(s, p, {:amount, amount}), do: Doppelgang.Resolution.amount_for(s, p, nil, amount)
+
   def reduction(s, p, {:if, condition}),
     do: if(Condition.holds?(s, condition, p), do: 1, else: 0)
+
+  def reduction(s, p, amount), do: reduction(s, p, {:amount, amount})
 
   @doc """
   107.3: the values X may take as `card` is cast (`id` once it's on the
@@ -1706,9 +1711,9 @@ defmodule Doppelgang.Casting do
             p,
             card,
             with_x(mana, &1),
-            x_targets(targets, &1)
+            x_targets(s, p, targets, &1)
           ) and
-          enough_targets?(s, p, x_targets(targets, &1), id, card))
+          enough_targets?(s, p, x_targets(s, p, targets, &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
@@ -1727,6 +1732,14 @@ defmodule Doppelgang.Casting do
 
   # "X can't be 0": only if X is to be paid.
   defp least_x(card, mana), do: if(:X in mana, do: card.x_min, else: 0)
+
+  @doc "\"X damage divided ..., where X is ...\": how much there is to divide, as it's announced."
+  def with_worth(s, p, source, {:divided, r, {:amount, amount}}) do
+    amount = with {:as_cast, amount} <- amount, do: amount
+    {:divided, r, Doppelgang.Resolution.amount_for(s, p, source, amount)}
+  end
+
+  def with_worth(_s, _p, _source, requirement), do: requirement
 
   @doc """
   601.2d: an ability's "divided as you choose among any number of targets" is chosen as a
@@ -1811,7 +1824,7 @@ defmodule Doppelgang.Casting do
 
     for id <- choosable(s, p, named, source.id, nil),
         n = Target.mana_value(s, State.permanent(s, id)),
-        enough_targets?(s, p, x_targets(targets, n), {:source, source.id}, source.card),
+        enough_targets?(s, p, x_targets(s, p, targets, n), {:source, source.id}, source.card),
         uniq: true do
       n
     end
@@ -1852,8 +1865,10 @@ defmodule Doppelgang.Casting do
   # Target requirements once X is `n`: "X target creature cards" is `n` targets,
   # "with mana value X" is `n`; "any number of targets" (dividing damage, 601.2d) is up
   # to `n` (`{:any_number, requirement, n}`).
-  defp x_targets(requirements, n) do
-    Enum.flat_map(requirements, fn
+  defp x_targets(s, p, requirements, n) do
+    requirements
+    |> Enum.map(&with_worth(s, p, nil, &1))
+    |> Enum.flat_map(fn
       {:x_times, r} -> List.duplicate(r, n)
       {:divided, r} -> [{:any_number, r, n}]
       {:divided, {:most, k, r}, amount} -> [{:any_number, r, min(k, amount)}]
@@ -2024,7 +2039,7 @@ defmodule Doppelgang.Casting do
     card.additional_kicks == false or card.spell == nil or
       case kicks(card, paid?) do
         %{spell: %{modes: _}} = card -> modes(s, p, card, id, mode_choices(s, p, card)) != []
-        card -> enough_targets?(s, p, x_targets(Card.targets(card), 0), id, card)
+        card -> enough_targets?(s, p, x_targets(s, p, Card.targets(card), 0), id, card)
       end
   end
 
@@ -2881,7 +2896,7 @@ defmodule Doppelgang.Casting do
         enough_targets?(
           s,
           p,
-          x_targets(ability.ability.targets, n),
+          x_targets(s, p, ability.ability.targets, n),
           {:source, ability.ability.source},
           ability.card
         ),
@@ -2997,12 +3012,12 @@ defmodule Doppelgang.Casting do
   end
 
   # What targets it may ask for, X being 0 till it's chosen.
-  defp target_lists(_s, _p, _card, [_ | _] = targets), do: [x_targets(targets, 0)]
+  defp target_lists(s, p, _card, [_ | _] = targets), do: [x_targets(s, p, targets, 0)]
   defp target_lists(_s, _p, _card, []), do: [[]]
 
   defp target_lists(s, p, card, nil) do
     case mode_choices(s, p, card) do
-      nil -> [x_targets(Card.targets(card), 0)]
+      nil -> [x_targets(s, p, Card.targets(card), 0)]
       choices -> for chosen <- choices, do: mode_targets(card, chosen)
     end
   end
@@ -4130,7 +4145,7 @@ defmodule Doppelgang.Casting do
       p,
       id,
       in_order(
-        divided_targets(targets),
+        targets |> Enum.map(&with_worth(s, p, source_of(s, id), &1)) |> divided_targets(),
         Enum.flat_map(choices, fn
           :discard_x -> List.duplicate({:cost, :discard, :any}, x || 0)
           {:x_of, one} -> List.duplicate(one, x || 0)
@@ -4148,7 +4163,7 @@ defmodule Doppelgang.Casting do
     requirements =
       case spell.modes do
         nil ->
-          x_targets(targets, spell.x || 0)
+          x_targets(s, p, targets, spell.x || 0)
 
         chosen ->
           wanted = Enum.flat_map(chosen, &Enum.at(spell.card.spell.modes, &1).targets)

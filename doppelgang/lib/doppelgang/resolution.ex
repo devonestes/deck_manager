@@ -5266,6 +5266,105 @@ defmodule Doppelgang.Resolution do
     do: Enum.count(spell.targets, &(match?({:permanent, _}, &1) and gone?(s, &1)))
 
   # The life of another player ("that player loses half their life").
+  # The amount as it is for another player: "the number of cards in that player's hand".
+  defp amount(s, spell, {:as_player, who, amount}) do
+    case who(s, spell, who) do
+      nil -> 0
+      p -> amount(s, %{spell | controller: p}, amount)
+    end
+  end
+
+  # 208.1, 202.3, 122.1: a measure of something, as it is or as it last existed (608.2h);
+  # 107.1b: never less than 0.
+  defp amount(s, spell, {:measure, measure, of}) do
+    case measured(s, spell, of) do
+      nil -> 0
+      object -> max(measure(s, object, measure), 0)
+    end
+  end
+
+  # How much the spell or ability did so far.
+  defp amount(s, spell, {:total_this_way, what}) do
+    Enum.sum(
+      for event <- this_way(s, spell) do
+        case {what, event} do
+          {:damage, {kind, _, _, n}} when kind in [:damage, :combat_damage] -> n
+          {:damage, {:infect_damage, _, _, n, _}} -> n
+          {:life_lost, {:lose_life, _, n}} -> n
+          {:life_gained, {:gain_life, _, n}} -> n
+          _ -> 0
+        end
+      end
+    )
+  end
+
+  # "The greatest number of cards a player discarded this way."
+  defp amount(s, spell, {:most_this_way, kind}) do
+    for({^kind, p, _, _} <- this_way(s, spell), do: p)
+    |> Enum.frequencies()
+    |> Map.values()
+    |> Enum.max(fn -> 0 end)
+  end
+
+  # What it was done to, of these qualities as a card.
+  defp amount(s, spell, {:done_this_way, what, filters}) do
+    done =
+      for event <- this_way(s, spell) do
+        case {what, event} do
+          {:sacrificed, {:sacrifice, _, _, id}} -> found(s, id)
+          {:destroyed, {:leaves, _, _, id, _}} -> found(s, id)
+          {:destroyed, {:dies, _, _, id}} -> found(s, id)
+          {:exiled_from_play, {:leaves, _, _, id, :exile}} -> found(s, id)
+          {:tapped, {:tap, id}} -> found(s, id)
+          {:discarded, {:discard, _, _, id}} -> found(s, id)
+          {:exiled, {:exiled_card, _, id}} -> found(s, id)
+          {:milled, {:mill, _, name}} -> only_card(name)
+          _ -> nil
+        end
+      end
+
+    Enum.count(done, fn
+      nil -> false
+      {:last, %{object: o}} -> done_to?(o, filters, spell)
+      o -> done_to?(o, filters, spell)
+    end)
+  end
+
+  defp amount(s, spell, {:max, a, b}), do: max(amount(s, spell, a), amount(s, spell, b))
+  defp amount(s, spell, :energy), do: State.player(s, spell.controller).energy
+
+  defp amount(s, spell, :exiled_with),
+    do: length(Target.exiled_with(s, spell.ability && spell.ability.source))
+
+  defp amount(s, spell, :tokens_created) do
+    p = spell.controller
+    Enum.count(State.this_turn(s), &match?({:create_token, ^p, _, _}, &1))
+  end
+
+  defp amount(s, spell, {:different_card_values, types}) do
+    for(
+      o <- State.player(s, spell.controller).graveyard,
+      types == :any or Enum.any?(types, &(&1 in o.card.types)),
+      uniq: true,
+      do: Card.mana_value(o.card)
+    )
+    |> length()
+  end
+
+  defp amount(s, spell, {:total_toughness, requirement}),
+    do: Casting.reduction(s, spell.controller, {:total_toughness, requirement})
+
+  defp amount(s, spell, {:party, :you}), do: Doppelgang.Tally.party(s, spell.controller)
+
+  # "The damage dealt to you this turn."
+  defp amount(s, spell, :damage_taken) do
+    you = {:player, spell.controller}
+
+    Enum.sum(
+      for {kind, _, ^you, n} when kind in [:damage, :combat_damage] <- State.this_turn(s), do: n
+    )
+  end
+
   defp amount(s, spell, {:life_of, who}) do
     case who(s, spell, who) do
       nil -> 0
@@ -5467,7 +5566,7 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:toughness, which}) do
     id =
       case which do
-        :source -> spell.ability && spell.ability.source
+        w when w in [:source, :source_card] -> spell.ability && spell.ability.source
         :subject -> spell.ability && spell.ability.subject
         # "Its toughness", of what was sacrificed for the ability.
         :it -> sacrificed_for(s, spell)
@@ -5721,6 +5820,144 @@ defmodule Doppelgang.Resolution do
       {%{} = o, _} -> Characteristics.power(s, o)
       {nil, %{^source => %{power_toughness: {power, _}}}} -> power
       {nil, _} -> spell.card.power || 0
+    end
+  end
+
+  # What's counted all the time can be counted once too.
+  defp amount(s, spell, amount) do
+    source = spell.ability && State.permanent(s, spell.ability.source)
+
+    if Doppelgang.Tally.counts?(amount),
+      do: Doppelgang.Tally.count(s, source || spell, amount),
+      else: raise(ArgumentError, "no such amount: #{inspect(amount)}")
+  end
+
+  # What `{:measure, _, of}` is of: an object where it is, or as it last existed on the
+  # battlefield (`{:last, known}`), or just a card (a name in the events); nil for none.
+  defp measured(s, spell, :source),
+    do: (spell.ability && found(s, spell.ability.source)) || spell
+
+  defp measured(s, spell, :subject), do: spell.ability && found(s, spell.ability.subject)
+
+  defp measured(s, spell, :attached) do
+    case spell.ability && attached_to(s, spell.ability.source) do
+      id when is_integer(id) -> found(s, id)
+      _ -> nil
+    end
+  end
+
+  defp measured(s, spell, i) when is_integer(i) do
+    case Enum.at(spell.targets, i) do
+      {kind, id} when kind in [:permanent, :spell, :card] -> found(s, id)
+      _ -> nil
+    end
+  end
+
+  # (As it resolves, or else as a cost.)
+  defp measured(s, spell, :sacrificed), do: found(s, done(s, spell, :sacrifice))
+  defp measured(s, spell, :discarded), do: found(s, done(s, spell, :discard))
+
+  defp measured(s, spell, :exiled) do
+    with {_owner, id} <- exiled_now(s, spell) || exiled_to_pay(s, spell) || exiled(s, spell),
+         do: found(s, id)
+  end
+
+  defp measured(s, spell, of) when of in [:returned, :milled, :revealed] do
+    Enum.find_value(events_of(s, spell), fn
+      {:return_from_graveyard, _owner, name} when of == :returned -> only_card(name)
+      {:mill, _owner, name} when of == :milled -> only_card(name)
+      {:reveal, _owner, name, _to} when of == :revealed -> only_card(name)
+      _ -> nil
+    end)
+  end
+
+  defp done_to?(o, filters, spell) do
+    Enum.all?(filters, fn
+      :theirs -> o.controller == spell.controller
+      :nontoken -> not o.token
+      filter -> Target.card_holds?(o.card, filter)
+    end)
+  end
+
+  defp only_card(name), do: %Object{id: nil, card: Card.get_any(name)}
+
+  defp done(s, spell, kind) do
+    Enum.find_value(events_of(s, spell), fn
+      {^kind, _, _, id} -> id
+      _ -> nil
+    end) || paid(s, spell, kind)
+  end
+
+  defp exiled_to_pay(s, spell) do
+    s.events
+    |> Enum.take_while(
+      &(not match?({said, _, _, id} when said in [:cast, :activate] and id == spell.id, &1))
+    )
+    |> Enum.reverse()
+    |> Enum.find_value(fn
+      {:exiled_card, owner, id} -> {owner, id}
+      _ -> nil
+    end)
+  end
+
+  # What was sacrificed or discarded first to pay for the spell or ability: its costs are paid
+  # once it's announced (601.2h).
+  defp paid(s, spell, kind) do
+    s.events
+    |> Enum.take_while(
+      &(not match?({said, _, _, id} when said in [:cast, :activate] and id == spell.id, &1))
+    )
+    |> Enum.reverse()
+    |> Enum.find_value(fn
+      {^kind, p, _, id} when p == spell.controller -> id
+      _ -> nil
+    end)
+  end
+
+  defp found(_s, nil), do: nil
+
+  defp found(s, id) do
+    State.permanent(s, id) || last(s.last_known[id]) || Enum.find(s.stack, &(&1.id == id)) ||
+      Enum.find_value(s.players, fn {_, p} ->
+        Enum.find(p.graveyard ++ p.exile ++ p.hand, &(&1.id == id))
+      end)
+  end
+
+  defp last(nil), do: nil
+  defp last(%{power_toughness: _} = known), do: {:last, known}
+  defp last(%{object: o}), do: o
+
+  defp measure(_s, {:last, %{power_toughness: {n, _}}}, :power), do: n || 0
+  defp measure(_s, {:last, %{power_toughness: {_, n}}}, :toughness), do: n || 0
+  defp measure(_s, {:last, _}, kind) when kind in [:power, :toughness], do: 0
+  defp measure(s, {:last, %{object: o}}, kind), do: measure(s, o, kind)
+  defp measure(_s, o, :mana_value), do: Card.mana_value(o.card, o.x)
+
+  # 201.2: the cards in graveyards of the same name.
+  defp measure(s, {:last, %{object: o}}, :namesakes), do: measure(s, o, :namesakes)
+
+  defp measure(s, o, :namesakes) do
+    for {_, player} <- s.players,
+        card <- player.graveyard,
+        card.card.name == o.card.name,
+        reduce: 0 do
+      n -> n + 1
+    end
+  end
+
+  defp measure(s, o, :colours), do: length(Characteristics.colours(s, o))
+
+  defp measure(_s, o, {:counters, :any}), do: o.counters |> Map.values() |> Enum.sum()
+  defp measure(_s, o, {:counters, kind}), do: Map.get(o.counters, kind, 0)
+
+  defp measure(s, o, kind) do
+    if State.permanent(s, o.id) do
+      if kind == :power, do: Characteristics.power(s, o), else: Characteristics.toughness(s, o)
+    else
+      case Map.get(o.card, kind) do
+        n when is_integer(n) -> n
+        _ -> 0
+      end
     end
   end
 

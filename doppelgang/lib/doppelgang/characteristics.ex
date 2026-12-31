@@ -150,6 +150,9 @@ defmodule Doppelgang.Characteristics do
     {amount.(:power, power), amount.(:toughness, toughness)}
   end
 
+  defp cda_amount(game, o, {:tally, amount}),
+    do: Doppelgang.Tally.count(only(game, &changes_types?/1), o, amount)
+
   defp cda_amount(game, o, {:plus, n, amount}), do: n + cda_amount(game, o, amount)
 
   defp cda_amount(game, o, {:card_types_among, :graveyard}),
@@ -1083,6 +1086,11 @@ defmodule Doppelgang.Characteristics do
   # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
   # controller's permanents that are one now (`layer4/2`).
+  defp per_card(%{per_card: {:tally, amount}} = static, game, a) do
+    n = Doppelgang.Tally.count(only(game, &changes_types?/1), a, amount)
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
     n =
       for {_, player} <- game.players,
@@ -1256,6 +1264,16 @@ defmodule Doppelgang.Characteristics do
 
   # "Gets +1/+1 for each Aura and Equipment attached to it": times what's attached to the
   # permanent it gets it.
+  # "For each +1/+1 counter on it."
+  defp per_attached(%{per_attached: {:counters, kind}} = static, _game, o) do
+    n =
+      if kind == :any,
+        do: o.counters |> Map.values() |> Enum.sum(),
+        else: Map.get(o.counters, kind, 0)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_attached(%{per_attached: subtypes} = static, game, o) do
     n =
       Enum.count(

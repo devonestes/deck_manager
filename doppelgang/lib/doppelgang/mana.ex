@@ -555,6 +555,13 @@ defmodule Doppelgang.Mana do
         {:revealed, filters} ->
           times(ability.add, length(in_hand(s, object.controller, filters)))
 
+        # Any other amount.
+        {:amount, amount} ->
+          times(
+            ability.add,
+            Doppelgang.Resolution.amount_for(s, object.controller, object, amount)
+          )
+
         # "Add X mana ..., where X is ~'s power."
         :source_power ->
           times(ability.add, Characteristics.power(s, object))
