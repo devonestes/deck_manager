@@ -1599,6 +1599,13 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, _o, {:attached_to, _}, _caster, _source), do: false
 
+  # 113.1: no rules text, printed or gained, or what it had taken away.
+  defp holds?(game, o, :no_abilities, _caster, _source) do
+    (card_holds?(o.card, :no_abilities) or Characteristics.abilities_lost?(game, o)) and
+      Characteristics.keywords(game, o) == [] and Characteristics.abilities(game, o) == [] and
+      Characteristics.triggers(game, o) == []
+  end
+
   # "Attached to a creature you control".
   defp holds?(game, o, {:host_is, requirement}, caster, source) do
     case is_integer(o.attached_to) && Enum.find(game.battlefield, &(&1.id == o.attached_to)) do

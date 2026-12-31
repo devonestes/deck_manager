@@ -616,4 +616,120 @@ defmodule Doppelgang.RuleCTest do
     [id] = named(s, first, "Order of the Stars")
     assert has?(s, id, {:protection, {:colour, o(s, id).colour}})
   end
+
+  test "a land that stays tapped once it's used" do
+    {s, first, _} = table()
+    {marsh, s} = put(s, first, "Cinder Marsh")
+    colourless = act!(s, {:activate, marsh, 0})
+    coloured = act!(s, {:activate, marsh, 1})
+    next = &pass_until(&1, fn s -> s.turn == 3 and s.step == :main1 end)
+    refute o(next.(colourless), marsh).tapped
+    assert o(next.(coloured), marsh).tapped
+  end
+
+  test "a land becomes the basic land type chosen" do
+    {s, first, _} = two()
+    {forest, s} = put(s, first, "Cinder Marsh")
+    s = play(s, first, "Jinx", [target(forest)], [{:choose, :island}])
+    assert subtypes(s, forest) == [:island]
+    assert makes(s, first, forest) == [%{U: 1}]
+  end
+
+  test "a player cycles a card" do
+    {s, first, second} = two()
+    {_, s} = put(s, first, "Lightning Rift")
+    {id, s} = give(s, first, "Drannith Healer")
+    before = life(s, second)
+    [cycle | _] = for {:activate_in_hand, ^id, _} = option <- options(s), do: option
+    s = s |> act!(cycle) |> pay() |> finish(choose([:yes, {:target, {:player, second}}]))
+    assert life(s, second) == before - 2
+  end
+
+  test "mana that makes a spell uncounterable" do
+    {s, first, second} = table()
+    {_, s} = put_all(s, first, ["Boseiju, Who Shelters All"])
+    s = rich(s, second)
+    {id, s} = give(s, first, "Divination")
+    s = lands(s, first, "Island", 2)
+    s = act!(s, {:cast, id}) |> pay()
+    {counter, s} = give(s, second, "Cancel")
+    s = act!(s, :pass)
+    s = act!(s, {:cast, counter}) |> then(&act!(&1, hd(options(&1)))) |> pay()
+    held = length(hand(s, first))
+    s = finish(s)
+    assert length(hand(s, first)) == held + 2
+  end
+
+  describe "found by random games" do
+    test "an Aura that takes the abilities away takes those it could activate" do
+      {s, first, _} = two()
+      {[doorman, aura], s} = put_all(s, first, ["Doorman", "Deep Freeze"])
+      assert {:activate, doorman, 0} in options(s)
+      s = State.set_attached(s, aura, doorman)
+      s = s |> play(first, "Shock", [{:target, {:player, first}}])
+      refute {:activate, doorman, 0} in options(s)
+      assert size(s, doorman) == {0, 4}
+    end
+
+    test "creatures with no abilities, also those that lost them" do
+      {s, first, _} = two()
+
+      {[_, bear, drake, elf, aura], s} =
+        put_all(s, first, [
+          "Muraganda Petroglyphs",
+          "Grizzly Bears",
+          "Wind Drake",
+          "Llanowar Elves",
+          "Deep Freeze"
+        ])
+
+      assert size(s, bear) == {4, 4}
+      assert size(s, drake) == {2, 2} and size(s, elf) == {1, 1}
+      _ = aura
+    end
+
+    test "indestructible for as long as it has defender" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Manor Gargoyle")
+      assert has?(s, id, :indestructible)
+      s = use_it(s, id, 0)
+      refute has?(s, id, :indestructible)
+      assert has?(s, id, :flying)
+    end
+  end
+
+  test "a card of its own creature type, revealed" do
+    for {top, wolves} <- [{"Llanowar Elves", 1}, {"Hill Giant", 0}] do
+      {s, first, _} = table()
+      {_, s} = put(s, first, "Wolf-Skull Shaman")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep))
+      {_, s} = on_top(s, first, top)
+      s = finish(s, choose([:yes]))
+      assert length(named(s, first, "Wolf")) == wolves
+    end
+  end
+
+  test "one card of each kind back" do
+    {s, first, _} = two()
+    {creature, s} = in_graveyard(s, first, "Hill Giant")
+    {land, s} = in_graveyard(s, first, "Forest")
+    s = Enum.reduce(["Shock", "Divination"], s, &elem(in_graveyard(&2, first, &1), 1))
+    {id, s} = put(s, first, "Crop Sigil")
+    s = use_it(s, id, 0, [{:target, {:card, creature}}, {:target, {:card, land}}])
+    assert "Hill Giant" in hand(s, first) and "Forest" in hand(s, first)
+  end
+
+  test "at end of combat, if it attacked or blocked" do
+    {s, first, _} = two()
+    {[guard, other], s} = put_all(s, first, ["Kjeldoran Home Guard", "Kjeldoran Home Guard"])
+
+    s =
+      s
+      |> pass_until(&(&1.active == first and &1.step == :declare_attackers and &1.turn > 0))
+      |> attack([guard])
+
+    s = pass_until(s, &(&1.step == :main2))
+    assert size(s, guard) == {1, 5} and size(s, other) == {1, 6}
+    assert length(named(s, first, "Deserter")) == 1
+  end
 end

@@ -255,3 +255,59 @@ Chronic Flooding {1}{U}
 Enchantment — Aura
 Enchant land
 Whenever enchanted land becomes tapped, its controller mills three cards.
+
+Cinder Marsh
+Land
+{T}: Add {C}.
+{T}: Add {B} or {R}. This land doesn't untap during your next untap step.
+
+Jinx {1}{U}
+Instant
+Target land becomes the basic land type of your choice until end of turn.
+Draw a card at the beginning of the next turn's upkeep.
+
+Lightning Rift {1}{R}
+Enchantment
+Whenever a player cycles a card, you may pay {1}. If you do, this enchantment deals 2 damage to any target.
+
+Drannith Healer {1}{W}
+Creature — Human Cleric 2/2
+Whenever you cycle another card, you gain 1 life.
+Cycling {1} ({1}, Discard this card: Draw a card.)
+
+Boseiju, Who Shelters All
+Legendary Land
+Boseiju enters tapped.
+{T}, Pay 2 life: Add {C}. If that mana is spent on an instant or sorcery spell, that spell can't be countered.
+
+Wolf-Skull Shaman {1}{G}
+Creature — Elf Shaman 2/2
+Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, create a 2/2 green Wolf creature token.
+
+Crop Sigil {G}
+Enchantment
+At the beginning of your upkeep, you may mill a card.
+Delirium — {2}{G}, Sacrifice this enchantment: Return up to one target creature card and up to one target land card from your graveyard to your hand. Activate only if there are four or more card types among cards in your graveyard.
+
+Kjeldoran Home Guard {3}{W}
+Creature — Human Soldier 1/6
+At end of combat, if this creature attacked or blocked this combat, put a -0/-1 counter on this creature and create a 0/1 white Deserter creature token.
+
+Muraganda Petroglyphs {3}{G}
+Enchantment
+Creatures with no abilities get +2/+2.
+
+Doorman {1}{G}
+Legendary Creature — Mutant Hero 2/3
+{T}: Until end of turn, target creature can't be blocked by creatures with power 2 or less and/or Walls.
+
+Deep Freeze {2}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has base power and toughness 0/4, has defender, loses all other abilities, and is a blue Wall in addition to its other colors and types.
+
+Manor Gargoyle {5}
+Artifact Creature — Gargoyle 4/4
+Defender
+This creature has indestructible as long as it has defender.
+{1}: Until end of turn, this creature loses defender and gains flying.

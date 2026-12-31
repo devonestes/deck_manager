@@ -1756,8 +1756,16 @@ defmodule Doppelgang.Oracle.Conditions do
   end
 
   defp clause_of([{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]) do
-    with {:ok, [requirement], rest} <- some(rest),
-         do: {:ok, {:opponent_controls, requirement}, rest}
+    case some(rest) do
+      {:ok, [requirement], rest} ->
+        {:ok, {:opponent_controls, requirement}, rest}
+
+      {:ok, [_, _ | _] = requirements, rest} ->
+        {:ok, {:any_of, Enum.map(requirements, &{:opponent_controls, &1})}, rest}
+
+      other ->
+        other
+    end
   end
 
   # 207.2c delirium: card types (205.2a) among the cards in your graveyard.

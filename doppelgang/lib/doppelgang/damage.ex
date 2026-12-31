@@ -150,7 +150,7 @@ defmodule Doppelgang.Damage do
   # card's `prevents`) leave of what's dealt at once: each stops some or all of it once, or has it dealt to
   # something else, whose own shields count then.
   defp shielded(deals, s, kind) do
-    if Enum.any?(s.effects, &is_map_key(&1, :shield)) or
+    if Enum.any?(s.effects, &is_map_key(&1, :damage_shield)) or
          Characteristics.saying(s, :prevents) != [] do
       Enum.flat_map_reduce(deals, s, &shield_deal(&2, &1, kind, []))
     else
@@ -200,6 +200,8 @@ defmodule Doppelgang.Damage do
         stopped =
           case shield.amount do
             :all -> amount
+            :half_up -> div(amount + 1, 2)
+            :half_down -> div(amount, 2)
             {:all_but, n} -> max(amount - n, 0)
             n -> min(n, amount)
           end
@@ -219,7 +221,7 @@ defmodule Doppelgang.Damage do
                Enum.reduce(shield.then, s, &prevented_then(&2, &1, from, target, stopped, p, by))}
 
             true ->
-              case shield_instead(s, shield.instead, from) do
+              case shield_instead(s, shield.instead, from, permanent) do
                 nil -> {[{source, target, stopped}], s}
                 to -> shield_deal(s, {source, to, stopped}, kind, used)
               end
@@ -232,7 +234,7 @@ defmodule Doppelgang.Damage do
 
   # Those that stop everything come first, so that the others aren't used up for nothing (616.1).
   defp shields(s) do
-    turn = for %{shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
+    turn = for %{damage_shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
 
     lasting =
       for o <- Characteristics.saying(s, :prevents),
@@ -265,25 +267,54 @@ defmodule Doppelgang.Damage do
   defp shield_side({both, side}, o), do: {both, shield_side(side, o)}
 
   defp shield_side(sides, o) when is_list(sides) do
-    Enum.map(sides, fn
-      :you -> {:player, o.controller}
-      :source -> {:permanent, o.id}
-      :attached -> {:permanent, o.attached_to}
-      other -> other
+    Enum.flat_map(sides, fn
+      :you ->
+        [{:player, o.controller}]
+
+      :source ->
+        [{:permanent, o.id}]
+
+      :attached ->
+        [{:permanent, o.attached_to}]
+
+      chosen when chosen in [:chosen_colour, :chosen_type] ->
+        chosen(chosen, o)
+
+      {:source, %{of: kinds} = from} ->
+        [{:source, %{from | of: Enum.map(kinds, &kinds_of(&1, o))}}]
+
+      other ->
+        [other]
     end)
   end
 
   defp shield_side(side, _o), do: side
 
+  @doc "The colour or creature type chosen for an object as what a shield says, or nothing."
+  def chosen(:chosen_colour, %{colour: colour}) when colour != nil,
+    do: [{:quality, {:colour, colour}}]
+
+  def chosen(:chosen_type, %{chosen_type: type}) when is_atom(type) and type != nil,
+    do: [{:all, {:creature, [subtype: type]}}]
+
+  def chosen(_what, _object), do: []
+
+  defp kinds_of(kinds, o) do
+    Enum.flat_map(kinds, fn
+      :chosen_colour -> for {:quality, quality} <- chosen(:chosen_colour, o), do: quality
+      kind -> [kind]
+    end)
+  end
+
   # 615.7: "the next 3 damage" is less by what it stopped, "the next time" is over.
-  defp shield_used(s, %{shield: _} = effect, shield, stopped) do
+  defp shield_used(s, %{damage_shield: _} = effect, shield, stopped) do
     left = if is_integer(shield.amount), do: shield.amount - stopped, else: shield.amount
     at = Enum.find_index(s.effects, &(&1 == effect))
 
     effects =
       if shield.once or left == 0,
         do: List.delete_at(s.effects, at),
-        else: List.replace_at(s.effects, at, %{effect | shield: %{shield | amount: left}})
+        else: List.replace_at(s.effects, at, %{effect | damage_shield: %{shield | amount: left}})
 
     %{s | effects: effects}
   end
@@ -345,7 +376,12 @@ defmodule Doppelgang.Damage do
   defp shield_id(by), do: source_id(by)
 
   # Where it's dealt instead, if that's still there (614.9: if not, nothing changes).
-  defp shield_instead(s, instead, from) do
+  defp shield_instead(s, instead, from, permanent \\ nil)
+
+  defp shield_instead(_s, :target_controller, _from, permanent),
+    do: permanent && {:player, permanent.controller}
+
+  defp shield_instead(s, instead, from, _permanent) do
     case shield_whom(s, instead, from) do
       {:permanent, id} = to -> if State.permanent(s, id), do: to
       to -> to
@@ -355,6 +391,12 @@ defmodule Doppelgang.Damage do
   defp shield_whom(_s, :source_controller, from), do: {:player, from.controller}
   defp shield_whom(_s, :source, from), do: {:permanent, source_id(from)}
   defp shield_whom(_s, [to | _], _from), do: to
+
+  defp prevented_then(s, {:from, quality, then}, from, target, n, p, by) do
+    if Characteristics.has_quality?(s, from, quality),
+      do: prevented_then(s, then, from, target, n, p, by),
+      else: s
+  end
 
   defp prevented_then(s, :gain_life, _from, _target, n, p, _by),
     do: Doppelgang.Events.apply(s, {:gain_life, p, n})

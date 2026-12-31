@@ -1471,8 +1471,11 @@ defmodule Doppelgang.Resolution do
 
     effect =
       case then do
-        {:shield, shield} -> %{shield: %{shield | by: [{:permanent, o}]}, player: p, by: spell}
-        _ -> %{guard_from: o, player: p, by: spell, then: then}
+        {:shield, shield} ->
+          %{damage_shield: %{shield | by: [{:permanent, o}]}, player: p, by: spell}
+
+        _ ->
+          %{guard_from: o, player: p, by: spell, then: then}
       end
 
     %{s | pending: nil}
@@ -4785,6 +4788,18 @@ defmodule Doppelgang.Resolution do
     {:types, types}
   end
 
+  # Kinship: "if it shares a creature type with ~", the source, as it is or last was.
+  defp amounts(s, spell, {:shares_creature_type, :source}) do
+    case known(s, spell.ability && spell.ability.source) do
+      nil ->
+        {:subtypes, []}
+
+      o ->
+        {:subtypes,
+         Enum.filter(Characteristics.subtypes(s, o), &Doppelgang.Oracle.Words.creature_type?/1)}
+    end
+  end
+
   # 201.2: "with a different name than each Aura you control".
   defp amounts(s, spell, {:name_unlike, requirement}),
     do: {:not_named, for(o <- every(s, requirement, spell), do: Characteristics.name(s, o))}
@@ -7404,6 +7419,8 @@ defmodule Doppelgang.Resolution do
   defp target_index({:source_chooses, _name}), do: nil
   defp target_index({:next_spell_free, _filters}), do: nil
   defp target_index({:shield, _shield}), do: nil
+  defp target_index({:shield_divided, _targets, _shield}), do: nil
+  defp target_index({:turn_face_down, what}), do: what
   defp target_index({:unpreventable_by_this}), do: nil
   defp target_index({:cant_block_it, who, _whom}), do: who
   defp target_index({:shield_from_chosen, _then}), do: nil
@@ -9028,6 +9045,30 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:choose_source, spell.controller, then}}
   end
 
+  defp apply_effect(s, {:shield, %{to: [:each]} = shield}, spell, {_, _} = object),
+    do: apply_effect(s, {:shield, %{shield | to: [object]}}, spell, nil)
+
+  # 708.2, 708.5: a 2/2 creature without a name, or already one. (A token of no card stays as it is.)
+  defp apply_effect(s, {:turn_face_down, _}, _spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+
+    if o.card.face_down,
+      do: s,
+      else: State.update_permanent(s, id, &%{&1 | card: Card.face_down(&1.card)})
+  end
+
+  # 601.2d: a shield for each target, as divided.
+  defp apply_effect(s, {:shield_divided, {:each_from, i}, shield}, spell, nil) do
+    for {target, k} <- spell.targets |> Enum.with_index() |> Enum.drop(i), reduce: s do
+      s ->
+        n = Enum.at(spell.division || [], k - i) || 0
+
+        if n > 0 and target != nil and legal_target?(s, spell, k, target),
+          do: apply_effect(s, {:shield, %{shield | to: [target], amount: n}}, spell, nil),
+          else: s
+    end
+  end
+
   # 615.12: what this spell or ability deals from now on can't be prevented.
   defp apply_effect(s, {:unpreventable_by_this}, spell, nil) do
     id = if spell.ability, do: spell.ability.source, else: spell.id
@@ -9047,13 +9088,16 @@ defmodule Doppelgang.Resolution do
     amount =
       case shield.amount do
         :all -> :all
+        half when half in [:half_up, :half_down] -> half
         {:all_but, n} -> {:all_but, amount(s, spell, n)}
-        n -> amount(s, spell, n)
+        {:amount, n} -> amount(s, spell, n)
+        n -> n
       end
 
     then =
       for t <- shield.then do
         case t do
+          {:from, quality, {:deal, to}} -> {:from, quality, {:deal, shield_side(s, spell, to)}}
           {:deal, to} -> {:deal, shield_side(s, spell, to)}
           {:counters, kind, on} -> {:counters, kind, shield_side(s, spell, on)}
           t -> t
@@ -9077,7 +9121,7 @@ defmodule Doppelgang.Resolution do
           else: {:choice, {:choose_source, p, {:shield, ready}}}
 
       true ->
-        State.add_effect(s, nil, %{shield: ready, player: spell.controller, by: spell})
+        State.add_effect(s, nil, %{damage_shield: ready, player: spell.controller, by: spell})
     end
   end
 
@@ -15008,6 +15052,22 @@ defmodule Doppelgang.Resolution do
     if mana == [], do: changes, else: Map.update(changes, :abilities, mana, &(&1 ++ mana))
   end
 
+  # 305.7: a land type that replaces the others takes the abilities away, and brings its own.
+  defp land_abilities(%{set_subtypes: [type]} = changes, %{card: %{types: types}})
+       when not is_map_key(changes, :set_types) do
+    case :land in types && Card.land_type_colour(type) do
+      colour when colour in [nil, false] ->
+        changes
+
+      colour ->
+        mana = %{kind: :mana, cost: [:tap], add: %{colour => 1}}
+
+        changes
+        |> Map.put(:loses_abilities, true)
+        |> Map.update(:abilities, [mana], &[mana | &1])
+    end
+  end
+
   defp land_abilities(changes, _object), do: changes
 
   # Exiled, then back as new objects (400.7) under their owners' control (or, flickered,
@@ -15239,6 +15299,14 @@ defmodule Doppelgang.Resolution do
   defp shield_sources(s, p, _then), do: sources(s, p)
 
   # Who and what a shield is about, as `Doppelgang.Damage` compares them.
+  # (What was chosen as the source entered.)
+  defp shield_side(s, spell, {:chosen, :chosen_colour}) do
+    case shield_side(s, spell, [:chosen_colour]) do
+      [one] -> {:chosen, one}
+      [] -> []
+    end
+  end
+
   defp shield_side(s, spell, {both, side}) when both in [:or_to, :or_by] do
     case shield_side(s, spell, side) do
       [] -> []
@@ -15261,6 +15329,9 @@ defmodule Doppelgang.Resolution do
 
       :attached ->
         for id when is_integer(id) <- [attached_to(s, source)], do: {:permanent, id}
+
+      chosen when chosen in [:chosen_colour, :chosen_type] ->
+        Damage.chosen(chosen, known(s, source))
 
       {:all, requirement} ->
         [{:all, with_targets(requirement, spell, s)}]

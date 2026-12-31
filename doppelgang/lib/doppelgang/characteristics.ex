@@ -576,7 +576,11 @@ defmodule Doppelgang.Characteristics do
       attached ++
         for(
           %{attached_to: host, card: %{statics: [_ | _] = statics}} when host != nil <- sources,
-          Enum.any?(statics, &(&1.affects == :attached and is_map_key(&1, :abilities))),
+          Enum.any?(
+            statics,
+            &(&1.affects == :attached and
+                (is_map_key(&1, :abilities) or is_map_key(&1, :loses_abilities)))
+          ),
           do: host
         )
 
@@ -586,7 +590,8 @@ defmodule Doppelgang.Characteristics do
           Enum.any?(
             statics,
             &(&1.affects == :self and
-                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type)))
+                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type) or
+                   is_map_key(&1, :loses_abilities)))
           ),
           do: a.id
 
