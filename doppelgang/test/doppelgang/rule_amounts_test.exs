@@ -429,4 +429,23 @@ defmodule Doppelgang.RuleAmountsTest do
     s = s |> cast(angel) |> act!({:cast, backlash}) |> choosing([at_player(them)])
     assert life(s, them) == n - 2
   end
+
+  test "as big as its mana value" do
+    {s, me, _, [ring, arrows]} = ready(["Sol Ring", "Serrated Arrows"], 4)
+
+    for {id, n} <- [{ring, 1}, {arrows, 4}] do
+      assert s |> play(me, "Karn's Touch", [at_permanent(id)]) |> size(id) == {n, n}
+    end
+  end
+
+  test "for each player, one of theirs" do
+    {s, me, them, [bear]} = ready(["Grizzly Bears"])
+    {angel, s} = put(s, them, "Serra Angel")
+    s = play(s, me, "Battle at the Helvault", [at_permanent(bear), at_permanent(angel)])
+    refute on_battlefield?(s, bear) or on_battlefield?(s, angel)
+    saga = mine_now(s, me, "Battle at the Helvault")
+    s = play(s, me, "Rampage of the Clans")
+    assert State.permanent(s, saga.id) == nil
+    assert mine_now(s, me, "Grizzly Bears") != nil and mine_now(s, them, "Serra Angel") != nil
+  end
 end

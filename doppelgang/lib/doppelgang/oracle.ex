@@ -18112,7 +18112,36 @@ defmodule Doppelgang.Oracle do
 
   # "For each opponent, destroy up to one target creature or planeswalker that player controls":
   # with two players, up to one target an opponent controls. (Not "for each opponent who ...".)
+  # "For each player, exile up to one target permanent that player controls [until ...]": one of
+  # yours and one of theirs, each as the sentence says it.
+  @of_that_player ~r/\b(that player controls|that player's graveyard)\b/
+  defp for_each_player_target(text) do
+    with [_, before, first, rest, later] <-
+           Regex.run(
+             ~r/^((?:[^"]*\. )?)[Ff]or each player, (\w)([^."]*\btarget [^."]*)\.(.*)$/s,
+             text
+           ),
+         [_] <- Regex.scan(@of_that_player, rest),
+         false <- rest =~ ~r/\b(?:they|their|choose)\b/,
+         false <- later =~ ~r/\b(?:those|that|they|it|its|them|you controlled was)\b/ do
+      said = fn whose, graveyard ->
+        String.upcase(first) <>
+          Regex.replace(@of_that_player, rest, fn
+            _, "that player controls" -> whose
+            _, _ -> graveyard
+          end) <> "."
+      end
+
+      "#{before}#{said.("you control", "your graveyard")} " <>
+        "#{said.("an opponent controls", "an opponent's graveyard")}#{later}"
+    else
+      _ -> text
+    end
+  end
+
   defp for_each_opponent(text) do
+    text = for_each_player_target(text)
+
     # "For each opponent, you create ...", of nothing that's theirs: once.
     text =
       Regex.replace(

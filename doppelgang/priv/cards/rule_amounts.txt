@@ -242,3 +242,13 @@ All Slivers have "{2}, Sacrifice this permanent: You gain 4 life."
 Mana Cannons {2}{R}
 Enchantment
 Whenever you cast a multicolored spell, this enchantment deals X damage to any target, where X is the number of colors that spell is.
+
+Karn's Touch {U}{U}
+Instant
+Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn. (It retains its abilities.)
+
+Battle at the Helvault {4}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — For each player, exile up to one target non-Saga, nonland permanent that player controls until this Saga leaves the battlefield.
+III — Create Avacyn, a legendary 8/8 white Angel creature token with flying, vigilance, and indestructible.

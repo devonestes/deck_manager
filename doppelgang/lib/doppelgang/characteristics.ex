@@ -323,12 +323,25 @@ defmodule Doppelgang.Characteristics do
   defp base(game, o, effects, printed) do
     Enum.reduce(effects, printed, fn
       # "~'s base power is equal to the number of cards in your hand", as it is at any time.
-      %{base_power: amount}, {_, t} -> {cda_amount(game, o, amount), t}
+      %{base_power: amount}, {_, t} ->
+        {cda_amount(game, o, amount), t}
+
       # ("Base toughness 1": the other as it was.)
-      %{base: {nil, t}}, {p, _} -> {p, t}
-      %{base: {p, nil}}, {_, t} -> {p, t}
-      %{base: base}, _ -> base
-      _, acc -> acc
+      %{base: {nil, t}}, {p, _} ->
+        {p, t}
+
+      %{base: {p, nil}}, {_, t} ->
+        {p, t}
+
+      # 202.3: "each equal to its mana value".
+      %{base: {:mana_value, :mana_value}}, _ ->
+        List.to_tuple(List.duplicate(Doppelgang.Target.mana_value(game, o), 2))
+
+      %{base: base}, _ ->
+        base
+
+      _, acc ->
+        acc
     end)
   end
 
