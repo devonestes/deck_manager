@@ -1428,6 +1428,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:without, keyword}, _caster, _source),
     do: not Characteristics.has?(game, o, keyword)
 
+  defp holds?(game, o, {:with, :toxic}, _caster, _source),
+    do: Enum.any?(Characteristics.keywords(game, o), &match?({:toxic, _}, &1))
+
   defp holds?(game, o, {:with, keyword}, _caster, _source),
     do: Characteristics.has?(game, o, keyword)
 

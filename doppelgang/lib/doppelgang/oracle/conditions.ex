@@ -59,6 +59,8 @@ defmodule Doppelgang.Oracle.Conditions do
     "saddled" => :saddled,
     "solved" => :solved,
     "suspected" => :suspected,
+    "renowned" => :renowned,
+    "monstrous" => :monstrous,
     "attacking" => :attacking,
     "modified" => :modified,
     "prepared" => :prepared
@@ -104,8 +106,19 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it wasn't the first land you played this turn",
             {:happened,
              [{:play_land, {:permanent, [{:types, [:land]}, {:controller, :you}]}, %{}}], 2}},
+           {"you have a full party", :full_party},
+           {"there is no monarch", {:monarch_is, :nobody}},
+           {"an opponent is the monarch", {:monarch_is, :opponent}},
+           {"defending player is the monarch", {:monarch_is, :opponent}},
+           # 903: nobody here has a commander.
+           {"you control your commander", {:control, {:permanent, [:commander]}}},
+           {"it's neither day nor night", {:day_night, nil}},
+           {"it's night", {:day_night, :night}},
+           {"it's day", {:day_night, :day}},
            {"you win the flip", {:flip, :won}},
            {"you lose the flip", {:flip, :lost}},
+           # 701.30d.
+           {"you win", {:clash, :won}},
            # 702.138: cast for its escape cost.
            {"it escaped", {:paid, :escape}},
            {"you have the city's blessing", :blessing},

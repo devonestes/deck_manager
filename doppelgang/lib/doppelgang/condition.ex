@@ -853,6 +853,18 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:source_is, :solved}, _player, %Doppelgang.Object{} = o), do: o.solved
+  def holds?(_game, {:source_is, :renowned}, _player, %Doppelgang.Object{} = o), do: o.renowned
+  def holds?(_game, {:source_is, :monstrous}, _player, %Doppelgang.Object{} = o), do: o.monstrous
+
+  # 724.
+  def holds?(game, {:monarch_is, :nobody}, _player, _object), do: game.monarch == nil
+
+  def holds?(game, {:monarch_is, :opponent}, player, _object),
+    do: game.monarch not in [nil, player]
+
+  # 700.8d: a creature in your party of each of the four types.
+  def holds?(game, :full_party, player, _object), do: Doppelgang.Tally.party(game, player) >= 4
+  def holds?(game, {:day_night, now}, _player, _object), do: game.day_night == now
   def holds?(_game, {:source_is, :suspected}, _player, %Doppelgang.Object{} = o), do: o.suspected
 
   # 702.179: how a player's speed compares, none being less than 1.

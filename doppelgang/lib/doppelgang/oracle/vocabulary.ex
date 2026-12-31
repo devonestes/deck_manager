@@ -412,6 +412,7 @@ defmodule Doppelgang.Oracle.Vocabulary do
       {"romulan", :romulan, "romulans", :creature},
       {"room", :room, "room", :enchantment},
       {"rowan", :rowan, "rowan", :planeswalker},
+      {"background", :background, "backgrounds", :enchantment},
       {"rune", :rune, "rune", :enchantment},
       {"sable", :sable, "sables", :creature},
       {"saga", :saga, "sagas", :enchantment},
@@ -567,6 +568,7 @@ defmodule Doppelgang.Oracle.Vocabulary do
       {"yanling", :yanling, "yanling", :planeswalker},
       {"yeti", :yeti, "yetis", :creature},
       {"zariel", :zariel, "zariel", :planeswalker},
+      {"time-lord", :time_lord, "time-lords", :kindred_only},
       {"zombie", :zombie, "zombies", :creature},
       {"zonian", :zonian, "zonian", :creature},
       {"zubera", :zubera, "zuberas", :creature}

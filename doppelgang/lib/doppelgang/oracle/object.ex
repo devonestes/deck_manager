@@ -94,7 +94,7 @@ defmodule Doppelgang.Oracle.Object do
                     max_toughness min_toughness owner
                     with cast_from)a
   @spell_qualities ~w(coloured toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
-                      single_target permanent chosen_type chosen x_in_cost)a
+                      single_target permanent chosen_type chosen_colour chosen x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -1732,6 +1732,8 @@ defmodule Doppelgang.Oracle.Object do
        do: {:coloured, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
+  # 702.164: whatever its number.
+  defp qualifier([{:word, "with"}, {:word, "toxic"} | rest]), do: {{:with, :toxic}, rest}
   defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}
 
   # "With a +1/+1 counter on it", "with +1/+1 counters on them".

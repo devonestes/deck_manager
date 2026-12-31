@@ -150,6 +150,10 @@ defmodule Doppelgang.Oracle.Trigger do
                     :becomes_untapped,
                     :becomes_unattached,
                     :becomes_monstrous,
+                    :becomes_renowned,
+                    :mutates,
+                    :phases_in,
+                    :phases_out,
                     :transforms,
                     :becomes_saddled,
                     :becomes_plotted
@@ -916,6 +920,45 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp verb([{:word, "becomes"}, {:word, "monstrous"} | rest]),
     do: {:ok, :becomes_monstrous, rest}
+
+  # 702.112b, 702.140d, 702.26.
+  defp verb([{:word, "becomes"}, {:word, "renowned"} | rest]),
+    do: {:ok, :becomes_renowned, rest}
+
+  defp verb([{:word, "mutates"} | rest]), do: {:ok, :mutates, rest}
+  defp verb([{:word, "phases"}, {:word, "in"} | rest]), do: {:ok, :phases_in, rest}
+  defp verb([{:word, "phases"}, {:word, "out"} | rest]), do: {:ok, :phases_out, rest}
+
+  # 701.30: "you clash", "you win a clash", "you clash and win".
+  defp verb([{:word, "clash"}, {:word, "and"}, {:word, "win"} | rest]),
+    do: {:ok, {:acts, [:clashes], %{won: true}}, rest}
+
+  defp verb([{:word, "win"}, {:word, "a"}, {:word, "clash"} | rest]),
+    do: {:ok, {:acts, [:clashes], %{won: true}}, rest}
+
+  defp verb([{:word, "clash"} | rest]), do: {:ok, {:acts, [:clashes], %{}}, rest}
+
+  # 309.7: "you complete a dungeon".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "dungeon"} | rest])
+       when w in ["complete", "completes"],
+       do: {:ok, {:acts, [:completes_dungeon], %{}}, rest}
+
+  # 705.2: "you win a coin flip".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "coin"}, {:word, "flip"} | rest])
+       when w in ["win", "wins", "lose", "loses"],
+       do: {:ok, {:acts, [:flips], %{won: w in ["win", "wins"]}}, rest}
+
+  # "You roll a 4 or higher", "you roll a natural 20".
+  defp verb([{:word, "roll"}, {:word, "a"}, {:number, n}, {:word, "or"}, {:word, "higher"} | rest]),
+       do: {:ok, {:acts, [:rolls], %{min: n}}, rest}
+
+  defp verb([{:word, "roll"}, {:word, "a"}, {:word, "natural"}, {:number, n} | rest]),
+    do: {:ok, {:acts, [:rolls], %{min: n}}, rest}
+
+  # 706.7: "you roll one or more dice", once for all rolled together.
+  defp verb([{:word, w}, {:number, 1}, {:word, "or"}, {:word, "more"}, {:word, "dice"} | rest])
+       when w in ["roll", "rolls"],
+       do: {:ok, {:acts, [:rolls], %{}}, rest}
 
   defp verb([{:word, "becomes"}, {:word, "level"}, {:number, n} | rest]) when is_integer(n),
     do: {:ok, {:becomes_level, n}, rest}

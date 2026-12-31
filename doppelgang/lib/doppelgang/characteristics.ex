@@ -1556,6 +1556,18 @@ defmodule Doppelgang.Characteristics do
     do: Map.delete(static, :colours)
 
   defp chosen_colours(%{colours: :chosen} = static, %{colour: c}), do: %{static | colours: [c]}
+
+  # 702.16: "has protection from the chosen color".
+  defp chosen_colours(%{keywords: [_ | _] = keywords} = static, a) do
+    if {:protection, {:colour, :chosen}} in keywords do
+      others = keywords -- [{:protection, {:colour, :chosen}}]
+      chosen = if a.colour, do: [{:protection, {:colour, a.colour}}], else: []
+      %{static | keywords: chosen ++ others}
+    else
+      static
+    end
+  end
+
   defp chosen_colours(static, _a), do: static
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it

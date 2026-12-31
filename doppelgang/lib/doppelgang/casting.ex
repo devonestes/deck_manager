@@ -55,7 +55,8 @@ defmodule Doppelgang.Casting do
   # The ways to cast a card that are another of its faces: those it may be cast as wherever it
   # may be cast, and the one that's cast only from a graveyard (702.127a).
   @other_faces [:adventure, :omen, :split, :back_face]
-  @faces [:aftermath | @other_faces]
+  # (702.146a: disturb, from a graveyard; 702.162a: more than meets the eye, from the hand.)
+  @faces [:aftermath, :disturb, :converted | @other_faces]
 
   # The ways of casting that are flashback, or like it (702.34, 702.180).
   @flashbacks [:flashback, :granted_flashback, :granted_harmonize, :harmonize]
@@ -437,6 +438,17 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
 
+    # 702.146a, 702.162a: cast as its back face, for the cost its front says.
+    turned =
+      for {objects, way} <- [
+            {State.player(s, p).graveyard, :disturb},
+            {State.hand(s, p), :converted}
+          ],
+          %{card: %{cast_back: ^way, back: name}} = object <- objects,
+          timely?(s, p, Card.get(name)),
+          castable?(s, p, object, way),
+          do: {:cast_with, object.id, way}
+
     # 712.3: the back face of a double-faced card that can be cast either way.
     backs =
       for %{card: %{back_castable: true, back: name}} = object <- State.hand(s, p),
@@ -482,7 +494,7 @@ defmodule Doppelgang.Casting do
       from_exile ++
       (own_from_exile -- from_exile) ++
       from_exile_permitted ++
-      other_ways(s, p) ++ faces ++ backs ++ aftermath ++ prepared
+      other_ways(s, p) ++ faces ++ backs ++ turned ++ aftermath ++ prepared
   end
 
   # 118.9, 709.3, 712.3, 715.3: whatever lets them cast a card lets them cast it another way.
@@ -724,7 +736,10 @@ defmodule Doppelgang.Casting do
   @doc "The card with only the face it's cast as, by a way of casting it (or a method)."
   def face(card, {_basis, way}), do: face(card, way)
   def face(%{spell_face: {kind, name}}, kind) when kind in @faces, do: Card.get(name)
-  def face(%{back: name}, :back_face), do: Card.get(name)
+
+  def face(%{back: name}, way) when way in [:back_face, :disturb, :converted],
+    do: Card.get(name)
+
   def face(card, _way), do: card
 
   @doc """
@@ -1271,7 +1286,7 @@ defmodule Doppelgang.Casting do
   end
 
   # 118.6: a card with no mana cost can't be cast for it.
-  def castable?(_s, _p, %{card: %{mana_cost: []}}, method)
+  def castable?(_s, _p, %{card: %{mana_cost: [], turned_cost: nil}}, method)
       when method in [:normal, :may_play, :may_cast, :by_effect, :permitted, :library_top] or
              method in [:exile_permission, :retrace, :from_graveyard, :granted_escape] or
              method in [:granted_flashback, :granted_harmonize, :granted_beam_up],
@@ -2015,6 +2030,9 @@ defmodule Doppelgang.Casting do
   optional costs: its mana cost, or for flashback (an alternative cost,
   118.9) the flashback cost; plus its additional costs (601.2b).
   """
+  def costs(%{turned_cost: cost} = card, :normal) when cost != nil,
+    do: {cost, card.additional_costs}
+
   def costs(card, :normal), do: {card.mana_cost, card.additional_costs}
 
   # 702.34a: a card that gains flashback ("the flashback cost is equal to that card's mana
@@ -2053,7 +2071,17 @@ defmodule Doppelgang.Casting do
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
   def costs(card, method)
-      when method in [:adventure, :omen, :split, :back_face, :aftermath, :prepared, :on_adventure],
+      when method in [
+             :adventure,
+             :omen,
+             :split,
+             :back_face,
+             :aftermath,
+             :disturb,
+             :converted,
+             :prepared,
+             :on_adventure
+           ],
       do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.
@@ -2952,10 +2980,11 @@ defmodule Doppelgang.Casting do
   end
 
   # Most first.
-  defp announcement(s, p, spell, {mana, _}, :splice),
+  defp announcement(s, p, spell, costs, :splice),
     do:
       {:splice,
-       for(o <- spliceable(s, p, spell.card, spell.id, mana), do: {:splice, o.id}) ++ [:no_splice]}
+       for(o <- spliceable(s, p, spell.card, spell.id, costs), do: {:splice, o.id}) ++
+         [:no_splice]}
 
   defp announcement(s, p, spell, {mana, costs}, :sacrifice_copies) do
     requirement = spell.card.sacrifice_copies
@@ -3126,6 +3155,22 @@ defmodule Doppelgang.Casting do
     do: escalate |> escalate_cost() |> elem(1) |> times(length(chosen) - 1)
 
   defp mode_other_costs(_card, _chosen), do: []
+
+  # A cost of mana symbols, or `{:parts, cost}` with others, as `{mana, others}`.
+  defp both_parts({:parts, cost}), do: split(cost)
+  defp both_parts(mana), do: {mana, []}
+
+  # Whether that can be paid in addition to what the spell costs so far.
+  defp affordable_too?(s, p, card, id, {mana, costs}, more) do
+    case both_parts(more) do
+      {more, []} ->
+        affordable?(s, p, card, with_x(mana ++ more, 0))
+
+      {more, others} ->
+        mana = delved(s, p, card, with_x(mana ++ more, 0))
+        can_pay?(s, p, others ++ costs, nil, id, mana)
+    end
+  end
 
   # `Card.escalate`: mana symbols, or a cost with other parts, as `{mana, others}`.
   defp escalate_cost(escalate) do
@@ -3901,6 +3946,14 @@ defmodule Doppelgang.Casting do
     creatures ++ cards
   end
 
+  # "Reveal a Kithkin card from your hand."
+  defp choosable(s, p, {:cost, :choose, {:reveal, filters}}, _source, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+        do: o.id
+  end
+
   # 701.4a: "behold a Jace": a Jace they control, or a Jace card in their hand.
   defp choosable(s, p, {:cost, :choose, {:behold, _} = behold}, _source, self),
     do: beholdable(s, p, behold, self)
@@ -4441,7 +4494,7 @@ defmodule Doppelgang.Casting do
           afford.(card.second_kicker)
 
         :buyback ->
-          afford.(card.buyback)
+          affordable_too?(s, p, card, id, {mana, costs}, card.buyback)
 
         # (With what's sacrificed or tapped for it, the mana can still be paid.)
         {:copy_for, keyword} ->
@@ -4490,13 +4543,13 @@ defmodule Doppelgang.Casting do
 
         # Only if it could also choose targets for every mode.
         :entwine ->
-          entwinable?(s, p, card, id, mana)
+          entwinable?(s, p, card, id, {mana, costs})
 
         :modes ->
           true
 
         :splice ->
-          spliceable(s, p, card, id, mana) != []
+          spliceable(s, p, card, id, {mana, costs}) != []
 
         :x ->
           :X in mana or x_costs?(costs)
@@ -4520,20 +4573,20 @@ defmodule Doppelgang.Casting do
 
   # 702.47a: the cards in hand with splice onto one of the spell's subtypes, each once (702.47b),
   # whose cost can be paid and targets chosen too.
-  defp spliceable(s, p, card, id, mana) do
+  defp spliceable(s, p, card, id, costs) do
     spliced = spell(s, id).spliced
 
     for %{card: %{splice: %{onto: onto, cost: cost, text: text}}} = o <- State.hand(s, p),
         onto in card.subtypes,
         o.id not in spliced,
-        affordable?(s, p, card, with_x(mana ++ cost, 0)),
+        affordable_too?(s, p, card, id, costs, cost),
         with_text = %{card | spell: Doppelgang.Oracle.splice(card.spell, text)},
         enough_targets?(s, p, Card.targets(with_text), id, card),
         do: o
   end
 
-  defp entwinable?(s, p, card, id, mana) do
-    affordable?(s, p, card, mana ++ card.entwine) and
+  defp entwinable?(s, p, card, id, costs) do
+    affordable_too?(s, p, card, id, costs, card.entwine) and
       modes(s, p, card, id, [all_modes(card)]) != []
   end
 
@@ -4597,7 +4650,8 @@ defmodule Doppelgang.Casting do
           {s, mana, copy_cost(s, spell(s, id), keyword) ++ costs}
 
         {:buyback, :buyback} ->
-          {State.update_spell(s, id, &%{&1 | buyback: true}), mana ++ card.buyback, costs}
+          {State.update_spell(s, id, &%{&1 | buyback: true}),
+           mana ++ elem(both_parts(card.buyback), 0), elem(both_parts(card.buyback), 1) ++ costs}
 
         # 601.2b: the alternative chosen is paid in addition.
         {:additional, {:additional, i}} ->
@@ -4680,7 +4734,8 @@ defmodule Doppelgang.Casting do
             end)
             |> State.event({:spliced, p, id, card_id})
 
-          {s, mana ++ splice.cost, costs}
+          {more, others} = both_parts(splice.cost)
+          {s, mana ++ more, others ++ costs}
 
         # 702.42b: entwined, every mode is chosen and the entwine cost is added.
         {:entwine, :entwine} ->
@@ -4692,7 +4747,8 @@ defmodule Doppelgang.Casting do
             |> State.event({:entwined, p, id})
             |> State.event({:modes, p, id, chosen})
 
-          {s, mana ++ card.entwine, costs}
+          {more, others} = both_parts(card.entwine)
+          {s, mana ++ more, others ++ costs}
 
         # 700.2a: the chosen modes; targets are asked for only for those (the rest stay nil).
         {:modes, {:modes, chosen}} ->

@@ -180,11 +180,11 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
-  defp asked(%State{pending: {:choose_colour, p, id, _}}),
+  defp asked(%State{pending: {:choose_colour, p, id, _}} = s),
     do: %Decision{
       player: p,
       kind: :colour,
-      options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      options: for(c <- ~w(W U B R G)a, {:not, c} != choose_colour(s, id), do: {:colour, c}),
       context: %{permanent: id}
     }
 
@@ -1115,6 +1115,11 @@ defmodule Doppelgang.Rules do
 
   defp enter_with(s, id, {:keyword, keyword}),
     do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
+
+  # "Choose a color other than blue": `{:not, :U}`.
+  defp choose_colour(s, id) do
+    with %{card: card} <- State.permanent(s, id), do: card.choose_colour
+  end
 
   defp chosen_filter({:choose, {:name, _}}, name), do: {:named, name}
   defp chosen_filter({:choose, {:name, _, :look_at_hand}}, name), do: {:named, name}

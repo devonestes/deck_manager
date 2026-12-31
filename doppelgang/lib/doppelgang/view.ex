@@ -174,6 +174,7 @@ defmodule Doppelgang.View do
              experience: player.experience,
              has: player.has,
              poison: player.poison,
+             rad: player.rad,
              speed: player.speed,
              dungeon: player.dungeon,
              dungeons_completed: player.dungeons_completed,

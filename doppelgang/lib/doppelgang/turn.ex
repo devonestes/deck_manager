@@ -282,7 +282,7 @@ defmodule Doppelgang.Turn do
   # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
     # 502.1: phasing first, then day and night (502.2), then untapping.
-    s = s |> State.phase_in(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
+    s = s |> State.phasing(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
     untap_step(s, [])
   end
 
@@ -635,7 +635,10 @@ defmodule Doppelgang.Turn do
     aura = Enum.find(s.battlefield, & &1.choose_host)
 
     colour =
-      Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour and not &1.became))
+      Enum.find(
+        s.battlefield,
+        &(&1.colour == nil and &1.card.choose_colour != false and not &1.became)
+      )
 
     type =
       Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))
@@ -876,7 +879,7 @@ defmodule Doppelgang.Turn do
           not Enum.any?(
             s.stack,
             &(&1.ability != nil and &1.controller == p and
-                &1.card.name == Doppelgang.Dungeon.name())
+                &1.card.name == Doppelgang.Dungeon.name(room))
           ),
           do: p
 

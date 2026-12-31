@@ -944,6 +944,17 @@ defmodule Doppelgang.Oracle.Effect do
     until_end_of_turn(%__MODULE__{verb: :gain, subject: subject, keywords: keywords}, rest)
   end
 
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "protection"},
+         {:word, "from"},
+         {:colour, colour} | rest
+       ])
+       when gain in ["gain", "gains"] do
+    keywords = [{:protection, {:colour, colour}}]
+    until_end_of_turn(%__MODULE__{verb: :gain, subject: subject, keywords: keywords}, rest)
+  end
+
   defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
        when gain in ["gain", "gains"] do
     {choices, rest} =
@@ -1273,6 +1284,14 @@ defmodule Doppelgang.Oracle.Effect do
     with {:ok, n, [{:word, "poison"}, {:word, counters} | rest]}
          when counters in ["counter", "counters"] <- amount(rest),
          do: {:ok, %__MODULE__{verb: :get_poison, subject: subject, amount: n}, rest},
+         else: (_ -> player_predicate(subject, "get_rad", rest))
+  end
+
+  # 728.1: "target player gets four rad counters".
+  defp player_predicate(subject, "get_rad", rest) do
+    with {:ok, n, [{:word, "rad"}, {:word, counters} | rest]}
+         when counters in ["counter", "counters"] <- amount(rest),
+         do: {:ok, %__MODULE__{verb: :get_rad, subject: subject, amount: n}, rest},
          else: (_ -> :error)
   end
 

@@ -61,7 +61,7 @@ defmodule Doppelgang.Tally do
   def counts?({:devotion, _}), do: true
 
   def counts?(amount),
-    do: amount in [:life_total, :experience, :speed, :namesakes_in_graveyards]
+    do: amount in [:life_total, :experience, :speed, :namesakes_in_graveyards, :opponents_poison]
 
   defp filter?({:or, alternatives}), do: Enum.all?(alternatives, &filter?/1)
   defp filter?({:any_of, groups}), do: groups |> List.flatten() |> Enum.all?(&filter?/1)
@@ -167,6 +167,10 @@ defmodule Doppelgang.Tally do
 
   def count(game, of, :life_total), do: game.players[of.controller].life
   def count(game, of, :experience), do: game.players[of.controller].experience
+
+  def count(game, of, :opponents_poison),
+    do: Enum.sum(for {p, player} <- game.players, p != of.controller, do: player.poison)
+
   def count(game, of, :speed), do: game.players[of.controller].speed || 0
 
   def count(game, of, :namesakes_in_graveyards) do
