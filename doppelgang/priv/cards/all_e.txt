@@ -756,11 +756,6 @@ Instant
 Buyback {4} (You may pay an additional {4} as you cast this spell. If you do, put this card into your hand as it resolves.)
 Target creature gets +2/+2 until end of turn.
 
-Elvish Guidance {2}{G}
-Enchantment — Aura
-Enchant land
-Whenever enchanted land is tapped for mana, its controller adds an additional {G} for each Elf on the battlefield.
-
 Elvish Handservant {G}
 Creature — Elf Warrior 1/1
 Whenever a player casts a Giant spell, you may put a +1/+1 counter on this creature.

@@ -1913,9 +1913,3 @@ Artifact
 Izzet Signet {2}
 Artifact
 {1}, {T}: Add {U}{R}.
-
-Izzet Staticaster {1}{U}{R}
-Creature — Human Wizard 0/3
-Flash (You may cast this spell any time you could cast an instant.)
-Haste
-{T}: This creature deals 1 damage to target creature and each other creature with the same name as that creature.

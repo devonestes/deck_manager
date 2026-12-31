@@ -33,9 +33,24 @@ defmodule Doppelgang.Card.Store do
 
   named? = fn file, start -> String.starts_with?(Path.basename(file), start) end
 
+  # (What can't be read in any of them, told at once.)
+  read = fn file ->
+    try do
+      {file, Oracle.read!(file)}
+    rescue
+      e in ArgumentError -> {:error, Exception.message(e)}
+    end
+  end
+
+  all_read = Enum.map(card_files, read)
+
+  case for({:error, message} <- all_read, do: message) do
+    [] -> :ok
+    messages -> raise ArgumentError, Enum.join(messages, "\n")
+  end
+
   {others, core} =
-    card_files
-    |> Enum.map(&{&1, Oracle.read!(&1)})
+    all_read
     |> Enum.split_with(fn {file, _} -> named?.(file, "all_") end)
 
   merge = fn files, first ->

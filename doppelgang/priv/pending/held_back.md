@@ -1,0 +1,17 @@
+# Cards the parser reads, but not added
+
+Each reads without an error, but would be read or played wrongly. By reason, to be fixed together.
+
+- each player choosing one of their own permanents or cards to return: Curfew; Fall of the Thran
+- a card with the same name as what triggered the ability: Harness the Storm; Remembrance
+- each other creature with the target's name: Homing Lightning; Izzet Staticaster
+- the mana value of a card exiled or returned this way: Nyla, Shirshu Sleuth; Sheoldred's Restoration
+- two different tokens of one name made by the same card: Wand of the Elements
+- additional mana for each of something as a land is tapped: Elvish Guidance
+- paying a mana cost that's looked up as the ability resolves: Pendrell Flux
+- comparing the mana value of a card that has changed zones: Bortuk Bonerattle
+- "it" is a card just put onto the battlefield after a player was the target: Realmbreaker, the Invasion Tree
+- the mana value of a card discarded this way: Fiery Encore
+- a token whose size is counted plus one: Consuming Blob
+- a plane card: No Way Out
+- exchanging a card in hand: Red Herring

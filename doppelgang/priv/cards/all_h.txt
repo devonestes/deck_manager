@@ -445,10 +445,6 @@ Flying
 Non-Archon creatures have base power and toughness 3/3.
 When this creature enters, create two 1/1 white Human creature tokens.
 
-Harness the Storm {2}{R}
-Enchantment
-Whenever you cast an instant or sorcery spell from your hand, you may cast target card with the same name as that spell from your graveyard. (You still pay its costs.)
-
 Harnessed Lightning {1}{R}
 Instant
 Choose target creature. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Harnessed Lightning deals that much damage to that creature.
@@ -1788,10 +1784,6 @@ Landfall — Whenever a land you control enters, any number of target players ea
 Homicide Investigator {1}{B}
 Creature — Human Detective 2/2
 Whenever one or more nontoken creatures you control die, investigate. This ability triggers only once each turn. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-
-Homing Lightning {2}{R}{R}
-Instant
-Homing Lightning deals 4 damage to target creature and each other creature with the same name as that creature.
 
 Honden of Cleansing Fire {3}{W}
 Legendary Enchantment — Shrine

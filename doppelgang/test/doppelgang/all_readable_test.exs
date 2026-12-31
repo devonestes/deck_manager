@@ -1,0 +1,228 @@
+defmodule Doppelgang.AllReadableTest do
+  # Faults found by random games with the cards of `priv/cards/all_*.txt`, and lines that were read wrongly:
+  # one test for each cause.
+  use ExUnit.Case, async: true
+
+  import Doppelgang.Scenario
+  import Doppelgang.Table
+
+  alias Doppelgang.{Card, Oracle, State}
+
+  describe "read as printed, or not at all" do
+    test "each player choosing one of their own isn't read" do
+      for text <- [
+            "Test {U}\nInstant\nEach player returns a creature they control to its owner's hand.",
+            "Test {U}\nSorcery\nEach player returns two land cards from their graveyard to the battlefield."
+          ],
+          do: assert({:error, "Test", _} = Oracle.parse(text))
+    end
+
+    test "mana for each of something isn't one mana" do
+      text =
+        "Test {G}\nEnchantment — Aura\nEnchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G} for each Elf on the battlefield."
+
+      assert {:error, "Test", _} = Oracle.parse(text)
+    end
+
+    test "a player who milled gains no abilities" do
+      text =
+        "Test {G}\nSorcery\nTarget player mills four cards. It gains flying until end of turn."
+
+      assert {:error, "Test", _} = Oracle.parse(text)
+    end
+
+    test "the X of what a spell's controller must pay, and of a place in a library" do
+      assert [{:counter_unless_pays, {:for_each, [1], {:amount, {:devotion, :U}}}, 0}] =
+               Card.get("Thassa's Rebuff").spell.effects
+
+      assert [%{effects: [{:put_on_library, 0, {:from_top, {:amount, {:plus, 1, {:count, _}}}}}]}] =
+               Card.get("Quarry Colossus").triggers
+    end
+
+    test "a Junk token is the predefined one (111.10)" do
+      assert "Junk" in Card.tokens()
+      assert [%{sorcery: true}] = Card.token("Junk").abilities
+    end
+  end
+
+  describe "what is meant" do
+    test "Time to Feed: the creature you control fights the one chosen first" do
+      {s, me, you} = table()
+      {theirs, s} = put(s, you, "Savannah Lions")
+      {mine, s} = put(s, me, "Serra Angel")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Time to Feed")
+      s = s |> cast(id, [{:permanent, theirs}, {:permanent, mine}]) |> finish()
+
+      refute on_battlefield?(s, theirs)
+      assert on_battlefield?(s, mine)
+      assert State.permanent(s, mine).damage > 0
+      assert life(s, me) == 23
+    end
+
+    test "Ordeal of Purphoros: the counters of the enchanted creature, not its own" do
+      {s, me, you} = start()
+      {bear, s} = put(s, me, "Savannah Lions", counters: %{p1p1: 2})
+      {_, s} = put(s, me, "Ordeal of Purphoros", attached_to: bear)
+      s = to_attacks(s)
+      s = s |> act!({:attack, bear}) |> act!(:done)
+
+      s =
+        finish(s, fn d ->
+          Enum.find(d.options, &(&1 == {:target, {:player, you}})) || hd(d.options)
+        end)
+
+      assert counters(s, bear, :p1p1) == 3
+      assert mine(s, me, "Ordeal of Purphoros") == []
+      assert life(s, you) == 17
+    end
+
+    test "Mind Sludge: a card for each Swamp" do
+      {s, me, you} = table()
+      s = lands(s, me, "Swamp", 5)
+      before = length(hand(s, you))
+      {id, s} = give(s, me, "Mind Sludge")
+      s = s |> cast(id, [{:player, you}]) |> finish()
+      assert length(hand(s, you)) == max(before - 5, 0)
+    end
+
+    test "Wyleth: a card for each Aura and Equipment attached to it" do
+      {s, me, _you} = start()
+      {wyleth, s} = put(s, me, "Wyleth, Soul of Steel")
+      {_, s} = put(s, me, "Avacyn's Collar", attached_to: wyleth)
+      {_, s} = put(s, me, "Raven Wings", attached_to: wyleth)
+      s = to_attacks(s)
+      before = length(hand(s, me))
+      s = s |> act!({:attack, wyleth}) |> act!(:done) |> finish()
+      assert length(hand(s, me)) == before + 2
+    end
+
+    test "Invigorating Falls: creature cards in all graveyards" do
+      {s, me, you} = table()
+      {_, s} = in_graveyard(s, me, "Savannah Lions")
+      {_, s} = in_graveyard(s, you, "Serra Angel")
+      {_, s} = in_graveyard(s, you, "Shock")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Invigorating Falls")
+      s = s |> cast(id) |> finish()
+      assert life(s, me) == 22
+    end
+
+    test "Necromantic Summons: two more counters with spell mastery" do
+      {s, me, you} = table()
+      {_, s} = in_graveyard(s, me, "Shock")
+      {_, s} = in_graveyard(s, me, "Mind Sludge")
+      {angel, s} = in_graveyard(s, you, "Serra Angel")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Necromantic Summons")
+      s = s |> cast(id, [{:card, angel}]) |> finish()
+      assert [%{counters: %{p1p1: 2}}] = mine(s, me, "Serra Angel")
+    end
+
+    test "Paladin of Atonement: life for the toughness it died with" do
+      {s, me, _you} = table()
+      {paladin, s} = put(s, me, "Paladin of Atonement", counters: %{p1p1: 2})
+      s = rich(s, me)
+      {id, s} = give(s, me, "Murder")
+      s = s |> cast(id, [{:permanent, paladin}]) |> finish()
+      assert life(s, me) == 23
+    end
+
+    test "Grim Hireling: X Treasures sacrificed as it is activated" do
+      {s, me, you} = table()
+      {hireling, s} = put(s, me, "Grim Hireling")
+      {angel, s} = put(s, you, "Serra Angel")
+      s = lands(s, me, "Swamp", 1)
+      s = Enum.reduce(1..4, s, fn _, s -> token(s, me, "Treasure") end)
+      assert Enum.any?(options(s), &match?({:activate, ^hireling, _}, &1))
+      {:activate, _, k} = Enum.find(options(s), &match?({:activate, ^hireling, _}, &1))
+      s = act!(s, {:activate, hireling, k})
+
+      s =
+        finish(s, fn d ->
+          IO.inspect({d.kind, d.options})
+          Enum.find(d.options, &(&1 == {:target, {:permanent, angel}})) || hd(d.options)
+        end)
+
+      refute on_battlefield?(s, angel)
+      assert mine(s, me, "Treasure") == []
+    end
+
+    test "Forensic Researcher: evidence is collected as it is activated" do
+      {s, me, you} = table()
+      {researcher, s} = put(s, me, "Forensic Researcher")
+      {angel, s} = put(s, you, "Serra Angel")
+      tap? = &match?({:activate, ^researcher, 1}, &1)
+      refute Enum.any?(options(s), tap?)
+      {_, s} = in_graveyard(s, me, "Serra Angel")
+      s = s |> act!({:activate, researcher, 1}) |> finish()
+      assert State.permanent(s, angel).tapped
+      assert graveyard(s, me) == []
+    end
+
+    test "costs: devotion, total mana value and counters make a spell cheaper" do
+      {s, me, _you} = table()
+      {_, s} = put(s, me, "Wurmcoil Engine")
+      {_, s} = put(s, me, "Animar, Soul of Elements", counters: %{p1p1: 3})
+      s = lands(s, me, "Plains", 3)
+      {angel, s} = give(s, me, "Serra Angel")
+      refute {:cast, angel} in options(lands_away(s, me))
+      assert {:cast, angel} in options(s)
+      {titan, s} = give(s, me, "Marshmist Titan")
+      refute {:cast, titan} in options(s)
+      assert Doppelgang.Casting.reduction(s, me, {:devotion, :G}) == 1
+
+      assert Doppelgang.Casting.reduction(
+               s,
+               me,
+               {:total_mana_value, {:permanent, [types: [:artifact]]}}
+             ) ==
+               6
+    end
+
+    test "Lurebound Scarecrow: only while a permanent has the chosen color" do
+      {s, me, _you} = table()
+      {crow, s} = put(s, me, "Lurebound Scarecrow", colour: :W)
+      {angel, s} = put(s, me, "Serra Angel")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Murder")
+      s = s |> cast(id, [{:permanent, angel}]) |> finish()
+      refute on_battlefield?(s, crow)
+    end
+
+    test "Act of Authority: whose permanent it exiled gets it" do
+      {s, me, you} = start()
+      {_, s} = put(s, me, "Act of Authority")
+      {ring, s} = put(s, you, "Sol Ring")
+      s = pass_until(s, &(&1.turn == 3 and &1.step == :upkeep))
+
+      s =
+        finish(s, fn d ->
+          Enum.find(d.options, &(&1 == {:target, {:permanent, ring}} or &1 == :yes)) ||
+            hd(d.options)
+        end)
+
+      refute on_battlefield?(s, ring)
+      assert [_] = mine(s, you, "Act of Authority")
+    end
+  end
+
+  defp lands_away(s, p),
+    do:
+      State.put_battlefield(
+        s,
+        Enum.reject(s.battlefield, &(&1.controller == p and Card.land?(&1.card)))
+      )
+
+  defp token(s, p, name) do
+    object = %Doppelgang.Object{
+      id: s.next_id,
+      card: Card.token(name),
+      owner: p,
+      controller: p,
+      token: true
+    }
+
+    %{State.put_battlefield(s, s.battlefield ++ [object]) | next_id: s.next_id + 1}
+  end
+end

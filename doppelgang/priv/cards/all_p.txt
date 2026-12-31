@@ -562,11 +562,6 @@ Creature — Drake 2/3
 Flying
 Cycling {2} ({2}, Discard this card: Draw a card.)
 
-Pendrell Flux {1}{U}
-Enchantment — Aura
-Enchant creature
-Enchanted creature has "At the beginning of your upkeep, sacrifice this creature unless you pay its mana cost."
-
 Pendrell Mists {3}{U}
 Enchantment
 All creatures have "At the beginning of your upkeep, sacrifice this creature unless you pay {1}."

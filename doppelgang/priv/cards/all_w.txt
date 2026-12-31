@@ -304,11 +304,6 @@ Artifact
 {T}: Mill a card.
 {2}, {T}, Exile this artifact: Shuffle up to five target cards from your graveyard into your library.
 
-Wand of the Elements {4}
-Artifact
-{T}, Sacrifice an Island: Create a 2/2 blue Elemental creature token with flying.
-{T}, Sacrifice a Mountain: Create a 3/3 red Elemental creature token.
-
 Wand of the Worldsoul {2}{W}
 Artifact
 This artifact enters tapped.

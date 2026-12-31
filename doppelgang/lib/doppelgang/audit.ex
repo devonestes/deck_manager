@@ -56,10 +56,46 @@ defmodule Doppelgang.Audit do
           {:error, reason} -> [{:option_refused, {option, reason}}]
         end
       rescue
-        e -> [{:option_raised, {option, Exception.format(:error, e, __STACKTRACE__)}}]
+        e -> [{:option_raised, {option, told(e, __STACKTRACE__, s, option)}}]
       end
     end)
   end
+
+  @doc """
+  What was raised, by which function, with which arguments (but not the state and the objects), and the
+  cards it's about: what resolves, or what the action names.
+  """
+  def told(e, stack, s, action) do
+    about = for o <- Enum.take(s.stack, 1) ++ named(s, action), do: o.card.name
+
+    args =
+      case stack do
+        [{_, _, args, _} | _] when is_list(args) ->
+          for a <- args, not is_struct(a), do: inspect(a, limit: 60, width: 400)
+
+        _ ->
+          []
+      end
+
+    calls =
+      for {m, f, a, at} <- Enum.take(stack, 5),
+          do: "#{inspect(m)}.#{f}/#{if(is_list(a), do: length(a), else: a)}:#{at[:line]}"
+
+    Enum.join(
+      [
+        e |> Exception.message() |> String.slice(0, 300),
+        "  #{Enum.join(calls, " < ")}",
+        "  args #{Enum.join(args, " | ")}",
+        "  about #{inspect(about)}"
+      ],
+      "\n"
+    )
+  end
+
+  defp named(s, action) when is_tuple(action),
+    do: for({_, o} <- objects(s), o.id == elem(action, 1), do: o)
+
+  defp named(_s, _action), do: []
 
   defp no_options(option, s) do
     case Doppelgang.decision(s) do

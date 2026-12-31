@@ -3127,12 +3127,6 @@ Creature — Phyrexian Warrior 2/4
 Menace
 Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)
 
-Sheoldred's Restoration {3}{B}
-Sorcery
-Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)
-Return target creature card from your graveyard to the battlefield. If this spell was kicked, you gain life equal to that card's mana value. Otherwise, you lose that much life.
-Exile Sheoldred's Restoration.
-
 Sheoldred, Whispering One {5}{B}{B}
 Legendary Creature — Phyrexian Praetor 6/6
 Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)

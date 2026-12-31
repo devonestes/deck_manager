@@ -1231,11 +1231,6 @@ Enchantment — Aura
 Enchant artifact or creature
 Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.
 
-Realmbreaker, the Invasion Tree {3}
-Legendary Artifact
-{2}, {T}: Target opponent mills three cards. Put a land card from their graveyard onto the battlefield tapped under your control. It gains "If this land would leave the battlefield, exile it instead of putting it anywhere else."
-{10}, {T}, Sacrifice Realmbreaker: Search your library for any number of Praetor cards, put them onto the battlefield, then shuffle.
-
 Realmwalker {2}{G}
 Creature — Shapeshifter 2/3
 Changeling (This card is every creature type.)
@@ -1799,10 +1794,6 @@ Sorcery
 Choose one or both —
 • Return target creature card from your graveyard to your hand.
 • Return target artifact card from your graveyard to your hand.
-
-Remembrance {3}{W}
-Enchantment
-Whenever a nontoken creature you control dies, you may search your library for a card with the same name as that creature, reveal it, put it into your hand, then shuffle.
 
 Remorseful Cleric {1}{W}
 Creature — Spirit Cleric 2/1

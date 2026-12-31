@@ -1444,6 +1444,7 @@ defmodule Doppelgang.Casting do
   # 702.179: "where X is your speed".
   defp per_change(s, o, :speed), do: State.player(s, o.controller).speed || 0
   defp per_change(s, o, :source_power), do: max(Characteristics.power(s, o), 0)
+  defp per_change(_s, o, {:source_counters, kind}), do: Map.get(o.counters, kind, 0)
   defp per_change(s, o, per), do: reduction(s, o.controller, per)
 
   # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
@@ -1528,6 +1529,14 @@ defmodule Doppelgang.Casting do
       most -> max(most, Target.mana_value(s, o))
     end
   end
+
+  def reduction(s, p, {:total_mana_value, requirement}) do
+    for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
+      total -> total + Target.mana_value(s, o)
+    end
+  end
+
+  def reduction(s, p, {:devotion, colour}), do: Characteristics.devotion(s, p, colour)
 
   # 208.1: 0 with none.
   def reduction(s, p, {:greatest_toughness, requirement}) do

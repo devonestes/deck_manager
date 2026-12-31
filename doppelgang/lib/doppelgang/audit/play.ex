@@ -91,7 +91,10 @@ defmodule Doppelgang.Audit.Play do
   end
 
   defp play(s, start, acc, rich?) do
-    case Doppelgang.decision(s) do
+    case decision(s) do
+      {:raised, message} ->
+        fault(acc, {:raised, {:decision, message}}, s, nil)
+
       nil ->
         acc
 
@@ -149,10 +152,16 @@ defmodule Doppelgang.Audit.Play do
 
   defp acts?(_s, _action), do: false
 
+  defp decision(s) do
+    Doppelgang.decision(s)
+  rescue
+    e -> {:raised, Audit.told(e, __STACKTRACE__, s, nil)}
+  end
+
   defp act(s, action) do
     {:ok, _} = Doppelgang.act(s, action)
   rescue
-    e -> {:raised, Exception.format(:error, e, __STACKTRACE__)}
+    e -> {:raised, Audit.told(e, __STACKTRACE__, s, action)}
   end
 
   defp options(s, %{options: options}, acc) do

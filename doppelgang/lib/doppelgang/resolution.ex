@@ -4654,9 +4654,10 @@ defmodule Doppelgang.Resolution do
     do: Characteristics.domain(s, spell.controller)
 
   defp amount(s, spell, {:times_paid, kind}) do
-    id = spell.ability.source
+    # (702.33d: of a spell that says it itself, how often it was kicked.)
+    id = spell.ability && spell.ability.source
 
-    case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
+    case if(id, do: State.permanent(s, id) || get_in(s.last_known, [id, :object]), else: spell) do
       %Object{paid: paid} -> Map.get(paid, kind, 0)
       nil -> 0
     end
@@ -4907,6 +4908,17 @@ defmodule Doppelgang.Resolution do
       Enum.count(
         State.player(s, spell.controller).graveyard,
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+      )
+
+  defp amount(s, _spell, {:all_graveyard_cards, types}),
+    do:
+      Enum.sum(
+        for p <- s.order,
+            do:
+              Enum.count(
+                State.player(s, p).graveyard,
+                &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+              )
       )
 
   defp amount(s, spell, {:card_types_among, :graveyard}),
@@ -5352,6 +5364,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # "The mana value of that card", the one it returned from a graveyard.
+  # 303.4d, 301.5a: the Auras and Equipment on what the ability triggered on.
+  defp amount(s, spell, {:attached_to_subject, requirement}) do
+    Enum.count(
+      s.battlefield,
+      &(&1.attached_to == spell.ability.subject and
+          Target.matches?(s, &1, requirement, spell.controller))
+    )
+  end
+
   defp amount(s, spell, :returned_mana_value) do
     Enum.find_value(events_of(s, spell), 0, fn
       {:return_from_graveyard, _owner, name} -> Card.mana_value(Card.get_any(name))
@@ -5940,6 +5961,13 @@ defmodule Doppelgang.Resolution do
 
       :event_player ->
         effect(s, {:take_control, what}, %{spell | controller: spell.ability.player})
+
+      # "Exile target artifact. If you do, its controller gains control of ~": as it last existed.
+      {:controller_of, i} ->
+        case with({_, id} <- Enum.at(spell.targets, i), do: controller_of(s, id)) do
+          nil -> s
+          p -> effect(s, {:take_control, what}, %{spell | controller: p})
+        end
 
       # "Target opponent gains control of ~", of what isn't a target.
       i when is_integer(i) and not is_integer(what) ->
@@ -8253,6 +8281,10 @@ defmodule Doppelgang.Resolution do
   # "... for each Dog and/or Wolf you control": those its controller has as it enters.
   defp apply_effect(s, {:enters_with_counters, kind, {:entering, q}, _}, spell, {:spell, id}),
     do: State.add_effect(s, id, %{enters_with: %{kind => {{:amount, q}, spell.controller}}})
+
+  # Said of what the same effect has just put onto the battlefield: it had them as it entered.
+  defp apply_effect(s, {:enters_with_counters, kind, n, i}, spell, {:permanent, id}),
+    do: apply_effect(s, {:put_counters, kind, n, i}, spell, {:permanent, id})
 
   defp apply_effect(s, {:enters_with_counters, kind, n, _}, _spell, {:spell, id}),
     do: if(n > 0, do: State.add_effect(s, id, %{enters_with: %{kind => n}}), else: s)

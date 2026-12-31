@@ -3219,10 +3219,6 @@ Borrowed Time {2}{W}
 Enchantment
 When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 
-Bortuk Bonerattle {4}{B}{G}
-Legendary Creature — Troll Shaman 4/4
-Domain — When Bortuk Bonerattle enters, if you cast it, choose target creature card in your graveyard. Return that card to the battlefield if its mana value is less than or equal to the number of basic land types among lands you control. Otherwise, put it into your hand.
-
 Bosco, Just a Bear {4}{G}
 Legendary Creature — Bear 4/4
 When Bosco enters, create a Food token for each legendary creature you control. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")

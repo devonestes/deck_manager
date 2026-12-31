@@ -1517,6 +1517,14 @@ defmodule Doppelgang.Target do
     end
   end
 
+  # "Permanents of the chosen color": the one its source chose.
+  defp holds?(game, o, :chosen_colour, _caster, source) do
+    case Enum.find(game.battlefield, &(&1.id == source)) do
+      %{colour: colour} when colour != nil -> colour in Card.colours(o.card)
+      _ -> false
+    end
+  end
+
   # "With the chosen name", of a permanent.
   defp holds?(game, o, :chosen, caster, source),
     do: holds?(game, o, chosen_filter(game, source), caster, source)

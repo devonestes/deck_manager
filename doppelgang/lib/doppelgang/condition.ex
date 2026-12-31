@@ -53,6 +53,8 @@ defmodule Doppelgang.Condition do
       that creature type
     * `:was_creature`: the permanent that left the battlefield was a
       creature as it last existed
+    * `{:subject_counters_at_least, kind, n}`: what the resolving triggered ability triggered on has
+      n or more of those counters
     * `{:subject_power_at_least, n}`: the creature the resolving triggered
       ability is about had power n or greater, as it last existed
     * `:subject_greatest_power`: the creature the resolving triggered ability is about has
@@ -274,6 +276,16 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:subject_power_at_least, _}, _player, _object), do: false
+
+  def holds?(game, {:subject_counters_at_least, kind, n}, _player, %{ability: %{subject: id}})
+      when is_integer(id) do
+    case State.permanent(game, id) do
+      nil -> false
+      o -> Map.get(o.counters, kind, 0) >= n
+    end
+  end
+
+  def holds?(_game, {:subject_counters_at_least, _, _}, _player, _object), do: false
 
   # 603.10a: the permanent that left, as it last existed.
   def holds?(game, :was_creature, _player, object),

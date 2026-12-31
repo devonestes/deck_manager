@@ -240,12 +240,6 @@ Fall of the Hammer {1}{R}
 Instant
 Target creature you control deals damage equal to its power to another target creature.
 
-Fall of the Thran {5}{W}
-Enchantment — Saga
-(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
-I — Destroy all lands.
-II, III — Each player returns two land cards from their graveyard to the battlefield.
-
 Fall to Earth {4}{W}
 Instant
 Exile target creature. Each player gains 3 life.
@@ -517,6 +511,14 @@ Sorcery
 Choose one —
 • Each player draws X cards.
 • Each player mills X cards.
+
+Fast {2}{R}
+Instant
+Discard a card, then draw two cards.
+//
+Furious {3}{R}{R}
+Sorcery
+Furious deals 3 damage to each creature without flying.
 
 Fatal Attraction {2}{R}
 Enchantment — Aura
@@ -1126,11 +1128,6 @@ Fiery Conclusion {1}{R}
 Instant
 As an additional cost to cast this spell, sacrifice a creature.
 Fiery Conclusion deals 5 damage to target creature.
-
-Fiery Encore {4}{R}
-Sorcery
-Discard a card, then draw a card. When you discard a nonland card this way, Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker.
-Storm (When you cast this spell, copy it for each spell cast before it this turn.)
 
 Fiery Fall {5}{R}
 Instant

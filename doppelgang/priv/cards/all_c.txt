@@ -4777,10 +4777,6 @@ Flying
 Whenever you cycle or discard another card, scry 1.
 Cycling {U} ({U}, Discard this card: Draw a card.)
 
-Curfew {U}
-Instant
-Each player returns a creature they control to its owner's hand.
-
 Curio Vendor {1}{U}
 Creature — Vedalken 2/1
 

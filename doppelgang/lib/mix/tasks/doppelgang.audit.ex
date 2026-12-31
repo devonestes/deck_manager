@@ -143,6 +143,10 @@ defmodule Mix.Tasks.Doppelgang.Audit do
     %{state | faults: Map.put(state.faults, key, {n + 1, first})}
   end
 
+  # (What was raised, whatever the action.)
+  defp signature({_action, message}) when is_binary(message),
+    do: message |> String.replace(~r/\d+/, "N") |> String.split("\n  about") |> hd()
+
   defp signature(detail),
     do: detail |> inspect(limit: 50) |> String.replace(~r/\d+/, "N") |> String.slice(0, 200)
 
