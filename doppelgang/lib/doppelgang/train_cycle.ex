@@ -29,6 +29,12 @@ defmodule Doppelgang.TrainCycle do
   last turn (the games were played by an agent that no longer exists) and the build champion
   takes the draft champion's deck value network, which the draft loop refits on held-out games.
 
+  ## The first networks
+
+  An environment without networks doesn't begin with nothing: how a game stands, what a play is worth in it, which hand to
+  keep and what makes a deck strong are learned first from the games of the environments trained before it
+  (`Doppelgang.PlayStart`). What its own cards are worth, which to pick, how to build and which deck to go for it learns itself.
+
   ## Per-deck networks
 
   The draft, build and play turns split their budget (`deck_share:`, default 0.6; `decks: false`
@@ -97,7 +103,7 @@ defmodule Doppelgang.TrainCycle do
 
   alias Doppelgang.{CrashLog, DeckModel, DraftLoop, Drafter, BuildLoop, Builder, Pod}
   alias Doppelgang.{DeckBuildLoop, DeckDraftLoop, DeckNets, DeckPlayLoop, DeckSet}
-  alias Doppelgang.{IdentifyLoop, PlayLoop, Progress, StageLoop, TrainEnv, TypeTable}
+  alias Doppelgang.{IdentifyLoop, PlayLoop, PlayStart, Progress, StageLoop, TrainEnv, TypeTable}
 
   @order [:identify, :draft, :build, :play]
   @fixed_hours %{identify: 0.5, draft: 1.0, build: 0.5, play: 2.0}
@@ -121,6 +127,7 @@ defmodule Doppelgang.TrainCycle do
     File.mkdir_p!(cfg.dir)
     Application.put_env(:doppelgang, :crash_dir, Path.join(cfg.dir, "crashes"))
     cfg = with_summary(cfg)
+    if cfg.start, do: PlayStart.prepare(env, cfg.dir, workers: cfg.workers, say: cfg.say)
     state = load_state(cfg)
     deadline = cfg.clock.() + round(cfg.hours * 3600)
     state = loop(cfg, state, deadline)
@@ -185,6 +192,8 @@ defmodule Doppelgang.TrainCycle do
       progress_eval: Keyword.get(opts, :progress_eval, []),
       loop: Keyword.get(opts, :loop, []),
       play: Keyword.get(opts, :play, []),
+      # (Not with other stage functions in their place: there is nothing to start.)
+      start: Keyword.get(opts, :start, not Keyword.has_key?(opts, :stages)),
       deck_share:
         if(Keyword.get(opts, :decks, true), do: Keyword.get(opts, :deck_share, 0.6), else: 0.0),
       deck: Keyword.get(opts, :deck, []),
@@ -858,6 +867,7 @@ defmodule Doppelgang.TrainCycle do
     started = System.monotonic_time(:second)
     hours = Keyword.fetch!(opts, :hours)
 
+    opts = PlayStart.play_options(Path.dirname(dir)) ++ opts
     state = PlayLoop.run([{:env, env} | Keyword.put(opts, :hours, hours * (1 - share))])
 
     if publish and File.exists?(Path.join([dir, "champion", "params.etf"])) do

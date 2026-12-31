@@ -88,10 +88,15 @@ defmodule Doppelgang.PlayFit do
           p <- packs,
           do: aged(p, age)
 
-    {all, all_note} = everybody(common, sides, olds, workers)
+    starts =
+      for {what, net} <- [common: common, average: average(olds)], net != nil, do: {what, net}
+
+    {all, all_note} = everybody(starts, sides, workers)
+    all = if all, do: olds |> Map.values() |> hd() |> Map.take([:archetype]) |> Map.merge(all)
+    all = all || common
 
     labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
-    students = students(common[:student] || %{}, olds, labels, workers)
+    students = students([common[:student] || %{}, averages(olds)], labels, workers)
 
     learned =
       olds
@@ -123,6 +128,27 @@ defmodule Doppelgang.PlayFit do
     }
   end
 
+  @doc """
+  One network, with its rankers of options, from the games of several environments (`turns`, as in `learn/4`, a map for each
+  age, the newest first): on from each of `starts` (`[{name, network}]`, one of each environment, all reading the same) and
+  new from nothing, the best on the drafts held out. Networks of different environments come from different ones, so an
+  average of them would say nothing. `{network or nil, note}`.
+  """
+  def pool(starts, turns, workers \\ 1) do
+    starts = for {what, net} <- starts, do: {what, Net.pack(net)}
+
+    sides =
+      for {turn, age} <- Enum.with_index(turns),
+          {_, %{packs: ps}} <- turn,
+          p <- ps,
+          do: aged(p, age)
+
+    labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
+    {net, note} = everybody(starts, sides, workers)
+    students = students(for({_, net} <- starts, do: net[:student] || %{}), labels, workers)
+    {net && Map.put(net, :student, students), "#{note}; #{length(labels)} labels of options"}
+  end
+
   defp of_width(turn, width) do
     Map.new(turn, fn {id, t} ->
       {id,
@@ -142,18 +168,16 @@ defmodule Doppelgang.PlayFit do
   defp aged({pod, pack}, 0), do: {pod, pack}
   defp aged({pod, pack}, _age), do: {pod, thin(pack, 2)}
 
-  # The network of all types: on from the last turn's, on from the average of the types' own (they come from one network, so
-  # what each learned beside it adds up), and new from nothing; the best one on the drafts held out.
-  defp everybody(common, sides, olds, workers) do
+  # The network of all types: on from each of `starts` (the last turn's; the average of the types' own: they come from one
+  # network, so what each learned beside it adds up), and new from nothing; the best one on the drafts held out. Nil without
+  # enough games.
+  defp everybody(starts, sides, workers) do
     {he, tr} = split(sides)
     held = Value.join(he)
 
     if tr == [] or held.n < @least do
-      {common, "too few games"}
+      {nil, "too few games"}
     else
-      starts =
-        for {what, net} <- [common: common, average: average(olds)], net != nil, do: {what, net}
-
       # How a game stood later is told by the best network there is; without any, by one that learned the results.
       teacher =
         case starts do
@@ -169,9 +193,8 @@ defmodule Doppelgang.PlayFit do
       options = for {what, net} <- starts ++ fitted, do: {what, net, loss(net, held)}
 
       {what, net, _} = Enum.min_by(options, &elem(&1, 2))
-      like = Map.take(hd(Map.values(olds)), [:archetype])
 
-      {Map.merge(like, net),
+      {net,
        "#{length(tr)} sides, #{Enum.map_join(options, ", ", fn {w, _, l} -> "#{w} #{r3(l)}" end)}: #{what}"}
     end
   end
@@ -248,13 +271,13 @@ defmodule Doppelgang.PlayFit do
 
   ## Options
 
-  # Everybody's rankers, for each kind of choice on from the last turn's or from the average of the types' own, as for positions.
-  defp students(common, olds, labels, workers) do
+  # Everybody's rankers, for each kind of choice on from one of `starts` (`%{kind => network}`), as for positions.
+  defp students(starts, labels, workers) do
     rows = rows(labels)
     held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
 
     # A new one from what these turns showed; and on from what there is.
-    starts = for start <- [common, averages(olds)], start != %{}, do: {start, 200}
+    starts = for start <- starts, start != %{}, do: {start, 200}
 
     ways =
       Workers.map(starts ++ [{%{}, @enough}], workers, fn {start, least} ->

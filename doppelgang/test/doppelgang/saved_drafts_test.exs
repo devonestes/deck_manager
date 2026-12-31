@@ -120,6 +120,16 @@ defmodule Doppelgang.SavedDraftsTest do
     assert %{pods: [], play: nil, taken: []} = take(c.root, ended: Enum.to_list(2000..2030))
   end
 
+  test "another environment's first networks read the newest drafts, and take them from nobody",
+       c do
+    run = run(c.root, c.out, 3, [])
+    seeds = SavedDrafts.recent(c.root, :neo, 2, &[&1.seed])
+    # (Their hands here are described by two numbers, but it is their names that count.)
+    assert seeds == [run.base + 3, run.base + 2]
+    assert SavedDrafts.recent(c.root, :fdn, 2, &[&1.seed]) == []
+    assert length(take(c.root, []).pods) == 3
+  end
+
   test "the newest networks' drafts come first", c do
     run(c.root, c.out, 6, base: 5000, networks_at: 1000)
     run(c.root, c.out <> "2", 6, base: 7000, networks_at: 2000)

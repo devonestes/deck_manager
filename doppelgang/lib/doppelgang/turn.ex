@@ -32,6 +32,10 @@ defmodule Doppelgang.Turn do
   # with 40 cards). `Doppelgang.Stalemate` ends most such games much sooner.
   @turns_a_card 2
 
+  # With so many permanents, tokens that copy themselves every turn, nobody could go on playing by hand either, and a turn
+  # takes minutes: a draw too.
+  @most_permanents 400
+
   def steps, do: @steps
 
   def begin_turn(%State{} = s, player), do: begin_turn(s, player, false)
@@ -514,7 +518,9 @@ defmodule Doppelgang.Turn do
   end
 
   defp next_turn(s) do
-    case if(s.turn >= s.most_turns, do: :draw, else: Doppelgang.Stalemate.settled(s)) do
+    endless? = s.turn >= s.most_turns or length(s.battlefield) > @most_permanents
+
+    case if(endless?, do: :draw, else: Doppelgang.Stalemate.settled(s)) do
       nil -> follow(s)
       :draw -> %{s | priority: nil, result: %{winner: nil, losers: %{}, turn: s.turn}}
       {:win, p} -> won(s, p, :no_way_out)

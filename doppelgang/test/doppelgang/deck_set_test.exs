@@ -53,6 +53,17 @@ defmodule Doppelgang.DeckSetTest do
     other = DeckNets.entry(DeckNets.dir(ctx.dirs.draft), "wr_graveyard-2")
     assert other.meta.colours == [:B, :G] and other.ratings["Dark Ritual"]
 
+    # In today's size on the disk too, whatever they are copies of.
+    folder = Path.join(DeckNets.dir(ctx.dirs.draft), "ur_spells-1")
+    pick = Doppelgang.PickModel.load(Path.join(folder, "pick.etf"))
+    assert Nx.size(pick.params.w2) == Doppelgang.NetSizes.units(:pick)
+    hands = Path.join([DeckNets.dir(ctx.dirs.play), "ur_spells-1", "hand_value.etf"])
+
+    assert Enum.all?(
+             HandModel.load(hands).nets,
+             &(Doppelgang.Net.units(&1) == Doppelgang.NetSizes.units(:hand))
+           )
+
     # The table's loaders find the lot, and send a deck to its type.
     opts = Doppelgang.Champion.opts(:vintage, ctx.dirs.play)
     assert opts[:hand_model]
