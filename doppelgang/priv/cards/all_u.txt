@@ -402,10 +402,6 @@ Underworld Dreams {B}{B}{B}
 Enchantment
 Whenever an opponent draws a card, this enchantment deals 1 damage to that player.
 
-Underworld Fires {1}{R}
-Sorcery
-Underworld Fires deals 1 damage to each creature and each planeswalker. If a permanent dealt damage this way would die this turn, exile it instead.
-
 Underworld Hermit {4}{B}{B}
 Creature — Human Peasant 3/3
 When this creature enters, create a number of 1/1 green Squirrel creature tokens equal to your devotion to black. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)

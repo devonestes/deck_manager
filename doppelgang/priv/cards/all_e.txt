@@ -433,10 +433,6 @@ Electropotence {2}{R}
 Enchantment
 Whenever a creature you control enters, you may pay {2}{R}. If you do, that creature deals damage equal to its power to any target.
 
-Electrosiphon {U}{U}{R}
-Instant
-Counter target spell. You get an amount of {E} (energy counters) equal to its mana value.
-
 Electrostatic Field {1}{R}
 Creature — Wall 0/4
 Defender

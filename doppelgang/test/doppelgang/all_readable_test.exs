@@ -17,6 +17,13 @@ defmodule Doppelgang.AllReadableTest do
           do: assert({:error, "Test", _} = Oracle.parse(text))
     end
 
+    test "a spell is not the permanent it speaks of" do
+      text =
+        "Test {B}\nSorcery\nPut a creature card from a graveyard onto the battlefield under your control. It gains haste until end of turn."
+
+      assert {:error, "Test", _} = Oracle.parse(text)
+    end
+
     test "mana for each of something isn't one mana" do
       text =
         "Test {G}\nEnchantment — Aura\nEnchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G} for each Elf on the battlefield."
@@ -34,6 +41,9 @@ defmodule Doppelgang.AllReadableTest do
     test "the X of what a spell's controller must pay, and of a place in a library" do
       assert [{:counter_unless_pays, {:for_each, [1], {:amount, {:devotion, :U}}}, 0}] =
                Card.get("Thassa's Rebuff").spell.effects
+
+      assert [{:counter_unless_pays, {:for_each, [1], {:amount, {:mana_value, 0}}}, 0}] =
+               Card.get("Rethink").spell.effects
 
       assert [%{effects: [{:put_on_library, 0, {:from_top, {:amount, {:plus, 1, {:count, _}}}}}]}] =
                Card.get("Quarry Colossus").triggers
@@ -241,6 +251,89 @@ defmodule Doppelgang.AllReadableTest do
       s = s |> cast(id, [{:permanent, angel}]) |> finish()
       refute on_battlefield?(s, worn)
       assert on_battlefield?(s, loose)
+    end
+
+    test "Stalking Vengeance: what died deals its power" do
+      {s, me, you} = table()
+      {_, s} = put(s, me, "Stalking Vengeance")
+      {angel, s} = put(s, me, "Serra Angel")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Murder")
+      s = cast(s, id, [{:permanent, angel}])
+
+      s =
+        finish(s, fn d ->
+          Enum.find(d.options, &(&1 == {:target, {:player, you}})) || hd(d.options)
+        end)
+
+      assert life(s, you) == 16
+    end
+
+    test "Volcanic Vision: the mana value of the card it returned, to each creature" do
+      {s, me, you} = table()
+      {shock, s} = in_graveyard(s, me, "Mind Sludge")
+      {angel, s} = put(s, you, "Serra Angel")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Volcanic Vision")
+      s = s |> cast(id, [{:card, shock}]) |> finish()
+      refute on_battlefield?(s, angel)
+    end
+
+    test "When ~ dies, return this card to your hand: the card in the graveyard" do
+      {s, me, _you} = table()
+      {turtle, s} = put(s, me, "Michelangelo, On the Scene")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Murder")
+      s = s |> cast(id, [{:permanent, turtle}]) |> finish()
+      assert "Michelangelo, On the Scene" in hand(s, me)
+    end
+
+    test "Ashmouth Hound: damage to the creature it blocks and to each that blocks it" do
+      {s, me, you} = start()
+      {hound, s} = put(s, me, "Ashmouth Hound")
+      {wall, s} = put(s, you, "Wall of Omens")
+      s = s |> to_attacks() |> attack([hound]) |> block([{wall, hound}]) |> finish()
+      assert State.permanent(s, wall).damage == 1
+      assert State.permanent(s, hound).damage == 0
+
+      {s, me, you} = start()
+      {dreadmaw, s} = put(s, me, "Colossal Dreadmaw")
+      {hound, s} = put(s, you, "Ashmouth Hound")
+      s = s |> to_attacks() |> attack([dreadmaw]) |> block([{hound, dreadmaw}]) |> finish()
+      assert State.permanent(s, dreadmaw).damage == 1
+    end
+
+    test "Phyrexian Reaper destroys the green creature that blocks it, not itself" do
+      {s, me, you} = start()
+      {reaper, s} = put(s, me, "Phyrexian Reaper")
+      {elves, s} = put(s, you, "Llanowar Elves")
+      s = s |> to_attacks() |> attack([reaper]) |> block([{elves, reaper}]) |> finish()
+      refute on_battlefield?(s, elves)
+      assert on_battlefield?(s, reaper)
+    end
+
+    test "Momentous Fall: cards for the power and life for the toughness of what was sacrificed" do
+      {s, me, _you} = table()
+      {_, s} = put(s, me, "Wall of Omens")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Momentous Fall")
+      before = length(hand(s, me)) - 1
+      s = cast(s, id)
+      s = finish(s)
+      assert length(hand(s, me)) == before
+      assert life(s, me) == 24
+    end
+
+    test "Ionize: damage to the controller of the spell it counters" do
+      {s, them, me} = table()
+      s = s |> rich(them) |> rich(me)
+      {angel, s} = give(s, them, "Serra Angel")
+      {id, s} = give(s, me, "Ionize")
+      s = s |> cast(angel) |> act!(:pass)
+      s = s |> cast(id, [{:spell, angel}]) |> finish()
+      assert "Serra Angel" in graveyard(s, them)
+      assert life(s, them) == 18
+      assert life(s, me) == 20
     end
 
     test "Lurebound Scarecrow: only while a permanent has the chosen color" do

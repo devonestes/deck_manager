@@ -881,6 +881,10 @@ defmodule Doppelgang.Triggers do
           once: {:deals, l.id, occurrence.info.recipient, t}
         })
 
+      # "Blocks or becomes blocked by a creature": the other one, "that creature".
+      event in [:blocks_one, :blocked_by] and elem(t.when, 1) == :self ->
+        Map.put(a, :subject, occurrence.info.blocker)
+
       once = Map.get(occurrence.info, :once) ->
         Map.merge(a, %{subject: occurrence.id, once: {once, l.id, occurrence.id, t}})
 

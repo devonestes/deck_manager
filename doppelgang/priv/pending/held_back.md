@@ -2,6 +2,7 @@
 
 Each reads without an error, but would be read or played wrongly. By reason, to be fixed together.
 
+- "it" is what the spell has just put onto the battlefield or acted on: Back for More; Breaking; Curse of the Werefox; Underworld Fires
 - each player choosing one of their own permanents or cards to return: Curfew; Fall of the Thran
 - a card with the same name as what triggered the ability: Harness the Storm; Remembrance
 - the mana value of a card exiled or returned this way: Nyla, Shirshu Sleuth; Sheoldred's Restoration
@@ -16,3 +17,7 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - exchanging a card in hand: Red Herring
 - "instead" said of damage dealt to several targets at once: Twinstrike
 - counting what is attached to each of several creatures: Baki's Curse
+- a card in a graveyard deals damage: Selfless Exorcist
+- Auras attached to what triggered the ability: Treefolk Mystic
+- "its mana value" of a target, for an amount of energy: Electrosiphon
+- a delayed ability about a target chosen when it was made: Jaya, Fiery Negotiator

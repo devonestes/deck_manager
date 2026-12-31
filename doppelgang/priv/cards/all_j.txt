@@ -236,13 +236,6 @@ Legendary Sorcery
 (You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)
 Jaya's Immolating Inferno deals X damage to each of up to three targets.
 
-Jaya, Fiery Negotiator {2}{R}{R}
-Legendary Planeswalker — Jaya 4
-[+1]: Create a 1/1 red Monk creature token with prowess.
-[−1]: Exile the top two cards of your library. Choose one of them. You may play that card this turn.
-[−2]: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.
-[−8]: You get an emblem with "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies."
-
 Jayemdae Tome {4}
 Artifact — Book
 {4}, {T}: Draw a card.

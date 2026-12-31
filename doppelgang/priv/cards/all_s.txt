@@ -2214,10 +2214,6 @@ Selfless Cathar {W}
 Creature — Human Cleric 1/1
 {1}{W}, Sacrifice this creature: Creatures you control get +1/+1 until end of turn.
 
-Selfless Exorcist {3}{W}{W}
-Creature — Human Cleric 3/4
-{T}: Exile target creature card from a graveyard. That card deals damage equal to its power to this creature.
-
 Selfless Savior {W}
 Creature — Dog 1/1
 Sacrifice this creature: Another target creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)

@@ -3,10 +3,6 @@ Creature — Monkey Spirit 2/4
 Whenever another nontoken Spirit you control enters, create a 1/1 colorless Spirit creature token with "This token can't block or be blocked by non-Spirit creatures."
 {3}{U}: Exile another target creature you control. Return it to the battlefield under its owner's control at the beginning of the next end step.
 
-Back for More {4}{B}{G}
-Instant
-Return target creature card from your graveyard to the battlefield. When you do, it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)
-
 Back to Basics {2}{U}
 Enchantment
 Nonbasic lands don't untap during their controllers' untap steps.
@@ -3559,16 +3555,6 @@ Choose one —
 • Destroy target enchantment.
 • Exile target card from a graveyard.
 Reinforce 1—{W} ({W}, Discard this card: Put a +1/+1 counter on target creature.)
-
-Breaking {U}{B}
-Sorcery
-Target player mills eight cards.
-Fuse (You may cast one or both halves of this card from your hand.)
-//
-Entering {4}{B}{R}
-Sorcery
-Put a creature card from a graveyard onto the battlefield under your control. It gains haste until end of turn.
-Fuse (You may cast one or both halves of this card from your hand.)
 
 Breakneck Berserker {2}{R}
 Creature — Dwarf Berserker 3/2

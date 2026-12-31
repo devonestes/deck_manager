@@ -5846,6 +5846,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # What died deals it, as it last existed (608.2h).
+  defp effect(s, {:bite, :subject_card, j, excess}, spell),
+    do: effect(s, {:bite, :subject, j, excess}, spell)
+
   defp effect(s, {:bite, i, j, excess}, spell) do
     biter =
       with id when id != nil <- not_targeted(spell, i),
@@ -12255,7 +12259,9 @@ defmodule Doppelgang.Resolution do
   # The first permanent sacrificed to pay for the ability.
   defp sacrificed_for(s, spell) do
     s.events
-    |> Enum.take_while(&(not match?({:activate, _, _, id} when id == spell.id, &1)))
+    |> Enum.take_while(
+      &(not match?({made, _, _, id} when made in [:activate, :cast] and id == spell.id, &1))
+    )
     |> Enum.reverse()
     |> Enum.find_value(fn
       {:sacrifice, _, _, id} -> if is_map_key(s.last_known, id), do: id

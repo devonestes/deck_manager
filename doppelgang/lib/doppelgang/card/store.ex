@@ -53,6 +53,16 @@ defmodule Doppelgang.Card.Store do
     all_read
     |> Enum.split_with(fn {file, _} -> named?.(file, "all_") end)
 
+  # A card of `all_*.txt` that a set or a cube has as well by now is that one's.
+  had = Enum.flat_map(core, fn {_, %{cards: cards}} -> Map.keys(cards) end)
+
+  others =
+    for {file, read} <- others do
+      kept = Map.drop(read.cards, had)
+      gone = for {name, %{whole: whole}} <- read.faces, not is_map_key(kept, whole), do: name
+      {file, %{read | cards: kept, faces: Map.drop(read.faces, gone)}}
+    end
+
   merge = fn files, first ->
     Enum.reduce(files, first, fn {file, read}, acc ->
       Oracle.merge(acc, read, named?.(file, "set_") or named?.(file, "all_"))
