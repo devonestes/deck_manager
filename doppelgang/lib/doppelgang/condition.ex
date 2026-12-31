@@ -873,6 +873,11 @@ defmodule Doppelgang.Condition do
   def holds?(game, :attacked_this_step, player, _object),
     do: game.step == :declare_attackers and game.active != player and game.attackers != []
 
+  def holds?(game, :more_cards_in_hand, player, _object) do
+    hand = cards(game.players[player].hand)
+    Enum.all?(game.players, fn {p, o} -> p == player or cards(o.hand) < hand end)
+  end
+
   # 700.8d: a creature in your party of each of the four types.
   def holds?(game, :full_party, player, _object), do: Doppelgang.Tally.party(game, player) >= 4
   def holds?(game, {:day_night, now}, _player, _object), do: game.day_night == now

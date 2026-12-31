@@ -1621,7 +1621,12 @@ defmodule Doppelgang.Oracle do
       # 602.5: "Activated abilities of artifacts, creatures, and planeswalkers can't be activated.":
       # mana abilities too.
       match = Regex.run(~r/^Activated abilities of ([a-z, ]+) can't be activated\.$/, line) ->
-        {:permanent, _} = what = subjects(upper_first(Enum.at(match, 1)), line)
+        {_kind, _} =
+          what =
+          case subjects(upper_first(Enum.at(match, 1)), line) do
+            :creature -> {:creature, []}
+            what -> what
+          end
 
         static = %{
           affects: {:matching, what},
@@ -15278,7 +15283,11 @@ defmodule Doppelgang.Oracle do
 
           # 702.108a: "has prowess", a keyword that's a triggered ability.
           "has " <> has when is_map_key(@granted_triggers, has) ->
-            {%{triggers: triggers}, _, _} = line(@granted_triggers[has], false, {%{}, nil, []})
+            {%{triggers: triggers}, _, _} = line(@granted_triggers[has], false, {%{}, nil, %{}})
+            %{power: 0, toughness: 0, keywords: [], triggers: triggers}
+
+          "has afflict " <> n ->
+            {%{triggers: triggers}, _, _} = line("Afflict " <> n, false, {%{}, nil, %{}})
             %{power: 0, toughness: 0, keywords: [], triggers: triggers}
 
           # 702.189: "has firebending 2".
@@ -15735,6 +15744,31 @@ defmodule Doppelgang.Oracle do
   defp read_condition(text, it), do: read_as_said(text, it)
 
   defp read_as_said(text, it) do
+    with :error <- read_plainly(text, it), do: dd_condition(text)
+  end
+
+  # What the grammar of conditions has no place for.
+  defp dd_condition(said) when said in ["~ is enchanted", "it's enchanted"],
+    do: {:ok, {:source_is, {:fits, [:enchanted]}}}
+
+  defp dd_condition("you have more cards in hand than each opponent"),
+    do: {:ok, :more_cards_in_hand}
+
+  # "You control two or more basic lands", "three or more Plains".
+  defp dd_condition("you control " <> said) do
+    with [_, n, what] <- Regex.run(~r/^(two|three|four|five|six|seven) or more ([^,]+)$/, said),
+         one = "a " <> Regex.replace(~r/(?<!Plain)s$/, what, ""),
+         {:ok, %Object{determiner: :a} = object} <- Object.read(one),
+         {:ok, requirement} <- Object.requirement(object) do
+      {:ok, {:control_at_least, number(n), requirement}}
+    else
+      _ -> :error
+    end
+  end
+
+  defp dd_condition(_text), do: :error
+
+  defp read_plainly(text, it) do
     case Conditions.read(text) do
       {:ok, {:it_is, state}} -> about_it(it, {:source_is, state})
       {:ok, {:not, {:it_is, state}}} -> about_it(it, {:not, {:source_is, state}})
@@ -16406,13 +16440,29 @@ defmodule Doppelgang.Oracle do
       {:play_land, {:permanent, [types: [:land], controller: :you]}, %{not_from: :hand}}
     ]
 
+  defp events("you cast your commander" <> _), do: [{:commander, :self, %{}}]
+
+  # 603.2: the first of theirs in each turn of an opponent.
+  defp events("you cast your " <> <<rest::binary>> = event) do
+    case Regex.run(~r/^(first|second|third) (?:(.+) )?spell during each opponent's turn$/, rest) do
+      [_, nth | kind] ->
+        kind = if kind in [[], [""]], do: "", else: hd(kind) <> " "
+
+        for {event, who, opts} <- events("you cast your #{nth} #{kind}spell each turn"),
+            do: {event, who, Map.put(opts, :turn, :opponents)}
+
+      nil ->
+        read_events(event)
+    end
+  end
+
+  defp events("you attack a player"), do: events("you attack")
   defp events("end of combat"), do: [{:beginning, :end_of_combat, %{}}]
 
   # 903: an event of nobody's commander.
   defp events("your commander " <> _), do: [{:commander, :self, %{}}]
   defp events("a commander you control " <> _), do: [{:commander, :self, %{}}]
   defp events("one or more commanders you control " <> _), do: [{:commander, :self, %{}}]
-  defp events("you cast your commander" <> _), do: [{:commander, :self, %{}}]
 
   # 731.1: not from a game that had neither.
   defp events("day becomes night or night becomes day"), do: [{:day_turns, :player, %{}}]
@@ -16450,7 +16500,9 @@ defmodule Doppelgang.Oracle do
       events("you draw your first card each turn") ++
         events("you draw your second card each turn")
 
-  defp events(event) do
+  defp events(event), do: read_events(event)
+
+  defp read_events(event) do
     with :error <- Trigger.read(event),
          {:ok, condition} <- Conditions.read(event) do
       if match?({:happened, _, _}, condition), do: throw({:unsupported, event})
@@ -34864,6 +34916,8 @@ defmodule Doppelgang.Oracle do
 
   # The one static ability a line gives.
   defp bar_static(line, {card, spell_text, tokens}) do
+    card = Map.merge(%{statics: [], keywords: []}, card)
+
     case plain_line(line, false, {%{card | statics: [], keywords: []}, spell_text, tokens}) do
       {%{statics: [%{condition: nil} = static], keywords: []} = read, spell_text, tokens} ->
         if %{read | statics: card.statics, keywords: card.keywords} == card,
@@ -34963,6 +35017,39 @@ defmodule Doppelgang.Oracle do
           ) ->
         filters = dd_card_filters(Enum.at(match, 1))
         {Map.put(card, :enters_tapped, {:unless_reveal, filters}), spell_text, tokens}
+
+      match = m.(~r/^~ enters tapped unless (.+)\.$/) ->
+        {Map.put(card, :enters_tapped, {:unless, condition(Enum.at(match, 1))}), spell_text,
+         tokens}
+
+      # "As long as enchanted creature is a Human, it has first strike.", "Enchanted creature gets
+      # +1/+1 as long as it's blue.": what it gives, only while its host is so.
+      match = m.(~r/^As long as (enchanted|equipped) (\w+) (is|isn't) ([^,]+), it (.+)$/) ->
+        [_, how, noun, is, fits, gives] = match
+        dd_host_while("#{upper_first(how)} #{noun} #{gives}", {noun, is, fits}, spell?, acc)
+
+      match = m.(~r/^((?:Enchanted|Equipped) (\w+) [^".]+?) as long as it's (not )?([^,."]+)\.$/) ->
+        [_, says, noun, no, fits] = match
+        is = if no == "", do: "is", else: "isn't"
+        dd_host_while("#{says}.", {noun, is, fits}, spell?, acc)
+
+      # 113.6b: abilities that say they work in the graveyard.
+      match =
+          m.(
+            ~r/^((?:When|Whenever|At) [^"]+?), if ~ is in your graveyard(?: and ([^,]+))?, (.+)$/
+          ) ->
+        [_, event, more, does] = match
+        more = if more == "", do: "", else: "if #{more}, "
+
+        {read, spell_text, tokens} =
+          line("#{event}, #{more}#{does}", spell?, {%{}, spell_text, tokens})
+
+        if Map.keys(read) -- [:triggers, :graveyard_triggers] != [],
+          do: throw({:unsupported, line})
+
+        triggers = Map.get(read, :triggers, []) ++ Map.get(read, :graveyard_triggers, [])
+        triggers = dd_replace(triggers, {:return_to_hand, :source}, {:return_source_to_hand})
+        {add(card, :graveyard_triggers, triggers), spell_text, tokens}
 
       # Keywords whose reminder text the grammar reads.
       said = dd_reminder(line) ->
@@ -35184,7 +35271,7 @@ defmodule Doppelgang.Oracle do
             ~r/^If ~ was kicked( with its \S+ kicker)?, it enters with (\w+) (\S+) counters? on it and with (.+?)\.?$/
           ) ->
         [_, how, n, kind, has] = match
-        kicked = condition("it was kicked#{how}")
+        kicked = if how == "", do: :kicked, else: condition("it was kicked#{how}")
         card = add(card, :enters_with_if, [{kicked, %{counter_kind(kind) => number(n)}}])
 
         dd_while(
@@ -35257,6 +35344,7 @@ defmodule Doppelgang.Oracle do
     {~r/\bhave ~ deal (\w+) damage to itself\b/, "have ~ deal \\1 damage to ~"},
     {~r/^~ can't attack unless defending player is poisoned\.$/,
      "~ can't attack unless an opponent has one or more poison counters."},
+    {~r/^During turns other than yours, /, "As long as it's not your turn, "},
     # 701.28: converting is transforming.
     {~r/\bconverted\b/, "transformed"},
     {~r/\b([Cc])onvert ~/, "transform ~"},
@@ -35350,6 +35438,28 @@ defmodule Doppelgang.Oracle do
   end
 
   defp dd_typed(filters), do: Enum.map(filters, &if(is_atom(&1), do: {:types, [&1]}, else: &1))
+
+  # What an Aura or Equipment gives its host, only while that is ("blue", "a Human", "legendary").
+  defp dd_host_while(says, {noun, is, fits}, spell?, {card, spell_text, tokens}) do
+    host =
+      cond do
+        fits =~ ~r/^an? / -> requirement(fits, [:a])
+        true -> requirement("a #{fits} #{noun}", [:a])
+      end
+
+    condition = {:attached_to, host}
+    condition = if is == "is", do: condition, else: {:not, condition}
+    {read, spell_text, tokens} = line(says, spell?, {%{}, spell_text, tokens})
+
+    case read do
+      %{static: %{} = static} when map_size(read) == 1 ->
+        static = Map.merge(static, %{affects: :attached, condition: condition})
+        {add(card, :statics, [static]), spell_text, tokens}
+
+      _ ->
+        throw({:unsupported, says})
+    end
+  end
 
   # What a line says of the card itself, only while the condition holds.
   defp dd_while({read, spell_text, tokens}, condition) do
@@ -35452,6 +35562,45 @@ defmodule Doppelgang.Oracle do
         opts = if Enum.at(match, 1) == "your", do: Map.put(opts, :control, :you), else: opts
         emit(ctx, {:return_card, :source_card, opts})
 
+      # 101.4: "Each player may draw a card": each of them, or each opponent.
+      match = Regex.run(~r/^each (player|opponent) may (\w+)( .+)$/, text) ->
+        [_, who, verb, what] = match
+        if what =~ ~r/\btarget\b/, do: throw({:unsupported, text})
+
+        yours =
+          what
+          |> String.replace("they control", "you control")
+          |> String.replace(~r/\btheir\b/, "your")
+
+        theirs = one_sentence("each opponent #{verb}s#{what}", %{ctx | effects: []})
+        if theirs.targets != ctx.targets, do: throw({:unsupported, text})
+        may_opponent = {:may, :opponent, theirs.effects, [], []}
+
+        mine =
+          if who == "player",
+            do: one_sentence("you may #{verb}#{yours}", %{ctx | effects: []}).effects,
+            else: []
+
+        ctx = Enum.reduce(mine, ctx, &emit(&2, &1))
+        emit(ctx, may_opponent)
+
+      # "Until end of turn, target creature gains flying and has base toughness 1."
+      match = Regex.run(~r/^until end of turn, ((?:target|~|up to one target|each) .+)$/, text) ->
+        said = Enum.at(match, 1)
+        if said =~ ~r/ this turn| until /, do: throw({:unsupported, text})
+        one_sentence("#{said} until end of turn", ctx)
+
+      # "Put a +1/+1 counter on each creature you control and a loyalty counter on each
+      # planeswalker you control."
+      text =~ ~r/^put .+ counters? on .+ and (?:an?|\w+) \S+ counters? on / and
+          not String.contains?(text, " for each ") ->
+        text
+        |> String.split(
+          ~r/,? and (?=(?:an?|one|two|three|X) \S+ counters? on )|, (?=(?:an?|one|two|three|X) \S+ counters? on )/
+        )
+        |> Enum.map(&"put #{String.replace_prefix(&1, "put ", "")}")
+        |> Enum.reduce(ctx, &one_sentence/2)
+
       # 705: how many were won is X.
       text == "flip a coin until you lose a flip" ->
         emit(%{ctx | chose: true}, {:flip_until_lost})
@@ -35515,14 +35664,17 @@ defmodule Doppelgang.Oracle do
 
   # "A and B", B being a keyword action the sentence grammar doesn't split at.
   defp dd_two(text, ctx) do
-    with [a, b] <-
-           String.split(
-             text,
-             ~r/,? and (?=goad |venture |proliferate$|time travel$|learn$|populate$|investigate$|clash |you become |goads )/,
-             parts: 2
-           ),
-         do: b |> one_sentence(one_sentence(a, ctx)),
-         else: (_ -> nil)
+    if text =~ ~r/\bmay\b|\bunless\b|^if |^for each |^when|^at |\bhave\b|^until /,
+      do: throw({:unsupported, text})
+
+    text
+    |> String.split(
+      ~r/,? and (?=(?:goad|venture|clash|goads|transform|untap|tap|exile|destroy|sacrifice|return|create|draw|discard|put|attach|scry|surveil|mill|proliferate|investigate|populate|learn|time travel|you become|you gain|you lose|you draw|each opponent|it deals|that player|target)\b)/
+    )
+    |> case do
+      [_] -> nil
+      parts -> Enum.reduce(parts, ctx, &one_sentence/2)
+    end
   end
 
   # "Choose a color. [What follows is of that colour]": what follows as it's said of white and of

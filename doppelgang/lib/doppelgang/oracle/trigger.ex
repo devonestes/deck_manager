@@ -422,7 +422,8 @@ defmodule Doppelgang.Oracle.Trigger do
     {host, rest} =
       case Enum.split(rest, -4) do
         {[{:word, "the"} | _] = step,
-         [{:word, "of"}, {:word, "enchanted"}, {:word, "creature's"}, {:word, "controller"}]} ->
+         [{:word, "of"}, {:word, "enchanted"}, {:word, thing}, {:word, "controller"}]}
+        when thing in ["creature's", "land's", "artifact's", "permanent's", "enchantment's"] ->
           {:host, step}
 
         _ ->
@@ -462,6 +463,9 @@ defmodule Doppelgang.Oracle.Trigger do
   defp whose([{:word, "each"}, {:word, "of"}, {:word, "your"} | rest]), do: {:ok, :you, rest}
   defp whose([{:word, "each"}, {:word, "opponent's"} | rest]), do: {:ok, :opponents, rest}
   defp whose([{:word, "each"}, {:word, "player's"} | rest]), do: {:ok, nil, rest}
+
+  # 303.4: of the player a Curse is on.
+  defp whose([{:word, "enchanted"}, {:word, "player's"} | rest]), do: {:ok, :enchanted, rest}
   defp whose([{:word, w} | rest]) when w in ["each", "the"], do: {:ok, nil, rest}
   defp whose(_), do: :error
 
@@ -723,6 +727,12 @@ defmodule Doppelgang.Oracle.Trigger do
   defp subject([{:word, attached}, {:type, :creature} | rest])
        when attached in ["enchanted", "equipped"],
        do: {:ok, :attached, rest}
+
+  defp subject([{:word, "enchanted"}, {:type, type} | rest])
+       when type in [:land, :artifact, :enchantment, :planeswalker],
+       do: {:ok, :attached, rest}
+
+  defp subject([{:word, "enchanted"}, {:noun, :permanent} | rest]), do: {:ok, :attached, rest}
 
   defp subject(tokens) do
     case Object.parse(tokens) do

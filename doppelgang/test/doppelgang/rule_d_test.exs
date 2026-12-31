@@ -653,4 +653,54 @@ defmodule Doppelgang.RuleDTest do
       assert size(s, student) == {2, 3}
     end
   end
+
+  describe "what works where" do
+    test "a trigger in the graveyard returns its card" do
+      {s, first, _} = table()
+      s = buried(s, first, "Pyre Zombie")
+      s = lands(s, first, "Swamp", 3)
+      turn = s.turn
+
+      s =
+        pass_until(
+          s,
+          &(&1.active == first and &1.turn > turn and &1.step == :upkeep and
+              decision(&1).kind == :may)
+        )
+
+      s = finish(s)
+      assert "Pyre Zombie" in hand(s, first)
+    end
+
+    test "only while its host is of the colour or type" do
+      {s, first, _} = table()
+      {[human, bear], s} = put_all(s, first, ["Elite Vanguard", "Grizzly Bears"])
+      {cleaver, s} = put(s, first, "Butcher's Cleaver")
+      attach = fn s, to -> State.update_permanent(s, cleaver, &%{&1 | attached_to: to}) end
+      on_human = attach.(s, human)
+      assert has?(on_human, human, :lifelink) and size(on_human, human) == {5, 1}
+      on_bear = attach.(s, bear)
+      refute has?(on_bear, bear, :lifelink)
+      assert size(on_bear, bear) == {5, 2}
+    end
+
+    test "a land that counts basic lands" do
+      {s, first, _} = table()
+      {vista, s} = give(s, first, "Canopy Vista")
+      assert only(act!(s, {:play_land, vista}), first, "Canopy Vista").tapped
+      s = lands(s, first, "Forest", 2)
+      refute only(act!(s, {:play_land, vista}), first, "Canopy Vista").tapped
+    end
+  end
+
+  test "a Curse asks for its player's upkeep" do
+    {s, first, second} = table()
+    {curse, s} = put(s, first, "Curse of the Bloody Tome")
+    s = State.update_permanent(s, curse, &%{&1 | attached_to: {:player, second}})
+    s = pass_until(s, &(&1.active == second and &1.step == :draw and &1.stack == []))
+    mills = fn s -> for {:milled, p, ids} <- s.events, do: {p, length(ids)} end
+    assert mills.(s) == [{second, 2}]
+    s = pass_until(s, &(&1.active == first and &1.step == :draw and &1.stack == []))
+    assert mills.(s) == [{second, 2}]
+  end
 end

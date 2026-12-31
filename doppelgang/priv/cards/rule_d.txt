@@ -524,3 +524,73 @@ Wall of Junk {2}
 Artifact Creature — Wall 0/7
 Defender (This creature can't attack.)
 When this creature blocks, return it to its owner's hand at end of combat. (Return it only if it's on the battlefield.)
+
+Genesis {4}{G}
+Creature — Incarnation 4/4
+At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2}{G}. If you do, return target creature card from your graveyard to your hand.
+
+Pyre Zombie {1}{B}{R}
+Creature — Zombie 2/1
+At the beginning of your upkeep, if this card is in your graveyard, you may pay {1}{B}{B}. If you do, return it to your hand.
+{1}{R}{R}, Sacrifice this creature: It deals 2 damage to any target.
+
+Clout of the Dominus {U/R}
+Enchantment — Aura
+Enchant creature
+As long as enchanted creature is blue, it gets +1/+1 and has shroud. (It can't be the target of spells or abilities.)
+As long as enchanted creature is red, it gets +1/+1 and has haste.
+
+Butcher's Cleaver {3}
+Artifact — Equipment
+Equipped creature gets +3/+0.
+As long as equipped creature is a Human, it has lifelink.
+Equip {3}
+
+Canopy Vista
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+This land enters tapped unless you control two or more basic lands.
+
+Adriana, Captain of the Guard {3}{R}{W}
+Legendary Creature — Human Knight 4/4
+Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+Other creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)
+
+Cursed Totem {2}
+Artifact
+Activated abilities of creatures can't be activated.
+
+Ajani, the Greathearted {2}{G}{W}
+Legendary Planeswalker — Ajani 5
+Creatures you control have vigilance.
+[+1]: You gain 3 life.
+[−2]: Put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control.
+
+Death Watch {B}
+Enchantment — Aura
+Enchant creature
+When enchanted creature dies, its controller loses life equal to its power and you gain life equal to its toughness.
+
+Curse of the Bloody Tome {2}{U}
+Enchantment — Aura Curse
+Enchant player
+At the beginning of enchanted player's upkeep, that player mills two cards.
+
+Wavebreak Hippocamp {2}{U}
+Enchantment Creature — Horse Fish 2/2
+Whenever you cast your first spell during each opponent's turn, draw a card.
+
+Contaminated Ground {1}{B}
+Enchantment — Aura
+Enchant land
+Enchanted land is a Swamp.
+Whenever enchanted land becomes tapped, its controller loses 2 life.
+
+Thran Golem {5}
+Artifact Creature — Golem 3/3
+As long as this creature is enchanted, it gets +2/+2 and has flying, first strike, and trample.
+
+Duskwalker {B}
+Creature — Human Minion 1/1
+Kicker {3}{B} (You may pay an additional {3}{B} as you cast this spell.)
+If this creature was kicked, it enters with two +1/+1 counters on it and with fear. (It can't be blocked except by artifact creatures and/or black creatures.)
