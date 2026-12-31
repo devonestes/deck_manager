@@ -726,4 +726,30 @@ defmodule Doppelgang.RuleDTest do
     assert {:target, {:permanent, bear}} in options(s)
     refute {:target, {:permanent, elemental}} in options(s)
   end
+
+  test "what the creature destroyed was" do
+    {s, first, second} = two()
+    {[bear, giant], s} = put_all(s, second, ["Grizzly Bears", "Hill Giant"])
+    n = length(State.hand(s, second))
+    {id, s} = give(s, first, "Gloomlance")
+    green = s |> cast(id, [{:permanent, bear}]) |> finish()
+    assert length(State.hand(green, second)) == n - 1
+    red = s |> cast(id, [{:permanent, giant}]) |> finish()
+    assert length(State.hand(red, second)) == n
+  end
+
+  test "gone until the next end step" do
+    {s, first, _} = two()
+    {frog, s} = put(s, first, "Anurid Brushhopper")
+    s = s |> act!({:activate, frog, 0}) |> finish()
+    refute on_battlefield?(s, frog)
+
+    s =
+      pass_until(
+        s,
+        &(&1.step == :end and &1.stack == [] and mine(&1, first, "Anurid Brushhopper") != [])
+      )
+
+    assert mine(s, first, "Anurid Brushhopper") != []
+  end
 end

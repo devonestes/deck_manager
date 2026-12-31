@@ -58,6 +58,13 @@ Creature — Zombie Horror 3/4
 Flying
 {2}{U}, Discard two cards: Return this card from your graveyard to the battlefield tapped.
 
+Aetherling {4}{U}{U}
+Creature — Shapeshifter 4/5
+{U}: Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+{U}: This creature can't be blocked this turn.
+{1}: This creature gets +1/-1 until end of turn.
+{1}: This creature gets -1/+1 until end of turn.
+
 Aethertow {3}{W/U}
 Instant
 Put target attacking or blocking creature on top of its owner's library.
@@ -1316,6 +1323,14 @@ Instant
 Target creature gets -3/-0 until end of turn.
 Transmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)
 
+Djinn of the Fountain {4}{U}{U}
+Creature — Djinn 4/4
+Flying
+Whenever you cast an instant or sorcery spell, choose one —
+• This creature gets +1/+1 until end of turn.
+• Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+• Scry 1.
+
 Domesticated Hydra {2}{G}{G}
 Creature — Hydra 3/3
 {X}{G}{G}{G}: Monstrosity X. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
@@ -1690,6 +1705,10 @@ Instant
 Cast this spell only during an opponent's upkeep.
 Creatures can't attack this turn.
 
+Feudkiller's Verdict {4}{W}{W}
+Kindred Sorcery — Giant
+You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token.
+
 Feywild Visitor {2}{U}
 Legendary Enchantment — Background
 Commander creatures you own have "Whenever one or more nontoken creatures you control deal combat damage to a player, you create a 1/1 blue Faerie Dragon creature token with flying."
@@ -1712,6 +1731,10 @@ Artifact
 Climb Over — {T}: Target Wall can't block this turn.
 Tie Up — {3}, {T}: Target creature doesn't untap during its controller's next untap step.
 Rappel Down — {4}, {T}: Venture into the dungeon. Activate only as a sorcery. (Enter the first room or advance to the next room.)
+
+Filigree Fracture {2}{G}
+Instant
+Destroy target artifact or enchantment. If that permanent was blue or black, draw a card.
 
 Find the Path {2}{G}
 Enchantment — Aura
@@ -1791,6 +1814,11 @@ Fleecemane Lion {G}{W}
 Creature — Cat 3/3
 {3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)
 As long as this creature is monstrous, it has hexproof and indestructible.
+
+Fleeting Spirit {1}{W}
+Creature — Spirit 3/1
+{W}, Exile three cards from your graveyard: This creature gains first strike until end of turn.
+Discard a card: Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
 
 Flensing Raptor {2}{W}
 Creature — Phyrexian Bird 2/2
@@ -1997,6 +2025,11 @@ Ghor-Clan Savage {3}{G}{G}
 Creature — Centaur Berserker 2/3
 Bloodthirst 3 (If an opponent was dealt damage this turn, this creature enters with three +1/+1 counters on it.)
 
+Ghost Council of Orzhova {W}{W}{B}{B}
+Legendary Creature — Spirit 4/4
+When Ghost Council of Orzhova enters, target opponent loses 1 life and you gain 1 life.
+{1}, Sacrifice a creature: Exile Ghost Council of Orzhova. Return it to the battlefield under its owner's control at the beginning of the next end step.
+
 Ghoulsteed {4}{B}
 Creature — Zombie Horse 4/4
 {2}{B}, Discard two cards: Return this card from your graveyard to the battlefield tapped.
@@ -2046,6 +2079,10 @@ Gleeful Sabotage {1}{G}
 Sorcery
 Destroy target artifact or enchantment.
 Conspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)
+
+Gloomwidow's Feast {3}{G}
+Instant
+Destroy target creature with flying. If that creature was blue or black, create a 1/2 green Spider creature token with reach. (It can block creatures with flying.)
 
 Glory of Warfare {2}{R}{W}
 Enchantment
@@ -2467,6 +2504,10 @@ Creature — Angel Illusion 4/4
 Cast this spell only if you've cast another spell this turn.
 Flying
 
+Imaginary Pet {1}{U}
+Creature — Illusion 4/4
+At the beginning of your upkeep, if you have a card in hand, return this creature to its owner's hand.
+
 Impending Disaster {1}{R}
 Enchantment
 At the beginning of your upkeep, if there are seven or more lands on the battlefield, sacrifice this enchantment and destroy all lands.
@@ -2500,6 +2541,10 @@ Creature — Ogre Shaman 2/2
 Goka the Unjust
 Legendary Creature — Ogre Shaman 4/4
 {T}: Goka deals 4 damage to target creature that was dealt damage this turn.
+
+Inquisitor's Snare {1}{W}
+Instant
+Prevent all damage target attacking or blocking creature would deal this turn. If that creature is black or red, destroy it.
 
 Insatiable Hemophage {3}{B}
 Creature — Nightmare 3/3
@@ -2611,6 +2656,10 @@ Kami of the Tended Garden {3}{G}
 Creature — Spirit 4/4
 At the beginning of your upkeep, sacrifice this creature unless you pay {G}.
 Soulshift 3 (When this creature dies, you may return target Spirit card with mana value 3 or less from your graveyard to your hand.)
+
+Karametra's Blessing {W}
+Instant
+Target creature gets +2/+2 until end of turn. If it's an enchanted creature or enchantment creature, it also gains hexproof and indestructible until end of turn. (It can't be the target of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy it.)
 
 Kathari Bomber {1}{B}{R}
 Creature — Bird Shaman 2/2
@@ -4073,6 +4122,10 @@ Sorcery
 Tap target creature. It doesn't untap during its controller's next untap step.
 Awaken 3—{4}{U} (If you cast this spell for {4}{U}, also put three +1/+1 counters on target land you control and it becomes a 0/0 Elemental creature with haste. It's still a land.)
 
+Rush the Room {R}
+Instant
+Target creature gets +1/+0 and gains first strike until end of turn. If it's a Goblin or Orc, it also gains haste until end of turn.
+
 Rustic Clachan
 Land
 As this land enters, you may reveal a Kithkin card from your hand. If you don't, this land enters tapped.
@@ -4770,6 +4823,11 @@ Surtland Elementalist {5}{U}{U}
 Creature — Giant Wizard 8/8
 As an additional cost to cast this spell, reveal a Giant card from your hand or pay {2}.
 Whenever this creature attacks, you may cast an instant or sorcery spell from your hand without paying its mana cost.
+
+Survival Cache {2}{W}
+Sorcery
+You gain 2 life. Then if you have more life than an opponent, draw a card.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
 
 Swarmborn Giant {2}{G}{G}
 Creature — Giant 6/6
@@ -5624,6 +5682,12 @@ Zarda, the Power Princess {3}{W}
 Legendary Creature — Human Warrior Hero 2/4
 Flying
 Other Heroes you control have exalted. (Whenever a creature you control attacks alone, it gets +1/+1 until end of turn for each instance of exalted among permanents you control.)
+
+Zephyr Sentinel {1}{U}
+Creature — Human Soldier 2/1
+Flash
+Flying
+When this creature enters, return up to one other target creature you control to its owner's hand. If it was a Soldier, put a +1/+1 counter on this creature.
 
 Zerapa Minotaur {2}{R}{R}
 Creature — Minotaur 3/3

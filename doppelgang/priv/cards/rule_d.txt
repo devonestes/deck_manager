@@ -612,3 +612,16 @@ Spells your opponents cast that target this creature cost {2} more to cast.
 Diviner Spirit {4}{U}
 Creature — Spirit 2/4
 Whenever this creature deals combat damage to a player, you and that player each draw that many cards.
+
+Gloomlance {3}{B}{B}
+Sorcery
+Destroy target creature. If that creature was green or white, its controller discards a card.
+
+Anurid Brushhopper {1}{G}{W}
+Creature — Frog Beast 3/4
+Discard two cards: Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.
+
+Glorious Enforcer {5}{W}{W}
+Creature — Angel 5/5
+Flying, lifelink
+At the beginning of each combat, if you have more life than an opponent, this creature gains double strike until end of turn.

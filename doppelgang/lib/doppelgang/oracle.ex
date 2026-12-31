@@ -15750,6 +15750,9 @@ defmodule Doppelgang.Oracle do
   end
 
   # What the grammar of conditions has no place for.
+  defp dd_condition("you have more life than an opponent"), do: {:ok, :more_life}
+  defp dd_condition("you have a card in hand"), do: {:ok, {:hand_between, 1, :infinity}}
+
   defp dd_condition(said) when said in ["~ is enchanted", "it's enchanted"],
     do: {:ok, {:source_is, {:fits, [:enchanted]}}}
 
@@ -35744,6 +35747,48 @@ defmodule Doppelgang.Oracle do
       then = dd_colour(white.effects, blue.effects)
       done = {:choose_quality, [:W, :U, :B, :R, :G], {:times, 1, then}}
       %{white | effects: ctx.effects ++ [done]}
+    end
+  catch
+    {:unsupported, _} -> nil
+  end
+
+  # 603.7a: the permanent itself, exiled until the next end step.
+  defp dd_sentences(
+         [
+           "exile ~",
+           "return it to the battlefield under its owner's control at the beginning of the next end step"
+           | rest
+         ],
+         ctx
+       ),
+       do: sentences(rest, emit(ctx, {:blink_at_end, :source}))
+
+  # "Destroy target creature. If that creature was green or white, ...": what the target is, or was
+  # as it left (608.2h).
+  defp dd_sentences(["if " <> said | rest], %{it: i} = ctx) when is_integer(i) do
+    with [_, how, is, then] <-
+           Regex.run(
+             ~r/^(?:that creature|that permanent|it)('s| is| was) (an? [^,]+|(?:white|blue|black|red|green|colorless|multicolored)(?: or (?:white|blue|black|red|green))?), (.+)$/,
+             said
+           ),
+         false <- match?(["otherwise" <> _ | _], rest),
+         target = Enum.at(ctx.targets, i),
+         false <- inspect(target) =~ "graveyard" do
+      what = if is =~ ~r/^an? /, do: is, else: "a #{is} permanent"
+
+      filters =
+        case requirement(what, [:a]) do
+          {_kind, filters} when is_list(filters) -> filters
+          _ -> throw({:unsupported, said})
+        end
+
+      tense = if how == " was", do: :was, else: :now
+      then = sentences([then], %{ctx | effects: []})
+      if then.targets != ctx.targets, do: throw({:unsupported, said})
+      done = {:if, {:target_fits, tense, i, filters}, then.effects, []}
+      sentences(rest, %{then | effects: ctx.effects ++ [done], it: i})
+    else
+      _ -> nil
     end
   catch
     {:unsupported, _} -> nil

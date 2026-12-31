@@ -32,3 +32,6 @@ Each reads without an error, but would be read or played wrongly. By reason, to 
 - "it" is the enchantment itself, not what triggered it: Answered Prayers
 - a copy given a size that is counted: Colossal Clone Master
 - "that creature" is the enchanted one, not what the ability is about: Unnatural Hunger
+- two "any number of" targets in one ability, the first effect reaching both: Filigree Vector
+- "as long as it has defender", which asks of its own keywords as they are worked out: Manor Gargoyle
+- what a countered spell was, asked once it has left the stack: Glorious Gale; Jace's Defeat

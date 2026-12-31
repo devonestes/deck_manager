@@ -878,6 +878,10 @@ defmodule Doppelgang.Condition do
     Enum.all?(game.players, fn {p, o} -> p == player or cards(o.hand) < hand end)
   end
 
+  def holds?(game, :more_life, player, _object),
+    do:
+      Enum.any?(game.players, fn {p, o} -> p != player and o.life < game.players[player].life end)
+
   # 700.8d: a creature in your party of each of the four types.
   def holds?(game, :full_party, player, _object), do: Doppelgang.Tally.party(game, player) >= 4
   def holds?(game, {:day_night, now}, _player, _object), do: game.day_night == now
