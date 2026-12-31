@@ -496,6 +496,22 @@ defmodule Doppelgang.Mana do
           n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
+        # 404.2: cards in its controller's graveyard.
+        {:graveyard_cards, types} ->
+          n =
+            Enum.count(State.player(s, object.controller).graveyard, fn card ->
+              Enum.any?(card.card.types, &(&1 in types))
+            end)
+
+          for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
+
+        # 702.167c: each colour of the cards used to craft it.
+        :exiled_colours ->
+          s
+          |> Target.exiled_with(object.id)
+          |> Enum.flat_map(&Card.colours(&1.card))
+          |> Map.new(&{&1, 1})
+
         {:creature_types_among, requirement} ->
           n = Doppelgang.Condition.creature_types_among(s, requirement, object.controller)
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
@@ -871,9 +887,22 @@ defmodule Doppelgang.Mana do
         else: &1
       )
     )
+    |> State.update_player(p, &known_mana(&1, object, add))
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
     |> delayed(p, object, ability)
+  end
+
+  # 106.3: mana from a Cave, or from a permanent that asks what its own mana was spent on.
+  defp known_mana(player, object, add) do
+    if :cave in object.card.subtypes or
+         Enum.any?(object.card.triggers, &match?(%{when: {_, _, %{mana_from: _}}}, &1)) do
+      from = {object.id, object.card.subtypes}
+      more = for {colour, n} <- add, is_integer(n), _ <- 1..n//1, do: {colour, from}
+      %{player | known_mana: player.known_mana ++ more}
+    else
+      player
+    end
   end
 
   @doc "\"Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.\""
@@ -933,7 +962,8 @@ defmodule Doppelgang.Mana do
               kept_mana: kept,
               combat_mana: combat || %{},
               creature_mana: %{},
-              treasure_mana: %{}
+              treasure_mana: %{},
+              known_mana: []
           }
         )
       end
@@ -1155,6 +1185,15 @@ defmodule Doppelgang.Mana do
             &%{&1 | counters: Map.update(&1.counters, kind, 1, fn n -> n + 1 end)}
           )
           |> State.event({:counters, id, kind, 1, p})
+      end
+
+    # "Remove a time counter from this land."
+    s =
+      with kind when kind != nil <- Map.get(ability, :take_counter),
+           %{counters: %{^kind => n}} when n > 0 <- State.permanent(s, id) do
+        Doppelgang.Activation.remove_counters(s, id, kind, 1)
+      else
+        _ -> s
       end
 
     # "If there are no depletion counters on this land, sacrifice it."

@@ -119,7 +119,9 @@ defmodule Doppelgang.Activation do
   defp activatable?(s, p, o, ability) do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
-    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
+    except =
+      if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])), do: o.id
+
     cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, for_less(s, p, ability))
     s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
@@ -464,6 +466,12 @@ defmodule Doppelgang.Activation do
     Mana.affordable?(s, p, cost, except)
   end
 
+  # 702.167b: "four or more" of something: so many at least, the mana still payable.
+  defp payable?(s, p, o, {:exile_x, r}, _except, %{x_min: n, cost: cost}) when n > 1 do
+    s = if :tap in cost, do: State.update_permanent(s, o.id, &%{&1 | tapped: true}), else: s
+    Casting.can_pay?(s, p, List.duplicate({:exile_a, r}, n), o.id, o.id, mana(cost))
+  end
+
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
@@ -512,6 +520,9 @@ defmodule Doppelgang.Activation do
   # 702.122a: crew N, untapped creatures with total power N or more, besides itself.
   defp payable?(s, p, o, {:crew, n}, _except),
     do: Casting.crew_power(s, p, o.id) >= n
+
+  defp payable?(s, p, o, {:exile_worth, _} = cost, _except),
+    do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   # 701.3d: only what is attached can be unattached.
   defp payable?(_s, _p, o, :unattach, _except), do: o.attached_to != nil
@@ -650,6 +661,7 @@ defmodule Doppelgang.Activation do
       controller: p,
       ability: %{
         source: source.id,
+        craft: Map.get(ability, :craft, false),
         effects: ability.effects,
         targets: ability.targets,
         costs: other,

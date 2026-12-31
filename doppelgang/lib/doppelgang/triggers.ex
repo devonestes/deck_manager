@@ -1119,6 +1119,9 @@ defmodule Doppelgang.Triggers do
       length(Map.get(info, :attackers, [])) > Map.get(opts, :accompanied, -1) and
       targets?(s, info, Map.get(opts, :targets), l) and
       attacked?(s, Map.get(opts, :attacked), info, l) and
+      Map.get(opts, :explored) in [nil, Map.get(info, :explored)] and
+      (not Map.get(opts, :crafting, false) or crafting?(s, l.controller)) and
+      (Map.get(opts, :mana_from) != :self or paid_by?(s, info, l.id)) and
       (not Map.get(opts, :host_outvalued, false) or outvalued?(s, info)) and
       (not Map.get(opts, :equal_toughness, false) or
          Map.get(info, :amount) == Map.get(info, :toughness)) and
@@ -1160,6 +1163,18 @@ defmodule Doppelgang.Triggers do
       _ -> nil
     end
   end
+
+  # 702.167a: with a craft ability on the stack, just activated.
+  defp crafting?(s, p),
+    do: match?([%{controller: ^p, ability: %{craft: true}} | _], s.stack)
+
+  # 106.3: mana that permanent produced was spent on the spell.
+  defp paid_by?(s, %{spell: id}, source) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    spell != nil and Enum.any?(spell.mana_from, &(elem(&1, 0) == source))
+  end
+
+  defp paid_by?(_s, _info, _source), do: false
 
   # 202.3: what an Aura is attached to has no greater mana value than it.
   defp outvalued?(s, %{host: host, attached: aura}) do
@@ -1595,7 +1610,7 @@ defmodule Doppelgang.Triggers do
           {%Object{id: id, owner: p, controller: p, card: Card.get_any(name)}, []}
       end
 
-    info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from}
+    info = %{amount: mana_spent(s, p, id), complete: false, cast_from: spell.cast_from, spell: id}
     [%{occurrence([:cast, :cast_or_copy], spell, info) | player: p, extra: own}]
   end
 
@@ -1640,7 +1655,13 @@ defmodule Doppelgang.Triggers do
     # (The ability itself, for what's done with "it".)
     id = if info.ability == :exhaust and ability != nil, do: id
     info = Map.merge(info, %{source_types: types, source_name: name})
-    [%{occurrence([:activate], nil, info) | player: p, id: id}]
+    # (`:activates_any`: about the ability on the stack, whatever it is.)
+    any =
+      if ability,
+        do: [%{occurrence([:activates_any], nil, info) | player: p, id: ability.id}],
+        else: []
+
+    [%{occurrence([:activate], nil, info) | player: p, id: id} | any]
   end
 
   # (`id`: the ability's, for what's done with "that ability".)
@@ -1701,6 +1722,25 @@ defmodule Doppelgang.Triggers do
     card = Card.get(name)
     self = listener(%{id: id, controller: p, card: card}, card.triggers, true)
     [%{events: [:cycle], id: id, object: nil, player: p, info: %{}, extra: [self]}]
+  end
+
+  # 701.57, 502.3.
+  defp occurrences(_s, {:discover, p, n}),
+    do: [%{occurrence([:discovers], nil, %{amount: n}) | player: p}]
+
+  defp occurrences(_s, {:untap_step, p, n}),
+    do: [%{occurrence([:untap_step], nil, %{amount: n}) | player: p}]
+
+  # 701.44: what a creature explored: a land card, another, or none.
+  defp occurrences(s, {:explored, id, kind}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: occurrence([:explores], o, %{explored: kind})
+  end
+
+  # 120.4a.
+  defp occurrences(s, {:excess_damage, _source, {:permanent, id}, n}) do
+    info = %{combat: s.step in [:first_strike_damage, :combat_damage], amount: n}
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:dealt_excess], o, info)
   end
 
   # 702.170: "when this card becomes plotted", in exile.

@@ -45,6 +45,10 @@ defmodule Doppelgang.Environment do
       title: "Edge of Eternities",
       file: Path.expand("../../priv/sets/eoe.txt", __DIR__)
     },
+    lci: %{
+      title: "The Lost Caverns of Ixalan",
+      file: Path.expand("../../priv/sets/lci.txt", __DIR__)
+    },
     otj: %{
       title: "Outlaws of Thunder Junction",
       file: Path.expand("../../priv/sets/otj.txt", __DIR__)

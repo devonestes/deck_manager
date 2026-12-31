@@ -46,13 +46,20 @@ defmodule Doppelgang.Events do
 
   # 119.7-8: a life total that can't change isn't lost from, nor by damage.
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
-    if State.player_has?(s, p, :life_locked), do: s, else: lose(s, kind, p, n)
+    if State.player_has?(s, p, :life_locked),
+      do: s,
+      else: lose(s, kind, p, replace(s, :lose_life, p, n))
   end
 
   def apply(s, {:damage_life, p, n}) do
     if State.player_has?(s, p, :life_locked),
       do: s,
-      else: State.update_player(s, p, &%{&1 | life: damaged(s, p, &1.life, n)})
+      else:
+        State.update_player(
+          s,
+          p,
+          &%{&1 | life: damaged(s, p, &1.life, replace(s, :lose_life, p, n))}
+        )
   end
 
   # "Damage that would reduce your life total to less than 1 reduces it to 1 instead."
@@ -98,6 +105,8 @@ defmodule Doppelgang.Events do
         n
 
       changes ->
+        # (At least so much: first, as no change makes it less.)
+        n = for {:at_least, k} <- changes, reduce: n, do: (acc -> max(acc, k))
         plus = for {:plus, k} <- changes, reduce: n, do: (acc -> acc + k)
         for {:times, k} <- changes, reduce: plus, do: (acc -> acc * k)
     end
@@ -133,6 +142,9 @@ defmodule Doppelgang.Events do
           relation?(Map.get(replacement, :whose, :any), c, p),
           relation?(Map.get(replacement, :by, :any), c, opts[:by]),
           Map.get(replacement, :kind, :any) in [:any, opts[:kind]],
+          Map.get(replacement, :to, :any) in [:any, opts[:to]],
+          event != :create_tokens or
+            Map.get(replacement, :of) in [nil | List.wrap(opts[:types])],
           not (opts[:cost] == true and Map.get(replacement, :effect, false)),
           Doppelgang.Condition.holds?(s, Map.get(replacement, :condition), c, source),
           affects?(s, replacement, source, opts[:object]),
@@ -144,6 +156,9 @@ defmodule Doppelgang.Events do
   end
 
   # "That much damage plus X, where X is ~'s power".
+  defp amounted(s, {:at_least, :source_power}, source),
+    do: {:at_least, max(Characteristics.power(s, source), 0)}
+
   defp amounted(s, {:plus, :source_power}, source),
     do: {:plus, max(Characteristics.power(s, source), 0)}
 

@@ -1813,6 +1813,10 @@ defmodule Doppelgang.Oracle.Object do
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
 
+  # Than the permanent that gave the ability.
+  defp qualifier([{:word, "other"}, {:word, "than"}, :granter | rest]),
+    do: {{:not_ids, [:granter]}, rest}
+
   # "A card other than a basic land card".
   defp qualifier([{:word, "other"}, {:word, "than"}, {:word, a} | rest]) when a in ["a", "an"] do
     case adjectives(rest, []) do

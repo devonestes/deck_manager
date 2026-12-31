@@ -79,6 +79,16 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it wasn't cast or no mana was spent to cast it",
             {:any_of, [{:not, :cast}, :nothing_spent_on]}},
            {"none of them were cast or no mana was spent to cast them", :subjects_unpaid},
+           {"~'s power is exactly 20",
+            {:source_is, {:fits, [{:min_power, 20}, {:max_power, 20}]}}},
+           # "~ or another artifact", ~ being one.
+           {"~ or another artifact entered the battlefield under your control this turn",
+            {:happened,
+             [{:enters, {:permanent, [{:types, [:artifact]}, {:controller, :you}]}, %{}}], 1}},
+           {"a player has one or fewer cards in hand",
+            {:any_of, [{:hand_between, 0, 1}, {:opponent_hand_at_most, 1}]}},
+           {"red sources you controlled dealt 4 or more noncombat damage this turn",
+            {:sources_dealt_at_least, :R, 4}},
            # 506.1.
            {"it's your combat phase", {:all_of, [:in_combat, :your_turn]}},
            {"~ is saddled", {:source_is, :saddled}},
@@ -222,7 +232,72 @@ defmodule Doppelgang.Oracle.Conditions do
   @spec read(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
   def read(text) when is_binary(text), do: read(Lexer.lex(text))
 
-  def read(tokens) do
+  # "You don't control another Dinosaur".
+  def read([{:word, "you"}, {:word, "don't"}, {:word, "control"}, {:word, "another"} | rest]) do
+    with {:ok, condition} <-
+           read([{:word, "you"}, {:word, "control"}, {:word, "another"} | rest]),
+         do: {:ok, {:not, condition}}
+  end
+
+  # 110.4a: "there are four or more permanent types among cards in your graveyard".
+  def read([
+        {:word, "there"},
+        {:word, "are"},
+        {:number, n},
+        {:word, "or"},
+        {:word, "more"},
+        {:noun, :permanent} | rest
+      ]) do
+    if rest == Lexer.lex("types among cards in your graveyard"),
+      do: {:ok, {:graveyard_permanent_types_at_least, n}},
+      else:
+        read_other([
+          {:word, "there"},
+          {:word, "are"},
+          {:number, n},
+          {:word, "or"},
+          {:word, "more"},
+          {:noun, :permanent} | rest
+        ])
+  end
+
+  # "The number of other Caves you control plus the number of Cave cards in your graveyard is three
+  # or greater".
+  def read([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:word, "other"},
+        {:plural, {:subtype, s}} | rest
+      ]) do
+    with [
+           {:word, "you"},
+           {:word, "control"},
+           {:word, "plus"},
+           {:word, "the"},
+           {:word, "number"},
+           {:word, "of"},
+           {:subtype, ^s} | rest
+         ] <- rest,
+         [
+           {:plural, {:noun, :card}},
+           {:word, "in"},
+           {:word, "your"},
+           {:word, "graveyard"},
+           {:word, "is"},
+           {:number, n},
+           {:word, "or"},
+           {:word, "greater"}
+         ] <- rest do
+      {:ok, {:others_and_in_graveyard, s, n}}
+    else
+      _ -> :error
+    end
+  end
+
+  def read(tokens), do: read_other(tokens)
+
+  defp read_other(tokens) do
     # 500.7: "... and haven't begun an extra turn this game".
     begun = Lexer.lex("and haven't begun an extra turn this game")
 

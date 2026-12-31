@@ -222,6 +222,29 @@ defmodule Doppelgang.Characteristics do
   defp cda_amount(game, o, :drawn_this_turn),
     do: Enum.count(Doppelgang.State.this_turn(game), &(&1 == {:draw, o.controller}))
 
+  # 702.167c: of the cards used to craft it, linked to it as those it exiled are.
+  defp cda_amount(game, o, :exiled_total_power) do
+    Enum.sum(for c <- Doppelgang.Target.exiled_with(game, o.id), do: max(c.card.power || 0, 0))
+  end
+
+  defp cda_amount(game, o, :exiled_colours) do
+    game
+    |> Doppelgang.Target.exiled_with(o.id)
+    |> Enum.flat_map(&Card.colours(&1.card))
+    |> Enum.uniq()
+    |> length()
+  end
+
+  # "The number of creatures you control that are Fungi and/or Saprolings" (only types are asked).
+  defp cda_amount(game, o, {:controlled_kinds, subtypes}) do
+    changes = type_changes(game)
+
+    Enum.count(game.battlefield, fn p ->
+      p.controller == o.controller and kind?(layer4(changes, p), [:creature]) and
+        Enum.any?(subtypes, &(&1 in subtypes(game, p)))
+    end)
+  end
+
   # 607.2a.
   defp cda_amount(game, o, :cards_exiled_with_source),
     do: length(Doppelgang.Target.exiled_with(game, o.id))
@@ -1484,10 +1507,15 @@ defmodule Doppelgang.Characteristics do
     cards =
       for {_, player} <- game.players,
           o <- player.exile,
-          o.id in ids and (type == :any or type in o.card.types),
+          o.id in ids and (type in [:any, :once_each_turn] or type in o.card.types),
           do: o
 
     abilities = cards |> Enum.sort_by(& &1.id) |> Enum.flat_map(&Card.abilities(&1.card))
+
+    abilities =
+      if type == :once_each_turn,
+        do: Enum.map(abilities, &Map.put(&1, :once_each_turn, true)),
+        else: abilities
 
     Map.put(static, :abilities, abilities)
   end

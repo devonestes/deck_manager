@@ -402,6 +402,40 @@ defmodule Doppelgang.SetOtjTest do
       assert has?(s, bear, :trample)
     end
 
+    test "the creature returned is the one that fights" do
+      {s, me, them, _} = ready([], 4)
+      {bear, s} = put(s, them, "Grizzly Bears")
+      {card, s} = in_graveyard(s, me, "Colossal Rattlewurm")
+      s = play(s, me, "Back for More", [at_card(card), at_permanent(bear)])
+      refute on_battlefield?(s, bear)
+      assert mine_now(s, me, "Colossal Rattlewurm").damage == 2
+    end
+
+    test "a copy of the artifact sacrificed comes at the end step" do
+      {s, me, them, [_, box]} = ready(["Esoteric Duplicator", "Boom Box"], 4)
+      {bear, s} = put(s, them, "Grizzly Bears")
+      s = s |> activate(box, 0, [:no_target, at_permanent(bear), :no_target]) |> choosing()
+      assert mine(s, me, "Boom Box") == []
+      s = to_end(s)
+      assert [%{token: true}] = mine(s, me, "Boom Box")
+    end
+
+    test "a spell from elsewhere brings a cheap permanent along, or a land" do
+      {s, me, _, _} = ready(["Kellan, the Kid"], 4)
+      {card, s} = in_graveyard(s, me, "Siphon Insight")
+      {bear, s} = give(s, me, "Grizzly Bears")
+      s = s |> act!({:flashback, card}) |> choosing([{:choose, bear}])
+      assert mine_now(s, me, "Grizzly Bears")
+    end
+
+    test "Jace copies the spells cast after" do
+      {s, me, them, [jace]} = ready(["Jace Reawakened"])
+      s = with_counters(s, jace, :loyalty, 6)
+      s = s |> activate(jace, 2) |> choosing()
+      s = play(s, me, "Slick Sequence", [at_player(them)])
+      assert life(s, them) == 16
+    end
+
     test "half of what they have" do
       {s, me, them, _} = ready([], 7)
       {_, s} = put_all(s, them, ["Grizzly Bears", "Sundial, Dawn Tyrant", "Colossal Rattlewurm"])

@@ -634,6 +634,15 @@ defmodule Doppelgang.Target do
       {:max_mana_value, :life_gained} ->
         {:max_mana_value, State.life_gained(game, caster)}
 
+      # "The number of permanent cards in your graveyard."
+      {:max_mana_value, {:amount, {:graveyard_matching, kinds}}} ->
+        there =
+          Enum.count(game.players[caster].graveyard, fn o ->
+            Enum.all?(kinds, &card_holds?(o.card, &1))
+          end)
+
+        {:max_mana_value, there}
+
       {:mana_value, {:source_counters, kind}} ->
         {:mana_value, source_counters(game, source, kind)}
 
@@ -813,6 +822,8 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:colours, colours}), do: Enum.any?(Card.colours(card), &(&1 in colours))
   def card_holds?(card, {:not_colour, colour}), do: colour not in Card.colours(card)
   def card_holds?(card, :colourless), do: Card.colours(card) == []
+  # 113.3b.
+  def card_holds?(card, :has_activated_abilities), do: Card.abilities(card) != []
   def card_holds?(card, :coloured), do: Card.colours(card) != []
   def card_holds?(card, :multicoloured), do: length(Card.colours(card)) > 1
   def card_holds?(card, :monocoloured), do: length(Card.colours(card)) == 1
@@ -1281,6 +1292,9 @@ defmodule Doppelgang.Target do
 
   defp holds?(game, o, :colourless, _caster, _source),
     do: Characteristics.colours(game, o) == []
+
+  defp holds?(game, o, :has_activated_abilities, _caster, _source),
+    do: Characteristics.abilities(game, o) != []
 
   # 201.2: named unlike what was sacrificed for the cost being paid.
   defp holds?(game, o, :unlike_sacrificed, _caster, _source) do

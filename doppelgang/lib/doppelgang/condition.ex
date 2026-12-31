@@ -135,6 +135,40 @@ defmodule Doppelgang.Condition do
     do: Enum.any?(State.this_game(game), &(&1 == {:extra_turn, player}))
 
   # Delirium: card types (205.2a) among the cards, not the number of cards.
+  # 120.4: the noncombat damage dealt this turn by sources of a colour the player controlled.
+  def holds?(game, {:sources_dealt_at_least, colour, n}, player, _object) do
+    dealt =
+      for {:deals_damage, id, amount, :damage} <- this_turn(game),
+          %{controller: ^player, card: card} <- [
+            Enum.find(game.battlefield ++ game.stack, &(&1.id == id)) ||
+              get_in(game.last_known, [id, :object])
+          ],
+          colour in Card.colours(card),
+          do: amount
+
+    Enum.sum(dealt) >= n
+  end
+
+  # 110.4a, 205.2a: of the types a permanent can have.
+  def holds?(game, {:graveyard_permanent_types_at_least, n}, player, _object) do
+    types = Enum.flat_map(game.players[player].graveyard, & &1.card.types)
+
+    types
+    |> Enum.uniq()
+    |> Enum.count(&(&1 in [:artifact, :battle, :creature, :enchantment, :land, :planeswalker])) >=
+      n
+  end
+
+  def holds?(game, {:others_and_in_graveyard, subtype, n}, player, object) do
+    there =
+      Enum.count(game.battlefield, fn o ->
+        o.controller == player and (object == nil or o.id != source(object)) and
+          subtype in Characteristics.subtypes(game, o)
+      end)
+
+    there + Enum.count(game.players[player].graveyard, &(subtype in &1.card.subtypes)) >= n
+  end
+
   def holds?(game, {:graveyard_card_types_at_least, n}, player, _object),
     do: Card.types_among(game.players[player].graveyard) >= n
 

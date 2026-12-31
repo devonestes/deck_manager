@@ -437,7 +437,7 @@ defmodule Doppelgang.Audit do
       Enum.any?(
         s.battlefield,
         &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
-      )
+      ) or Doppelgang.Casting.plays_top(s, p) != nil
 
     if looks?, do: max(known, 1), else: known
   end

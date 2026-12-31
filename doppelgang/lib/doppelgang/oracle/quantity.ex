@@ -452,6 +452,17 @@ defmodule Doppelgang.Oracle.Quantity do
       ]),
       do: {:ok, :excess_damage, rest}
 
+  # "The total power of those creatures": the ones a batch of events happened to, as they were.
+  def parse([
+        {:word, "the"},
+        {:word, "total"},
+        {:word, "power"},
+        {:word, "of"},
+        {:word, "those"},
+        {:plural, {:type, :creature}} | rest
+      ]),
+      do: {:ok, :power_of_subjects, rest}
+
   # "The total power of creatures you control" (cost reductions).
   def parse([{:word, "the"}, {:word, "total"}, {:word, "power"}, {:word, "of"} | rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
@@ -706,6 +717,44 @@ defmodule Doppelgang.Oracle.Quantity do
       _ -> count_more(tokens)
     end
   end
+
+  # 106.3: "mana from a Cave spent to cast it".
+  def count([
+        {:word, "mana"},
+        {:word, "from"},
+        {:word, "a"},
+        {:subtype, s},
+        {:word, "spent"},
+        {:word, "to"},
+        {:word, "cast"},
+        {:word, "it"} | rest
+      ]),
+      do: {:ok, {:mana_from, s}, rest}
+
+  # "Creatures that left the battlefield under your control this turn".
+  def count([
+        {:plural, {:type, :creature}},
+        {:word, "that"},
+        {:word, "left"},
+        {:word, "the"},
+        {:word, "battlefield"},
+        {:word, "under"},
+        {:word, "your"},
+        {:word, "control"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, {:happened_count, [{:leaves, {:creature, [{:controller, :you}]}, %{}}]}, rest}
+
+  # 701.58b: "times you descended this turn".
+  def count([
+        {:word, "times"},
+        {:word, "you"},
+        {:word, "descended"},
+        {:word, "this"},
+        {:word, "turn"} | rest
+      ]),
+      do: {:ok, :times_descended, rest}
 
   # 702.122c: "creature that crewed it this turn".
   def count([

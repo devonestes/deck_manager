@@ -970,6 +970,7 @@ defmodule Doppelgang.State do
         paid: if(resolves?, do: object.paid, else: %{}),
         delved: if(resolves?, do: object.delved, else: []),
         spent: if(resolves?, do: object.spent, else: %{}),
+        mana_from: if(resolves?, do: object.mana_from, else: []),
         cast: resolves? and not object.copy,
         # 707.10b: a copy of a permanent spell becomes a token as it resolves.
         token: object.token or (resolves? and object.copy),
@@ -1659,6 +1660,10 @@ defmodule Doppelgang.State do
     event(s, {:dredge, p, card.card.name})
   end
 
+  # Any creature, or only those of a player's opponents.
+  defp exile_dying?(%{exile_dying: {:opponents_of, p}}, object), do: object.controller != p
+  defp exile_dying?(effect, _object), do: Map.get(effect, :exile_dying, false)
+
   @doc """
   A permanent leaves the battlefield for its owner's graveyard, hand or
   exile (400.3), with the event saying so: `{:dies, owner, name, id}` for a
@@ -1675,7 +1680,7 @@ defmodule Doppelgang.State do
     to =
       if to == :graveyard and creature? and
            (Characteristics.has?(s, object, :exile_if_dies) or
-              Enum.any?(s.effects, &Map.get(&1, :exile_dying, false))),
+              Enum.any?(s.effects, &exile_dying?(&1, object))),
          do: :exile,
          else: to
 

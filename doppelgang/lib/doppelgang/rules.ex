@@ -384,6 +384,8 @@ defmodule Doppelgang.Rules do
   defp as_enters(_s, :with, _p, %{enters_choices: [%{n: n, of: of} | _]}),
     do: {:enter_with, for(chosen <- combinations(of, n), do: {:enter_with, chosen})}
 
+  defp choices(s, {:name, kind, :look_at_hand}, p, o), do: choices(s, {:name, kind}, p, o)
+
   defp choices(s, {:name, kind}, p, o) do
     case Resolution.card_names(s, p, kind) do
       [] -> [o.card.name]
@@ -1069,6 +1071,7 @@ defmodule Doppelgang.Rules do
     do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
 
   defp chosen_filter({:choose, {:name, _}}, name), do: {:named, name}
+  defp chosen_filter({:choose, {:name, _, :look_at_hand}}, name), do: {:named, name}
   defp chosen_filter({:choose, :player}, p), do: {:player, p}
   defp chosen_filter({:choose, {:number, _, _}}, n), do: {:mana_value, n}
   defp chosen_filter({:choose, :parity}, :odd), do: :odd_mana_value

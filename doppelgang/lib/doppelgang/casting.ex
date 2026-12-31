@@ -115,8 +115,17 @@ defmodule Doppelgang.Casting do
           false
       end)
 
-    by_effect? or prohibited_by_permanent?(s, p, card, x, from) or limited?(s, p, card, x) or
+    by_effect? or attacked_warder?(s, p) or prohibited_by_permanent?(s, p, card, x, from) or
+      limited?(s, p, card, x) or
       cant_cast?(s, p, card, x, from)
+  end
+
+  # "Each opponent who attacked you or a planeswalker you control this turn can't cast spells."
+  defp attacked_warder?(s, p) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      o.controller != p and :attackers_cant_cast in o.card.player_has and
+        Enum.any?(State.this_turn(s), &match?({:attack, ^p, [_ | _]}, &1))
+    end)
   end
 
   # 101.2: "You can't cast permanent spells." (`player_has: {:cant_cast, filters}`).
@@ -1749,12 +1758,17 @@ defmodule Doppelgang.Casting do
   @doc "Whether a cost part is X of something (`{:tap_x, requirement}`)."
   def x_many?(cost), do: match?({:x_of, _}, choice(cost))
 
+  defp names_x?({:exile_worth, _}), do: true
+  defp names_x?({:cost, :worth, {_, n, _}}), do: n == :x
+
   defp names_x?({_kind, {_, filters}}) when is_list(filters), do: {:mana_value, :x} in filters
 
   defp names_x?({:cost, _kind, {_, filters}}) when is_list(filters),
     do: {:mana_value, :x} in filters
 
   defp names_x?(_cost), do: false
+
+  defp choice_with_x({:cost, :worth, {r, :x, none?}}, n), do: {:cost, :worth, {r, n, none?}}
 
   defp choice_with_x({:cost, kind, r} = choice, n),
     do: if(names_x?(choice), do: {:cost, kind, Target.with_x(r, n)}, else: choice)
@@ -1764,15 +1778,44 @@ defmodule Doppelgang.Casting do
   which names X (`x_choice?/1`): those something could be chosen for that leave it legal targets.
   """
   def x_choices(s, p, choices, targets, source) do
-    named = Enum.find(choices, &names_x?/1)
+    case Enum.find(choices, &names_x?/1) do
+      {:cost, :worth, {r, :x, _}} ->
+        for n <- s |> worths(p, r, source.id) |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+            enough_targets?(s, p, x_targets(targets, n), {:source, source.id}, source.card),
+            do: n
 
+      named ->
+        x_named(s, p, named, targets, source)
+    end
+    |> Enum.sort(:desc)
+  end
+
+  # How many of the permanents that fit are looked at together for a total mana value.
+  @most_worth 9
+
+  # Every set of one or more permanents of theirs that fit, as `{total mana value, ids}`: those that
+  # are worth least as mana first.
+  defp worths(s, p, r, source) do
+    makers = for unit <- Mana.units(s, p), into: MapSet.new(), do: elem(unit, 0)
+
+    s
+    |> choosable(p, {:cost, :worth, {r, :x, true}}, source, nil)
+    |> Enum.sort_by(&MapSet.member?(makers, &1))
+    |> Enum.take(@most_worth)
+    |> Enum.reduce([{0, []}], fn id, sets ->
+      value = Target.mana_value(s, State.permanent(s, id))
+      sets ++ for({n, ids} <- sets, do: {n + value, [id | ids]})
+    end)
+    |> tl()
+  end
+
+  defp x_named(s, p, named, targets, source) do
     for id <- choosable(s, p, named, source.id, nil),
         n = Target.mana_value(s, State.permanent(s, id)),
         enough_targets?(s, p, x_targets(targets, n), {:source, source.id}, source.card),
         uniq: true do
       n
     end
-    |> Enum.sort(:desc)
   end
 
   defp with_x_costs(costs, _n) when not is_list(costs), do: costs
@@ -2334,6 +2377,24 @@ defmodule Doppelgang.Casting do
     }
   end
 
+  # "Exile one or more other artifacts you control with total mana value X", one at a time: those that
+  # with some of the others make up what's left of X, the mana still payable.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :worth, {r, n, none?}} | _], cost}} = s) do
+    options =
+      for {^n, ids} <- worths(s, p, r, source_of(s, id)),
+          Mana.affordable?(s, p, cost, ids ++ List.wrap(own_cost(s, id))),
+          o <- ids,
+          uniq: true,
+          do: {:exile, o}
+
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: if(n == 0 and not none?, do: [:done], else: []) ++ options,
+      context: %{spell: id, worth: n}
+    }
+  end
+
   # Tapping, discarding, exiling or returning as a cost; tapping, exiling or returning a
   # permanent only if what's left pays the mana.
   def decision(%State{pending: {:casting, p, id, [{:cost, kind, _} = choice | _], cost}} = s)
@@ -2806,7 +2867,10 @@ defmodule Doppelgang.Casting do
     least = Map.get(ability.ability, :x_min, 0)
     counters = for {:remove_counters, kind, :x} <- costs, do: kind
     s = Mana.spending(s, ability)
-    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
+
+    except =
+      if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])), do: source
+
     paying = less_life(s, p, costs)
     named = if x_choice?(choices), do: choices
     choices = Enum.frequencies(choices)
@@ -3213,7 +3277,9 @@ defmodule Doppelgang.Casting do
   defp own_cost(s, id) do
     case spell(s, id) do
       %{ability: %{source: source, costs: costs}} when is_list(costs) ->
-        if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: [source], else: []
+        if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])),
+          do: [source],
+          else: []
 
       _ ->
         []
@@ -3262,6 +3328,7 @@ defmodule Doppelgang.Casting do
   defp choice({:exile_x, r}), do: {:x_of, {:cost, :exile, r}}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice({:evidence, n}), do: {:cost, :evidence, n}
+  defp choice({:exile_worth, r}), do: {:cost, :worth, {r, :x, true}}
   # The card types there must be, and those of the cards exiled so far.
   defp choice({:exile_card_types, n}), do: {:cost, :card_types, {n, []}}
   # How many mana symbols of a colour are still wanted among the costs of the cards exiled.
@@ -3368,6 +3435,12 @@ defmodule Doppelgang.Casting do
 
   defp enough?(s, p, {:cost, :teamwork, power}, _n, _source, _self, mana),
     do: team(s, p, power, mana) != []
+
+  defp enough?(s, p, {:cost, :worth, {r, n, _}}, _n, source, _self, mana) do
+    Enum.any?(worths(s, p, r, source), fn {total, ids} ->
+      (n == :x or total == n) and (mana == [] or Mana.affordable?(s, p, mana, [source | ids]))
+    end)
+  end
 
   defp enough?(s, p, {:cost, :evidence, total}, 1, _source, self, _mana) do
     others = Enum.reject(State.player(s, p).graveyard, &(&1.id == self))
@@ -3562,6 +3635,24 @@ defmodule Doppelgang.Casting do
     do:
       for(o <- State.creatures(s, p), o.id != self, do: o.id) ++
         for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
+
+  # 702.167b: materials of a kind, permanents they control or cards in their graveyard.
+  defp choosable(s, p, {:cost, :exile, {:material, filters}}, source, self),
+    do:
+      for(
+        o <- s.battlefield,
+        o.controller == p and o.id not in [self, source],
+        Target.matches?(s, o, {:permanent, filters}, p, source),
+        do: o.id
+      ) ++
+        for(
+          o <- State.player(s, p).graveyard,
+          Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+          do: o.id
+        )
+
+  defp choosable(s, p, {:cost, :worth, {r, _, _}}, source, self),
+    do: choosable(s, p, {:cost, :exile, r}, source, self)
 
   # "Exile four other artifact creatures and/or Vehicles you control".
   defp choosable(s, p, {:cost, :exile, requirement}, source, _self),
@@ -3801,6 +3892,15 @@ defmodule Doppelgang.Casting do
               {State.permanent(s, used).card.graveyard_casting, use_permission(s, used, key)}
           end
 
+        # An effect's permission for one spell only.
+        s =
+          if match?({:said, %{once: :once}}, permitted) do
+            used? = &(Map.get(&1, :graveyard_casting) == permission)
+            %{s | effects: List.delete_at(s.effects, Enum.find_index(s.effects, used?))}
+          else
+            s
+          end
+
         gains = Map.get(permission, :gains)
         counters = Map.get(permission, :counters, %{})
 
@@ -3810,6 +3910,10 @@ defmodule Doppelgang.Casting do
         s = start_cast(s, p, object, method, permission.max)
         # 614.1c: with these counters, the permanent it becomes.
         s = if counters == %{}, do: s, else: State.add_effect(s, spell, %{enters_with: counters})
+        # 205.1b: "and is a Vampire in addition to its other types".
+        types = Map.get(permission, :add_subtypes)
+        more = %{add_subtypes: types, until: :indefinite}
+        s = if types, do: State.add_effect(s, spell, more), else: s
 
         # What the spell gains, the permanent it becomes has (611.2c).
         if gains, do: gain(s, spell, gains), else: s
@@ -3822,7 +3926,10 @@ defmodule Doppelgang.Casting do
 
     s = State.update_card(s, object.id, &%{&1 | pay: permission.pay})
     # (What it's cast for is worked out before the permission is used.)
+    spell = s.next_id
     s = start_cast(s, p, object, method)
+    counters = Map.get(permission, :counters)
+    s = if counters, do: State.add_effect(s, spell, %{enters_with: counters}), else: s
     if Map.get(permission, :once, false), do: use_permission(s, permission.by, :exile), else: s
   end
 
@@ -4691,6 +4798,20 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, rest, cost)
   end
 
+  def apply(%State{pending: {:casting, p, id, [{:cost, :worth, _} | rest], cost}} = s, :done),
+    do: continue(s, p, id, rest, cost)
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :worth, {r, n, _}} | rest], cost}} = s,
+        {:exile, o}
+      ) do
+    permanent = State.permanent(s, o)
+    left = n - Target.mana_value(s, permanent)
+    {_, s} = State.leave_battlefield(s, permanent, :exile)
+    rest = if left > 0, do: [{:cost, :worth, {r, left, false}} | rest], else: rest
+    continue(s, p, id, rest, cost)
+  end
+
   def apply(
         %State{pending: {:casting, p, id, [{:cost, :exile, _} = choice | rest], cost}} = s,
         {:exile, o}
@@ -4703,7 +4824,17 @@ defmodule Doppelgang.Casting do
 
         {nil, _} ->
           {card, s} = State.move(s, p, :graveyard, o, :exile)
-          State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+          s
+          |> State.event({:exile_from_graveyard, p, card.card.name})
+          |> State.update_spell(id, fn
+            %{ability: %{} = ability} = spell ->
+              cards = Map.get(ability, :exiled_as_cost, []) ++ [{p, card.id}]
+              %{spell | ability: Map.put(ability, :exiled_as_cost, cards)}
+
+            spell ->
+              spell
+          end)
 
         # An ability knows the cards exiled for it ("return all cards exiled with ~").
         {permanent, _} ->
@@ -4855,6 +4986,18 @@ defmodule Doppelgang.Casting do
         |> State.update_spell(id, &%{&1 | creature_mana: &1.creature_mana + 1})
       else
         s
+      end
+
+    # And so is mana whose source is asked about.
+    s =
+      case List.keytake(State.player(s, p).known_mana, colour, 0) do
+        {{_, from}, left} ->
+          s
+          |> State.update_player(p, &%{&1 | known_mana: left})
+          |> State.update_spell(id, &%{&1 | mana_from: [from | &1.mana_from]})
+
+        nil ->
+          s
       end
 
     # And so is what a Treasure made.

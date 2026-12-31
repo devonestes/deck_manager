@@ -233,7 +233,8 @@ defmodule Doppelgang.Damage do
     Doppelgang.Events.replace(s, :damage, to, amount,
       by: source.controller,
       source: source,
-      kind: if(kind == :combat_damage, do: :combat, else: :noncombat)
+      kind: if(kind == :combat_damage, do: :combat, else: :noncombat),
+      to: elem(target, 0)
     )
   end
 

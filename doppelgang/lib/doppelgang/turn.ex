@@ -378,6 +378,12 @@ defmodule Doppelgang.Turn do
                (Characteristics.has?(s, object, :doesnt_untap) or
                   Characteristics.has?(s, object, :cant_untap)))
 
+  # How many of their own the active player untapped.
+  defp untap_event(s, untapped) do
+    own = Enum.count(untapped, &(State.permanent(s, &1).controller == s.active))
+    {:untap_step, s.active, own}
+  end
+
   defp untap_all(s, kept) do
     battlefield =
       for object <- s.battlefield do
@@ -399,6 +405,7 @@ defmodule Doppelgang.Turn do
       State.put_battlefield(s, battlefield),
       &State.event(&2, {:becomes_untapped, &1})
     )
+    |> then(&if(untapped == [], do: &1, else: State.event(&1, untap_event(s, untapped))))
     |> end_step()
   end
 

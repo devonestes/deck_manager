@@ -229,7 +229,7 @@ defmodule Doppelgang.CardSetTest do
 
   test "every card of every set is in the engine, so none is left out of the packs" do
     for id <-
-          [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl, :otj] ++
+          [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl, :otj, :lci] ++
             [:trk, :hob, :msh, :sos, :fra, :fin, :neo, :fdn] do
       assert {id, missing(id)} == {id, []}
       {ready, all} = Environment.ready(id)
@@ -341,6 +341,7 @@ defmodule Doppelgang.CardSetTest do
                :fin,
                :fra,
                :hob,
+               :lci,
                :mh3,
                :msh,
                :neo,
