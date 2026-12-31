@@ -371,7 +371,7 @@ defmodule Doppelgang.SetWoeTest do
     test "Karmic Justice answers a spell of theirs, not one's own" do
       {s, me, them, [_, stone]} = ready(["Karmic Justice", "Millstone"], 6)
       {theirs, s} = put(s, them, "Millstone")
-      own = play(s, me, "Break Open" |> known("Abrade"), [{:modes, [1]}, at_permanent(stone)])
+      own = play(s, me, "Abrade", [{:modes, [1]}, at_permanent(stone)])
       assert on_battlefield?(own, theirs)
       s = rich(s, them)
       s = onward(s, &(&1.active == them and &1.step == :main1))
