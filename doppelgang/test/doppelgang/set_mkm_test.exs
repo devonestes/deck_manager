@@ -31,7 +31,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "disguise (702.168)" do
     test "face down it's a 2/2 with ward {2}; turned up for its cost, it's itself" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {id, s} = face_down(s, me, "Dog Walker")
       assert size(s, id) == {2, 2}
       assert State.permanent(s, id).card.ward == [2]
@@ -42,7 +42,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "a land, too, with its mana kept" do
-      {s, me, _, _} = ready()
+      {s, me, _, _} = ready([], 6)
       {id, s} = face_down(s, me, "Branch of Vitu-Ghazi")
       s = face_up(s, id, [{:choose, :R}])
       assert State.player(s, me).mana |> Map.values() |> Enum.sum() == 2
@@ -85,8 +85,21 @@ defmodule Doppelgang.SetMkmTest do
       assert Enum.sort(hand(s, them)) == ["Grizzly Bears", "Llanowar Elves"]
     end
 
+    test "cloaked, a creature card with disguise is turned up for either cost" do
+      {s, me, _, _} = ready([], 0)
+      s = lands(s, me, "Forest", 7)
+      s = library(s, me, ["Greenbelt Radical", "Forest", "Forest", "Forest", "Forest", "Forest"])
+      # {5}{G}{G} or, not having been cast face down, {3}{G}.
+      s = play(s, me, "Hide in Plain Sight")
+      down = Enum.find(s.battlefield, &(&1.card.original && &1.card.original.name =~ "Radical"))
+      s = next_turn(s, me)
+      s = face_up(s, down.id)
+      assert State.permanent(s, down.id).card.name == "Greenbelt Radical"
+      assert Enum.count(mine(s, me, "Forest"), & &1.tapped) == 4
+    end
+
     test "nobody turns theirs up on Karlov Watchdog's turn" do
-      {s, me, them, _} = ready(["Karlov Watchdog"])
+      {s, me, them, _} = ready(["Karlov Watchdog"], 6)
       s = rich(s, them)
       {id, s} = give(s, them, "Dog Walker")
       {_, s} = State.move(s, them, :hand, id, :battlefield, :top, down("Dog Walker"))
@@ -103,7 +116,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "cloaking (701.58)" do
     test "from the hand, off the library, and two of five" do
-      {s, me, _, _} = ready()
+      {s, me, _, _} = ready([], 6)
       s = library(s, me, ["Grizzly Bears", "Forest", "Island", "Swamp", "Plains", "Forest"])
       s = play(s, me, "Hide in Plain Sight")
       assert [a, b] = for(o <- s.battlefield, o.card.face_down, do: o)
@@ -124,7 +137,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Expose the Culprit shuffles its disguised creatures away" do
-      {s, me, _, [walker]} = ready(["Dog Walker"])
+      {s, me, _, [walker]} = ready(["Dog Walker"], 6)
       s = play(s, me, "Expose the Culprit", [{:modes, [1]}, {:choose, walker}])
       refute on_battlefield?(s, walker)
       assert [o] = for(o <- s.battlefield, o.card.face_down, do: o)
@@ -132,7 +145,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Yarus brings a face-down creature back, face up" do
-      {s, me, _, _} = ready(["Yarus, Roar of the Old Gods"])
+      {s, me, _, _} = ready(["Yarus, Roar of the Old Gods"], 6)
       {id, s} = face_down(s, me, "Dog Walker")
       s = play(s, me, "Murder", [at_permanent(id)])
       assert %{card: %{face_down: false}} = mine_now(s, me, "Dog Walker")
@@ -140,7 +153,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Sumala Sentry sees a face-down permanent turned up" do
-      {s, me, _, [sentry]} = ready(["Sumala Sentry"])
+      {s, me, _, [sentry]} = ready(["Sumala Sentry"], 6)
       {id, s} = face_down(s, me, "Riftburst Hellion")
       s = face_up(s, id)
       assert counters(s, id, :p1p1) == 1 and counters(s, sentry, :p1p1) == 1
@@ -166,7 +179,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "suspects (701.60)" do
     test "menace, no blocking, once, until no longer" do
-      {s, me, _, [offender, bear]} = ready(["Repeat Offender", "Grizzly Bears"])
+      {s, me, _, [offender, bear]} = ready(["Repeat Offender", "Grizzly Bears"], 6)
       s = s |> act!({:activate, offender, 0}) |> choosing()
       assert suspected?(s, offender) and has?(s, offender, :menace)
       assert has?(s, offender, :cant_block) and counters(s, offender, :p1p1) == 0
@@ -178,7 +191,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Agrus Kos suspects first, then exiles" do
-      {s, me, them, [kos]} = ready(["Agrus Kos, Spirit of Justice"])
+      {s, me, them, [kos]} = ready(["Agrus Kos, Spirit of Justice"], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       s = hit(s, kos, [at_permanent(bear)])
       assert suspected?(s, bear)
@@ -187,7 +200,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Airtight Alibi clears it and keeps it clear" do
-      {s, me, _, [goat]} = ready(["Frantic Scapegoat"])
+      {s, me, _, [goat]} = ready(["Frantic Scapegoat"], 6)
       s = State.suspect(s, goat)
       s = play(s, me, "Airtight Alibi", [at_permanent(goat)])
       refute suspected?(s, goat)
@@ -195,7 +208,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Frantic Scapegoat passes it on to what entered" do
-      {s, me, _, [bear]} = ready(["Grizzly Bears"])
+      {s, me, _, [bear]} = ready(["Grizzly Bears"], 6)
       s = play(s, me, "Frantic Scapegoat")
       goat = mine_now(s, me, "Frantic Scapegoat").id
       s = play(s, me, "Desolation Prowler")
@@ -217,7 +230,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "evidence (701.59)" do
     test "as an additional cost, for what it does if it was collected" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       {id, s} = give(s, me, "Crimestopper Sprite")
       # Nothing to collect: only without it.
@@ -231,7 +244,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "is seen as it's collected, whatever for" do
-      {s, me, _, _} = ready(["Evidence Examiner", "Forensic Researcher"])
+      {s, me, _, _} = ready(["Evidence Examiner", "Forensic Researcher"], 6)
       {elf, s} = put(s, hd(s.order -- [me]), "Llanowar Elves")
       s = buried(s, me, ["Ordinary Bear"])
       researcher = mine_now(s, me, "Forensic Researcher").id
@@ -258,7 +271,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "for a ward, and for what its targets are worth" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {ferox, s} = put(s, them, "Axebane Ferox")
       {bear, s} = put(s, them, "Grizzly Bears")
       s = play(s, me, "Murder", [at_permanent(ferox)])
@@ -277,7 +290,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "any amount for Incinerator of the Guilty" do
-      {s, me, them, [dragon]} = ready(["Incinerator of the Guilty"])
+      {s, me, them, [dragon]} = ready(["Incinerator of the Guilty"], 6)
       {giant, s} = put(s, them, "Grizzly Bears")
       s = buried(s, me, ["Desolation Prowler", "Llanowar Elves"])
       s = hit(s, dragon)
@@ -286,7 +299,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Lamplight Phoenix isn't evidence for itself" do
-      {s, me, _, [bird]} = ready(["Lamplight Phoenix"])
+      {s, me, _, [bird]} = ready(["Lamplight Phoenix"], 6)
       s = buried(s, me, ["Llanowar Elves"])
       gone = play(s, me, "Lightning Bolt", [at_permanent(bird)])
       # (Its own 3, the Bolt's 1 and the Elves' 1 would be enough with it.)
@@ -296,7 +309,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Kylox's Voltstrider casts what it exiled, for the bottom of the library" do
-      {s, me, them, [car]} = ready(["Kylox's Voltstrider"])
+      {s, me, them, [car]} = ready(["Kylox's Voltstrider"], 6)
       s = buried(s, me, ["Lightning Bolt", "Shivan Dragon"])
       bolt = {:exile, in_yard(s, me, "Lightning Bolt")}
       s = s |> act!({:activate, car, 0}) |> choosing([bolt])
@@ -314,7 +327,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "Cases (719)" do
     test "solved at the end step if what it asks holds, and not again" do
-      {s, me, _, [auditor]} = ready(["Case File Auditor"])
+      {s, me, _, [auditor]} = ready(["Case File Auditor"], 6)
       s = library(s, me, ["Forest", "Forest", "Burden of Guilt", "Forest", "Forest", "Forest"])
       s = play(s, me, "Case of the Crimson Pulse")
       case_id = mine_now(s, me, "Case of the Crimson Pulse").id
@@ -341,7 +354,7 @@ defmodule Doppelgang.SetMkmTest do
 
     test "the solved Hothouse plays from the library, the solved Proof makes Clues" do
       {s, me, _, [house, proof]} =
-        ready(["Case of the Locked Hothouse", "Case of the Pilfered Proof"])
+        ready(["Case of the Locked Hothouse", "Case of the Pilfered Proof"], 6)
 
       s = library(s, me, ["Grizzly Bears", "Forest"])
       top = hd(State.player(s, me).library).id
@@ -356,7 +369,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "a solved Case's ability, and creatures cast from the graveyard" do
-      {s, me, _, [feast]} = ready(["Case of the Uneaten Feast"])
+      {s, me, _, [feast]} = ready(["Case of the Uneaten Feast"], 6)
       s = buried(s, me, ["Grizzly Bears", "Lightning Bolt"])
       refute {:activate, feast, 0} in options(s)
       s = State.update_permanent(s, feast, &%{&1 | solved: true})
@@ -370,7 +383,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "in combat" do
     test "a creature made to block does" do
-      {s, me, them, [bear]} = ready(["Grizzly Bears"])
+      {s, me, them, [bear]} = ready(["Grizzly Bears"], 6)
       {elf, s} = put(s, them, "Llanowar Elves")
       s = play(s, me, "Culvert Ambusher", [at_permanent(elf)])
       s = s |> pass_until(at(s.turn, :declare_attackers)) |> attack([bear])
@@ -378,7 +391,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Tolsimir's Wolf is blocked by the one it picks" do
-      {s, me, them, [tolsimir]} = ready(["Tolsimir, Midnight's Light"])
+      {s, me, them, [tolsimir]} = ready(["Tolsimir, Midnight's Light"], 6)
       {wolf, s} = put(s, me, "Desolation Prowler")
       {elf, s} = put(s, them, "Llanowar Elves")
       {_, s} = put(s, them, "Grizzly Bears")
@@ -389,7 +402,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Pompous Gadabout is no match for the nameless" do
-      {s, me, them, [gadabout]} = ready(["Pompous Gadabout"])
+      {s, me, them, [gadabout]} = ready(["Pompous Gadabout"], 6)
       {_, s} = give(s, them, "Dog Walker")
       card = hd(State.hand(s, them))
       {_, s} = State.move(s, them, :hand, card.id, :battlefield, :top, down("Dog Walker"))
@@ -400,7 +413,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "attacks at the Prison's price" do
-      {s, me, _, [_]} = ready(["Ghostly Prison"])
+      {s, me, _, [_]} = ready(["Ghostly Prison"], 6)
       them = hd(s.order -- [me])
       {bear, s} = put(s, them, "Grizzly Bears")
       s = onward(s, &(&1.active == them and &1.step == :main1))
@@ -409,7 +422,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Aurelia counts anybody's attackers" do
-      {s, me, _, _} = ready(["Aurelia, the Law Above"])
+      {s, me, _, _} = ready(["Aurelia, the Law Above"], 6)
       them = hd(s.order -- [me])
       {ids, s} = put_all(s, them, List.duplicate("Ornithopter", 3))
       s = onward(s, &(&1.active == them and &1.step == :main1))
@@ -419,9 +432,78 @@ defmodule Doppelgang.SetMkmTest do
     end
   end
 
+  describe "what random games found" do
+    test "Delney's little ones slip past the big, by the power they have now" do
+      {s, me, them, [delney, bear]} = ready(["Delney, Streetwise Lookout", "Grizzly Bears"], 6)
+      {wall, s} = put(s, them, "Ordinary Bear")
+      grown = with_counters(s, bear, :p1p1, 1)
+      s = s |> pass_until(at(s.turn, :declare_attackers)) |> attack([bear])
+      refute {:block, wall, bear} in options(s)
+      s = grown |> pass_until(at(s.turn, :declare_attackers)) |> attack([bear])
+      assert {:block, wall, bear} in options(s)
+      assert on_battlefield?(s, delney) and me
+    end
+
+    test "Leyline of the Guildpact colours what isn't a land; Niv-Mizzet is safe from gold cards" do
+      {s, me, them, [_, bear, forest]} =
+        ready(["Leyline of the Guildpact", "Grizzly Bears", "Forest"], 6)
+
+      assert length(Characteristics.colours(s, State.permanent(s, bear))) == 5
+      assert Characteristics.colours(s, State.permanent(s, forest)) == []
+
+      {niv, s} = put(s, them, "Niv-Mizzet, Guildpact")
+      {trophy, s} = give(s, me, "Assassin's Trophy")
+      # (Nothing else of theirs to destroy.)
+      refute {:cast, trophy} in options(s)
+      assert on_battlefield?(s, niv)
+      {s, me, them, _} = ready([], 6)
+      {niv, s} = put(s, them, "Niv-Mizzet, Guildpact")
+      s = play(s, me, "Murder", [at_permanent(niv)])
+      refute on_battlefield?(s, niv)
+    end
+
+    test "Krenko's Buzzcrusher: a basic for each nonbasic it takes" do
+      {s, me, them, _} = ready([], 6)
+      {land, s} = put(s, them, "Duskmantle, House of Shadow")
+      s = library(s, them, ["Grizzly Bears", "Swamp"])
+      s = play(s, me, "Krenko's Buzzcrusher", [{:choose, land}])
+      refute on_battlefield?(s, land)
+      assert %{tapped: true} = mine_now(s, them, "Swamp")
+    end
+
+    test "Break Out puts a small creature down with haste, a big one in the hand" do
+      {s, me, _, _} = ready([], 6)
+      s = library(s, me, ["Forest", "Llanowar Elves", "Forest", "Forest", "Forest", "Forest"])
+      s = play(s, me, "Break Out")
+      assert has?(s, mine_now(s, me, "Llanowar Elves").id, :haste)
+      s = library(s, me, ["Forest", "Shivan Dragon", "Forest", "Forest", "Forest", "Forest"])
+      s = play(s, me, "Break Out")
+      assert hand(s, me) == ["Shivan Dragon"]
+    end
+
+    test "Agency Outfitter finds both, wherever they are" do
+      {s, me, _, _} = ready([], 6)
+      s = library(s, me, ["Forest", "Thinking Cap", "Forest"])
+      s = buried(s, me, ["Magnifying Glass"])
+      s = play(s, me, "Agency Outfitter")
+      assert mine_now(s, me, "Thinking Cap") && mine_now(s, me, "Magnifying Glass")
+    end
+
+    test "Anzrag's Rampage: a creature off the top, for a turn" do
+      {s, me, them, _} = ready([], 6)
+      {_, s} = put_all(s, them, ["Millstone", "Millstone"])
+      s = library(s, me, ["Shivan Dragon", "Forest", "Forest"])
+      s = play(s, me, "Anzrag's Rampage")
+      dragon = mine_now(s, me, "Shivan Dragon").id
+      assert has?(s, dragon, :haste)
+      s = to_end(s)
+      assert "Shivan Dragon" in hand(s, me)
+    end
+  end
+
   describe "secrets and copies" do
     test "A Killer Among Us keeps its choice from the other player" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       s = play(s, me, "A Killer Among Us", [{:choose, :goblin}])
       killer = mine_now(s, me, "A Killer Among Us").id
       seen = &Enum.find(View.for_player(s, &1).battlefield, fn o -> o.id == killer end)
@@ -438,7 +520,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Lazav becomes a card exiled with it" do
-      {s, me, _, [lazav]} = ready(["Lazav, Wearer of Faces"])
+      {s, me, _, [lazav]} = ready(["Lazav, Wearer of Faces"], 6)
       s = buried(s, me, ["Shivan Dragon"])
       dragon = {:target, {:card, in_yard(s, me, "Shivan Dragon")}}
       s = hit(s, lazav, [dragon])
@@ -446,10 +528,14 @@ defmodule Doppelgang.SetMkmTest do
       s = s |> act!({:activate, clue, 0}) |> choosing()
       assert size(s, lazav) == {5, 5} and has?(s, lazav, :flying)
       assert size(to_end(s), lazav) == {2, 3}
+      # Dead meanwhile, it's its own card again.
+      s = play(rich(s, me), me, "Murder", [at_permanent(lazav)])
+      assert "Lazav, Wearer of Faces" in graveyard(s, me)
+      refute "Shivan Dragon" in graveyard(s, me)
     end
 
     test "Kaya's tokens become a creature that was exiled" do
-      {s, me, _, [kaya, bear]} = ready(["Kaya, Spirits' Justice", "Shivan Dragon"])
+      {s, me, _, [kaya, bear]} = ready(["Kaya, Spirits' Justice", "Shivan Dragon"], 6)
       s = with_counters(s, kaya, :loyalty, 3)
       s = play(s, me, "Raise the Alarm")
       [token | _] = tokens(s, me, :soldier)
@@ -461,7 +547,7 @@ defmodule Doppelgang.SetMkmTest do
 
   describe "singles" do
     test "Coveted Falcon gives things away for cards and takes them back" do
-      {s, me, them, [bear]} = ready(["Grizzly Bears"])
+      {s, me, them, [bear]} = ready(["Grizzly Bears"], 6)
       {falcon, s} = face_down(s, me, "Coveted Falcon")
       s = face_up(s, falcon, [at_player(them), at_permanent(bear), :done])
       assert State.permanent(s, bear).controller == them
@@ -484,7 +570,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Deadly Cover-Up takes every card of a name" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       s = buried(s, me, ["Shivan Dragon"])
       s = buried(s, them, ["Island"])
       {_, s} = give(s, them, "Island")
@@ -494,7 +580,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Drown in the Loch looks at the graveyard of whose it is" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       {id, s} = give(s, me, "Drown in the Loch")
       s = buried(s, me, ["Forest", "Forest", "Forest"])
@@ -547,14 +633,14 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Slime Against Humanity counts its like, and Oozes" do
-      {s, me, _, _} = ready()
+      {s, me, _, _} = ready([], 6)
       s = buried(s, me, ["Slime Against Humanity", "Scavenging Ooze", "Forest"])
       s = play(s, me, "Slime Against Humanity")
       assert size(s, hd(tokens(s, me, :ooze)).id) == {4, 4}
     end
 
     test "Kylox sacrifices for as many cards as their power" do
-      {s, me, them, [kylox, _]} = ready(["Kylox, Visionary Inventor", "Ordinary Bear"])
+      {s, me, them, [kylox, _]} = ready(["Kylox, Visionary Inventor", "Ordinary Bear"], 6)
       s = library(s, me, ["Lightning Bolt", "Forest", "Island", "Swamp"])
       s = hit(s, kylox, [at_player(them)])
       assert life(s, them) == 20 - 4 - 3
@@ -562,7 +648,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Expedited Inheritance is its controller's choice, off their own library" do
-      {s, me, them, _} = ready(["Expedited Inheritance"])
+      {s, me, them, _} = ready(["Expedited Inheritance"], 6)
       {giant, s} = put(s, them, "Ordinary Bear")
       s = play(s, me, "Shock", [at_permanent(giant)])
       assert length(exiled(s, them)) == 2 and exiled(s, me) == []
@@ -571,7 +657,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Blood Spatter Analysis returns a creature only once it's sacrificed" do
-      {s, me, them, [analysis]} = ready(["Blood Spatter Analysis"])
+      {s, me, them, [analysis]} = ready(["Blood Spatter Analysis"], 6)
       s = buried(s, me, ["Shivan Dragon"])
       {elf, s} = put(s, them, "Llanowar Elves")
       s = play(s, me, "Shock", [at_permanent(elf)])
@@ -612,7 +698,7 @@ defmodule Doppelgang.SetMkmTest do
     end
 
     test "Steamcore Scholar keeps two for a creature that flies" do
-      {s, me, _, _} = ready()
+      {s, me, _, _} = ready([], 6)
       s = library(s, me, ["Shivan Dragon", "Forest", "Forest"])
       s = play(s, me, "Steamcore Scholar")
       assert hand(s, me) == ["Forest"]

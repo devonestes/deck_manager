@@ -1027,6 +1027,7 @@ defmodule Doppelgang.Casting do
           {action, cost} <- face_up_ways(s, o),
           may_turn_face_up?(s, o),
           Mana.affordable?(Mana.special(s, o, :face_up), p, cost),
+          uniq: true,
           do: action
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
@@ -1065,16 +1066,22 @@ defmodule Doppelgang.Casting do
 
         if :X in cost,
           do:
-            for(x <- 0..face_up_most(s, o, cost), do: {{:turn_face_up, id, x}, with_x(cost, x)}),
+            for(
+              x <- face_up_most(s, o, cost)..0//-1,
+              do: {{:turn_face_up, id, x}, with_x(cost, x)}
+            ),
           else: [{{:turn_face_up, id}, cost}]
       else
         _ -> []
       end
 
-    # 118.6: none for one with no mana cost.
-    if morph == [] and card.mana_cost != [] and Card.creature?(card),
-      do: [{{:turn_face_up, id}, with_x(card.mana_cost, 0)}],
-      else: morph
+    # A creature card put there face down, for its mana cost too, if it has one (118.6).
+    mana =
+      if card.mana_cost != [] and Card.creature?(card) and not o.cast,
+        do: [{{:turn_face_up, id}, with_x(card.mana_cost, 0)}],
+        else: []
+
+    morph ++ mana
   end
 
   defp face_up_ways(_s, _object), do: []
@@ -2165,10 +2172,17 @@ defmodule Doppelgang.Casting do
   end
 
   def start_foretell(%State{priority: p} = s, id, {:face_up, x}) do
-    {_, cost} =
-      s
-      |> face_up_ways(State.permanent(s, id))
-      |> Enum.find(&(elem(&1, 0) in [{:turn_face_up, id}, {:turn_face_up, id, x}]))
+    o = State.permanent(s, id)
+    action = if x, do: {:turn_face_up, id, x}, else: {:turn_face_up, id}
+    ways = for {^action, cost} <- face_up_ways(s, o), do: cost
+
+    # (Either way it's the same: the one they can pay that takes the least mana.)
+    cost =
+      ways
+      |> Enum.filter(&Mana.affordable?(Mana.special(s, o, :face_up), p, &1))
+      |> Enum.min_by(fn cost ->
+        cost |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+      end)
 
     # (X is kept as the permanent's, for what it does as it's turned face up, 107.3.)
     s = if x, do: State.update_permanent(s, id, &%{&1 | x: x}), else: s
@@ -4129,7 +4143,7 @@ defmodule Doppelgang.Casting do
 
   defp announce(s, p, id, {mana, costs}, []) do
     spell = spell(s, id)
-    targets = Card.targets(spell.card, spell.kicked or spell.gifted)
+    targets = Card.targets(spell.card, spell.kicked or spell.gifted or spell.bargained)
 
     requirements =
       case spell.modes do

@@ -11669,7 +11669,14 @@ defmodule Doppelgang.Resolution do
 
       State.update_permanent(s, o.id, fn o ->
         except = Copy.exceptions(except, o, resolving_ability(s, o, spell))
-        %{o | card: Copy.of(card.card, except), copy_until: until, copied_over: before}
+
+        %{
+          o
+          | card: Copy.become(o, card.card, except),
+            copy_until: until,
+            copied_over: before,
+            became: true
+        }
       end)
     else
       _ -> s

@@ -27,7 +27,7 @@ defmodule Doppelgang.SetWoeTest do
 
   describe "Roles (111.10, 303.7)" do
     test "Cursed: a 1/1; a second Role of theirs takes its place" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {dragon, s} = put(s, them, "Shivan Dragon")
       s = adventure(s, me, "Vantress Transmuter", [at_permanent(dragon)])
       assert size(s, dragon) == {1, 1} and State.permanent(s, dragon).tapped
@@ -40,7 +40,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Sorcerer: scry as it attacks" do
-      {s, me, _, [bear]} = ready(["Grizzly Bears"])
+      {s, me, _, [bear]} = ready(["Grizzly Bears"], 6)
       s = play(s, me, "Unassuming Sage")
       sage = mine_now(s, me, "Unassuming Sage").id
       assert size(s, sage) == {3, 3}
@@ -66,7 +66,7 @@ defmodule Doppelgang.SetWoeTest do
 
     test "enchanted creatures are what others look for" do
       {s, me, them, [archon, bear, elf]} =
-        ready(["Archon of the Wild Rose", "Grizzly Bears", "Llanowar Elves"])
+        ready(["Archon of the Wild Rose", "Grizzly Bears", "Llanowar Elves"], 6)
 
       s = play(s, me, "Spiteful Hexmage", [at_permanent(bear)])
       # The Archon's 4/4 came first, the Curse after it (613.7).
@@ -80,7 +80,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Eriette keeps what she charms from attacking her" do
-      {s, me, them, _} = ready(["Eriette of the Charmed Apple"])
+      {s, me, them, _} = ready(["Eriette of the Charmed Apple"], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       {elf, s} = put(s, them, "Ordinary Bear")
       s = play(s, me, "Convenient Target", [at_permanent(bear)])
@@ -92,7 +92,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Curse of the Werefox has that creature fight" do
-      {s, me, them, [bear]} = ready(["Grizzly Bears"])
+      {s, me, them, [bear]} = ready(["Grizzly Bears"], 6)
       {foe, s} = put(s, them, "Llanowar Elves")
       s = play(s, me, "Curse of the Werefox", [at_permanent(bear), at_permanent(foe)])
       assert size(s, bear) == {3, 3}
@@ -114,7 +114,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Torch the Tower, Stonesplitter Bolt: more damage, and exile" do
-      {s, me, them, [_]} = ready(["Millstone"])
+      {s, me, them, [_]} = ready(["Millstone"], 6)
       {foe, s} = put(s, them, "Jibbirik Omnivore")
       s = play(s, me, "Torch the Tower", [:bargain, at_permanent(foe)])
       assert exiled(s, them) == ["Jibbirik Omnivore"]
@@ -129,12 +129,25 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Back for Seconds puts one of the two onto the battlefield" do
-      {s, me, _, _} = ready(["Millstone"])
+      {s, me, _, _} = ready(["Millstone"], 6)
       s = buried(s, me, ["Grizzly Bears", "Shivan Dragon"])
       cards = for n <- ["Grizzly Bears", "Shivan Dragon"], do: in_yard_target(s, me, n)
       s = play(s, me, "Back for Seconds", [:bargain | cards])
       assert mine_now(s, me, "Grizzly Bears")
       assert hand(s, me) == ["Shivan Dragon"]
+    end
+
+    test "Brave the Wilds has a target only if it's bargained" do
+      {s, me, _, [stone]} = ready(["Millstone"], 6)
+      s = library(s, me, ["Swamp", "Island"])
+      {id, s} = give(s, me, "Brave the Wilds")
+      s = s |> act!({:cast, id}) |> act!({:additional, 1})
+      assert decision(s).kind != :target
+      s = choosing(s)
+      assert on_battlefield?(s, stone) and length(hand(s, me)) == 1
+      s = play(s, me, "Brave the Wilds", [{:additional, 0}])
+      refute on_battlefield?(s, stone)
+      assert [_] = for(o <- State.creatures(s, me), :land in o.card.types, do: o)
     end
 
     test "Farsight Ritual looks at eight, Thunderous Debut puts them down" do
@@ -202,7 +215,7 @@ defmodule Doppelgang.SetWoeTest do
 
   describe "combat" do
     test "skulk (702.118): nothing with more power blocks it" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {prodigy, s} = put(s, me, "Ingenious Prodigy")
       s = with_counters(s, prodigy, :p1p1, 1)
       {elf, s} = put(s, them, "Llanowar Elves")
@@ -213,7 +226,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Skewer Slinger hurts the other one" do
-      {s, _, them, [slinger]} = ready(["Skewer Slinger"])
+      {s, _, them, [slinger]} = ready(["Skewer Slinger"], 6)
       {elf, s} = put(s, them, "Llanowar Elves")
       s = s |> pass_until(at(s.turn, :declare_attackers)) |> attack([slinger])
       s = s |> act!({:block, elf, slinger}) |> act!(:done) |> onward(&(&1.step == :main2))
@@ -222,14 +235,14 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Eerie Interference: nothing from creatures this turn" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       s = play(s, me, "Eerie Interference")
       s = s |> onward(&(&1.active == them and &1.step == :main1))
       s = hit(s, bear)
       # (Only that turn.)
       assert life(s, me) == 18
-      {s, me, them, [bear]} = ready(["Grizzly Bears"])
+      {s, me, them, [bear]} = ready(["Grizzly Bears"], 6)
       {wall, s} = put(s, them, "Ordinary Bear")
       s = play(s, me, "Eerie Interference")
       s = s |> pass_until(at(s.turn, :declare_attackers)) |> attack([bear])
@@ -254,7 +267,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Feral Encounter at the next combat" do
-      {s, me, them, [bear]} = ready(["Grizzly Bears"])
+      {s, me, them, [bear]} = ready(["Grizzly Bears"], 6)
       {elf, s} = put(s, them, "Llanowar Elves")
       s = library(s, me, ["Forest", "Shivan Dragon", "Forest", "Forest", "Forest", "Forest"])
       s = play(s, me, "Feral Encounter")
@@ -264,7 +277,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Goddric celebrates as a Dragon" do
-      {s, me, _, [goddric]} = ready(["Goddric, Cloaked Reveler"])
+      {s, me, _, [goddric]} = ready(["Goddric, Cloaked Reveler"], 6)
       assert size(s, goddric) == {3, 3}
       s = s |> play(me, "Millstone") |> play(me, "Millstone")
       assert size(s, goddric) == {4, 4} and has?(s, goddric, :flying)
@@ -275,7 +288,7 @@ defmodule Doppelgang.SetWoeTest do
 
   describe "what others pay, choose and cast" do
     test "Ashiok pays life with the library" do
-      {s, me, _, [ashiok, peddler]} = ready(["Ashiok, Wicked Manipulator", "Necropotence"])
+      {s, me, _, [ashiok, peddler]} = ready(["Ashiok, Wicked Manipulator", "Necropotence"], 6)
       s = with_counters(s, ashiok, :loyalty, 5)
       n = length(State.player(s, me).library)
       s = s |> act!({:activate, peddler, 0}) |> choosing()
@@ -308,7 +321,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Talion hears any of the three numbers" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       s = play(s, me, "Talion, the Kindly Lord", [{:choose, 2}])
       s = rich(s, them)
       s = onward(s, &(&1.active == them and &1.step == :main1))
@@ -333,7 +346,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Smothering Tithe and Spell Stutter ask for mana" do
-      {s, me, them, _} = ready(["Smothering Tithe", "Barrow Naughty"])
+      {s, me, them, _} = ready(["Smothering Tithe", "Barrow Naughty"], 6)
       s = onward(s, &(&1.active == them and &1.step == :main1))
       assert [_ | _] = tokens(s, me, :treasure)
 
@@ -347,7 +360,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Heartflame Duelist's spells gain life, Imodane's hit again" do
-      {s, me, them, _} = ready(["Heartflame Duelist", "Imodane, the Pyrohammer"])
+      {s, me, them, _} = ready(["Heartflame Duelist", "Imodane, the Pyrohammer"], 6)
       {bear, s} = put(s, them, "Ordinary Bear")
       s = play(s, me, "Lightning Bolt", [at_permanent(bear)])
       assert life(s, me) == 23 and life(s, them) == 17
@@ -356,7 +369,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Karmic Justice answers a spell of theirs, not one's own" do
-      {s, me, them, [_, stone]} = ready(["Karmic Justice", "Millstone"])
+      {s, me, them, [_, stone]} = ready(["Karmic Justice", "Millstone"], 6)
       {theirs, s} = put(s, them, "Millstone")
       own = play(s, me, "Break Open" |> known("Abrade"), [{:modes, [1]}, at_permanent(stone)])
       assert on_battlefield?(own, theirs)
@@ -368,7 +381,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Ground Seal: no card in a graveyard is a target" do
-      {s, me, _, _} = ready(["Ground Seal"])
+      {s, me, _, _} = ready(["Ground Seal"], 6)
       s = buried(s, me, ["Grizzly Bears"])
       {id, s} = give(s, me, "Raise Dead" |> known("Return Triumphant"))
       refute {:cast, id} in options(s)
@@ -387,7 +400,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Lich-Knights' Conquest: as many back as were given up" do
-      {s, me, _, [_, _]} = ready(["Millstone", "Ground Seal" |> known("Millstone")])
+      {s, me, _, [_, _]} = ready(["Millstone", "Ground Seal" |> known("Millstone")], 6)
       s = s |> buried(me, ["Grizzly Bears", "Shivan Dragon", "Llanowar Elves"])
       s = play(s, me, "Lich-Knights' Conquest")
 
@@ -399,19 +412,19 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "sizes that count graveyards and permanents" do
-      {s, me, them, [mouth, bunny]} = ready(["Cruel Somnophage", "Regal Bunnicorn"])
+      {s, me, them, [mouth, bunny]} = ready(["Cruel Somnophage", "Regal Bunnicorn"], 6)
       s = s |> buried(me, ["Grizzly Bears"]) |> buried(them, ["Grizzly Bears", "Forest"])
       assert size(s, mouth) == {2, 2} and size(s, bunny) == {2, 2}
     end
 
     test "Tangled Colony makes a Rat for each damage" do
-      {s, me, _, [colony]} = ready(["Tangled Colony"])
+      {s, me, _, [colony]} = ready(["Tangled Colony"], 6)
       s = play(s, me, "Lightning Bolt", [at_permanent(colony)])
       assert length(tokens(s, me, :rat)) == 3
     end
 
     test "The Irencrag becomes an Equipment for good" do
-      {s, me, _, [crag, bear]} = ready(["The Irencrag", "Grizzly Bears"])
+      {s, me, _, [crag, bear]} = ready(["The Irencrag", "Grizzly Bears"], 6)
       s = play(s, me, "Rowan, Scion of War")
       assert :equipment in Characteristics.subtypes(s, State.permanent(s, crag))
       i = Enum.find(options(s), &match?({:activate, ^crag, _}, &1))
@@ -420,7 +433,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Three Bowls of Porridge: each once" do
-      {s, me, them, [bowls]} = ready(["Three Bowls of Porridge"])
+      {s, me, them, [bowls]} = ready(["Three Bowls of Porridge"], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       s = s |> act!({:activate, bowls, 0}) |> choosing([at_permanent(bear)])
       refute on_battlefield?(s, bear)
@@ -432,7 +445,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "The Apprentice's Folly copies no name twice" do
-      {s, me, _, [bear]} = ready(["Grizzly Bears"])
+      {s, me, _, [bear]} = ready(["Grizzly Bears"], 6)
       s = play(s, me, "The Apprentice's Folly", [at_permanent(bear)])
       assert [copy] = tokens(s, me, :reflection)
       assert has?(s, copy.id, :haste)
@@ -443,7 +456,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Yenna copies an enchantment, and looks up for an Aura" do
-      {s, me, _, [yenna, bear]} = ready(["Yenna, Redtooth Regent", "Grizzly Bears"])
+      {s, me, _, [yenna, bear]} = ready(["Yenna, Redtooth Regent", "Grizzly Bears"], 6)
       s = play(s, me, "Dragon Mantle", [at_permanent(bear)])
       mantle = mine_now(s, me, "Dragon Mantle").id
       s = s |> act!({:activate, yenna, 0}) |> choosing([at_permanent(mantle)])
@@ -453,7 +466,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Phyrexian Unlife: poison once there's no life" do
-      {s, me, them, _} = ready(["Phyrexian Unlife"])
+      {s, me, them, _} = ready(["Phyrexian Unlife"], 6)
       s = State.update_player(s, me, &%{&1 | life: 1})
       s = rich(s, them)
       s = onward(s, &(&1.active == them and &1.step == :main1))
@@ -464,7 +477,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Spreading Seas: an Island and nothing else" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {forest, s} = put(s, them, "Forest")
       s = play(s, me, "Spreading Seas", [at_permanent(forest)])
       o = State.permanent(s, forest)
@@ -473,7 +486,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Fraying Sanity mills its player for what was put there" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       s = play(s, me, "Fraying Sanity", [at_player(them)])
       s = play(s, me, "Mind Rot", [at_player(them)])
       n = length(graveyard(s, them))
@@ -494,7 +507,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Food Fight gives its throw to artifacts, stronger with each" do
-      {s, _, them, [_, _, stone]} = ready(["Food Fight", "Food Fight", "Millstone"])
+      {s, _, them, [_, _, stone]} = ready(["Food Fight", "Food Fight", "Millstone"], 6)
       o = State.permanent(s, stone)
       i = s |> Characteristics.abilities(o) |> Enum.find_index(&(:sacrifice in &1.cost))
       s = s |> act!({:activate, stone, i}) |> choosing([at_player(them)])
@@ -502,7 +515,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "The End takes the rest of them, wherever" do
-      {s, me, them, _} = ready()
+      {s, me, them, _} = ready([], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       {_, s} = give(s, them, "Grizzly Bears")
       s = buried(s, them, ["Grizzly Bears"])
@@ -512,7 +525,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Break the Spell draws for a token or one's own" do
-      {s, me, them, _} = ready(["Grizzly Bears"])
+      {s, me, them, _} = ready(["Grizzly Bears"], 6)
       {seal, s} = put(s, them, "Hopeful Vigil")
       s = play(s, me, "Break the Spell", [at_permanent(seal)])
       assert hand(s, me) == []
@@ -536,7 +549,7 @@ defmodule Doppelgang.SetWoeTest do
     end
 
     test "Hylda taps for more" do
-      {s, me, them, _} = ready(["Hylda of the Icy Crown"])
+      {s, me, them, _} = ready(["Hylda of the Icy Crown"], 6)
       {bear, s} = put(s, them, "Grizzly Bears")
       s = play(s, me, "Freeze in Place", [at_permanent(bear), {:modes, [0]}])
       assert [_] = tokens(s, me, :elemental)

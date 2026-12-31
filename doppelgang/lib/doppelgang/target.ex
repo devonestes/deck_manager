@@ -1083,7 +1083,7 @@ defmodule Doppelgang.Target do
   # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
   # ones it says instead, if it does.
   def requirement(%{ability: nil, card: card} = spell, index) do
-    case Card.targets(card, spell.kicked or spell.gifted) do
+    case Card.targets(card, spell.kicked or spell.gifted or spell.bargained) do
       [{kind, r}] when kind in [:x_times, :any_number_of] ->
         r
 
@@ -1115,7 +1115,7 @@ defmodule Doppelgang.Target do
   def divided_from(%{ability: %{targets: targets}}), do: divided_index(targets)
 
   def divided_from(%{card: card} = spell),
-    do: divided_index(Card.targets(card, spell.kicked or spell.gifted))
+    do: divided_index(Card.targets(card, spell.kicked or spell.gifted or spell.bargained))
 
   defp divided_index(targets),
     do: Enum.find_index(targets, &(divided(&1) != nil)) || 0

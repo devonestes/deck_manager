@@ -599,11 +599,24 @@ defmodule Doppelgang.Oracle do
             card
         end
 
+      card = bargained_targets(card)
       {:ok, Map.update(card, :abilities, intrinsic(card), &(intrinsic(card) ++ &1)), tokens}
     catch
       {:unsupported, text} -> {:error, name, text}
     end
   end
+
+  # A spell with targets only if it's bargained: the bargain is one of the two ways to pay for it,
+  # known before its targets are chosen (601.2b-c).
+  defp bargained_targets(%{bargain: true, spell: %{kicked_targets: _}} = card) do
+    bargain = {:sacrifice_a, {:permanent, [{:types_or_token, [:artifact, :enchantment]}]}}
+
+    card
+    |> Map.delete(:bargain)
+    |> Map.merge(%{additional_either: [[bargain], []], additional_kicks: {:bargain, 0}})
+  end
+
+  defp bargained_targets(card), do: card
 
   # 607.2a: "a card exiled with ~" in one ability is one another of its abilities exiled: from the
   # top of a library, too (what's exiled from the battlefield is linked as it is).
@@ -6681,7 +6694,7 @@ defmodule Doppelgang.Oracle do
           power: 0,
           toughness: 0,
           condition: nil,
-          affects: {:your_creatures, [{:max_power, most}]},
+          affects: {:matching, {:creature, [{:controller, :you}, {:max_power, most}]}},
           keywords: [{:cant_be_blocked_by_power, :at_least, least}]
         }
 
@@ -6805,12 +6818,12 @@ defmodule Doppelgang.Oracle do
             ~r/^Other creatures you control that are enchanted by Auras you control have (base power and toughness \d+\/\d+) and have (\w+)\.$/
           ) ->
         [_, base, has] = m
-        whose = {:creature, [:another, {:controller, :you}, {:enchanted_by, :you}]}
+        whose = {:your_creatures, [:another, {:enchanted_by, :you}]}
 
         static =
           "has #{base} and has #{has}"
           |> static()
-          |> Map.merge(%{affects: {:matching, whose}, condition: nil})
+          |> Map.merge(%{affects: whose, condition: nil})
 
         {add(card, :statics, [static]), spell_text, tokens}
 
@@ -7092,7 +7105,7 @@ defmodule Doppelgang.Oracle do
           toughness: 0,
           keywords: [],
           condition: nil,
-          affects: {:your_permanents, [{:not_type, :land}]},
+          affects: {:matching, {:permanent, [{:not_type, :land}, {:controller, :you}]}},
           colours: [:W, :U, :B, :R, :G]
         }
 
@@ -7292,6 +7305,12 @@ defmodule Doppelgang.Oracle do
           nil ->
             nil
         end
+
+      # 601.2c: a target only if it was bargained (`kicked_targets`, `bargained_targets/1`).
+      ["if ~ was bargained, target " <> said | rest] when ctx.targets == [] ->
+        inner = sentences(["target " <> said], %{ctx | effects: []})
+        ctx = Map.put(%{ctx | tokens: inner.tokens}, :kicked_targets, inner.targets)
+        sentences(rest, emit(ctx, {:if, :bargained, inner.effects, []}))
 
       ["target player exiles the top X cards of their library" | rest] ->
         i = length(ctx.targets)
@@ -7672,7 +7691,7 @@ defmodule Doppelgang.Oracle do
             each =
               for name <- names,
                   do:
-                    "you may search your graveyard, hand, and/or library for a card named #{name} and put it onto the battlefield"
+                    "search your graveyard, hand, and/or library for a card named #{name} and put it onto the battlefield"
 
             true = shuffle == "if you search your library this way, shuffle"
 
@@ -7722,7 +7741,7 @@ defmodule Doppelgang.Oracle do
           )
 
         type = known(@types, type, "card type")
-        few = [{[type], [{:max_mana_value, String.to_integer(most)}]}]
+        few = [{type, [{:max_mana_value, String.to_integer(most)}]}]
         gains = sentences(["it " <> gains], %{ctx | effects: [], it: :entered}).effects
 
         ctx
@@ -7814,20 +7833,25 @@ defmodule Doppelgang.Oracle do
         "for each player, destroy up to one nonbasic land that player controls",
         "for each land destroyed this way, its controller may " <> search | rest
       ] ->
-        nonbasic = {:permanent, [{:types, [:land]}, {:not_supertype, :basic}]}
+        search = String.replace(search, "their library", "your library")
+
+        [{:may, :you, [search], [], []}] =
+          sentences(["you may " <> search], %{ctx | effects: []}).effects
 
         ctx =
           for who <- [:you, :opponent], reduce: ctx do
             ctx ->
-              {kind, filters} = nonbasic
-              one = {kind, filters ++ [{:controller, who}]}
-              emit(ctx, {:each_chosen, {0, 1}, one, [{:destroy, :each}]})
+              land =
+                {:permanent, [{:types, [:land]}, {:not_supertype, :basic}, {:controller, who}]}
+
+              gone = {:happened_this_way, [{:put_into_graveyard, land, %{}}], 1}
+
+              ctx
+              |> emit({:each_chosen, {0, 1}, land, [{:destroy, :each}]})
+              |> emit({:if, gone, [{:may, who, [{:by, who, search}], [], []}], []})
           end
 
-        search = String.replace(search, "their library", "your library")
-        [search] = sentences(["you may " <> search], %{ctx | effects: []}).effects
-        died = [{:put_into_graveyard, {:permanent, [{:types, [:land]}]}, %{}}]
-        sentences(rest, emit(ctx, {:controllers_this_way, died, [search]}))
+        sentences(rest, ctx)
 
       # 608.2c: the total power of those sacrificed.
       [
@@ -15490,7 +15514,7 @@ defmodule Doppelgang.Oracle do
          true <-
            Enum.all?(
              object.adjectives,
-             &(&1 in [:tapped, :untapped, :attacking, :nontoken, :equipped, :modified] or
+             &(&1 in [:tapped, :untapped, :attacking, :nontoken, :equipped, :modified, :enchanted] or
                  match?({:supertype, _}, &1))
            ),
          [{:controller, :you} | with_keywords] <- object.qualifiers,

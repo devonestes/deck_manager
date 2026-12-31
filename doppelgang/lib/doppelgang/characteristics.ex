@@ -858,6 +858,7 @@ defmodule Doppelgang.Characteristics do
   # 702.11e: "hexproof from each color": anything that's one or more of them.
   defp quality?(:coloured, colours, _types), do: colours != []
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:multicoloured, colours, _types), do: length(colours) > 1
   defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
   # `Doppelgang.Target` know whether the source is a spell.
@@ -1814,6 +1815,18 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
   defp creature_filter?(game, _a, :equipped, o), do: equipped?(game, o)
+
+  # 303.4: with an Aura on it, or one of the source's controller's.
+  defp creature_filter?(game, _a, :enchanted, o),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and :aura in &1.card.subtypes))
+
+  defp creature_filter?(game, a, {:enchanted_by, :you}, o) do
+    Enum.any?(
+      game.battlefield,
+      &(&1.attached_to == o.id and &1.controller == a.controller and :aura in &1.card.subtypes)
+    )
+  end
+
   defp creature_filter?(game, _a, :modified, o), do: modified?(game, o)
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
