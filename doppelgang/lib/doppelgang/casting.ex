@@ -195,7 +195,8 @@ defmodule Doppelgang.Casting do
 
   # "Creature spells of the chosen type": the type the permanent that says so has chosen.
   defp chosen(filters, permanent),
-    do: Enum.map(filters, &if(&1 == :chosen_type, do: {:subtype, permanent.chosen_type}, else: &1))
+    do:
+      Enum.map(filters, &if(&1 == :chosen_type, do: {:subtype, permanent.chosen_type}, else: &1))
 
   defp top_permission_said(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
