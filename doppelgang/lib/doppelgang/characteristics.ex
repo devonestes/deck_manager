@@ -846,6 +846,17 @@ defmodule Doppelgang.Characteristics do
   def hexproof_from?(game, %Object{} = object, source),
     do: has_any_quality?(game, source, hexproof_from(game, object))
 
+  @doc """
+  101.2: "~ can't be the target of black spells or abilities from black sources", whoever controls them
+  (`{:untargetable_by, :both | :spells, quality}`, printed on the card).
+  """
+  def untargetable_by?(game, %Object{card: card}, source, spell?) do
+    case for {:untargetable_by, what, q} <- card.keywords, what == :both or spell?, do: q do
+      [] -> false
+      qualities -> has_any_quality?(game, source, qualities)
+    end
+  end
+
   defp hexproof_from(game, object) do
     for {:hexproof_from, q} <- keywords(game, object),
         q <- if(q == :own_colours, do: own_colours(game, object), else: [q]),
@@ -1489,11 +1500,16 @@ defmodule Doppelgang.Characteristics do
            game,
            static.condition,
            a.controller,
-           if(static.affects == :attached, do: o, else: a)
+           if(static.affects == :attached and not of_host?(static.condition), do: o, else: a)
          ) and not static_lost?(game, a, static),
        do: [static |> applied(game, a, o) |> land_types(a, o) |> abilities_of(game, a) | others],
        else: others
   end
+
+  # What an Aura or Equipment says of its host by being attached to it, not of itself.
+  defp of_host?({:not, condition}), do: of_host?(condition)
+  defp of_host?({:attached_to, _}), do: true
+  defp of_host?(_condition), do: false
 
   # "As long as you control an artifact, ~ has menace" asks what the permanents are, which asks
   # what static abilities apply to them: to tell whether one does, types are those of layer 4
@@ -1558,6 +1574,18 @@ defmodule Doppelgang.Characteristics do
     do: Map.delete(static, :colours)
 
   defp chosen_colours(%{colours: :chosen} = static, %{colour: c}), do: %{static | colours: [c]}
+
+  # 702.16: "has protection from the chosen color".
+  defp chosen_colours(%{keywords: [_ | _] = keywords} = static, a) do
+    if {:protection, {:colour, :chosen}} in keywords do
+      others = keywords -- [{:protection, {:colour, :chosen}}]
+      chosen = if a.colour, do: [{:protection, {:colour, a.colour}}], else: []
+      %{static | keywords: chosen ++ others}
+    else
+      static
+    end
+  end
+
   defp chosen_colours(static, _a), do: static
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it

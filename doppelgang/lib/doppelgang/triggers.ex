@@ -482,7 +482,7 @@ defmodule Doppelgang.Triggers do
 
   # 309.4c: a room's ability triggers as the player moves their venture marker into it.
   defp triggered(_s, {:room, p, room}),
-    do: [ability(p, nil, %Card{name: Doppelgang.Dungeon.name()}, Card.room_ability(room))]
+    do: [ability(p, nil, %Card{name: Doppelgang.Dungeon.name(room)}, Card.room_ability(room))]
 
   # 702.84a: "exile it at the beginning of the next end step", for each unearthed permanent;
   # 702.152a: "sacrifice it at the beginning of the next end step" for a blitzed one;
@@ -554,11 +554,19 @@ defmodule Doppelgang.Triggers do
   # Paradigm: "at the beginning of each of your first main phases", for each such spell its
   # controller has resolved.
   defp triggered(s, {:step, :main1}) do
-    for {:paradigm, p, name} <- Enum.uniq(State.this_game(s)), p == s.active do
-      card = Card.get(name)
-      source = Enum.find_value(State.player(s, p).exile, 0, &(&1.card.name == name && &1.id))
-      ability(p, source, card, %{when: :paradigm, targets: [], effects: [{:cast_paradigm, name}]})
-    end
+    # 728.1.
+    rad =
+      if State.player(s, s.active).rad > 0,
+        do: [
+          ability(s.active, nil, %Card{name: "Rad counters"}, %{
+            when: :rad,
+            targets: [],
+            effects: [{:rad}]
+          })
+        ],
+        else: []
+
+    rad ++ paradigms(s)
   end
 
   # 702.88a: rebound, "at the beginning of your next upkeep, you may cast this card from
@@ -765,6 +773,7 @@ defmodule Doppelgang.Triggers do
       triggers: triggers,
       attached_to: Map.get(o, :attached_to),
       chosen_type: Map.get(o, :chosen_type),
+      colour: Map.get(o, :colour),
       entered: Map.get(o, :entered_moment),
       only_self: only_self
     }
@@ -1056,6 +1065,7 @@ defmodule Doppelgang.Triggers do
     filters =
       Enum.map(filters, fn
         :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
+        :chosen_colour -> {:colours, List.wrap(l.colour)}
         :chosen -> l.chosen_type || {:any_of, []}
         :has_chosen_number -> chosen_number(l.chosen_type)
         filter -> filter
@@ -1123,6 +1133,7 @@ defmodule Doppelgang.Triggers do
       Map.get(opts, :after, -1) < s.turn and
       Map.get(opts, :level) in [nil, Map.get(info, :level)] and
       Map.get(opts, :door) in [nil, Map.get(info, :door)] and
+      Map.get(opts, :won) in [nil, Map.get(info, :won)] and
       (not Map.get(opts, :face_down, false) or Map.get(info, :face_down, false)) and
       Map.get(opts, :ability) in [nil, Map.get(info, :ability)] and
       (not Map.get(opts, :copied, false) or Map.get(info, :stacked, false)) and
@@ -1465,6 +1476,34 @@ defmodule Doppelgang.Triggers do
   defp occurrences(s, {:becomes_monstrous, id}) do
     for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_monstrous], o, %{})
   end
+
+  # 702.112b, 702.140d, 702.26.
+  defp occurrences(s, {kind, id}) when kind in [:becomes_renowned, :mutates, :phases_in] do
+    for %{} = o <- [permanent_or_known(s, id)], do: occurrence([kind], o, %{})
+  end
+
+  defp occurrences(s, {:phase_out, id}) do
+    phased = for {_, out} <- s.phased_out, o <- out, o.id == id, do: o
+
+    for o <- phased,
+        do: %{occurrence([:phases_out], o, %{}) | extra: [listener(o, o.card.triggers, true)]}
+  end
+
+  # 701.30b, 705.2, 706.7, 309.7, 731.1.
+  defp occurrences(_s, {:clash, p, won?}),
+    do: [%{occurrence([:clashes], nil, %{won: won?}) | player: p}]
+
+  defp occurrences(_s, {:coin_flip, p, flip}),
+    do: [%{occurrence([:flips], nil, %{won: flip == :won}) | player: p}]
+
+  defp occurrences(_s, {:roll, p, _sides, result}),
+    do: [%{occurrence([:rolls], nil, %{amount: result}) | player: p}]
+
+  defp occurrences(_s, {:completed_dungeon, p}),
+    do: [%{occurrence([:completes_dungeon], nil, %{}) | player: p}]
+
+  defp occurrences(s, {:day_turns, _}),
+    do: [%{occurrence([:day_turns], nil, %{}) | player: s.active}]
 
   defp occurrences(s, {:class_level, id, n}) do
     for %{} = o <- [permanent_or_known(s, id)], do: occurrence([:becomes_level], o, %{level: n})
@@ -1970,8 +2009,13 @@ defmodule Doppelgang.Triggers do
   # "When the last defense counter is removed from ~": the counters left are the permanent's now.
   defp occurrences(s, {:remove_counters, id, kind, n}) when n > 0 do
     case permanent_or_known(s, id) do
+      # 702.62: a suspended card's own ability, which works in exile.
       nil ->
-        []
+        for p <- s.order, o <- State.player(s, p).exile, o.id == id, kind == :time do
+          last = Map.get(o.counters, :time, 0) == 0
+          own = listener(%{o | controller: p}, o.card.triggers, true)
+          %{occurrence([:time_off_exiled], o, %{last: last}) | extra: [own]}
+        end
 
       o ->
         [
@@ -2331,8 +2375,15 @@ defmodule Doppelgang.Triggers do
           do: (n -> n + to - from)
 
     case State.permanent(s, id) do
-      %{counters: %{lore: n}} = o when n - since > 0 -> chapters(s, o, 0, n - since)
-      _ -> []
+      # 702.155a: with read ahead, only of the chapter it starts from.
+      %{counters: %{lore: n}, card: %{enters_choosing: :read_ahead}} = o when n - since > 0 ->
+        chapters(s, o, n - since - 1, n - since)
+
+      %{counters: %{lore: n}} = o when n - since > 0 ->
+        chapters(s, o, 0, n - since)
+
+      _ ->
+        []
     end
   end
 
@@ -3120,4 +3171,12 @@ defmodule Doppelgang.Triggers do
   # Whether any of the attackers attacks the players rather than a planeswalker.
   defp attacked?(_s, attackers, _player),
     do: Enum.any?(attackers, &match?({_, _, {:player, _}}, &1))
+
+  defp paradigms(s) do
+    for {:paradigm, p, name} <- Enum.uniq(State.this_game(s)), p == s.active do
+      card = Card.get(name)
+      source = Enum.find_value(State.player(s, p).exile, 0, &(&1.card.name == name && &1.id))
+      ability(p, source, card, %{when: :paradigm, targets: [], effects: [{:cast_paradigm, name}]})
+    end
+  end
 end

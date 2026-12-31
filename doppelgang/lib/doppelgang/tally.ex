@@ -59,9 +59,10 @@ defmodule Doppelgang.Tally do
   def counts?({:measure, {:counters, _}, of}), do: of in [:source, :attached]
   def counts?({:measure, :mana_value, of}), do: of in [:source, :attached]
   def counts?({:devotion, _}), do: true
+  def counts?({:amplify, _}), do: true
 
   def counts?(amount),
-    do: amount in [:life_total, :experience, :speed, :namesakes_in_graveyards]
+    do: amount in [:life_total, :experience, :speed, :namesakes_in_graveyards, :opponents_poison]
 
   defp filter?({:or, alternatives}), do: Enum.all?(alternatives, &filter?/1)
   defp filter?({:any_of, groups}), do: groups |> List.flatten() |> Enum.all?(&filter?/1)
@@ -165,8 +166,24 @@ defmodule Doppelgang.Tally do
   def count(game, of, {:devotion, colour}),
     do: Characteristics.devotion(game, of.controller, colour)
 
+  # 702.38a: so many for each creature card in their hand that shares a creature type with it.
+  def count(game, of, {:amplify, n}) do
+    types = Enum.filter(of.card.subtypes, &Doppelgang.Oracle.Words.creature_type?/1)
+
+    n *
+      Enum.count(
+        game.players[of.controller].hand,
+        &(Doppelgang.Card.creature?(&1.card) and
+            Enum.any?(&1.card.subtypes, fn t -> t in types end))
+      )
+  end
+
   def count(game, of, :life_total), do: game.players[of.controller].life
   def count(game, of, :experience), do: game.players[of.controller].experience
+
+  def count(game, of, :opponents_poison),
+    do: Enum.sum(for {p, player} <- game.players, p != of.controller, do: player.poison)
+
   def count(game, of, :speed), do: game.players[of.controller].speed || 0
 
   def count(game, of, :namesakes_in_graveyards) do

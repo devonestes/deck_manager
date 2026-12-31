@@ -861,6 +861,38 @@ defmodule Doppelgang.Condition do
   end
 
   def holds?(_game, {:source_is, :solved}, _player, %Doppelgang.Object{} = o), do: o.solved
+  def holds?(_game, {:source_is, :renowned}, _player, %Doppelgang.Object{} = o), do: o.renowned
+  def holds?(_game, {:source_is, :monstrous}, _player, %Doppelgang.Object{} = o), do: o.monstrous
+
+  # 724.
+  def holds?(game, {:monarch_is, :nobody}, _player, _object), do: game.monarch == nil
+
+  def holds?(game, {:monarch_is, :opponent}, player, _object),
+    do: game.monarch not in [nil, player]
+
+  def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
+
+  def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
+    do: Enum.any?(game.players, fn {p, o} -> p != player and length(o.graveyard) >= n end)
+
+  def holds?(game, {:step_in, steps}, _player, _object), do: game.step in steps
+
+  # 508.6: "if you've been attacked this step".
+  def holds?(game, :attacked_this_step, player, _object),
+    do: game.step == :declare_attackers and game.active != player and game.attackers != []
+
+  def holds?(game, :more_cards_in_hand, player, _object) do
+    hand = cards(game.players[player].hand)
+    Enum.all?(game.players, fn {p, o} -> p == player or cards(o.hand) < hand end)
+  end
+
+  def holds?(game, :more_life, player, _object),
+    do:
+      Enum.any?(game.players, fn {p, o} -> p != player and o.life < game.players[player].life end)
+
+  # 700.8d: a creature in your party of each of the four types.
+  def holds?(game, :full_party, player, _object), do: Doppelgang.Tally.party(game, player) >= 4
+  def holds?(game, {:day_night, now}, _player, _object), do: game.day_night == now
   def holds?(_game, {:source_is, :suspected}, _player, %Doppelgang.Object{} = o), do: o.suspected
 
   # 702.179: how a player's speed compares, none being less than 1.

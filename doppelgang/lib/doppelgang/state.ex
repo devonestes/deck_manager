@@ -842,7 +842,19 @@ defmodule Doppelgang.State do
   defp do_phase_in(s, p) do
     {back, still} = Enum.split_with(s.phased_out, &(elem(&1, 0) == p))
     objects = Enum.flat_map(back, &elem(&1, 1))
-    %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
+    s = %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
+    Enum.reduce(objects, s, &event(&2, {:phases_in, &1.id}))
+  end
+
+  @doc "702.26a: as `p`'s untap step begins, theirs with phasing phase out as the others phase in."
+  def phasing(s, p) do
+    out =
+      for o <- s.battlefield,
+          o.controller == p,
+          Doppelgang.Characteristics.has?(s, o, :phasing),
+          do: o.id
+
+    Enum.reduce(out, phase_in(s, p), &phase_out(&2, &1))
   end
 
   @doc """
@@ -928,7 +940,7 @@ defmodule Doppelgang.State do
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
     own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
-    shuffled? = own_zone != to
+    shuffled? = own_zone == :library and to != :library
     {to, put_with, exiler} = instead_of_graveyard(s, p, object, own_zone)
     to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
@@ -1035,6 +1047,7 @@ defmodule Doppelgang.State do
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
+        renowned: false,
         solved: false,
         suspected: false,
         secret: false,
@@ -1261,6 +1274,7 @@ defmodule Doppelgang.State do
   anywhere and says it's shuffled into its owner's library instead (`Card.graveyard_to_library`).
   """
   def redirected_zone(%Card{graveyard_to_library: true}, :graveyard), do: :library
+  def redirected_zone(%Card{graveyard_to_exile: true}, :graveyard), do: :exile
   def redirected_zone(_card, to), do: to
 
   @doc """
@@ -1553,7 +1567,7 @@ defmodule Doppelgang.State do
 
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
   def enters_tapped?(_s, _p, %{enters_tapped: {unless, _}})
-      when unless in [:unless_pay_life, :unless_behold],
+      when unless in [:unless_pay_life, :unless_behold, :unless_reveal],
       do: false
 
   def enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
@@ -1570,6 +1584,7 @@ defmodule Doppelgang.State do
   @doc "The life its controller may pay for it not to enter tapped (614.1c), if any."
   def pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
   def pay_life_or_tap(%{enters_tapped: {:unless_behold, subtype}}), do: {:behold, subtype}
+  def pay_life_or_tap(%{enters_tapped: {:unless_reveal, filters}}), do: {:reveal, filters}
   def pay_life_or_tap(_card), do: nil
 
   defp take(s, _p, :stack, id) do

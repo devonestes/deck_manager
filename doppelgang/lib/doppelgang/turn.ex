@@ -282,7 +282,7 @@ defmodule Doppelgang.Turn do
   # "Doesn't untap during its controller's untap step" (Weakstone's Subjugation).
   defp start(s, :untap) do
     # 502.1: phasing first, then day and night (502.2), then untapping.
-    s = s |> State.phase_in(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
+    s = s |> State.phasing(s.active) |> Doppelgang.DayNight.turn() |> Doppelgang.DayNight.check()
     untap_step(s, [])
   end
 
@@ -635,7 +635,10 @@ defmodule Doppelgang.Turn do
     aura = Enum.find(s.battlefield, & &1.choose_host)
 
     colour =
-      Enum.find(s.battlefield, &(&1.colour == nil and &1.card.choose_colour and not &1.became))
+      Enum.find(
+        s.battlefield,
+        &(&1.colour == nil and &1.card.choose_colour != false and not &1.became)
+      )
 
     type =
       Enum.find(s.battlefield, &(&1.chosen_type == nil and &1.card.choose_type && not &1.became))
@@ -716,10 +719,16 @@ defmodule Doppelgang.Turn do
     end
   end
 
+  # 702.104a: an opponent chooses whether to pay tribute.
+  defp as_enters(s, :with, %{enters_choices: [%{tribute: _} | _]} = o, p) do
+    opponent = Enum.find(s.order, &(&1 != o.controller))
+    %{s | pending: {:as_enters, :with, opponent, o.id, p}, priority: nil}
+  end
+
   defp as_enters(s, what, o, p),
     do: %{s | pending: {:as_enters, what, o.controller, o.id, p}, priority: nil}
 
-  defp cant_pay?(s, %{pay_life_or_tap: {:behold, _} = behold} = o),
+  defp cant_pay?(s, %{pay_life_or_tap: {kind, _} = behold} = o) when kind in [:behold, :reveal],
     do: Doppelgang.Casting.beholdable(s, o.controller, behold) == []
 
   defp cant_pay?(s, o), do: State.player(s, o.controller).life < o.pay_life_or_tap
@@ -771,6 +780,7 @@ defmodule Doppelgang.Turn do
 
     with {[], s} <- destroy_creatures(s),
          {[], s} <- zero_loyalty(s),
+         {[], s} <- world_rule(s),
          {[], s} <- zero_defense(s),
          {[], s} <- detach(s),
          {[], s} <- extra_roles(s),
@@ -850,6 +860,21 @@ defmodule Doppelgang.Turn do
     {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
   end
 
+  # 704.5k: of two or more world permanents, all but the one that has been one for the shortest time
+  # go (all of them, if none has).
+  defp world_rule(s) do
+    case for o <- s.battlefield, :world in o.card.supertypes, do: o do
+      [_, _ | _] = worlds ->
+        newest = worlds |> Enum.map(& &1.entered_moment) |> Enum.max()
+        stay = for o <- worlds, o.entered_moment == newest, do: o
+        gone = if match?([_], stay), do: worlds -- stay, else: worlds
+        {gone, Enum.reduce(gone, s, &(&2 |> State.leave_battlefield(&1, :graveyard) |> elem(1)))}
+
+      _ ->
+        {[], s}
+    end
+  end
+
   # 704.5v: a battle with 0 defense that isn't the source of an ability that has triggered but
   # not yet left the stack (a Siege's, 310.11b) goes to its owner's graveyard.
   defp zero_defense(s) do
@@ -876,7 +901,7 @@ defmodule Doppelgang.Turn do
           not Enum.any?(
             s.stack,
             &(&1.ability != nil and &1.controller == p and
-                &1.card.name == Doppelgang.Dungeon.name())
+                &1.card.name == Doppelgang.Dungeon.name(room))
           ),
           do: p
 

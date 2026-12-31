@@ -122,6 +122,13 @@ defmodule Doppelgang.Oracle.Quantity do
      0},
     {"the mana value of a commander you own on the battlefield or in the command zone", 0},
     {"the greatest mana value among your commanders", 0},
+    # 702.140: how often it has.
+    {"times ~ has mutated", :times_mutated},
+    {"the number of times ~ has mutated", :times_mutated},
+    # 705: of the coins flipped until one was lost.
+    {"flip you won", :x},
+    # Of the card revealed as a cost.
+    {"the revealed card's mana value", :chosen_mana_value},
     {"the excess damage dealt this way", :excess_damage},
     {"the amount of excess damage dealt this way", :excess_damage},
     {"the amount of {E} you have", :energy},

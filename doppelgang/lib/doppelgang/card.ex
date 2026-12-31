@@ -534,6 +534,9 @@ defmodule Doppelgang.Card do
     # way": instants and sorceries, for their mana costs, during its controller's main phase.
     graveyard_beam: false,
     aftermath: false,
+    # 702.146, 702.162: `:disturb` or `:converted`, how its back face may be cast; and of that face, the cost.
+    cast_back: nil,
+    turned_cost: nil,
     enchant: nil,
     static: nil,
     ward: nil,
@@ -743,6 +746,8 @@ defmodule Doppelgang.Card do
     as_cast: [],
     player_has: [],
     graveyard_to_library: false,
+    # "... from anywhere, exile it instead."
+    graveyard_to_exile: false,
     free_casts: [],
     begins_on_battlefield: false,
     cda: nil,

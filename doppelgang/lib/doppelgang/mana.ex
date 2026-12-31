@@ -33,6 +33,8 @@ defmodule Doppelgang.Mana do
   def base(key), do: key
 
   @doc "The colours (and `:C`) mana in a pool, or that an ability adds, may be."
+  # 107.4h: mana from a snow source, which {S} is paid with.
+  def colours_of({:rider, key, %{snow: true}}), do: colours_of(key) ++ [:S]
   def colours_of({:rider, key, _rider}), do: colours_of(key)
   def colours_of(:any), do: @colours
   def colours_of({:either, colours}), do: colours
@@ -202,7 +204,7 @@ defmodule Doppelgang.Mana do
   """
   def colours_spent(spent) do
     {plain, either} =
-      Enum.split_with(for({key, n} <- spent, n > 0, do: {colours_of(key), n}), fn {cs, _} ->
+      Enum.split_with(for({key, n} <- spent, n > 0, do: {colours_of(key) -- [:S], n}), fn {cs, _} ->
         match?([_], cs)
       end)
 
@@ -214,7 +216,7 @@ defmodule Doppelgang.Mana do
   def spent_as(key, cost, left) do
     case {colours_of(key), cost -- left} do
       {[_], _} -> base(key)
-      {colours, [symbol]} -> if symbol in colours, do: symbol, else: base(key)
+      {colours, [symbol]} -> if symbol in (colours -- [:S]), do: symbol, else: base(key)
       _ -> base(key)
     end
   end
@@ -799,6 +801,7 @@ defmodule Doppelgang.Mana do
           Map.get(ability, :rider, %{})
       end
 
+    rider = if :snow in object.card.supertypes, do: Map.put(rider, :snow, true), else: rider
     if rider != %{}, do: rider
   end
 
@@ -1491,6 +1494,25 @@ defmodule Doppelgang.Mana do
   end
 
   defp permanents_units(s, p) do
+    units = tapped_units(s, p)
+
+    # 107.4h: what a snow permanent makes pays {S} too.
+    case for o <- s.battlefield, o.controller == p, :snow in o.card.supertypes, do: o.id do
+      [] -> units
+      snow -> Enum.map(units, &if(elem(&1, 0) in snow, do: snow_unit(&1), else: &1))
+    end
+  end
+
+  defp snow_unit({id, colours}), do: {id, colours ++ [:S]}
+
+  defp snow_unit({id, colours, {:one_of, ways}}),
+    do: {id, colours ++ [:S], {:one_of, for(way <- ways, do: for(cs <- way, do: cs ++ [:S]))}}
+
+  defp snow_unit({_id, [], _} = filter), do: filter
+  defp snow_unit({id, colours, more}), do: {id, colours ++ [:S], more}
+  defp snow_unit(unit), do: unit
+
+  defp tapped_units(s, p) do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))

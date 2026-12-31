@@ -237,6 +237,7 @@ defmodule Doppelgang.Determinize do
       experience: Map.get(public, :experience, 0),
       has: Map.get(public, :has, []),
       poison: Map.get(public, :poison, 0),
+      rad: Map.get(public, :rad, 0),
       speed: Map.get(public, :speed),
       dungeon: Map.get(public, :dungeon),
       dungeons_completed: Map.get(public, :dungeons_completed, 0),
