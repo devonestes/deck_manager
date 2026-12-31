@@ -1351,7 +1351,12 @@ defmodule Doppelgang.Card do
     if harmful?, do: :removal, else: :pump
   end
 
-  defp small_base?({power, toughness}), do: power + toughness <= 4
+  defp small_base?({power, toughness}) when is_integer(power) and is_integer(toughness),
+    do: power + toughness <= 4
+
+  # (Only one of them set, or to an amount that isn't known yet.)
+  defp small_base?({power, nil}) when is_integer(power), do: power <= 2
+  defp small_base?({nil, toughness}) when is_integer(toughness), do: toughness <= 2
   defp small_base?(_), do: false
 
   @doc """
