@@ -1055,6 +1055,13 @@ defmodule Doppelgang.Turn do
     end)
   end
 
+  @doc "702.131: the city's blessing for a player with ten or more permanents."
+  def blessed(s, p) do
+    if Enum.count(s.battlefield, &(&1.controller == p)) >= 10,
+      do: State.update_player(s, p, &%{&1 | blessing: true}),
+      else: s
+  end
+
   # Storied, in the same way: three or more artifacts, legendaries, and/or Sagas.
   defp storied(s) do
     for o <- s.battlefield,

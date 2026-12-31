@@ -1136,6 +1136,11 @@ defmodule Doppelgang.Mana do
 
   defp also(s, p, id, ability) do
     s =
+      if Map.get(ability, :skip_untap, false),
+        do: State.update_permanent(s, id, &%{&1 | skip_untap: true}),
+        else: s
+
+    s =
       case Map.get(ability, :reflexive) do
         nil -> s
         trigger -> State.event(s, {:reflexive, p, id, State.permanent(s, id).card.name, trigger})

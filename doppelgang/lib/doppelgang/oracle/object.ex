@@ -1210,6 +1210,18 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
     do: {:attached_to_source, rest}
 
+  # "Target Aura attached to a creature", "Auras attached to permanents you control".
+  defp qualifier([{:word, "attached"}, {:word, "to"} | rest]) do
+    with {:ok, %__MODULE__{determiner: d} = host, rest} when d in [:a, nil] <- parse(rest),
+         {:ok, requirement} <- requirement(host),
+         kind when kind in [:creature, :permanent] <-
+           if(is_tuple(requirement), do: elem(requirement, 0), else: requirement) do
+      {{:host_is, requirement}, rest}
+    else
+      _ -> nil
+    end
+  end
+
   # "Each creature you control that you've put one or more +1/+1 counters on this turn".
   defp qualifier([
          {:word, "that"},

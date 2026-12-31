@@ -710,11 +710,24 @@ defmodule Doppelgang.Condition do
   # 106.7: a land they control could produce mana of that type: one of its mana abilities would
   # make it, whatever that costs. (Not one that asks the same of other lands, 106.7b: two of them
   # would ask each other for ever.)
-  def holds?(game, {:lands_could_produce, colour}, player, _object) do
+  def holds?(game, {:lands_could_produce, colour}, player, object),
+    do:
+      holds?(
+        game,
+        {:could_produce, {:permanent, [types: [:land], controller: :you]}, colour},
+        player,
+        object
+      )
+
+  # The same of whatever fits ("a Gate you control", "a land an opponent controls").
+  def holds?(game, {:could_produce, requirement, colour}, player, _object) do
     Enum.any?(game.battlefield, fn o ->
-      o.controller == player and :land in Doppelgang.Characteristics.types(game, o) and
+      Doppelgang.Target.matches?(game, o, requirement, player, nil) and
         Enum.any?(Doppelgang.Characteristics.abilities(game, o), fn
-          %{condition: {:lands_could_produce, _}} ->
+          %{condition: {asks, _}} when asks == :lands_could_produce ->
+            false
+
+          %{condition: {:could_produce, _, _}} ->
             false
 
           %{kind: :mana, chosen: chosen} ->
@@ -747,6 +760,8 @@ defmodule Doppelgang.Condition do
     spell != nil and spell.treasure_mana >= n
   end
 
+  # Of the spell or ability itself, as it resolves.
+  def holds?(_game, {:treasure_mana_spent, n}, _player, %{treasure_mana: spent}), do: spent >= n
   def holds?(_game, {:treasure_mana_spent, _n}, _player, _object), do: false
   def holds?(_game, {:creature_mana_spent, _n}, _player, _object), do: false
 
@@ -758,6 +773,7 @@ defmodule Doppelgang.Condition do
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].poison >= n))
 
   def holds?(game, {:life_at_most, n}, player, _object), do: game.players[player].life <= n
+  def holds?(game, {:opponents_at_least, n}, _player, _object), do: length(game.order) > n
 
   def holds?(game, {:opponent_life_at_most, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and game.players[&1].life <= n))

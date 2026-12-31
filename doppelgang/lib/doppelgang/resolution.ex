@@ -172,6 +172,15 @@ defmodule Doppelgang.Resolution do
       Card.permanent?(spell.card) ->
         s = State.event(s, {:resolve, spell.card.name, spell.id})
         {object, s} = State.move(s, spell.controller, :stack, spell.id, :battlefield)
+        controller = State.entering_controller(s, object.card, spell.controller)
+
+        {object, s} =
+          if controller == spell.controller,
+            do: {object, s},
+            else:
+              {%{object | controller: controller},
+               State.update_permanent(s, object.id, &Object.controlled_by(&1, controller))}
+
         # 614.1c: "enters with counters" puts them on as it enters, before anything sees it;
         # so do effects on the spell ("that creature enters with an additional +1/+1
         # counter"), and other effects on the spell apply to the permanent it becomes.
@@ -235,7 +244,7 @@ defmodule Doppelgang.Resolution do
               s
           end
 
-        s = State.event(s, {:enters, spell.controller, object.card.name, object.id})
+        s = State.event(s, {:enters, controller, object.card.name, object.id})
 
         # 701.3b: it becomes attached as it enters so.
         s =
@@ -265,6 +274,10 @@ defmodule Doppelgang.Resolution do
         |> State.event({:resolve, spell.card.name, spell.id})
         # 702.174: the gift is given as it resolves.
         |> then(&if(spell.gifted, do: State.event(&1, {:gives_gift, spell.controller}), else: &1))
+        # 702.131b: ascend of an instant or sorcery, before what it says.
+        |> then(
+          &if(:ascend in spell.card.keywords, do: Turn.blessed(&1, spell.controller), else: &1)
+        )
         |> run(spell, Object.effects(spell))
     end
   end
@@ -4958,6 +4971,15 @@ defmodule Doppelgang.Resolution do
         Characteristics.creature?(s, host) and not Characteristics.protected_from?(s, host, card)
   end
 
+  # 301.5c: an Equipment that's a creature can't equip; nothing is attached to itself.
+  defp can_attach?(s, a, host) do
+    subtypes = Characteristics.subtypes(s, a)
+
+    a.id != host.id and Enum.any?([:aura, :equipment], &(&1 in subtypes)) and
+      not (:equipment in subtypes and Characteristics.creature?(s, a)) and
+      attachable?(s, a.card, host, a.controller)
+  end
+
   # What an "unless pays" effect asks for, as a mana cost: the symbols once, for each of
   # something, or that much generic mana.
   # "{2} plus an additional {1} for each Faerie you control".
@@ -6589,6 +6611,112 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # 701.3: these attached to that, each that could be (303.4, 301.5); or one to another its controller chooses.
+  defp effect(s, {:attach_these, what, host}, spell) do
+    these =
+      case what do
+        {:all, requirement} -> every(s, requirement, spell)
+        {:permanent, id} -> List.wrap(State.permanent(s, id))
+        what -> List.wrap(fight_target(s, spell, what))
+      end
+
+    case host do
+      {:chosen, requirement} ->
+        hosts = every(s, requirement, spell)
+
+        choices =
+          for a <- these,
+              pairs =
+                for(h <- hosts, a.attached_to != h.id, can_attach?(s, a, h), do: {a.id, h.id}),
+              pairs != [],
+              do: {:choose_quality, pairs, {:attach_pair, :chosen}}
+
+        {:then, choices, s}
+
+      host ->
+        case fight_target(s, spell, host) do
+          nil ->
+            s
+
+          host ->
+            for a <- these, a.attached_to != host.id, can_attach?(s, a, host), reduce: s do
+              s -> s |> State.set_attached(a.id, host.id) |> State.event({:attach, a.id, host.id})
+            end
+        end
+    end
+  end
+
+  # 122.5: counters moved from one permanent, or from each of several, onto another: one whose kind is
+  # chosen if there are several, all, or as many of each as its controller likes.
+  defp effect(s, {:transfer_counters, how, kind, from, to}, spell) do
+    with %Object{id: to} <- fight_target(s, spell, to) do
+      from =
+        case from do
+          {:all, requirement} -> every(s, requirement, spell)
+          from -> List.wrap(fight_target(s, spell, from))
+        end
+
+      there =
+        for o <- from,
+            o.id != to,
+            {k, n} <- Enum.sort(o.counters),
+            n > 0 and kind in [:any, k],
+            do: {o.id, k, n}
+
+      case {how, there} do
+        {_, []} ->
+          s
+
+        {:all, there} ->
+          Enum.reduce(there, s, fn {id, k, n}, s -> move_counters(s, id, k, n, to) end)
+
+        {:any, there} ->
+          choices =
+            for {id, k, n} <- there,
+                do:
+                  {:choose_quality, Enum.to_list(n..0//-1),
+                   {:counters_moved, {id, k}, :chosen, to}}
+
+          {:then, choices, s}
+
+        {n, [{id, k, there}]} ->
+          move_counters(s, id, k, min(n, there), to)
+
+        {n, there} ->
+          which = for {id, k, _} <- there, do: {id, k}
+          {:then, [{:choose_quality, which, {:counters_moved, :chosen, n, to}}], s}
+      end
+    else
+      _ -> s
+    end
+  end
+
+  defp effect(s, {:counters_moved, {id, kind}, n, to}, _spell),
+    do: move_counters(s, id, kind, n, to)
+
+  # 607.2a: the cards its source exiled that are still there, or those of a kind.
+  defp effect(s, {:exiled_with_to, filters, to}, spell) do
+    source = spell.ability && spell.ability.source
+
+    cards =
+      for {owner, id} <- Map.get(s.exiled_by, source, %{cards: []}).cards,
+          o <- State.player(s, owner).exile,
+          o.id == id and Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+          do: {owner, id}
+
+    for {owner, id} <- cards, reduce: s do
+      s ->
+        case to do
+          {:battlefield, whose} ->
+            p = if whose == :you, do: spell.controller, else: owner
+            return_to_battlefield(s, p, id, [])
+
+          zone ->
+            s |> State.move(owner, :exile, id, zone) |> elem(1)
+        end
+    end
+  end
+
   # 707.12: "exile target card ... Copy it. You may cast the copy without paying its mana cost.":
   # of the card wherever it is now, or as it last was.
   defp effect(_s, {:cast_copies, from, pay}, spell),
@@ -6597,7 +6725,8 @@ defmodule Doppelgang.Resolution do
   defp effect(s, {:cast_copy, i}, spell), do: effect(s, {:cast_copy, i, :free}, spell)
 
   defp effect(s, {:cast_copy, i, pay}, spell) do
-    with {_, id} <- Enum.at(spell.targets, i),
+    # (`:exiled`: the card its source exiled.)
+    with {_, id} <- if(i == :exiled, do: exiled(s, spell), else: Enum.at(spell.targets, i)),
          %Object{card: card} <- known(s, id) || card_anywhere(s, id) do
       apply_effect(s, {:cast_paradigm, card.name, pay}, spell, nil)
     else
@@ -7356,6 +7485,10 @@ defmodule Doppelgang.Resolution do
   defp target_index({:saddle}), do: :source
   defp target_index({:become_saddled, i}), do: i
   defp target_index({:gain_control, i, :while_source}), do: i
+  defp target_index({:gain_control, i, :while_source_tapped}), do: i
+  defp target_index({:exchange_life_with, _stat, who}), do: who
+  defp target_index({:owners_control, _requirement}), do: nil
+  defp target_index({:exchange_zones, _a, _b}), do: :you
   defp target_index({:gain_control, i, :while_attached}), do: i
   defp target_index({:additional_combats, _n}), do: nil
   defp target_index({:put_all_wanted, _put}), do: :you
@@ -7813,6 +7946,16 @@ defmodule Doppelgang.Resolution do
       else: s
   end
 
+  # "For as long as you control ~ and ~ remains tapped."
+  defp apply_effect(s, {:gain_control, _, :while_source_tapped}, spell, {:permanent, id}) do
+    source = spell.ability.source
+    p = spell.controller
+
+    if match?(%{controller: ^p, tapped: true}, State.permanent(s, source)),
+      do: gain_control(s, spell, id, %{until: {:while_tapped, source}, controlled_by: p}),
+      else: s
+  end
+
   # 613.1b: control until end of turn (`Doppelgang.Turn.finish_cleanup/1` gives it back).
   # 302.6: its new controller hasn't controlled it since their turn began.
   defp apply_effect(s, {:gain_control, _, :next_turn_end}, spell, {:permanent, id}) do
@@ -7863,6 +8006,14 @@ defmodule Doppelgang.Resolution do
         |> State.update_permanent(id, &Object.controlled_by(&1, spell.controller))
         |> State.event({:gain_control, spell.controller, id})
         |> State.event({:control_from, from, spell.controller, id})
+  end
+
+  # The same of some of them.
+  defp apply_effect(s, {:owners_control, requirement}, spell, nil) do
+    theirs = for o <- every(s, requirement, spell), o.controller != o.owner, do: o
+    ids = Enum.map(theirs, & &1.id)
+    s = %{s | effects: Enum.reject(s.effects, &(is_map_key(&1, :control) and &1.object in ids))}
+    Enum.reduce(theirs, s, &give_control(&2, {{:permanent, &1.id}, nil}, &1.owner))
   end
 
   # 108.3: "Each player gains control of all permanents they own", for good: whatever gave
@@ -12517,6 +12668,37 @@ defmodule Doppelgang.Resolution do
     {:counted, State.update_spell(s, spell.id, &%{&1 | x: lost})}
   end
 
+  # 701.12g: the life total becomes the creature's power or toughness, which becomes what the life total was
+  # (its base, 613.4b, with no end); nothing if the creature is gone.
+  defp apply_effect(s, {:exchange_life_with, stat, i}, spell, {:player, q}) do
+    case State.permanent(s, spell.ability.source) do
+      nil ->
+        s
+
+      o ->
+        life = State.player(s, q).life
+        n = apply(Characteristics, stat, [s, o])
+        base = if stat == :power, do: {life, nil}, else: {nil, life}
+
+        s
+        |> apply_effect({:set_life, n, i}, spell, {:player, q})
+        |> State.add_effect(o.id, %{base: base, until: :indefinite})
+    end
+  end
+
+  # 701.12: all the cards of one zone go to the other, and those there to the first, at once.
+  defp apply_effect(s, {:exchange_zones, a, b}, _spell, {:player, p}) do
+    ids = fn zone -> for o <- Map.fetch!(State.player(s, p), zone), do: o.id end
+
+    move = fn ids, from, to, s ->
+      Enum.reduce(ids, s, &elem(State.move(&2, p, from, &1, to), 1))
+    end
+
+    {in_a, in_b} = {ids.(a), ids.(b)}
+    s = move.(in_a, a, b, s)
+    move.(in_b, b, a, s)
+  end
+
   # 615.1a, 615.6: for the rest of the turn, by whatever such creatures there are then.
   defp apply_effect(s, {:prevent_combat_damage, by}, _spell, nil),
     do: State.add_effect(s, nil, %{prevent_combat_by: by})
@@ -14757,6 +14939,18 @@ defmodule Doppelgang.Resolution do
   defp every(s, requirement, spell) do
     source = spell.ability && spell.ability.source
     for o <- s.battlefield, Target.matches?(s, o, requirement, spell.controller, source), do: o
+  end
+
+  defp move_counters(s, from, kind, n, to) do
+    there =
+      with(%{counters: counters} <- State.permanent(s, from), do: Map.get(counters, kind, 0))
+
+    if is_integer(there) and min(n, there) > 0 and State.permanent(s, to) != nil,
+      do:
+        s
+        |> Doppelgang.Activation.remove_counters(from, kind, min(n, there))
+        |> add_counters(to, kind, min(n, there)),
+      else: s
   end
 
   defp give_control(s, {{:spell, id}, _}, p),

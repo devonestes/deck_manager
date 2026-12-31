@@ -1,0 +1,190 @@
+Muscle Sliver {1}{G}
+Creature — Sliver 1/1
+All Sliver creatures get +1/+1.
+
+Kormus Bell {4}
+Artifact
+All Swamps are 1/1 black creatures that are still lands.
+
+Conversion {2}{W}{W}
+Enchantment
+At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{W}.
+All Mountains are Plains.
+
+Darkest Hour {B}
+Enchantment
+All creatures are black.
+
+Hivestone {2}
+Artifact
+Creatures you control are Slivers in addition to their other creature types.
+
+Snakeform {2}{G/U}
+Instant
+Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1.
+Draw a card.
+
+Sudden Spoiling {1}{B}{B}
+Instant
+Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
+Until end of turn, creatures target player controls lose all abilities and have base power and toughness 0/2.
+
+Rookie Mistake {U}
+Instant
+Until end of turn, target creature gets +0/+2 and another target creature gets -2/-0.
+
+Moat {2}{W}{W}
+Enchantment
+Creatures without flying can't attack.
+
+Cascade Bluffs
+Land
+{T}: Add {C}.
+{U/R}, {T}: Add {U}{U}, {U}{R}, or {R}{R}.
+
+Exotic Orchard
+Land
+{T}: Add one mana of any color that a land an opponent controls could produce.
+
+Bottomless Vault
+Land
+This land enters tapped.
+You may choose not to untap this land during your untap step.
+At the beginning of your upkeep, if this land is tapped, put a storage counter on it.
+{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.
+
+Calciform Pools
+Land
+{T}: Add {C}.
+{1}, {T}: Put a storage counter on this land.
+{1}, Remove X storage counters from this land: Add X mana in any combination of {W} and/or {U}.
+
+Command Tower
+Land
+{T}: Add one mana of any color in your commander's color identity.
+
+Firemind Vessel {4}
+Artifact
+This artifact enters tapped.
+{T}: Add two mana of different colors.
+
+Torture Chamber {3}
+Artifact
+At the beginning of your upkeep, put a pain counter on this artifact.
+At the beginning of your end step, this artifact deals damage to you equal to the number of pain counters on it.
+{1}, {T}, Remove all pain counters from this artifact: It deals damage to target creature equal to the number of pain counters removed this way.
+
+Geistflame Reservoir {2}{R}
+Artifact
+Whenever you cast an instant or sorcery spell, put a charge counter on this artifact.
+{1}{R}, {T}, Remove any number of charge counters from this artifact: It deals that much damage to any target.
+{1}{R}, {T}: Exile the top card of your library. You may play that card this turn.
+
+Ior Ruin Expedition {1}{U}
+Enchantment
+Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.
+Remove three quest counters from this enchantment and sacrifice it: Draw two cards.
+
+Bioshift {G/U}
+Instant
+Move any number of +1/+1 counters from target creature onto another target creature with the same controller.
+
+Fate Transfer {1}{U/B}
+Instant
+Move all counters from target creature onto another target creature.
+
+Cytoplast Root-Kin {2}{G}{G}
+Creature — Elemental Mutant 0/0
+Graft 4 (This creature enters with four +1/+1 counters on it. Whenever another creature enters, you may move a +1/+1 counter from this creature onto it.)
+When this creature enters, put a +1/+1 counter on each other creature you control with a +1/+1 counter on it.
+{2}: Move a +1/+1 counter from target creature you control onto this creature.
+
+Cockatrice {3}{G}{G}
+Creature — Cockatrice 2/4
+Flying
+Whenever this creature blocks or becomes blocked by a non-Wall creature, destroy that creature at end of combat.
+
+Rubinia Soulsinger {2}{G}{W}{U}
+Legendary Creature — Faerie 2/3
+You may choose not to untap Rubinia Soulsinger during your untap step.
+{T}: Gain control of target creature for as long as you control Rubinia Soulsinger and Rubinia Soulsinger remains tapped.
+
+Captive Audience {5}{B}{R}
+Enchantment
+This enchantment enters under the control of an opponent of your choice.
+At the beginning of your upkeep, choose one that hasn't been chosen —
+• Your life total becomes 4.
+• Discard your hand.
+• Each opponent creates five 2/2 black Zombie creature tokens.
+
+Tree of Redemption {3}{G}
+Creature — Plant 0/13
+Defender
+{T}: Exchange your life total with this creature's toughness.
+
+Harness Infinity {1}{B}{B}{B}{G}{G}{G}
+Instant
+Exchange your hand and graveyard.
+Exile Harness Infinity.
+
+Role Reversal {U}{U}{R}
+Sorcery
+Exchange control of two target permanents that share a permanent type.
+
+Hubris {1}{U}
+Instant
+Return target creature and all Auras attached to it to their owners' hands.
+
+Crown of the Ages {2}
+Artifact
+{4}, {T}: Attach target Aura attached to a creature to another creature.
+
+Dragon Breath {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has haste.
+{R}: Enchanted creature gets +1/+0 until end of turn.
+When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature.
+
+Henge Walker {3}
+Artifact Creature — Golem 2/2
+Adamant — If at least three mana of the same color was spent to cast this spell, this creature enters with a +1/+1 counter on it.
+
+Price of Loyalty {2}{R}
+Sorcery
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If mana from a Treasure was spent to cast this spell, that creature gets +2/+0 until end of turn.
+
+Fae Offering {2}{G}
+Enchantment
+At the beginning of each end step, if you've cast both a creature spell and a noncreature spell this turn, create a Clue token, a Food token, and a Treasure token.
+
+Isochron Scepter {2}
+Artifact
+Imprint — When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.
+{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.
+
+Cold Storage {4}
+Artifact
+{3}: Exile target creature you control.
+Sacrifice this artifact: Return each creature card exiled with this artifact to the battlefield under your control.
+
+Brightling {1}{W}{W}
+Creature — Shapeshifter 3/3
+{W}: This creature gains vigilance until end of turn.
+{W}: This creature gains lifelink until end of turn.
+{W}: Return this creature to its owner's hand.
+{1}: This creature gets +1/-1 or -1/+1 until end of turn.
+
+Vona's Hunger {2}{B}
+Instant
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+Each opponent sacrifices a creature of their choice. If you have the city's blessing, instead each opponent sacrifices half the creatures they control of their choice, rounded up.
+
+Groundswell {G}
+Instant
+Target creature gets +2/+2 until end of turn.
+Landfall — If you had a land enter the battlefield under your control this turn, that creature gets +4/+4 until end of turn instead.
+
+Medicine Runner {1}{G/W}
+Creature — Elf Cleric 2/1
+When this creature enters, you may remove a counter from target permanent.

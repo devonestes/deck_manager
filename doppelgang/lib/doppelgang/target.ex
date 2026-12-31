@@ -840,6 +840,16 @@ defmodule Doppelgang.Target do
 
   defp related?(_game, :different, first, other), do: first != other
 
+  # "Another target creature with the same controller".
+  defp related?(game, :same_controller, {:permanent, a}, {:permanent, b}),
+    do: a != b and permanent_of(game, a).controller == permanent_of(game, b).controller
+
+  # 202.3: "with equal or lesser mana value".
+  defp related?(game, :no_greater_mana_value, {:permanent, a}, {:permanent, b}) do
+    [a, b] = for id <- [a, b], do: Enum.find(game.battlefield, &(&1.id == id))
+    a != nil and b != nil and mana_value(game, b) <= mana_value(game, a)
+  end
+
   defp related?(_game, _relation, _first, _other), do: false
 
   defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
@@ -1588,6 +1598,14 @@ defmodule Doppelgang.Target do
     do: o.attached_to == id
 
   defp holds?(_game, _o, {:attached_to, _}, _caster, _source), do: false
+
+  # "Attached to a creature you control".
+  defp holds?(game, o, {:host_is, requirement}, caster, source) do
+    case is_integer(o.attached_to) && Enum.find(game.battlefield, &(&1.id == o.attached_to)) do
+      %{} = host -> matches?(game, host, requirement, caster, source)
+      _ -> false
+    end
+  end
 
   defp holds?(game, o, {:min_toughness, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) >= n

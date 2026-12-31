@@ -3043,6 +3043,8 @@ defmodule Doppelgang.Casting do
     %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
     counters = for {:remove_counters, kind, :x} <- costs, do: kind
+    # "Remove all pain counters from this": that many.
+    all = for {:remove_counters, kind, :all} <- costs, do: kind
     s = Mana.spending(s, ability)
 
     except =
@@ -3056,6 +3058,7 @@ defmodule Doppelgang.Casting do
       mana = with_x(mana, n, colour)
 
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
+        Enum.all?(all, &(Map.get(State.permanent(s, source).counters, &1, 0) == n)) and
         Mana.affordable?(paying, p, mana, except) and
         ({:life_x} not in costs or State.player(paying, p).life >= n) and
         ({:energy, :x} not in costs or State.player(s, p).energy >= n) and
@@ -3072,7 +3075,8 @@ defmodule Doppelgang.Casting do
         object = %Object{id: source, card: ability.card}
         x_choices(s, p, named, ability.ability.targets, object)
       else
-        Enum.find(20..least//-1, least, payable?)..least//-1
+        there = for kind <- all, do: Map.get(State.permanent(s, source).counters, kind, 0)
+        Enum.find(Enum.max([20 | there])..least//-1, least, payable?)..least//-1
       end
 
     # Those with as many targets as they ask for ("Untap X target lands").

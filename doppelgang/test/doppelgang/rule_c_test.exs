@@ -1,0 +1,467 @@
+defmodule Doppelgang.RuleCTest do
+  # What things of a kind get and are (613), counters paid, moved and removed (122), control and attachments
+  # (701.3, 701.12), mana (106).
+  use ExUnit.Case, async: true
+
+  import Doppelgang.{Scenario, Table}
+
+  alias Doppelgang.{Characteristics, Mana, State}
+
+  defp two, do: table() |> then(fn {s, first, second} -> {rich(s, first, 4), first, second} end)
+
+  # The first choice named that's there, or the first.
+  defp choose(wanted),
+    do: fn d -> Enum.find(d.options, hd(d.options), &(&1 in wanted)) end
+
+  defp play(s, p, name, wanted \\ [], later \\ []) do
+    {id, s} = give(s, p, name)
+
+    s
+    |> cast_choosing(id, for({:target, _} = t <- wanted, do: t))
+    |> finish(choose(wanted ++ later))
+  end
+
+  defp use_it(s, id, index, choices \\ [], wanted \\ []),
+    do: s |> activate(id, index, choices) |> finish(choose(wanted))
+
+  defp o(s, id), do: State.permanent(s, id)
+  defp types(s, id), do: Characteristics.types(s, o(s, id))
+  defp subtypes(s, id), do: Characteristics.subtypes(s, o(s, id))
+  defp colours(s, id), do: Characteristics.colours(s, o(s, id))
+  defp named(s, p, name), do: for(o <- mine(s, p, name), do: o.id)
+  defp owner(s, id), do: o(s, id).controller
+  defp target(id), do: {:target, {:permanent, id}}
+
+  defp count(s, id, kind, n),
+    do: State.update_permanent(s, id, &%{&1 | counters: Map.put(&1.counters, kind, n)})
+
+  # What each of its mana abilities would add, those for mana too.
+  defp could(s, id),
+    do: for(%{kind: :mana, add: add} <- Characteristics.abilities(s, o(s, id)), do: add)
+
+  # What each mana ability it could use now adds.
+  defp makes(s, p, id) do
+    for {^id, _, ability} <- Mana.sources(s, p), do: ability.add
+  end
+
+  # How much of a mana it could be activated for now.
+  defp options_adding(s, id, key) do
+    abilities = Map.new(Mana.abilities(s, o(s, id)))
+
+    for {:activate, ^id, i} <- options(s), %{add: %{^key => n}} <- [abilities[i]], do: n
+  end
+
+  describe "everything of a kind" do
+    test "all Slivers, whoever controls them, and what's made one" do
+      {s, first, second} = two()
+      {[_, bear], s} = put_all(s, first, ["Muscle Sliver", "Grizzly Bears"])
+      {theirs, s} = put(s, second, "Muscle Sliver")
+      assert size(s, theirs) == {3, 3}
+      assert size(s, bear) == {2, 2}
+      {_, s} = put(s, first, "Hivestone")
+      assert size(s, bear) == {4, 4}
+      assert :bear in subtypes(s, bear) and :sliver in subtypes(s, bear)
+      assert size(s, theirs) == {3, 3}
+    end
+
+    test "all Swamps are creatures, also the lands made Swamps" do
+      {s, first, second} = two()
+      {[bell, swamp, mountain], s} = put_all(s, first, ["Kormus Bell", "Swamp", "Mountain"])
+      {theirs, s} = put(s, second, "Swamp")
+
+      for id <- [swamp, theirs] do
+        assert Enum.sort(types(s, id)) == [:creature, :land]
+        assert size(s, id) == {1, 1}
+        assert colours(s, id) == [:B]
+        assert Characteristics.creature?(s, o(s, id))
+      end
+
+      refute :creature in types(s, mountain)
+      refute :creature in types(s, bell)
+      assert %{B: 1} in makes(s, first, swamp)
+    end
+
+    test "all Mountains are Plains" do
+      {s, first, _} = two()
+      {[_, mountain], s} = put_all(s, first, ["Conversion", "Mountain"])
+      assert subtypes(s, mountain) == [:plains]
+      assert makes(s, first, mountain) == [%{W: 1}]
+    end
+
+    test "all creatures are black" do
+      {s, first, second} = two()
+      {_, s} = put(s, first, "Darkest Hour")
+      {bear, s} = put(s, second, "Grizzly Bears")
+      assert colours(s, bear) == [:B]
+    end
+
+    test "creatures without flying can't attack" do
+      {s, first, _} = two()
+      {[_, bear, bird], s} = put_all(s, first, ["Moat", "Grizzly Bears", "Wind Drake"])
+      assert has?(s, bear, :cant_attack)
+      refute has?(s, bird, :cant_attack)
+    end
+  end
+
+  describe "until end of turn, a list of what it does" do
+    test "loses its abilities, becomes something else, with a size of its own" do
+      {s, first, second} = two()
+      {angel, s} = put(s, second, "Serra Angel")
+      s = play(s, first, "Snakeform", [target(angel)])
+      assert size(s, angel) == {1, 1}
+      assert colours(s, angel) == [:G] and subtypes(s, angel) == [:snake]
+      refute has?(s, angel, :flying)
+      s = pass_until(s, &(&1.active == second))
+      assert size(s, angel) == {4, 4} and has?(s, angel, :flying)
+    end
+
+    test "the creatures of the player targeted only" do
+      {s, first, second} = two()
+      {mine, s} = put(s, first, "Serra Angel")
+      {theirs, s} = put(s, second, "Serra Angel")
+      s = play(s, first, "Sudden Spoiling", [{:target, {:player, second}}])
+      assert size(s, theirs) == {0, 2} and not has?(s, theirs, :flying)
+      assert size(s, mine) == {4, 4} and has?(s, mine, :flying)
+    end
+
+    test "one creature one thing, another the other" do
+      {s, first, second} = two()
+      {mine, s} = put(s, first, "Grizzly Bears")
+      {theirs, s} = put(s, second, "Grizzly Bears")
+      {id, s} = give(s, first, "Rookie Mistake")
+      s = act!(s, {:cast, id}) |> act!(target(mine))
+      refute target(mine) in options(s)
+      s = s |> act!(target(theirs)) |> pay() |> finish()
+      assert size(s, mine) == {2, 4} and size(s, theirs) == {0, 2}
+    end
+
+    test "+1/-1 or -1/+1, as its controller chooses" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Brightling")
+      s = activate(s, id, 3)
+      s = pass_until(s, &(length(options(&1)) == 2 and &1.pending != nil))
+      sizes = for option <- options(s), do: s |> act!(option) |> finish() |> size(id)
+      assert Enum.sort(sizes) == [{2, 4}, {4, 2}]
+    end
+  end
+
+  describe "mana" do
+    test "a filter land: two of either colour or one of each" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Cascade Bluffs")
+      made = could(s, id)
+      for add <- [%{U: 2}, %{U: 1, R: 1}, %{R: 2}], do: assert(add in made)
+    end
+
+    test "the colours an opponent's lands could produce" do
+      {s, first, second} = two()
+      {id, s} = put(s, first, "Exotic Orchard")
+      assert makes(s, first, id) == []
+      {_, s} = put_all(s, second, ["Forest", "Island"])
+      assert Enum.sort(makes(s, first, id)) == Enum.sort([%{G: 1}, %{U: 1}])
+    end
+
+    test "for each counter removed, as many as there are" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Bottomless Vault")
+      assert makes(s, first, id) == []
+      s = count(s, id, :storage, 3)
+      assert Enum.sort(makes(s, first, id)) == [%{B: 1}, %{B: 2}, %{B: 3}]
+
+      index =
+        Enum.find_value(Mana.sources(s, first), fn {i, n, a} ->
+          i == id and a.add == %{B: 2} and n
+        end)
+
+      s = act!(s, {:activate, id, index})
+      assert State.player(s, first).mana[:B] == 2
+      assert counters(s, id, :storage) == 1 and o(s, id).tapped
+    end
+
+    test "X mana in any combination for X counters" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Calciform Pools")
+      s = count(s, id, :storage, 2)
+      assert Enum.map(options_adding(s, id, {:either, [:W, :U]}), & &1) == []
+      {_, s} = {nil, s |> act!({:activate, hd(named(s, first, "Plains")), 0})}
+      assert Enum.sort(options_adding(s, id, {:either, [:W, :U]})) == [1, 2]
+    end
+
+    test "nothing where there's no commander; a pair of colours" do
+      {s, first, _} = two()
+      {[tower, vessel], s} = put_all(s, first, ["Command Tower", "Firemind Vessel"])
+      assert makes(s, first, tower) == []
+      s = State.update_permanent(s, vessel, &%{&1 | tapped: false})
+      assert length(makes(s, first, vessel)) == 10
+      assert Enum.all?(makes(s, first, vessel), &(map_size(&1) == 2))
+    end
+  end
+
+  describe "counters paid" do
+    test "all of them: as much damage as there were" do
+      {s, first, second} = two()
+      {id, s} = put(s, first, "Torture Chamber")
+      {giant, s} = put(s, second, "Hill Giant")
+      s = count(s, id, :pain, 2)
+      s = use_it(s, id, 0, [{:x, 2}, target(giant)])
+      assert o(s, giant).damage == 2 and counters(s, id, :pain) == 0
+    end
+
+    test "any number of them" do
+      {s, first, second} = two()
+      {id, s} = put(s, first, "Geistflame Reservoir")
+      s = count(s, id, :charge, 3)
+      before = life(s, second)
+      s = act!(s, {:activate, id, 0})
+      assert {:x, 3} in options(s) and {:x, 1} in options(s)
+      refute {:x, 4} in options(s)
+      s = s |> act!({:x, 2}) |> act!({:target, {:player, second}}) |> pay() |> finish()
+      assert life(s, second) == before - 2 and counters(s, id, :charge) == 1
+    end
+
+    test "three of them and the permanent" do
+      {s, first, _} = two()
+      {id, s} = put(s, first, "Ior Ruin Expedition")
+      s = count(s, id, :quest, 2)
+      refute {:activate, id, 0} in options(s)
+      s = count(s, id, :quest, 3)
+      before = length(hand(s, first))
+      s = use_it(s, id, 0)
+      refute on_battlefield?(s, id)
+      assert length(hand(s, first)) == before + 2
+    end
+  end
+
+  describe "counters moved and removed" do
+    test "as many as they like, to a creature with the same controller" do
+      {s, first, second} = two()
+      {[a, b], s} = put_all(s, second, ["Grizzly Bears", "Hill Giant"])
+      {mine, s} = put(s, first, "Grizzly Bears")
+      s = count(s, a, :p1p1, 3)
+      {id, s} = give(s, first, "Bioshift")
+      s = act!(s, {:cast, id}) |> act!(target(a))
+      refute target(mine) in options(s)
+      s = s |> act!(target(b)) |> pay() |> finish(choose([{:choose, 2}]))
+      assert counters(s, a, :p1p1) == 1 and counters(s, b, :p1p1) == 2
+    end
+
+    test "all of every kind" do
+      {s, first, second} = two()
+      {a, s} = put(s, second, "Grizzly Bears")
+      {b, s} = put(s, first, "Grizzly Bears")
+      s = s |> count(a, :p1p1, 2) |> count(a, :flying, 1)
+      s = play(s, first, "Fate Transfer", [target(a), target(b)])
+      assert o(s, a).counters == %{} and size(s, b) == {4, 4} and has?(s, b, :flying)
+    end
+
+    test "one onto the source" do
+      {s, first, _} = two()
+      {[root, bear], s} = put_all(s, first, ["Cytoplast Root-Kin", "Grizzly Bears"])
+      s = s |> count(bear, :p1p1, 2) |> count(root, :p1p1, 4)
+      before = 4
+      s = use_it(s, root, 0, [target(bear)])
+      assert counters(s, bear, :p1p1) == 1 and counters(s, root, :p1p1) == before + 1
+    end
+
+    test "one taken off, of a kind they choose" do
+      {s, first, second} = two()
+      {bear, s} = put(s, second, "Grizzly Bears")
+      s = s |> count(bear, :p1p1, 1) |> count(bear, :flying, 1)
+      s = play(s, first, "Medicine Runner", [], [:yes, target(bear), {:choose, :flying}])
+      assert o(s, bear).counters == %{p1p1: 1}
+    end
+  end
+
+  describe "control" do
+    test "for as long as the source remains tapped" do
+      {s, first, second} = two()
+      {id, s} = put(s, first, "Rubinia Soulsinger")
+      {giant, s} = put(s, second, "Hill Giant")
+      s = use_it(s, id, 0, [target(giant)])
+      assert owner(s, giant) == first
+
+      s =
+        s
+        |> State.update_permanent(id, &%{&1 | tapped: false})
+        |> State.event({:becomes_untapped, id})
+
+      assert owner(s, giant) == second
+    end
+
+    test "or until it's another's" do
+      {s, first, second} = two()
+      {[id, mine], s} = put_all(s, first, ["Rubinia Soulsinger", "Grizzly Bears"])
+      {[giant, other], s} = put_all(s, second, ["Hill Giant", "Llanowar Elves"])
+      s = use_it(s, id, 0, [target(giant)])
+      s = play(s, first, "Role Reversal", [target(id), target(other)])
+      assert owner(s, id) == second and owner(s, other) == first
+      assert owner(s, giant) == second and owner(s, mine) == first
+    end
+
+    test "exchanged with something that shares a type" do
+      {s, first, second} = two()
+      {bear, s} = put(s, first, "Grizzly Bears")
+      {[forest, giant], s} = put_all(s, second, ["Forest", "Hill Giant"])
+      {id, s} = give(s, first, "Role Reversal")
+      s = act!(s, {:cast, id}) |> act!(target(bear))
+      refute target(forest) in options(s)
+      s = s |> act!(target(giant)) |> pay() |> finish()
+      assert owner(s, bear) == second and owner(s, giant) == first
+    end
+
+    test "it enters under the opponent's control" do
+      {s, first, second} = two()
+      s = play(s, first, "Captive Audience")
+      [id] = named(s, second, "Captive Audience")
+      assert o(s, id).owner == first
+      # "At the beginning of your upkeep": its controller's.
+      s = pass_until(s, &(&1.active == second and &1.step == :upkeep and &1.pending != nil))
+      assert decision(s).player == second
+    end
+  end
+
+  describe "exchanged" do
+    test "a life total and a toughness" do
+      {s, first, _} = two()
+      {tree, s} = put(s, first, "Tree of Redemption")
+      s = State.update_player(s, first, &%{&1 | life: 5})
+      s = use_it(s, tree, 0)
+      assert life(s, first) == 13 and size(s, tree) == {0, 5}
+    end
+
+    test "a hand and a graveyard" do
+      {s, first, _} = two()
+      {_, s} = in_graveyard(s, first, "Hill Giant")
+      held = hand(s, first)
+      s = play(s, first, "Harness Infinity")
+      assert "Hill Giant" in hand(s, first)
+      assert Enum.sort(graveyard(s, first)) == Enum.sort(held)
+    end
+  end
+
+  describe "attached" do
+    test "it and what's attached to it go home" do
+      {s, first, second} = two()
+      {bear, s} = put(s, second, "Grizzly Bears")
+      {[aura, sword], s} = put_all(s, first, ["Holy Strength", "Short Sword"])
+      s = s |> State.set_attached(aura, bear) |> State.set_attached(sword, bear)
+      s = play(s, first, "Hubris", [target(bear)])
+      assert "Grizzly Bears" in hand(s, second) and "Holy Strength" in hand(s, first)
+      assert on_battlefield?(s, sword)
+    end
+
+    test "an Aura moves to another creature" do
+      {s, first, second} = two()
+      {crown, s} = put(s, first, "Crown of the Ages")
+      {[a, b], s} = put_all(s, second, ["Grizzly Bears", "Hill Giant"])
+      {aura, s} = put(s, second, "Holy Strength")
+      s = State.set_attached(s, aura, b)
+      s = use_it(s, crown, 0, [target(aura)])
+      assert o(s, aura).attached_to == a
+    end
+
+    test "back from the graveyard onto what entered" do
+      {s, first, _} = two()
+      {_, s} = in_graveyard(s, first, "Dragon Breath")
+      s = play(s, first, "Colossal Dreadmaw", [:yes])
+      [dreadmaw] = named(s, first, "Colossal Dreadmaw")
+      [breath] = named(s, first, "Dragon Breath")
+      assert o(s, breath).attached_to == dreadmaw and has?(s, dreadmaw, :haste)
+    end
+  end
+
+  test "destroyed at end of combat, not before" do
+    {s, first, second} = two()
+    {cockatrice, s} = put(s, second, "Cockatrice")
+    {giant, s} = put(s, first, "Colossal Dreadmaw", summoning_sick: false)
+
+    s =
+      s |> pass_until(&(&1.active == first and &1.step == :declare_attackers)) |> attack([giant])
+
+    s = block(s, [{cockatrice, giant}])
+    s = pass_until(s, &(&1.step == :combat_damage or &1.step == :end_of_combat))
+    assert on_battlefield?(s, giant)
+    s = finish_combat(s) |> pass_until(&(&1.step == :main2))
+    refute on_battlefield?(s, giant)
+  end
+
+  describe "what was spent" do
+    test "three mana of one colour" do
+      {s, first, _} = table()
+      s = lands(s, first, "Forest", 3)
+      green = play(s, first, "Henge Walker")
+      [id] = named(green, first, "Henge Walker")
+      assert counters(green, id, :p1p1) == 1
+
+      {s, first, _} = table()
+      {_, s} = put_all(s, first, ["Forest", "Island", "Swamp"])
+      mixed = play(s, first, "Henge Walker")
+      [id] = named(mixed, first, "Henge Walker")
+      assert counters(mixed, id, :p1p1) == 0
+    end
+
+    test "mana from a Treasure" do
+      for {treasure?, power} <- [{true, 4}, {false, 2}] do
+        {s, first, second} = table()
+        {bear, s} = put(s, second, "Grizzly Bears")
+        {_, s} = put_all(s, first, ["Mountain", "Mountain", "Mountain"])
+
+        s =
+          if treasure?,
+            do: State.update_player(s, first, &%{&1 | mana: %{R: 1}, treasure_mana: %{R: 1}}),
+            else: s
+
+        s = play(s, first, "Price of Loyalty", [target(bear)])
+        assert owner(s, bear) == first and has?(s, bear, :haste)
+        assert size(s, bear) == {power, 2}
+      end
+    end
+  end
+
+  test "a token of each kind" do
+    {s, first, _} = two()
+    {_, s} = put(s, first, "Fae Offering")
+    s = s |> play(first, "Grizzly Bears") |> play(first, "Shock", [{:target, {:player, first}}])
+    s = pass_until(s, &(&1.step == :end and &1.stack == [] and mine(&1, first, "Clue") != []))
+    for name <- ["Clue", "Food", "Treasure"], do: assert(length(mine(s, first, name)) == 1)
+  end
+
+  test "the exiled card copied, and cast for nothing" do
+    {s, first, second} = two()
+    {_, s} = give(s, first, "Shock")
+    {[shock | _], s} = {for(c <- State.hand(s, first), c.card.name == "Shock", do: c.id), s}
+    s = play(s, first, "Isochron Scepter", [:yes, {:choose, shock}])
+    [id] = named(s, first, "Isochron Scepter")
+    before = life(s, second)
+    s = use_it(s, id, 0, [], [:yes, {:target, {:player, second}}])
+    assert life(s, second) == before - 2
+    assert Enum.any?(State.player(s, first).exile, &(&1.card.name == "Shock"))
+  end
+
+  test "the creature cards exiled with it, all back" do
+    {s, first, _} = two()
+    {[id, bear], s} = put_all(s, first, ["Cold Storage", "Grizzly Bears"])
+    s = use_it(s, id, 0, [target(bear)])
+    refute on_battlefield?(s, bear)
+    s = use_it(s, id, 1)
+    assert [_] = named(s, first, "Grizzly Bears")
+  end
+
+  test "half the creatures they control, rounded up, with the city's blessing" do
+    {s, first, second} = two()
+    {_, s} = put_all(s, second, List.duplicate("Grizzly Bears", 3))
+    s = play(s, first, "Vona's Hunger")
+    # (Its controller has ten permanents.)
+    assert length(mine(s, second, "Grizzly Bears")) == 1
+  end
+
+  test "more if a land entered this turn" do
+    {s, first, _} = two()
+    {bear, s} = put(s, first, "Grizzly Bears")
+    plain = play(s, first, "Groundswell", [target(bear)])
+    assert size(plain, bear) == {4, 4}
+    {land, s} = give(s, first, "Forest")
+    s = s |> act!({:play_land, land}) |> play(first, "Groundswell", [target(bear)])
+    assert size(s, bear) == {6, 6}
+  end
+end

@@ -1771,12 +1771,41 @@ defmodule Doppelgang.Characteristics do
           changes_now?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, since(a))
 
+    # 613.8: "all Swamps are creatures" applies to what the others make a Swamp: after them.
+    {by_subtype, statics} = Enum.split_with(statics, &(subtype_asked(&1.affects) != nil))
+    changes = type_changes_by(statics, resolved, o)
+
+    case by_subtype do
+      [] ->
+        changes
+
+      _ ->
+        Enum.reduce(Enum.sort_by(by_subtype, & &1.timestamp), changes, fn static, changes ->
+          if subtype_asked(static.affects) in apply_subtypes(changes, o.card.subtypes),
+            do: changes ++ [static],
+            else: changes
+        end)
+    end
+  end
+
+  defp subtype_asked({:matching, {:permanent, filters}}) when is_list(filters),
+    do: Enum.find_value(filters, &with({:subtype, subtype} <- &1, do: subtype, else: (_ -> nil)))
+
+  defp subtype_asked({:matching, {:creature, filters}}) when is_list(filters),
+    do: subtype_asked({:matching, {:permanent, filters}})
+
+  defp subtype_asked(_affects), do: nil
+
+  defp type_changes_by(statics, resolved, o) do
     case statics do
       [] ->
         resolved
 
       _ ->
-        {dependent, others} = Enum.split_with(statics, &match?({:your_creatures, _}, &1.affects))
+        kinds = [:your_creatures, :all_creatures, :their_creatures]
+
+        {dependent, others} =
+          Enum.split_with(statics, &(is_tuple(&1.affects) and elem(&1.affects, 0) in kinds))
 
         dependent
         |> Enum.sort_by(& &1.timestamp)
@@ -1856,6 +1885,19 @@ defmodule Doppelgang.Characteristics do
       end)
   end
 
+  # "All creatures", "creatures your opponents control".
+  defp changes_types_of?(a, {:all_creatures, filters}, o),
+    do: changes_types_of?(%{a | controller: o.controller}, {:your_creatures, filters}, o)
+
+  defp changes_types_of?(a, {:their_creatures, filters}, o),
+    do:
+      a.controller != o.controller and
+        changes_types_of?(a, {:all_creatures, filters}, o)
+
+  defp changes_types_of?(a, {kind, {:counter, counter}}, o)
+       when kind in [:yours, :your_permanents],
+       do: a.controller == o.controller and Map.get(o.counters, counter, 0) > 0
+
   defp changes_types_of?(a, :attached, o), do: a.attached_to == o.id
   defp changes_types_of?(a, :self, o), do: a.id == o.id
   defp changes_types_of?(_a, {:all_type, type}, o), do: type in o.card.types
@@ -1866,6 +1908,9 @@ defmodule Doppelgang.Characteristics do
     Enum.all?(filters, fn
       {:types, types} -> Enum.any?(types, &(&1 in o.card.types))
       {:controller, whose} -> whose == :you == (a.controller == o.controller)
+      # (By the types the others make it, `type_changes_on/4`.)
+      {:subtype, _} -> true
+      {:not_type, type} -> type not in o.card.types
       {:supertype, supertype} -> supertype in o.card.supertypes
       {:not_supertype, supertype} -> supertype not in o.card.supertypes
       :nontoken -> not o.token
