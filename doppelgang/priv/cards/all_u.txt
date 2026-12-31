@@ -1,0 +1,959 @@
+U.S.S. Defiant, Tough Little Ship {6}
+Legendary Artifact — Spacecraft 7/4
+When U.S.S. Defiant enters, destroy up to one target artifact or enchantment.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)
+5+ | Flying, hexproof
+
+U.S.S. Enterprise-C, Time-Tossed {5}
+Legendary Artifact — Spacecraft 6/6
+When U.S.S. Enterprise-C enters or dies, you may discard your hand. If you do, draw a card for each card discarded this way.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 3+.)
+3+ | Flying
+
+U.S.S. Enterprise-E, Sovereign {3}{W}{W}
+Legendary Artifact — Spacecraft 7/7
+When U.S.S. Enterprise-E enters, destroy all tapped creatures.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
+8+ | Flying, vigilance
+
+U.S.S. Farragut, Bold Explorer {6}
+Legendary Artifact — Spacecraft 4/4
+Landfall — Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)
+7+ | Flying
+
+U.S.S. Stargazer, Here and There {3}
+Legendary Artifact — Spacecraft 4/3
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
+6+ | Flying
+Picard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat.
+
+Ubul Sar Gatekeepers {3}{B}
+Creature — Zombie Soldier 2/4
+When this creature enters, if you control two or more Gates, target creature an opponent controls gets -2/-2 until end of turn.
+
+Uchbenbak, the Great Mistake {3}{U}{B}
+Legendary Creature — Skeleton Horror 6/4
+Vigilance, menace
+Descend 8 — {4}{U}{B}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if there are eight or more permanent cards in your graveyard and only as a sorcery. (If a creature with a finality counter on it would die, exile it instead.)
+
+Uhura, Xenolinguist {4}{U}
+Legendary Creature — Human Officer 3/4
+Whenever a non-Human creature enters, you may pay {1}. If you do, draw a card.
+
+Uktabi Drake {G}
+Creature — Drake 2/1
+Flying, haste
+Echo {1}{G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+
+Uktabi Efreet {2}{G}{G}
+Creature — Efreet 5/4
+Cumulative upkeep {G} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+
+Uktabi Faerie {1}{G}
+Creature — Faerie 1/1
+Flying
+{3}{G}, Sacrifice this creature: Destroy target artifact.
+
+Uktabi Orangutan {2}{G}
+Creature — Ape 2/2
+When this creature enters, destroy target artifact.
+
+Uktabi Wildcats {4}{G}
+Creature — Cat */*
+Uktabi Wildcats's power and toughness are each equal to the number of Forests you control.
+{G}, Sacrifice a Forest: Regenerate this creature.
+
+Ukud Cobra {3}{B}
+Creature — Snake 2/5
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Ulamog's Dreadsire {10}
+Creature — Eldrazi 10/10
+Vigilance
+Ward—Sacrifice a permanent with mana value 1 or greater.
+{T}: Create a 10/10 colorless Eldrazi creature token.
+
+Ulamog, the Infinite Gyre {11}
+Legendary Creature — Eldrazi 10/10
+When you cast this spell, destroy target permanent.
+Indestructible
+Annihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)
+When Ulamog is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.
+
+Ulcerate {B}
+Instant
+Target creature gets -3/-3 until end of turn. You lose 3 life.
+
+Ulrich of the Krallenhorde {3}{R}{G}
+Legendary Creature — Human Werewolf 4/4
+Whenever this creature enters or transforms into Ulrich of the Krallenhorde, target creature gets +4/+4 until end of turn.
+At the beginning of each upkeep, if no spells were cast last turn, transform Ulrich of the Krallenhorde.
+//
+Ulrich, Uncontested Alpha
+Legendary Creature — Werewolf 6/6
+Color indicator: {G}{R}
+Whenever this creature transforms into Ulrich, Uncontested Alpha, you may have it fight target non-Werewolf creature you don't control.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform Ulrich.
+
+Ulrich's Kindred {2}{R}
+Creature — Wolf 3/2
+Trample
+{3}{G}: Target attacking Wolf or Werewolf gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Ultima Weapon {7}
+Legendary Artifact — Equipment
+Whenever equipped creature attacks, destroy target creature an opponent controls.
+Equipped creature gets +7/+7.
+Equip {7}
+
+Ultimate Alliance {W}
+Instant
+Ultimate Alliance deals damage equal to the number of creatures you control to target creature.
+
+Ultimate Magic: Holy {2}{W}
+Instant
+Permanents you control gain indestructible until end of turn. If this spell was cast from exile, prevent all damage that would be dealt to you this turn.
+Foretell {2}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Ultimate Price {1}{B}
+Instant
+Destroy target monocolored creature.
+
+Ultramarines Honour Guard {3}{W}
+Creature — Astartes Warrior 2/2
+Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Other creatures you control get +1/+1.
+
+Ultron, Machine Overlord {5}
+Legendary Artifact Creature — Robot Villain 4/4
+Flying
+Other Robots and Constructs you control get +2/+2.
+
+Ulvenwald Bear {2}{G}
+Creature — Bear 2/2
+Morbid — When this creature enters, if a creature died this turn, put two +1/+1 counters on target creature.
+
+Ulvenwald Captive {1}{G}
+Creature — Werewolf Horror 1/2
+Defender
+{T}: Add {G}.
+{5}{G}{G}: Transform this creature.
+//
+Ulvenwald Abomination
+Creature — Eldrazi Werewolf 4/6
+{T}: Add {C}{C}.
+
+Ulvenwald Hydra {4}{G}{G}
+Creature — Hydra */*
+Reach
+Ulvenwald Hydra's power and toughness are each equal to the number of lands you control.
+When this creature enters, you may search your library for a land card, put it onto the battlefield tapped, then shuffle.
+
+Ulvenwald Mysteries {2}{G}
+Enchantment
+Whenever a nontoken creature you control dies, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice a Clue, create a 1/1 white Human Soldier creature token.
+
+Ulvenwald Mystics {2}{G}{G}
+Creature — Human Shaman Werewolf 3/3
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Ulvenwald Primordials
+Creature — Werewolf 5/5
+Color indicator: {G}
+{G}: Regenerate this creature.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Ulvenwald Observer {4}{G}{G}
+Creature — Treefolk 6/6
+Whenever a creature you control with toughness 4 or greater dies, draw a card.
+
+Ulvenwald Tracker {G}
+Creature — Human Shaman 1/1
+{1}{G}, {T}: Target creature you control fights another target creature.
+
+Umara Entangler {1}{U}
+Creature — Merfolk Rogue Ally 2/1
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Umara Mystic {1}{U}{R}
+Creature — Merfolk Wizard 1/3
+Flying
+Whenever you cast an instant, sorcery, or Wizard spell, this creature gets +2/+0 until end of turn.
+
+Umara Raptor {2}{U}
+Creature — Bird Ally 1/1
+Flying
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Umara Wizard {4}{U}
+Creature — Merfolk Wizard 4/3
+Whenever you cast an instant, sorcery, or Wizard spell, this creature gains flying until end of turn.
+//
+Umara Skyfalls
+Land
+This land enters tapped.
+{T}: Add {U}.
+
+Umbral Juke {2}{B}
+Instant
+Choose one —
+• Target player sacrifices a creature or planeswalker of their choice.
+• Create a 2/1 white and black Inkling creature token with flying.
+
+Umezawa's Charm {1}{B}
+Instant
+Choose one —
+• Target creature gets +2/+2 until end of turn.
+• Target creature gets -1/-1 until end of turn.
+• You gain 2 life.
+
+Unauthorized Exit {1}{U}
+Instant
+Return target nonland permanent to its owner's hand. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Unbender Tine {2}{W}{U}
+Artifact
+{T}: Untap another target permanent.
+
+Unblinking Bleb {3}{U}
+Creature — Illusion 1/3
+Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+Whenever this creature or another permanent is turned face up, you may scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Unbreakable Bond {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield with a lifelink counter on it.
+
+Unbridled Growth {G}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Add one mana of any color."
+Sacrifice this Aura: Draw a card.
+
+Unburden {1}{B}{B}
+Sorcery
+Target player discards two cards.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Uncaged Fury {2}{R}
+Instant
+Target creature gets +1/+1 and gains double strike until end of turn.
+
+Uncanny Speed {1}{R}
+Instant
+Target creature gets +3/+0 and gains haste until end of turn.
+
+Unchained Berserker {1}{R}
+Creature — Human Berserker 1/1
+Protection from white (This creature can't be blocked, targeted, dealt damage, enchanted, or equipped by anything white.)
+This creature gets +2/+0 as long as it's attacking.
+
+Unchecked Growth {2}{G}
+Instant — Arcane
+Target creature gets +4/+4 until end of turn. If it's a Spirit, it gains trample until end of turn.
+
+Unclaimed Territory
+Land
+As this land enters, choose a creature type.
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.
+
+Uncomfortable Chill {2}{U}
+Instant
+Creatures your opponents control get -2/-0 until end of turn.
+Draw a card.
+
+Uncontrollable Anger {2}{R}{R}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Enchanted creature gets +2/+2 and attacks each combat if able.
+
+Unconventional Tactics {2}{W}
+Sorcery
+Target creature gets +3/+3 and gains flying until end of turn.
+Whenever a Zombie you control enters, you may pay {W}. If you do, return this card from your graveyard to your hand.
+
+Unctus, Grand Metatect {1}{U}{U}
+Legendary Artifact Creature — Phyrexian Vedalken 2/4
+Other blue creatures you control have "Whenever this creature becomes tapped, draw a card, then discard a card."
+Other artifact creatures you control get +1/+1.
+{U/P}: Until end of turn, target creature you control becomes a blue artifact in addition to its other colors and types. Activate only as a sorcery. ({U/P} can be paid with either {U} or 2 life.)
+
+Undead Augur {B}{B}
+Creature — Zombie Wizard 2/2
+Whenever this creature or another Zombie you control dies, you draw a card and lose 1 life.
+
+Undead Butler {1}{B}
+Creature — Zombie 1/2
+When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)
+When this creature dies, you may exile it. When you do, return target creature card from your graveyard to your hand.
+
+Undead Hand Ninja {1}{B}
+Creature — Zombie Ninja Villain 2/1
+Deathtouch
+Whenever one or more creature cards leave your graveyard, each opponent loses 1 life and you gain 1 life.
+
+Undead Leotau {5}{B}
+Creature — Zombie Cat 3/4
+{R}: This creature gets +1/-1 until end of turn.
+Unearth {2}{B} ({2}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Undead Minotaur {2}{B}
+Creature — Zombie Minotaur 2/3
+
+Undead Slayer {2}{W}
+Creature — Human Cleric 2/2
+{W}, {T}: Exile target Skeleton, Vampire, or Zombie.
+
+Undead Warchief {2}{B}{B}
+Creature — Zombie 1/1
+Zombie spells you cast cost {1} less to cast.
+Zombie creatures you control get +2/+1.
+
+Undercellar Myconid {2}{G}
+Creature — Fungus 1/2
+Whenever this creature enters or dies, create a 1/1 green Saproling creature token.
+{T}: Add one mana of any color.
+
+Undercity Eliminator {3}{B}{B}
+Creature — Gorgon Assassin 3/3
+When this creature enters, you may sacrifice an artifact or creature. When you do, exile target creature an opponent controls.
+
+Undercity Necrolisk {3}{B}
+Creature — Zombie Lizard 3/3
+{1}, Sacrifice another creature: Put a +1/+1 counter on this creature. It gains menace until end of turn. Activate only as a sorcery. (It can't be blocked except by two or more creatures.)
+
+Undercity Scavenger {3}{B}
+Creature — Ogre Warrior 3/3
+When this creature enters, you may sacrifice another creature. If you do, put two +1/+1 counters on this creature, then scry 2.
+
+Undercity Shade {4}{B}
+Creature — Shade 1/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+{B}: This creature gets +1/+1 until end of turn.
+
+Undercity Uprising {2}{B}{G}
+Sorcery
+Creatures you control gain deathtouch until end of turn. Then target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Undercity's Embrace {2}{B}
+Instant
+Target opponent sacrifices a creature of their choice. If you control a creature with power 4 or greater, you gain 4 life.
+
+Undercover Butler {2}{U/B}
+Creature — Human Rogue 2/3
+Whenever this creature attacks the player with the most life or tied for most life, it can't be blocked this turn.
+
+Underdark Basilisk {1}{G}
+Creature — Basilisk 1/2
+Deathtouch
+
+Underdark Explorer {4}{B}
+Creature — Lizard Warrior 5/3
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, you take the initiative.
+
+Underdark Rift
+Land
+{T}: Add {C}.
+{5}, {T}, Exile this land: Roll a d10. Put target artifact, creature, or planeswalker into its owner's library just beneath the top X cards of that library, where X is the result. Activate only as a sorcery.
+
+Underground River
+Land
+{T}: Add {C}.
+{T}: Add {U} or {B}. This land deals 1 damage to you.
+
+Undergrowth Recon {1}{G}{G}
+Enchantment
+At the beginning of your upkeep, return target land card from your graveyard to the battlefield tapped.
+
+Underhanded Designs {1}{B}
+Enchantment
+Whenever an artifact you control enters, you may pay {1}. If you do, each opponent loses 1 life and you gain 1 life.
+{1}{B}, Sacrifice this enchantment: Destroy target creature. Activate only if you control two or more artifacts.
+
+Undermine {U}{U}{B}
+Instant
+Counter target spell. Its controller loses 3 life.
+
+Undersea Invader {4}{U}{U}
+Creature — Giant Rogue 5/6
+Flash (You may cast this spell any time you could cast an instant.)
+This creature enters tapped.
+
+Undertaker {1}{B}
+Creature — Human Spellshaper 1/1
+{B}, {T}, Discard a card: Return target creature card from your graveyard to your hand.
+
+Underworld Coinsmith {W}{B}
+Enchantment Creature — Human Cleric 2/2
+Constellation — Whenever this creature or another enchantment you control enters, you gain 1 life.
+{W}{B}, Pay 1 life: Each opponent loses 1 life.
+
+Underworld Connections {1}{B}{B}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}, Pay 1 life: Draw a card."
+
+Underworld Dreams {B}{B}{B}
+Enchantment
+Whenever an opponent draws a card, this enchantment deals 1 damage to that player.
+
+Underworld Fires {1}{R}
+Sorcery
+Underworld Fires deals 1 damage to each creature and each planeswalker. If a permanent dealt damage this way would die this turn, exile it instead.
+
+Underworld Hermit {4}{B}{B}
+Creature — Human Peasant 3/3
+When this creature enters, create a number of 1/1 green Squirrel creature tokens equal to your devotion to black. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
+
+Undo {1}{U}{U}
+Sorcery
+Return two target creatures to their owners' hands.
+
+Undying Beast {3}{B}
+Creature — Beast 3/2
+When this creature dies, put it on top of its owner's library.
+
+Undying Rage {2}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and can't block.
+When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.
+
+Unearthly Blizzard {2}{R}
+Sorcery — Arcane
+Up to three target creatures can't block this turn.
+
+Unesh, Criosphinx Sovereign {4}{U}{U}
+Legendary Creature — Sphinx 4/4
+Flying
+Sphinx spells you cast cost {2} less to cast.
+Whenever Unesh or another Sphinx you control enters, reveal the top four cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.
+
+Unexpected Fangs {1}{B}
+Instant
+Put a +1/+1 counter and a lifelink counter on target creature.
+
+Unexplained Disappearance {1}{U}
+Instant
+Return target creature to its owner's hand.
+Surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)
+
+Unflinching Courage {1}{G}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has trample and lifelink. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Unfriendly Fire {4}{R}
+Instant
+Unfriendly Fire deals 4 damage to any target.
+
+Unfulfilled Desires {1}{U}{B}
+Enchantment
+{1}, Pay 1 life: Draw a card, then discard a card.
+
+Unhallowed Pact {2}{B}
+Enchantment — Aura
+Enchant creature
+When enchanted creature dies, return that card to the battlefield under your control.
+
+Unhallowed Phalanx {4}{B}
+Creature — Zombie Soldier 1/13
+This creature enters tapped.
+
+Unhinge {2}{B}
+Sorcery
+Target player discards a card.
+Draw a card.
+
+Unholy Grotto
+Land
+{T}: Add {C}.
+{B}, {T}: Put target Zombie card from your graveyard on top of your library.
+
+Unholy Hunger {3}{B}{B}
+Instant
+Destroy target creature.
+Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, you gain 2 life.
+
+Unholy Indenture {2}{B}
+Enchantment — Aura
+Enchant creature
+When enchanted creature dies, return that card to the battlefield under your control with a +1/+1 counter on it.
+
+Unholy Officiant {W}
+Creature — Vampire Cleric 1/2
+Vigilance
+{4}{W}: Put a +1/+1 counter on this creature.
+
+Unholy Strength {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+1.
+
+Unified Front {3}{W}
+Sorcery
+Converge — Create a 1/1 white Kor Ally creature token for each color of mana spent to cast this spell.
+
+Unifying Theory {1}{U}
+Enchantment
+Whenever a player casts a spell, that player may pay {2}. If the player does, they draw a card.
+
+Union of the Third Path {2}{W}
+Instant
+Draw a card, then you gain life equal to the number of cards in your hand.
+
+Unite the Coalition {2}{W}{U}{B}{R}{G}
+Instant
+Choose five. You may choose the same mode more than once.
+• Target permanent phases out.
+• Target player draws a card.
+• Exile target player's graveyard.
+• Unite the Coalition deals 2 damage to any target.
+• Destroy target artifact or enchantment.
+
+Unity of Purpose {3}{U}
+Instant
+Support 2. (Put a +1/+1 counter on each of up to two target creatures.)
+Untap each creature you control with a +1/+1 counter on it.
+
+Universal Automaton {1}
+Artifact Creature — Shapeshifter 1/1
+Changeling (This card is every creature type.)
+
+Universal Solvent {1}
+Artifact
+{7}, {T}, Sacrifice this artifact: Destroy target permanent.
+
+Universal Surveillance {X}{U}{U}{U}
+Sorcery
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Draw X cards.
+
+Unknown Shores
+Land
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Unleash Fury {1}{R}
+Instant
+Double the power of target creature until end of turn.
+
+Unleash Shell {3}{R}{R}
+Instant
+Unleash Shell deals 5 damage to target creature or planeswalker and 2 damage to that permanent's controller.
+
+Unlicensed Disintegration {1}{B}{R}
+Instant
+Destroy target creature. If you control an artifact, Unlicensed Disintegration deals 3 damage to that creature's controller.
+
+Unlikely Aid {1}{B}
+Instant
+Target creature gets +2/+0 and gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Unlucky Drop {3}{U}
+Instant
+Target artifact or creature's owner puts it on their choice of the top or bottom of their library.
+
+Unlucky Witness {R}
+Creature — Human Citizen 1/1
+When this creature dies, exile the top two cards of your library. Until your next end step, you may play one of those cards.
+
+Unmake {W/B}{W/B}{W/B}
+Instant
+Exile target creature.
+
+Unmake the Graves {4}{B}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Return up to two target creature cards from your graveyard to your hand.
+
+Unmask {3}{B}
+Sorcery
+You may exile a black card from your hand rather than pay this spell's mana cost.
+Target player reveals their hand. You choose a nonland card from it. That player discards that card.
+
+Unnatural Endurance {B}
+Instant
+Devoid (This card has no color.)
+Target creature gets +2/+0 until end of turn. Regenerate it.
+
+Unnatural Predation {G}
+Instant
+Target creature gets +1/+1 and gains trample until end of turn.
+
+Unnatural Speed {R}
+Instant — Arcane
+Target creature gains haste until end of turn.
+
+Unnerve {3}{B}
+Sorcery
+Each opponent discards two cards.
+
+Unquenchable Thirst {1}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, if you control a Desert or there is a Desert card in your graveyard, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+
+Unquestioned Authority {2}{W}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature has protection from creatures.
+
+Unravel the Aether {1}{G}
+Instant
+Choose target artifact or enchantment. Its owner shuffles it into their library.
+
+Unraveling Mummy {1}{W}{B}
+Creature — Zombie 2/3
+{1}{W}: Target attacking Zombie gains lifelink until end of turn.
+{1}{B}: Target attacking Zombie gains deathtouch until end of turn.
+
+Unruly Catapult {2}{R}
+Artifact Creature — Construct 0/4
+Defender
+{T}: This creature deals 1 damage to each opponent.
+Whenever you cast an instant or sorcery spell, untap this creature.
+
+Unruly Mob {1}{W}
+Creature — Human 1/1
+Whenever another creature you control dies, put a +1/+1 counter on this creature.
+
+Unscrupulous Agent {1}{B}
+Creature — Elf Detective 1/1
+When this creature enters, target opponent exiles a card from their hand.
+
+Unscrupulous Contractor {2}{B}
+Creature — Human Assassin 3/2
+When this creature enters, you may sacrifice a creature. When you do, target player draws two cards and loses 2 life.
+Plot {2}{B} (You may pay {2}{B} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Unshakable Tail {2}{B}
+Creature — Zombie Detective 3/2
+When this creature enters and at the beginning of your upkeep, surveil 1.
+Whenever one or more creature cards are put into your graveyard from your library, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{2}, Sacrifice a Clue: Return this card from your graveyard to your hand.
+
+Unspeakable Symbol {1}{B}{B}
+Enchantment
+Pay 3 life: Put a +1/+1 counter on target creature.
+
+Unstable Footing {R}
+Instant
+Kicker {3}{R} (You may pay an additional {3}{R} as you cast this spell.)
+Damage can't be prevented this turn. If this spell was kicked, it deals 5 damage to target player or planeswalker.
+
+Unstable Mutation {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3.
+At the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature.
+
+Unstable Obelisk {3}
+Artifact
+{T}: Add {C}.
+{7}, {T}, Sacrifice this artifact: Destroy target permanent.
+
+Unstable Shapeshifter {3}{U}
+Creature — Shapeshifter 0/1
+Whenever another creature enters, this creature becomes a copy of that creature, except it has this ability.
+
+Unsubstantiate {1}{U}
+Instant
+Return target spell or creature to its owner's hand.
+
+Untaidake, the Cloud Keeper
+Legendary Land
+Untaidake enters tapped.
+{T}, Pay 2 life: Add {C}{C}. Spend this mana only to cast legendary spells.
+
+Untamed Hunger {2}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+1 and has menace. (It can't be blocked except by two or more creatures.)
+
+Untamed Might {X}{G}
+Instant
+Target creature gets +X/+X until end of turn.
+
+Untamed Wilds {2}{G}
+Sorcery
+Search your library for a basic land card, put that card onto the battlefield, then shuffle.
+
+Unwilling Recruit {X}{R}{R}{R}
+Sorcery
+Gain control of target creature until end of turn. Untap that creature. It gets +X/+0 and gains haste until end of turn.
+
+Unwind {2}{U}
+Instant
+Counter target noncreature spell. Untap up to three lands.
+
+Unwinding Clock {4}
+Artifact
+Untap all artifacts you control during each other player's untap step.
+
+Unworthy Dead {1}{B}
+Creature — Phyrexian Skeleton 1/1
+{B}: Regenerate this creature.
+
+Unyaro Bee Sting {3}{G}
+Sorcery
+Unyaro Bee Sting deals 2 damage to any target.
+
+Unyaro Bees {G}{G}{G}
+Creature — Insect 0/1
+Flying
+{G}: This creature gets +1/+1 until end of turn.
+{3}{G}, Sacrifice this creature: It deals 2 damage to any target.
+
+Unyaro Griffin {3}{W}
+Creature — Griffin 2/2
+Flying
+Sacrifice this creature: Counter target red instant or sorcery spell.
+
+Unyielding Krumar {3}{B}
+Creature — Orc Warrior 3/3
+{1}{W}: This creature gains first strike until end of turn.
+
+Up the Beanstalk {1}{G}
+Enchantment
+When this enchantment enters and whenever you cast a spell with mana value 5 or greater, draw a card.
+
+Updraft {1}{U}
+Instant
+Target creature gains flying until end of turn.
+Draw a card at the beginning of the next turn's upkeep.
+
+Updraft Elemental {2}{U}
+Creature — Elemental 1/4
+Flying
+
+Uproot {3}{G}
+Sorcery — Arcane
+Put target land on top of its owner's library.
+
+Ur-Golem's Eye {4}
+Artifact
+{T}: Add {C}{C}.
+
+Urabrask the Hidden {3}{R}{R}
+Legendary Creature — Phyrexian Praetor 4/4
+Creatures you control have haste.
+Creatures your opponents control enter tapped.
+
+Urabrask's Anointer {3}{R}
+Artifact Creature — Phyrexian Wizard 4/2
+When this creature enters, it deals X damage to any target, where X is the number of permanents you control with oil counters on them.
+
+Urban Evolution {3}{G}{U}
+Sorcery
+Draw three cards. You may play an additional land this turn.
+
+Urban Utopia {1}{G}
+Enchantment — Aura
+Enchant land
+When this Aura enters, draw a card.
+Enchanted land has "{T}: Add one mana of any color."
+
+Urbis Protector {4}{W}{W}
+Creature — Human Cleric 1/1
+When this creature enters, create a 4/4 white Angel creature token with flying.
+
+Urborg Drake {1}{U}{B}
+Creature — Drake 2/3
+Flying
+This creature attacks each combat if able.
+
+Urborg Elf {1}{G}
+Creature — Elf Druid 1/1
+{T}: Add {B}, {G}, or {U}.
+
+Urborg Emissary {2}{B}
+Creature — Human Wizard 3/1
+Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)
+When this creature enters, if it was kicked, return target permanent to its owner's hand.
+
+Urborg Mindsucker {2}{B}
+Creature — Horror 2/2
+{B}, Sacrifice this creature: Target opponent discards a card at random. Activate only as a sorcery.
+
+Urborg Phantom {2}{B}
+Creature — Spirit Minion 3/1
+This creature can't block.
+{U}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.
+
+Urborg Repossession {B}
+Sorcery
+Kicker {1}{G} (You may pay an additional {1}{G} as you cast this spell.)
+Return target creature card from your graveyard to your hand. You gain 2 life. If this spell was kicked, return another target permanent card from your graveyard to your hand.
+
+Urborg Shambler {2}{B}{B}
+Creature — Horror 4/3
+Other black creatures get -1/-1.
+
+Urborg Skeleton {B}
+Creature — Skeleton 0/1
+Kicker {3} (You may pay an additional {3} as you cast this spell.)
+{B}: Regenerate this creature.
+If this creature was kicked, it enters with a +1/+1 counter on it.
+
+Urborg Syphon-Mage {2}{B}
+Creature — Human Spellshaper 2/2
+{2}{B}, {T}, Discard a card: Each other player loses 2 life. You gain life equal to the life lost this way.
+
+Urborg Uprising {4}{B}
+Sorcery
+Return up to two target creature cards from your graveyard to your hand.
+Draw a card.
+
+Urborg Volcano
+Land
+This land enters tapped.
+{T}: Add {B} or {R}.
+
+Ureni of the Unwritten {4}{G}{U}{R}
+Legendary Creature — Spirit Dragon 7/7
+Flying, trample
+Whenever Ureni enters or attacks, look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+
+Urgent Exorcism {1}{W}
+Instant
+Destroy target Spirit or enchantment.
+
+Urn of Godfire {1}
+Artifact
+{2}: Add one mana of any color.
+{6}, {T}, Sacrifice this artifact: Destroy target creature or enchantment.
+
+Ursapine {3}{G}{G}
+Creature — Beast 3/3
+{G}: Target creature gets +1/+1 until end of turn.
+
+Urtet, Remnant of Memnarch {3}
+Legendary Artifact Creature — Myr 2/2
+Whenever you cast a Myr spell, create a 1/1 colorless Myr artifact creature token.
+At the beginning of combat on your turn, untap each Myr you control.
+{W}{U}{B}{R}{G}, {T}: Put three +1/+1 counters on each Myr you control. Activate only during your turn.
+
+Uruk-hai Berserker {2}{B}
+Creature — Orc Berserker 3/2
+When this creature enters, the Ring tempts you.
+
+Urza's Blueprints {6}
+Artifact
+Echo {6} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+{T}: Draw a card.
+
+Urza's Chalice {1}
+Artifact
+Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.
+
+Urza's Command {2}{U}{U}
+Instant
+Choose two —
+• Creatures you don't control get -2/-0 until end of turn.
+• Create a tapped Powerstone token.
+• Create a tapped 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."
+• Scry 1, then draw a card.
+
+Urza's Factory
+Land — Urza's
+{T}: Add {C}.
+{7}, {T}: Create a 2/2 colorless Assembly-Worker artifact creature token.
+
+Urza's Filter {4}
+Artifact
+Multicolored spells cost {2} less to cast.
+
+Urza's Guilt {2}{U}{B}
+Sorcery
+Each player draws two cards, then discards three cards, then loses 4 life.
+
+Urza's Rebuff {1}{U}{U}
+Instant
+Choose one —
+• Counter target spell.
+• Tap up to two target creatures.
+
+Urza's Workshop
+Land — Urza's
+{T}: Add {C}.
+Metalcraft — {T}: Add {C} for each Urza's land you control. Activate only if you control three or more artifacts.
+
+Urza, Chief Artificer {3}{W}{U}{B}
+Legendary Creature — Human Artificer 4/5
+Affinity for artifact creatures (This spell costs {1} less to cast for each artifact creature you control.)
+Artifact creatures you control have menace.
+At the beginning of your end step, create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."
+
+Urza, Prince of Kroog {2}{W}{U}
+Legendary Creature — Human Artificer 2/3
+Artifact creatures you control get +2/+2.
+{6}: Create a token that's a copy of target artifact you control, except it's a 1/1 Soldier creature in addition to its other types.
+
+Uthden Troll {2}{R}
+Creature — Troll 2/2
+{R}: Regenerate this creature.
+
+Uthros Research Craft {2}{U}
+Artifact — Spacecraft 0/8
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)
+3+ | Whenever you cast an artifact spell, draw a card. Put a charge counter on this Spacecraft.
+12+ | Flying
+This Spacecraft gets +1/+0 for each artifact you control.
+
+Utility Knife {1}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +1/+1.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Utopia Mycon {G}
+Creature — Fungus 0/2
+At the beginning of your upkeep, put a spore counter on this creature.
+Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Sacrifice a Saproling: Add one mana of any color.
+
+Utopia Tree {1}{G}
+Creature — Plant 0/2
+{T}: Add one mana of any color.
+
+Utopia Vow {1}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+Enchanted creature has "{T}: Add one mana of any color."
+
+Utrom Monitor {4}{U}
+Artifact Creature — Utrom Scientist 3/3
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+
+Utter End {2}{W}{B}
+Instant
+Exile target nonland permanent.
+
+Utvara Hellkite {6}{R}{R}
+Creature — Dragon 6/6
+Flying
+Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying.
+
+Utvara Scalper {1}{R}
+Creature — Goblin Scout 1/2
+Flying
+This creature attacks each combat if able.
+
+Uugguu, the Omniplasm {B}{G}{U}
+Legendary Creature — Ooze 2/2
+Whenever another nontoken Ooze creature you control dies, create two tokens that are copies of that creature, except they're 2/2 and they aren't legendary.
+
+Uyo, Silent Prophet {4}{U}{U}
+Legendary Creature — Moonfolk Wizard 4/4
+Flying
+{2}, Return two lands you control to their owner's hand: Copy target instant or sorcery spell. You may choose new targets for the copy.

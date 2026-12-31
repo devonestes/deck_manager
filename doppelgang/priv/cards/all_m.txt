@@ -1,0 +1,4209 @@
++2 Mace {1}{W}
+Artifact — Equipment
+Equipped creature gets +2/+2.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+M'Ress, Crew Coordinator {4}{W}
+Legendary Creature — Caitian Officer 4/4
+Landfall — Whenever a land you control enters, create two 1/1 red Officer creature tokens.
+
+M.O.D.O.K., Evil Intellect {3}{B}{B}
+Legendary Artifact Creature — Villain 3/5
+Flying
+Whenever you draw your second card each turn, target opponent sacrifices a nontoken creature of their choice.
+
+MACH-1, Swooping Scoundrel {1}{B}
+Legendary Artifact Creature — Human Villain 1/3
+Flying
+When MACH-1 enters and whenever you gain life, surveil 1. This ability triggers only once each turn. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
+
+MJ, Rising Star {2}{W}
+Legendary Creature — Human Performer 2/3
+Vigilance (Attacking doesn't cause this creature to tap.)
+Whenever you gain life, put a +1/+1 counter on MJ.
+
+Maalfeld Twins {5}{B}
+Creature — Zombie 4/4
+When this creature dies, create two 2/2 black Zombie creature tokens.
+
+Macabre Mockery {2}{B}{R}
+Instant
+Put target creature card from an opponent's graveyard onto the battlefield under your control. It gets +2/+0 and gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Macabre Reconstruction {3}{B}
+Sorcery
+This spell costs {2} less to cast if a creature card was put into your graveyard from anywhere this turn.
+Return up to two target creature cards from your graveyard to your hand.
+
+Mace of the Valiant {2}{W}
+Artifact — Equipment
+Equipped creature gets +1/+1 for each charge counter on this Equipment and has vigilance. (Attacking doesn't cause it to tap.)
+Whenever a creature you control enters, put a charge counter on this Equipment.
+Equip {3}
+
+Macetail Hystrodon {6}{R}
+Creature — Beast 4/4
+First strike, haste
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Machinate {1}{U}{U}
+Instant
+Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.
+
+Machine God's Effigy {4}
+Artifact
+You may have this artifact enter as a copy of any creature on the battlefield, except it's an artifact and it has "{T}: Add {U}." (It's not a creature.)
+{T}: Add {U}.
+
+Machine Man, Model X-51 {4}
+Legendary Artifact Creature — Robot Hero 2/3
+Whenever you cast a noncreature spell, put a +1/+1 counter on Machine Man and he gains flying until end of turn.
+
+Machine Over Matter {1}{U}
+Instant
+This spell costs {1} less to cast if you control an artifact creature.
+Return target nonland permanent to its owner's hand.
+
+Mad Auntie {2}{B}
+Creature — Goblin Shaman 2/2
+Other Goblin creatures you control get +1/+1.
+{T}: Regenerate another target Goblin.
+
+Mad Prophet {3}{R}
+Creature — Human Shaman 2/2
+Haste
+{T}, Discard a card: Draw a card.
+
+Madame Hydra, Reanimated {3}{B}
+Legendary Creature — Human Horror Villain 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Madame Hydra gets +1/+1 for each creature card in your graveyard.
+Whenever Madame Hydra enters or attacks, mill two cards. (Put the top two cards of your library into your graveyard.)
+
+Madblind Mountain
+Land — Mountain
+({T}: Add {R}.)
+This land enters tapped.
+{R}, {T}: Shuffle your library. Activate only if you control two or more red permanents.
+
+Madcap Experiment {3}{R}
+Sorcery
+Reveal cards from the top of your library until you reveal an artifact card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. Madcap Experiment deals damage to you equal to the number of cards revealed this way.
+
+Madcap Skills {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+0 and has menace.
+
+Maddening Wind {2}{G}
+Enchantment — Aura
+Enchant creature
+Cumulative upkeep {G} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+At the beginning of the upkeep of enchanted creature's controller, this Aura deals 2 damage to that player.
+
+Madrush Cyclops {1}{B}{R}{G}
+Creature — Cyclops Warrior 3/4
+Creatures you control have haste.
+
+Maelstrom Archangel {W}{U}{B}{R}{G}
+Creature — Angel 5/5
+Flying
+Whenever this creature deals combat damage to a player, you may cast a spell from your hand without paying its mana cost.
+
+Maelstrom Colossus {8}
+Artifact Creature — Golem 7/7
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Maelstrom Pulse {1}{B}{G}
+Sorcery
+Destroy target nonland permanent and all other permanents with the same name as that permanent.
+
+Maestros Charm {U}{B}{R}
+Instant
+Choose one —
+• Look at the top five cards of your library. Put one of those cards into your hand and the rest into your graveyard.
+• Each opponent loses 3 life and you gain 3 life.
+• Maestros Charm deals 5 damage to target creature or planeswalker.
+
+Maestros Diabolist {U}{B}{R}
+Creature — Vampire Warrior 1/4
+Deathtouch, haste
+Whenever this creature attacks, if you don't control a Devil token, create a tapped and attacking 1/1 red Devil creature token with "When this token dies, it deals 1 damage to any target."
+
+Maestros Initiate {2}{B}
+Creature — Human Citizen 3/1
+{4}{U/R}, Exile this card from your graveyard: Draw two cards, then discard a card.
+
+Maeve, Insidious Singer {2}{U}{U}
+Legendary Creature — Siren 3/4
+{2}{U}: Goad target creature. Whenever that creature attacks one of your opponents this turn, you draw a card. (A goaded creature attacks each combat if able and attacks a player other than you if able, until your next turn.)
+
+Magda, the Hoardmaster {1}{R}
+Legendary Creature — Dwarf Berserker 2/2
+Whenever you commit a crime, create a tapped Treasure token. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+Sacrifice three Treasures: Create a 4/4 red Scorpion Dragon creature token with flying and haste. Activate only as a sorcery.
+
+Mage Duel {2}{G}
+Sorcery
+This spell costs {2} less to cast if you've cast another instant or sorcery spell this turn.
+Target creature you control gets +1/+2 until end of turn. Then it fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Mage's Guile {1}{U}
+Instant
+Target creature gains shroud until end of turn. (It can't be the target of spells or abilities.)
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+Mage-Ring Bully {1}{R}
+Creature — Human Warrior 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+This creature attacks each combat if able.
+
+Mage-Ring Responder {7}
+Artifact Creature — Golem 7/7
+This creature doesn't untap during your untap step.
+{7}: Untap this creature.
+Whenever this creature attacks, it deals 7 damage to target creature defending player controls.
+
+Magebane Armor {3}
+Artifact — Equipment
+Equipped creature gets +2/+4 and loses flying.
+Prevent all noncombat damage that would be dealt to equipped creature.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Magefire Wings {U}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+0 and has flying.
+
+Mageta's Boon {1}{W}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +1/+2.
+
+Maggot Carrier {B}
+Creature — Zombie 1/1
+When this creature enters, each player loses 1 life.
+
+Maggot Therapy {2}{B}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +2/-2.
+
+Magic Missile {1}{R}{R}
+Sorcery
+This spell can't be countered.
+Magic Missile deals 3 damage divided as you choose among one, two, or three targets.
+
+Magistrate's Scepter {3}
+Artifact
+{4}, {T}: Put a charge counter on this artifact.
+{T}, Remove three charge counters from this artifact: Take an extra turn after this one.
+
+Magma Burst {3}{R}
+Instant
+Kicker—Sacrifice two lands. (You may sacrifice two lands in addition to any other costs as you cast this spell.)
+Magma Burst deals 3 damage to any target. If this spell was kicked, it deals 3 damage to another target.
+
+Magma Giant {5}{R}{R}
+Creature — Giant 5/5
+When this creature enters, it deals 2 damage to each creature and each player.
+
+Magma Jet {1}{R}
+Instant
+Magma Jet deals 2 damage to any target. Scry 2.
+
+Magma Mine {1}
+Artifact
+{4}: Put a pressure counter on this artifact.
+{T}, Sacrifice this artifact: It deals damage equal to the number of pressure counters on it to any target.
+
+Magma Phoenix {3}{R}{R}
+Creature — Phoenix 3/3
+Flying
+When this creature dies, it deals 3 damage to each creature and each player.
+{3}{R}{R}: Return this card from your graveyard to your hand.
+
+Magma Rift {2}{R}
+Sorcery
+As an additional cost to cast this spell, sacrifice a land.
+Magma Rift deals 5 damage to target creature.
+
+Magma Spray {R}
+Instant
+Magma Spray deals 2 damage to target creature. If that creature would die this turn, exile it instead.
+
+Magma Vein {2}{R}
+Enchantment
+{R}, Sacrifice a land: This enchantment deals 1 damage to each creature without flying.
+
+Magmaquake {X}{R}{R}
+Instant
+Magmaquake deals X damage to each creature without flying and each planeswalker.
+
+Magmaroth {3}{R}
+Creature — Elemental 5/5
+At the beginning of your upkeep, put a -1/-1 counter on this creature.
+Whenever you cast a noncreature spell, remove a -1/-1 counter from this creature.
+
+Magmasaur {3}{R}{R}
+Creature — Elemental Dinosaur 0/0
+This creature enters with five +1/+1 counters on it.
+At the beginning of your upkeep, you may remove a +1/+1 counter from this creature. If you don't, sacrifice this creature and it deals damage equal to the number of +1/+1 counters on it to each creature without flying and each player.
+
+Magmatic Chasm {1}{R}
+Sorcery
+Creatures without flying can't block this turn.
+
+Magmatic Force {5}{R}{R}{R}
+Creature — Elemental 7/7
+At the beginning of each upkeep, this creature deals 3 damage to any target.
+
+Magmatic Insight {R}
+Sorcery
+As an additional cost to cast this spell, discard a land card.
+Draw two cards.
+
+Magmatic Sinkhole {5}{R}
+Instant
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Magmatic Sinkhole deals 5 damage to target creature or planeswalker.
+
+Magmaw {3}{R}{R}
+Creature — Elemental 4/4
+{1}, Sacrifice a nonland permanent: This creature deals 1 damage to any target.
+
+Magnetic Flux {2}{U}
+Instant
+Artifact creatures you control gain flying until end of turn.
+
+Magnetic Theft {R}
+Instant
+Attach target Equipment to target creature. (Control of the Equipment doesn't change.)
+
+Magnify {G}
+Instant
+All creatures get +1/+1 until end of turn.
+
+Magnigoth Sentry {3}{G}
+Creature — Treefolk 4/4
+Reach (This creature can block creatures with flying.)
+
+Magnus the Red {3}{U}{R}
+Legendary Creature — Demon Primarch 4/5
+Flying
+Unearthly Power — Instant and sorcery spells you cast cost {1} less to cast for each creature token you control.
+Blade of Magnus — Whenever Magnus the Red deals combat damage to a player, create a 3/3 red Spawn creature token.
+
+Magus of the Balance {1}{W}
+Creature — Human Wizard 2/2
+{4}{W}, {T}, Sacrifice this creature: Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.
+
+Magus of the Bazaar {1}{U}
+Creature — Human Wizard 0/1
+{T}: Draw two cards, then discard three cards.
+
+Magus of the Candelabra {G}
+Creature — Human Wizard 1/2
+{X}, {T}: Untap X target lands.
+
+Magus of the Coffers {4}{B}
+Creature — Human Wizard 4/4
+{2}, {T}: Add {B} for each Swamp you control.
+
+Magus of the Disk {2}{W}{W}
+Creature — Human Wizard 2/4
+This creature enters tapped.
+{1}, {T}: Destroy all artifacts, creatures, and enchantments.
+
+Magus of the Future {2}{U}{U}{U}
+Creature — Human Wizard 2/3
+Play with the top card of your library revealed.
+You may play lands and cast spells from the top of your library.
+
+Magus of the Jar {3}{U}{U}
+Creature — Human Wizard 3/3
+{T}, Sacrifice this creature: Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.
+
+Magus of the Mirror {4}{B}{B}
+Creature — Human Wizard 4/2
+{T}, Sacrifice this creature: Exchange life totals with target opponent. Activate only during your upkeep.
+
+Magus of the Tabernacle {3}{W}
+Creature — Human Wizard 2/6
+All creatures have "At the beginning of your upkeep, sacrifice this creature unless you pay {1}."
+
+Magus of the Wheel {2}{R}
+Creature — Human Wizard 3/3
+{1}{R}, {T}, Sacrifice this creature: Each player discards their hand, then draws seven cards.
+
+Magus of the Will {2}{B}
+Creature — Human Wizard 3/3
+{2}{B}, {T}, Exile this creature: Until end of turn, you may play lands and cast spells from your graveyard. If a card would be put into your graveyard from anywhere this turn, exile that card instead.
+
+Mahadi, Emporium Master {1}{B}{R}
+Legendary Creature — Devil 3/3
+At the beginning of your end step, create a Treasure token for each creature that died this turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Mahamoti Djinn {4}{U}{U}
+Creature — Djinn 5/6
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+
+Mai and Zuko {1}{U}{B}{R}
+Legendary Creature — Human Noble Ally 3/5
+Firebending 3
+You may cast Ally spells and artifact spells as though they had flash.
+
+Maja, Bretagard Protector {2}{G}{W}{W}
+Legendary Creature — Human Warrior 2/3
+Other creatures you control get +1/+1.
+Landfall — Whenever a land you control enters, create a 1/1 white Human Warrior creature token.
+
+Majestic Heliopterus {3}{W}
+Creature — Dinosaur 2/2
+Flying
+Whenever this creature attacks, another target Dinosaur you control gains flying until end of turn.
+
+Majestic Metamorphosis {2}{U}
+Instant
+Until end of turn, target artifact or creature becomes a 4/4 Angel artifact creature and gains flying.
+Draw a card.
+
+Major Teroh {3}{W}
+Legendary Creature — Bird Soldier 2/3
+Flying
+{3}{W}{W}, Sacrifice Major Teroh: Exile all black creatures.
+
+Make Mischief {2}{R}
+Sorcery
+Make Mischief deals 1 damage to any target. Create a 1/1 red Devil creature token. It has "When this token dies, it deals 1 damage to any target."
+
+Make Obsolete {2}{B}
+Instant
+Creatures your opponents control get -1/-1 until end of turn.
+
+Make Your Mark {R/W}
+Instant
+Target creature gets +1/+0 until end of turn. When that creature dies this turn, create a 3/2 red and white Spirit creature token.
+
+Make a Stand {2}{W}
+Instant
+Creatures you control get +1/+0 and gain indestructible until end of turn. (Damage and effects that say "destroy" don't destroy them.)
+
+Makeshift Battalion {2}{W}
+Creature — Human Soldier 3/2
+Battalion — Whenever this creature and at least two other creatures attack, put a +1/+1 counter on this creature.
+
+Makeshift Binding {2}{W}
+Enchantment
+When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
+
+Makeshift Mauler {3}{U}
+Creature — Zombie Horror 4/5
+As an additional cost to cast this spell, exile a creature card from your graveyard.
+
+Makeshift Munitions {1}{R}
+Enchantment
+{1}, Sacrifice an artifact or creature: This enchantment deals 1 damage to any target.
+
+Makindi Aeronaut {1}{W}
+Creature — Kor Scout Ally 1/3
+Flying
+
+Makindi Griffin {3}{W}
+Creature — Griffin 2/4
+Flying
+
+Makindi Ox {4}{W}
+Creature — Ox 4/4
+Landfall — Whenever a land you control enters, tap target creature an opponent controls.
+
+Makindi Patrol {2}{W}
+Creature — Human Knight Ally 2/3
+Rally — Whenever this creature or another Ally you control enters, creatures you control gain vigilance until end of turn.
+
+Makindi Shieldmate {2}{W}
+Creature — Kor Soldier Ally 0/3
+Defender
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Makindi Sliderunner {1}{R}
+Creature — Beast 2/1
+Trample
+Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
+
+Makindi Stampede {3}{W}{W}
+Sorcery
+Creatures you control get +2/+2 until end of turn.
+//
+Makindi Mesas
+Land
+This land enters tapped.
+{T}: Add {W}.
+
+Malach of the Dawn {2}{W}{W}
+Creature — Angel 2/4
+Flying
+{W}{W}{W}: Regenerate this creature.
+
+Malachite Golem {6}
+Artifact Creature — Golem 5/3
+{1}{G}: This creature gains trample until end of turn.
+
+Malachite Talisman {2}
+Artifact
+Whenever a player casts a green spell, you may pay {3}. If you do, untap target permanent.
+
+Malakir Bloodwitch {3}{B}{B}
+Creature — Vampire Shaman 4/4
+Flying, protection from white
+When this creature enters, each opponent loses life equal to the number of Vampires you control. You gain life equal to the life lost this way.
+
+Malakir Cullblade {1}{B}
+Creature — Vampire Warrior 1/1
+Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature.
+
+Malakir Familiar {2}{B}
+Creature — Bat 2/1
+Flying, deathtouch
+Whenever you gain life, this creature gets +1/+1 until end of turn.
+
+Malakir Rebirth {B}
+Instant
+Choose target creature. You lose 2 life. Until end of turn, that creature gains "When this creature dies, return it to the battlefield tapped under its owner's control."
+//
+Malakir Mire
+Land
+This land enters tapped.
+{T}: Add {B}.
+
+Malakir Soothsayer {4}{B}
+Creature — Vampire Shaman Ally 4/4
+Cohort — {T}, Tap an untapped Ally you control: You draw a card and you lose 1 life.
+
+Malamet Brawler {1}{G}
+Creature — Cat Warrior 2/2
+Whenever this creature attacks, target attacking creature gains trample until end of turn.
+
+Malamet Scythe {2}{G}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +2/+2.
+Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
+
+Malamet Veteran {4}{G}
+Creature — Cat Warrior 5/4
+Trample
+Descend 4 — Whenever this creature attacks, if there are four or more permanent cards in your graveyard, put a +1/+1 counter on target creature.
+
+Malamet War Scribe {3}{W}{W}
+Creature — Cat Warrior 4/3
+When this creature enters, creatures you control get +2/+1 until end of turn.
+
+Malanthrope {1}{G}{U}
+Creature — Tyranid 2/2
+Flying
+Scavenge the Dead — When this creature enters, exile target player's graveyard. Put a +1/+1 counter on this creature for each creature card exiled this way.
+
+Malcator's Watcher {1}{U}
+Artifact Creature — Phyrexian Drone 1/1
+Flying, vigilance
+When this creature dies, draw a card.
+
+Malcator, Purity Overseer {1}{W}{U}
+Legendary Creature — Phyrexian Elephant Wizard 1/1
+When Malcator enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
+At the beginning of your end step, if three or more artifacts entered the battlefield under your control this turn, create a 3/3 colorless Phyrexian Golem artifact creature token.
+
+Malcolm, the Eyes {U}{R}
+Legendary Creature — Siren Pirate 2/2
+Flying, haste
+Whenever you cast your second spell each turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Malefic Scythe {1}{B}
+Artifact — Equipment
+This Equipment enters with a soul counter on it.
+Equipped creature gets +1/+1 for each soul counter on this Equipment.
+Whenever equipped creature dies, put a soul counter on this Equipment.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Malevolent Awakening {1}{B}{B}
+Enchantment
+{1}{B}{B}, Sacrifice a creature: Return target creature card from your graveyard to your hand.
+
+Malevolent Whispers {3}{R}
+Sorcery
+Gain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn.
+Madness {3}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Malfunction {3}{U}
+Enchantment — Aura
+Enchant artifact or creature
+When this Aura enters, tap enchanted permanent.
+Enchanted permanent doesn't untap during its controller's untap step.
+
+Malicious Advice {X}{U}{B}
+Instant
+Tap X target artifacts, creatures, and/or lands. You lose X life.
+
+Malicious Affliction {B}{B}
+Instant
+Morbid — When you cast this spell, if a creature died this turn, you may copy Malicious Affliction and may choose a new target for the copy.
+Destroy target nonblack creature.
+
+Malicious Intent {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: Target creature can't block this turn."
+
+Malleable Impostor {3}{U}
+Creature — Faerie Shapeshifter 0/0
+Flash
+Flying
+You may have this creature enter as a copy of a creature an opponent controls, except it's a Faerie Shapeshifter in addition to its other types and it has flying.
+
+Mammoth Growth {2}{G}
+Instant
+Target creature gets +4/+4 until end of turn.
+Foretell {G} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Mammoth Spider {4}{G}
+Creature — Spider 3/5
+Reach (This creature can block creatures with flying.)
+
+Mammoth Umbra {4}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3 and has vigilance.
+Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
+
+Mana Bloom {X}{G}
+Enchantment
+This enchantment enters with X charge counters on it.
+Remove a charge counter from this enchantment: Add one mana of any color. Activate only once each turn.
+At the beginning of your upkeep, if this enchantment has no charge counters on it, return it to its owner's hand.
+
+Mana Cylix {1}
+Artifact
+{1}, {T}: Add one mana of any color.
+
+Mana Flare {2}{R}
+Enchantment
+Whenever a player taps a land for mana, that player adds one mana of any type that land produced.
+
+Mana Geode {3}
+Artifact
+When this artifact enters, scry 1.
+{T}: Add one mana of any color.
+
+Mana Geyser {3}{R}{R}
+Sorcery
+Add {R} for each tapped land your opponents control.
+
+Mana Matrix {6}
+Artifact
+Instant and enchantment spells you cast cost {2} less to cast.
+
+Mana Prism {3}
+Artifact
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+Mana Reflection {4}{G}{G}
+Enchantment
+If you tap a permanent for mana, it produces twice as much of that mana instead.
+
+Mana Severance {1}{U}
+Sorcery
+Search your library for any number of land cards, exile them, then shuffle.
+
+Mana Skimmer {3}{B}
+Creature — Leech 2/2
+Flying
+Whenever this creature deals damage to a player, tap target land that player controls. That land doesn't untap during its controller's next untap step.
+
+Manacles of Decay {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack.
+{B}: Enchanted creature gets -1/-1 until end of turn.
+{R}: Enchanted creature can't block this turn.
+
+Manaform Hellkite {2}{R}{R}
+Creature — Dragon 4/4
+Flying
+Whenever you cast a noncreature spell, create an X/X red Dragon Illusion creature token with flying and haste, where X is the amount of mana spent to cast that spell. Exile that token at the beginning of the next end step.
+
+Managorger Hydra {2}{G}
+Creature — Hydra 1/1
+Trample
+Whenever a player casts a spell, put a +1/+1 counter on this creature.
+
+Manakin {2}
+Artifact Creature — Construct 1/1
+{T}: Add {C}.
+
+Manalith {3}
+Artifact
+{T}: Add one mana of any color.
+
+Manaplasm {2}{G}
+Creature — Ooze 1/1
+Whenever you cast a spell, this creature gets +X/+X until end of turn, where X is that spell's mana value.
+
+Manaweft Sliver {1}{G}
+Creature — Sliver 1/1
+Sliver creatures you control have "{T}: Add one mana of any color."
+
+Mandible Justiciar {1}{W}
+Artifact Creature — Phyrexian Cleric 2/1
+Lifelink
+Whenever another artifact you control enters, this creature gets +1/+1 until end of turn.
+
+Mandroid Squadron {1}{W}
+Artifact Creature — Human Soldier 0/4
+When this creature enters, you gain 2 life.
+
+Maned Serval {1}{W}
+Creature — Cat 1/4
+Vigilance
+
+Manglehorn {2}{G}
+Creature — Beast 2/2
+When this creature enters, you may destroy target artifact.
+Artifacts your opponents control enter tapped.
+
+Manhole Cover {2}
+Artifact
+Flash (You may cast this spell any time you could cast an instant.)
+When this artifact enters, target creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+{2}, Sacrifice this artifact: Target player draws a card.
+
+Maniacal Rage {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and can't block.
+
+Manic Scribe {1}{U}
+Creature — Human Wizard 0/3
+When this creature enters, each opponent mills three cards.
+Delirium — At the beginning of each opponent's upkeep, if there are four or more card types among cards in your graveyard, that player mills three cards.
+
+Manic Vandal {2}{R}
+Creature — Human Warrior 2/2
+When this creature enters, destroy target artifact.
+
+Manifestation Sage {G/U}{G/U}{G/U}{G/U}
+Creature — Human Wizard 2/2
+When this creature enters, create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it, where X is the number of cards in your hand.
+
+Manipulate Fate {1}{U}
+Sorcery
+Search your library for three cards, exile them, then shuffle.
+Draw a card.
+
+Manor Skeleton {1}{B}
+Creature — Skeleton 1/1
+Haste
+{1}{B}: Regenerate this creature.
+
+Manriki-Gusari {2}
+Artifact — Equipment
+Equipped creature gets +1/+2 and has "{T}: Destroy target Equipment."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Manta Riders {U}
+Creature — Merfolk 1/1
+{U}: This creature gains flying until end of turn.
+
+Manticore {3}{B}
+Creature — Manticore 2/1
+Flash
+Flying
+Tail Spikes — When this creature enters, destroy target creature an opponent controls that was dealt damage this turn.
+
+Manticore of the Gauntlet {4}{R}
+Creature — Manticore 5/4
+When this creature enters, put a -1/-1 counter on target creature you control. This creature deals 3 damage to target opponent or planeswalker.
+
+Mantis Engine {5}
+Artifact Creature — Insect 3/3
+{2}: This creature gains flying until end of turn. (It can't be blocked except by creatures with flying or reach.)
+{2}: This creature gains first strike until end of turn. (It deals combat damage before creatures without first strike.)
+
+Mantis Rider {U}{R}{W}
+Creature — Human Monk 3/3
+Flying, vigilance, haste
+
+Mantle of Leadership {1}{W}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Whenever a creature enters, enchanted creature gets +2/+2 until end of turn.
+
+Mantle of Tides {U}
+Artifact — Equipment
+Equipped creature gets +1/+2.
+Whenever you draw your second card each turn, attach this Equipment to target creature you control.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mantle of Webs {1}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+3 and has reach. (It can block creatures with flying.)
+
+Mantle of the Wolf {3}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +4/+4.
+When this Aura is put into a graveyard from the battlefield, create two 2/2 green Wolf creature tokens.
+
+Many Partings {G}
+Sorcery
+Search your library for a basic land card, reveal it, put it into your hand, then shuffle. Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Map the Frontier {3}{G}
+Sorcery
+Search your library for up to two basic land cards and/or Desert cards, put them onto the battlefield tapped, then shuffle.
+
+Map the Wastes {2}{G}
+Sorcery
+Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)
+
+Maraleaf Pixie {G}{U}
+Creature — Faerie 2/2
+Flying
+{T}: Add {G} or {U}.
+
+Marath, Will of the Wild {R}{G}{W}
+Legendary Creature — Elemental Beast 0/0
+Marath enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.
+{X}, Remove X +1/+1 counters from Marath: Choose one —
+• Put X +1/+1 counters on target creature. X can't be 0.
+• Marath deals X damage to any target. X can't be 0.
+• Create an X/X green Elemental creature token. X can't be 0.
+
+Marauder's Axe {2}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Marauding Boneslasher {2}{B}
+Creature — Zombie Minotaur 3/3
+This creature can't block unless you control another Zombie.
+
+Marauding Brinefang {5}{U}{U}
+Creature — Dinosaur 6/7
+Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
+Islandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)
+
+Marauding Dreadship {2}{R}
+Artifact — Vehicle 4/1
+Haste
+When this Vehicle enters, incubate 2. (Create an Incubator token with two +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Marauding Looter {2}{U}{R}
+Creature — Human Pirate 4/3
+Raid — At the beginning of your end step, if you attacked this turn, you may draw a card. If you do, discard a card.
+
+Marble Chalice {2}{W}
+Artifact
+{T}: You gain 1 life.
+
+Marble Diamond {2}
+Artifact
+This artifact enters tapped.
+{T}: Add {W}.
+
+Marble Gargoyle {2}{W}
+Artifact Creature — Gargoyle 2/2
+Flying
+{W}: This creature gets +0/+1 until end of turn.
+
+March from the Black Gate {1}{B}
+Enchantment
+When this enchantment enters and whenever an Army you control attacks, amass Orcs 1. (Put a +1/+1 counter on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)
+
+March from the Tomb {3}{W}{B}
+Sorcery
+Return any number of target Ally creature cards with total mana value 8 or less from your graveyard to the battlefield.
+
+March of the Canonized {X}{W}{W}
+Enchantment
+When this enchantment enters, create X 1/1 white Vampire creature tokens with lifelink.
+At the beginning of your upkeep, if your devotion to white and black is seven or greater, create a 4/3 white and black Vampire Demon creature token with flying.
+
+March of the Drowned {B}
+Sorcery
+Choose one —
+• Return target creature card from your graveyard to your hand.
+• Return two target Pirate cards from your graveyard to your hand.
+
+March of the Multitudes {X}{G}{W}{W}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Create X 1/1 white Soldier creature tokens with lifelink.
+
+March of the Returned {3}{B}
+Sorcery
+Return up to two target creature cards from your graveyard to your hand.
+
+Marching Duodrone {2}
+Artifact Creature — Construct 2/2
+Whenever this creature attacks, each player creates a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Mardu Ascendancy {R}{W}{B}
+Enchantment
+Whenever a nontoken creature you control attacks, create a 1/1 red Goblin creature token that's tapped and attacking.
+Sacrifice this enchantment: Creatures you control get +0/+3 until end of turn.
+
+Mardu Banner {3}
+Artifact
+{T}: Add {R}, {W}, or {B}.
+{R}{W}{B}, {T}, Sacrifice this artifact: Draw a card.
+
+Mardu Charm {R}{W}{B}
+Instant
+Choose one —
+• Mardu Charm deals 4 damage to target creature.
+• Create two 1/1 white Warrior creature tokens. They gain first strike until end of turn.
+• Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
+
+Mardu Hateblade {W}
+Creature — Human Warrior 1/1
+{B}: This creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
+
+Mardu Heart-Piercer {3}{R}
+Creature — Human Archer 2/3
+Raid — When this creature enters, if you attacked this turn, this creature deals 2 damage to any target.
+
+Mardu Hordechief {2}{W}
+Creature — Human Warrior 2/3
+Raid — When this creature enters, if you attacked this turn, create a 1/1 white Warrior creature token.
+
+Mardu Outrider {1}{B}{B}
+Creature — Orc Warrior 5/5
+As an additional cost to cast this spell, discard a card.
+
+Mardu Roughrider {2}{R}{W}{B}
+Creature — Orc Warrior 5/4
+Whenever this creature attacks, target creature can't block this turn.
+
+Mardu Scout {R}{R}
+Creature — Goblin Scout 3/1
+Dash {1}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Mardu Shadowspear {B}
+Creature — Human Warrior 1/1
+Whenever this creature attacks, each opponent loses 1 life.
+Dash {1}{B} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Mardu Strike Leader {2}{B}
+Creature — Human Warrior 3/2
+Whenever this creature attacks, create a 2/1 black Warrior creature token.
+Dash {3}{B} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Mardu Warshrieker {3}{R}
+Creature — Orc Shaman 3/3
+Raid — When this creature enters, if you attacked this turn, add {R}{W}{B}.
+
+Mardu Woe-Reaper {W}
+Creature — Human Warrior 2/1
+Whenever this creature or another Warrior you control enters, you may exile target creature card from a graveyard. If you do, you gain 1 life.
+
+Marionette Master {4}{B}{B}
+Creature — Human Artificer 1/3
+Fabricate 3 (When this creature enters, put three +1/+1 counters on it or create three 1/1 colorless Servo artifact creature tokens.)
+Whenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power.
+
+Marisi's Twinclaws {2}{R/W}{G}
+Creature — Cat Warrior 2/4
+Double strike
+
+Marit Lage's Slumber {1}{U}
+Legendary Snow Enchantment
+Whenever Marit Lage's Slumber or another snow permanent you control enters, scry 1.
+At the beginning of your upkeep, if you control ten or more snow permanents, sacrifice Marit Lage's Slumber. If you do, create Marit Lage, a legendary 20/20 black Avatar creature token with flying and indestructible.
+
+Maritime Guard {1}{U}
+Creature — Merfolk Soldier 1/3
+
+Mark of Asylum {1}{W}
+Enchantment
+Prevent all noncombat damage that would be dealt to creatures you control.
+
+Mark of Fury {R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has haste.
+At the beginning of the end step, return this Aura to its owner's hand.
+
+Mark of Mutiny {2}{R}
+Sorcery
+Gain control of target creature until end of turn. Put a +1/+1 counter on it and untap it. That creature gains haste until end of turn. (It can attack and {T} this turn.)
+
+Mark of Sakiko {1}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever this creature deals combat damage to a player, add that much {G}. Until end of turn, you don't lose this mana as steps and phases end."
+
+Mark of the Oni {2}{B}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+At the beginning of the end step, if you control no Demons, sacrifice this Aura.
+
+Mark of the Vampire {3}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has lifelink.
+
+Marked by Honor {3}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has vigilance. (Attacking doesn't cause it to tap.)
+
+Marker Beetles {1}{G}{G}
+Creature — Insect 2/3
+When this creature dies, target creature gets +1/+1 until end of turn.
+{2}, Sacrifice this creature: Draw a card.
+
+Marketwatch Phantom {1}{W}
+Creature — Spirit Detective 2/2
+Whenever another creature you control with power 2 or less enters, this creature gains flying until end of turn.
+
+Markov Baron {2}{B}
+Creature — Vampire Noble 2/2
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Lifelink
+Other Vampires you control get +1/+1.
+Madness {2}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Markov Blademaster {1}{R}{R}
+Creature — Vampire Warrior 1/1
+Double strike (This creature deals both first-strike and regular combat damage.)
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+
+Markov Crusader {4}{B}
+Creature — Vampire Knight 4/3
+Lifelink
+This creature has haste as long as you control another Vampire.
+
+Markov Dreadknight {3}{B}{B}
+Creature — Vampire Knight 3/3
+Flying
+{2}{B}, Discard a card: Put two +1/+1 counters on this creature.
+
+Markov Patrician {2}{B}
+Creature — Vampire 3/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Markov Purifier {1}{W}{B}
+Creature — Vampire Cleric 2/3
+Lifelink
+At the beginning of your end step, if you gained life this turn, you may pay {2}. If you do, draw a card.
+
+Markov Retribution {2}{R}
+Sorcery
+Choose one or both —
+• Creatures you control get +1/+0 until end of turn.
+• Target Vampire you control deals damage equal to its power to another target creature.
+
+Markov Waltzer {2}{R}{W}
+Creature — Vampire 1/3
+Flying, haste
+At the beginning of combat on your turn, up to two target creatures you control each get +1/+0 until end of turn.
+
+Markov Warlord {5}{R}
+Creature — Vampire Warrior 4/4
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+When this creature enters, up to two target creatures can't block this turn.
+
+Marneus Calgar {2}{W}{U}{B}
+Legendary Creature — Astartes Warrior 3/5
+Double strike
+Master Tactician — Whenever one or more tokens you control enter, draw a card.
+Chapter Master — {6}: Create two 2/2 white Astartes Warrior creature tokens with vigilance.
+
+Marrow Bats {4}{B}
+Creature — Bat Skeleton 4/1
+Flying
+Pay 4 life: Regenerate this creature.
+
+Marrow Shards {W/P}
+Instant
+({W/P} can be paid with either {W} or 2 life.)
+Marrow Shards deals 1 damage to each attacking creature.
+
+Marsh Boa {G}
+Creature — Snake 1/1
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Marsh Casualties {B}{B}
+Sorcery
+Kicker {3} (You may pay an additional {3} as you cast this spell.)
+Creatures target player controls get -1/-1 until end of turn. If this spell was kicked, those creatures get -2/-2 until end of turn instead.
+
+Marsh Crocodile {2}{U}{B}
+Creature — Crocodile 4/4
+When this creature enters, return a blue or black creature you control to its owner's hand.
+When this creature enters, each player discards a card.
+
+Marsh Flitter {3}{B}
+Creature — Faerie Rogue 1/1
+Flying
+When this creature enters, create two 1/1 black Goblin Rogue creature tokens.
+Sacrifice a Goblin: This creature has base power and toughness 3/3 until end of turn.
+
+Marsh Gas {B}
+Instant
+All creatures get -2/-0 until end of turn.
+
+Marsh Goblins {B}{R}
+Creature — Goblin 1/1
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Marsh Lurker {3}{B}
+Creature — Beast 3/2
+Sacrifice a Swamp: This creature gains fear until end of turn. (It can't be blocked except by artifact creatures and/or black creatures.)
+
+Marsh Threader {1}{W}
+Creature — Kor Scout 2/1
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Marsh Viper {3}{G}
+Creature — Snake 1/2
+Whenever this creature deals damage to a player, that player gets two poison counters. (A player with ten or more poison counters loses the game.)
+
+Marshal of Zhalfir {W}{U}
+Creature — Human Knight 2/2
+Other Knights you control get +1/+1.
+{W}{U}, {T}: Tap another target creature.
+
+Marshal's Anthem {2}{W}{W}
+Enchantment
+Multikicker {1}{W} (You may pay an additional {1}{W} any number of times as you cast this spell.)
+Creatures you control get +1/+1.
+When this enchantment enters, return up to X target creature cards from your graveyard to the battlefield, where X is the number of times this enchantment was kicked.
+
+Marshaling Cry {1}{W}{W}
+Sorcery
+Creatures you control get +1/+1 and gain vigilance until end of turn.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+Flashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Marshdrinker Giant {3}{G}{G}
+Creature — Giant Warrior 4/3
+When this creature enters, destroy target Island or Swamp an opponent controls.
+
+Marshmist Titan {6}{B}
+Creature — Giant 4/5
+This spell costs {X} less to cast, where X is your devotion to black. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
+
+Martial Coup {X}{W}{W}
+Sorcery
+Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures.
+
+Martial Glory {R}{W}
+Instant
+Target creature gets +3/+0 until end of turn.
+Target creature gets +0/+3 until end of turn.
+
+Martial Law {2}{W}{W}
+Enchantment
+At the beginning of your upkeep, detain target creature an opponent controls. (Until your next turn, that creature can't attack or block and its activated abilities can't be activated.)
+
+Martok, Hero of the Empire {2}{W}
+Legendary Creature — Klingon Warrior 2/2
+Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn.
+
+Martyr for the Cause {1}{W}
+Creature — Human Soldier 2/2
+When this creature dies, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Martyr of Dusk {1}{W}
+Creature — Vampire Soldier 2/1
+When this creature dies, create a 1/1 white Vampire creature token with lifelink.
+
+Martyr's Soul {2}{W}
+Creature — Spirit Soldier 3/2
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this creature enters, if you control no tapped lands, put two +1/+1 counters on it.
+
+Martyred Rusalka {W}
+Creature — Spirit 1/1
+{W}, Sacrifice a creature: Target creature can't attack this turn.
+
+Marvelous Melee {4}{R}
+Instant
+Marvelous Melee deals 6 damage to target creature.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Marwyn, the Nurturer {2}{G}
+Legendary Creature — Elf Druid 1/1
+Whenever another Elf you control enters, put a +1/+1 counter on Marwyn.
+{T}: Add an amount of {G} equal to Marwyn's power.
+
+Mascot Exhibition {7}
+Sorcery — Lesson
+Create a 2/1 white and black Inkling creature token with flying, a 3/2 red and white Spirit creature token, and a 4/4 blue and red Elemental creature token.
+
+Mascot Interception {3}{R}
+Sorcery
+This spell costs {3} less to cast if it targets a creature token.
+Gain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn.
+
+Mask of Avacyn {2}
+Artifact — Equipment
+Equipped creature gets +1/+2 and has hexproof. (It can't be the target of spells or abilities your opponents control.)
+Equip {3}
+
+Mask of Griselbrand {1}{B}{B}
+Legendary Artifact — Equipment
+Equipped creature has flying and lifelink.
+Whenever equipped creature dies, you may pay X life, where X is its power. If you do, draw X cards.
+Equip {3}
+
+Mask of Immolation {1}{R}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 red Elemental creature token, then attach this Equipment to it.
+Equipped creature has "Sacrifice this creature: It deals 1 damage to any target."
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mask of Law and Grace {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has protection from black and from red.
+
+Mask of Riddles {U}{B}
+Artifact — Equipment
+Equipped creature has fear. (It can't be blocked except by artifact creatures and/or black creatures.)
+Whenever equipped creature deals combat damage to a player, you may draw a card.
+Equip {2}
+
+Mask of the Jadecrafter {2}
+Artifact
+{X}, {T}, Sacrifice this artifact: Create an X/X colorless Golem artifact creature token. Activate only as a sorcery.
+Unearth {2}{G} ({2}{G}: Return this card from your graveyard to the battlefield. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Masked Admirers {2}{G}{G}
+Creature — Elf Shaman 3/2
+When this creature enters, draw a card.
+Whenever you cast a creature spell, you may pay {G}{G}. If you do, return this card from your graveyard to your hand.
+
+Masked Bandits {3}{B}{R}{G}
+Creature — Raccoon Rogue 5/5
+Vigilance
+Menace (This creature can't be blocked except by two or more creatures.)
+{2}, Exile this card from your hand: Target land gains "{T}: Add {B}, {R}, or {G}" until this card is cast from exile. You may cast this card for as long as it remains exiled.
+
+Masked Blackguard {1}{B}
+Creature — Human Rogue 2/1
+Flash (You may cast this spell any time you could cast an instant.)
+{2}{B}: This creature gets +1/+1 until end of turn.
+
+Masked Vandal {1}{G}
+Creature — Shapeshifter 1/3
+Changeling (This card is every creature type.)
+When this creature enters, you may exile a creature card from your graveyard. If you do, exile target artifact or enchantment an opponent controls.
+
+Mass Appeal {2}{U}
+Sorcery
+Draw a card for each Human you control.
+
+Mass Calcify {5}{W}{W}
+Sorcery
+Destroy all nonwhite creatures.
+
+Mass Manipulation {X}{X}{U}{U}{U}{U}
+Sorcery
+Gain control of X target creatures and/or planeswalkers.
+
+Mass Production {5}{W}
+Sorcery
+Create four 1/1 colorless Soldier artifact creature tokens.
+
+Mass of Ghouls {3}{B}{B}
+Creature — Zombie Warrior 5/3
+
+Massive Might {G}
+Instant
+Target creature gets +2/+2 and gains trample until end of turn.
+
+Massive Raid {1}{R}{R}
+Instant
+Massive Raid deals damage to any target equal to the number of creatures you control.
+
+Master Decoy {1}{W}
+Creature — Human Soldier 1/2
+{W}, {T}: Tap target creature.
+
+Master Skald {4}{W}
+Creature — Dwarf Warrior 4/4
+When this creature enters, you may exile a creature card from your graveyard. If you do, return target artifact or enchantment card from your graveyard to your hand.
+
+Master Thief {2}{U}{U}
+Creature — Human Rogue 2/2
+When this creature enters, gain control of target artifact for as long as you control this creature.
+
+Master Transmuter {3}{U}
+Artifact Creature — Human Artificer 1/2
+{U}, {T}, Return an artifact you control to its owner's hand: You may put an artifact card from your hand onto the battlefield.
+
+Master Trinketeer {2}{W}
+Creature — Dwarf Artificer 3/2
+Servos and Thopters you control get +1/+1.
+{3}{W}: Create a 1/1 colorless Servo artifact creature token.
+
+Master of Dark Rites {B}
+Creature — Vampire Cleric 1/1
+{T}, Sacrifice another creature: Add {B}{B}{B}. Spend this mana only to cast Vampire, Cleric, and/or Demon spells.
+
+Master of Diversion {2}{W}
+Creature — Human Scout 2/2
+Whenever this creature attacks, tap target creature defending player controls.
+
+Master of Pearls {1}{W}
+Creature — Human Monk 2/2
+Morph {3}{W}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, creatures you control get +2/+2 until end of turn.
+
+Master of Waves {3}{U}
+Creature — Merfolk Wizard 2/1
+Protection from red
+Elemental creatures you control get +1/+1.
+When this creature enters, create a number of 1/0 blue Elemental creature tokens equal to your devotion to blue. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)
+
+Master of the Feast {1}{B}{B}
+Enchantment Creature — Demon 5/5
+Flying
+At the beginning of your upkeep, each opponent draws a card.
+
+Master of the Pearl Trident {U}{U}
+Creature — Merfolk 2/2
+Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)
+
+Master the Way {3}{U}{R}
+Sorcery
+Draw a card. Master the Way deals damage to any target equal to the number of cards in your hand.
+
+Master's Call {2}{W}
+Instant
+Create two 1/1 colorless Myr artifact creature tokens.
+
+Master's Guidance {2}{G}
+Enchantment
+Whenever you attack with two or more legendary creatures, put a +1/+1 counter on each of up to two target attacking creatures.
+At the beginning of your end step, if you control a creature with power 4 or greater, draw a card.
+
+Masterful Replication {5}{U}
+Instant
+Choose one —
+• Create two 3/3 colorless Golem artifact creature tokens.
+• Choose target artifact you control. Each other artifact you control becomes a copy of that artifact until end of turn.
+
+Mastermind Plum {2}{B}
+Legendary Creature — Human Wizard 2/2
+Whenever Mastermind Plum attacks, exile up to one target card from a graveyard. If an artifact card was exiled this way, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Whenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and you lose 1 life.
+
+Mastermind's Acquisition {2}{B}{B}
+Sorcery
+Choose one —
+• Search your library for a card, put it into your hand, then shuffle.
+• Put a card you own from outside the game into your hand.
+
+Masterwork of Ingenuity {1}
+Artifact — Equipment
+You may have this Equipment enter as a copy of any Equipment on the battlefield.
+
+Mastery of the Unseen {1}{W}
+Enchantment
+Whenever a permanent you control is turned face up, you gain 1 life for each creature you control.
+{3}{W}: Manifest the top card of your library. (Put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+
+Masticore {4}
+Artifact Creature — Masticore 4/4
+At the beginning of your upkeep, sacrifice this creature unless you discard a card.
+{2}: This creature deals 1 damage to target creature.
+{2}: Regenerate this creature.
+
+Matca Rioters {2}{G}
+Creature — Human Warrior */*
+Domain — Matca Rioters's power and toughness are each equal to the number of basic land types among lands you control.
+
+Match the Odds {2}{G}
+Sorcery — Lesson
+Create a 1/1 white Ally creature token. Put a +1/+1 counter on it for each creature your opponents control.
+
+Matt Murdock, Justice Seeker {1}{W}
+Legendary Creature — Human Advisor Hero 2/2
+At the beginning of combat on your turn, you may pay {1}. When you do, put a +1/+1 counter on target creature you control.
+Each creature you control with a counter on it has ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+
+Maturation Chamber {1}{W}
+Artifact
+Whenever you cast an artifact spell, put a charge counter on this artifact.
+{4}, {T}: Create a 1/1 colorless Borg artifact creature token for each charge counter on this artifact. Activate only as a sorcery.
+
+Mauhúr, Uruk-hai Captain {B}{R}
+Legendary Creature — Orc Soldier 2/2
+Menace
+If one or more +1/+1 counters would be put on an Army, Goblin, or Orc you control, that many plus one +1/+1 counters are put on it instead.
+
+Maul Splicer {6}{G}
+Creature — Phyrexian Human Artificer 1/1
+When this creature enters, create two 3/3 colorless Phyrexian Golem artifact creature tokens.
+Golem creatures you control have trample.
+
+Maul of the Skyclaves {2}{W}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +2/+2 and has flying and first strike.(It deals combat damage before creatures without first strike.)
+Equip {2}{W}{W}
+
+Maulfist Doorbuster {3}{R}
+Creature — Human Warrior 4/2
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}. If you do, target creature can't block this turn.
+
+Maulfist Revolutionary {1}{G}{G}
+Creature — Human Warrior 3/3
+Trample
+When this creature enters or dies, for each kind of counter on target permanent or player, give that permanent or player another counter of that kind.
+
+Maulfist Squad {3}{B}
+Creature — Human Artificer 3/1
+Menace
+Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)
+
+Mausoleum Guard {3}{W}
+Creature — Human Scout 2/2
+When this creature dies, create two 1/1 white Spirit creature tokens with flying.
+
+Mausoleum Harpy {4}{B}
+Creature — Harpy 3/3
+Flying
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+Whenever another creature you control dies, if you have the city's blessing, put a +1/+1 counter on this creature.
+
+Mausoleum Wanderer {U}
+Creature — Spirit 1/1
+Flying
+Whenever another Spirit you control enters, this creature gets +1/+1 until end of turn.
+Sacrifice this creature: Counter target instant or sorcery spell unless its controller pays {X}, where X is this creature's power.
+
+Maverick Thopterist {3}{U}{R}
+Creature — Human Artificer 2/2
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.
+
+Mavren Fein, Dusk Apostle {2}{W}
+Legendary Creature — Vampire Cleric 2/2
+Whenever one or more nontoken Vampires you control attack, create a 1/1 white Vampire creature token with lifelink.
+
+Maw of Kozilek {3}{R}
+Creature — Eldrazi Drone 2/5
+Devoid (This card has no color.)
+{C}: This creature gets +2/-2 until end of turn. ({C} represents colorless mana.)
+
+Maw of the Mire {4}{B}
+Sorcery
+Destroy target land. You gain 4 life.
+
+Maw of the Obzedat {3}{W}{B}
+Creature — Thrull 3/3
+Sacrifice a creature: Creatures you control get +1/+1 until end of turn.
+
+Mawcor {3}{U}{U}
+Creature — Beast 3/3
+Flying
+{T}: This creature deals 1 damage to any target.
+
+Maximize Altitude {U}
+Sorcery
+Target creature gets +1/+1 and gains flying until end of turn.
+Jump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)
+
+Maximize Velocity {R}
+Sorcery
+Target creature gets +1/+1 and gains haste until end of turn.
+Jump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)
+
+Maximus, Knight Apparent {3}{R}
+Legendary Creature — Human Knight 4/4
+Trample
+When Maximus enters, you may search your library for an Equipment card with mana value 2, reveal it, put it into your hand, then shuffle.
+{1}, Sacrifice an artifact: You get {E}{E} (two energy counters).
+
+Mayael the Anima {R}{G}{W}
+Legendary Creature — Elf Shaman 2/3
+{3}{R}{G}{W}, {T}: Look at the top five cards of your library. You may put a creature card with power 5 or greater from among them onto the battlefield. Put the rest on the bottom of your library in any order.
+
+Mayael's Aria {R}{G}{W}
+Enchantment
+At the beginning of your upkeep, put a +1/+1 counter on each creature you control if you control a creature with power 5 or greater. Then you gain 10 life if you control a creature with power 10 or greater. Then you win the game if you control a creature with power 20 or greater.
+
+Maze Abomination {5}{B}
+Creature — Elemental 4/5
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Multicolored creatures you control have deathtouch.
+
+Maze Behemoth {5}{G}
+Creature — Elemental 5/4
+Trample
+Multicolored creatures you control have trample.
+
+Maze Glider {5}{U}
+Creature — Elemental 3/5
+Flying
+Multicolored creatures you control have flying.
+
+Maze Rusher {5}{R}
+Creature — Elemental 6/3
+Haste
+Multicolored creatures you control have haste.
+
+Maze Sentinel {5}{W}
+Creature — Elemental 3/6
+Vigilance
+Multicolored creatures you control have vigilance.
+
+Maze Skullbomb {1}
+Artifact
+{1}, Sacrifice this artifact: Draw a card.
+{2}{G}, Sacrifice this artifact: Target creature you control gets +3/+3 and gains trample until end of turn. Draw a card. Activate only as a sorcery.
+
+Maze's End
+Land
+This land enters tapped.
+{T}: Add {C}.
+{3}, {T}, Return this land to its owner's hand: Search your library for a Gate card, put it onto the battlefield, then shuffle. If you control ten or more Gates with different names, you win the game.
+
+Mazemind Tome {2}
+Artifact — Book
+{T}, Put a page counter on this artifact: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+{2}, {T}, Put a page counter on this artifact: Draw a card.
+When there are four or more page counters on this artifact, exile it. If you do, you gain 4 life.
+
+Mazirek, Kraul Death Priest {3}{B}{G}
+Legendary Creature — Insect Shaman 2/2
+Flying
+Whenever a player sacrifices another permanent, put a +1/+1 counter on each creature you control.
+
+McCoy, Not a Bricklayer {3}{G}{W}
+Legendary Creature — Human Doctor 0/4
+Whenever McCoy or another Doctor you control enters, put a +1/+1 counter on each creature you control.
+Creatures you control with counters on them have lifelink.
+
+Meadowboon {2}{W}{W}
+Creature — Elemental 3/3
+When this creature leaves the battlefield, put a +1/+1 counter on each creature target player controls.
+Evoke {3}{W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Meandering River
+Land
+This land enters tapped.
+{T}: Add {W} or {U}.
+
+Measure of Wickedness {3}{B}
+Enchantment
+At the beginning of your end step, sacrifice this enchantment and you lose 8 life.
+Whenever another card is put into your graveyard from anywhere, target opponent gains control of this enchantment.
+
+Mechanical Glider {1}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature has flying. (It can't be blocked except by creatures with flying or reach.)
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Meddling Youths {3}{R}{W}
+Creature — Human Detective 4/5
+Haste
+Whenever you attack with three or more creatures, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Medicine Bag {3}
+Artifact
+{1}, {T}, Discard a card: Regenerate target creature.
+
+Meditation Puzzle {3}{W}{W}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+You gain 8 life.
+
+Medusa, Inhuman Queen {2}{G}
+Legendary Creature — Inhuman Noble Hero 2/2
+Reach, vigilance
+Whenever a player casts a noncreature spell, put a +1/+1 counter on Medusa.
+
+Megantic Sliver {5}{G}
+Creature — Sliver 3/3
+Sliver creatures you control get +3/+3.
+
+Megatog {4}{R}{R}
+Creature — Atog 3/4
+Sacrifice an artifact: This creature gets +3/+3 and gains trample until end of turn.
+
+Megrim {2}{B}
+Enchantment
+Whenever an opponent discards a card, this enchantment deals 2 damage to that player.
+
+Mek'leth Berserker {3}{R}
+Creature — Klingon Berserker 4/3
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Melancholy {2}{B}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+At the beginning of your upkeep, sacrifice this Aura unless you pay {B}.
+
+Meldweb Curator {3}{U}
+Creature — Phyrexian Wizard 3/4
+When this creature enters, put up to one target instant or sorcery card from your graveyard on top of your library.
+
+Meldweb Strider {4}{U}
+Artifact — Vehicle 5/5
+Vigilance
+This Vehicle enters with an oil counter on it.
+Remove an oil counter from this Vehicle: It becomes an artifact creature until end of turn.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Melesse Spirit {3}{W}{W}
+Creature — Angel Spirit 3/3
+Flying, protection from black
+
+Meletis Astronomer {1}{U}
+Creature — Human Wizard 1/3
+Heroic — Whenever you cast a spell that targets this creature, look at the top three cards of your library. You may reveal an enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+
+Meloku the Clouded Mirror {4}{U}
+Legendary Creature — Moonfolk Wizard 2/4
+Flying
+{1}, Return a land you control to its owner's hand: Create a 1/1 blue Illusion creature token with flying.
+
+Memnarch {7}
+Legendary Artifact Creature — Wizard 4/5
+{1}{U}{U}: Target permanent becomes an artifact in addition to its other types. (This effect lasts indefinitely.)
+{3}{U}: Gain control of target artifact. (This effect lasts indefinitely.)
+
+Memnarch, the Warden {10}
+Legendary Artifact Creature — Wizard 8/9
+Indestructible
+When Memnarch enters, create two 1/1 colorless Myr artifact creature tokens.
+Whenever Memnarch attacks, draw a card for each artifact you control.
+
+Memnite {0}
+Artifact Creature — Construct 1/1
+
+Memorial to Folly
+Land
+This land enters tapped.
+{T}: Add {B}.
+{2}{B}, {T}, Sacrifice this land: Return target creature card from your graveyard to your hand.
+
+Memorial to Genius
+Land
+This land enters tapped.
+{T}: Add {U}.
+{4}{U}, {T}, Sacrifice this land: Draw two cards.
+
+Memorial to Glory
+Land
+This land enters tapped.
+{T}: Add {W}.
+{3}{W}, {T}, Sacrifice this land: Create two 1/1 white Soldier creature tokens.
+
+Memorial to War
+Land
+This land enters tapped.
+{T}: Add {R}.
+{4}{R}, {T}, Sacrifice this land: Destroy target land.
+
+Memory Drain {2}{U}{U}
+Instant
+Counter target spell. Scry 2.
+
+Memory Erosion {1}{U}{U}
+Enchantment
+Whenever an opponent casts a spell, that player mills two cards.
+
+Memory Plunder {U/B}{U/B}{U/B}{U/B}
+Instant
+You may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost.
+
+Memory Vampire {4}{U}{B}
+Creature — Vampire Detective 4/4
+Flying
+Whenever this creature deals combat damage to a player, any number of target players each mill that many cards. Then you may collect evidence 9. When you do, you may cast target nonland card from defending player's graveyard without paying its mana cost.
+
+Memory Worm {1}{R}
+Creature — Alien Worm 1/1
+Paradox — Whenever you cast a spell from anywhere other than your hand, this creature deals 2 damage to target player. That player discards a card, then draws a card. Put a +1/+1 counter on this creature.
+
+Memory's Journey {1}{U}
+Instant
+Target player shuffles up to three target cards from their graveyard into their library.
+Flashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mending Touch {G}
+Instant
+Regenerate target creature.
+
+Meneldor, Swift Savior {3}{U}
+Legendary Creature — Bird Soldier 3/3
+Flying
+Whenever Meneldor deals combat damage to a player, exile up to one target creature you own, then return it to the battlefield under your control.
+
+Meng Huo's Horde {4}{G}
+Creature — Human Soldier 4/5
+
+Meng Huo, Barbarian King {3}{G}{G}
+Legendary Creature — Human Barbarian Soldier 4/4
+Other green creatures you control get +1/+1.
+
+Mental Agony {3}{B}
+Sorcery
+Target player discards two cards and loses 2 life.
+
+Mental Discipline {1}{U}{U}
+Enchantment
+{1}{U}, Discard a card: Draw a card.
+
+Mental Journey {4}{U}{U}
+Instant
+Draw three cards.
+Basic landcycling {1}{U} ({1}{U}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Mental Misstep {U/P}
+Instant
+({U/P} can be paid with either {U} or 2 life.)
+Counter target spell with mana value 1.
+
+Mental Note {U}
+Instant
+Mill two cards.
+Draw a card.
+
+Mephitic Draught {1}{B}
+Artifact
+When this artifact enters or is put into a graveyard from the battlefield, you draw a card and you lose 1 life.
+
+Mephitic Vapors {2}{B}
+Sorcery
+All creatures get -1/-1 until end of turn.
+Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Mer-Ek Nightblade {3}{B}
+Creature — Orc Assassin 2/3
+Outlast {B} ({B}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)
+Each creature you control with a +1/+1 counter on it has deathtouch.
+
+Mercadia's Downfall {2}{R}
+Instant
+Each attacking creature gets +1/+0 until end of turn for each nonbasic land defending player controls.
+
+Mercadian Atlas {5}
+Artifact — Book
+At the beginning of your end step, if you didn't play a land this turn, you may draw a card.
+
+Mercenary Knight {2}{B}
+Creature — Human Mercenary Knight 4/4
+When this creature enters, sacrifice it unless you discard a creature card.
+
+Merchant Scroll {1}{U}
+Sorcery
+Search your library for a blue instant card, reveal that card, put it into your hand, then shuffle.
+
+Merchant of Secrets {2}{U}
+Creature — Human Wizard 1/1
+When this creature enters, draw a card.
+
+Merchant of Venom {3}{B}
+Creature — Cat Warlock 1/1
+Menace
+When this creature enters, each player sacrifices a creature of their choice.
+Whenever a player sacrifices a permanent, put a +1/+1 counter on this creature.
+
+Merchant of the Vale {2}{R}
+Creature — Human Peasant 2/3
+{2}{R}, Discard a card: Draw a card.
+//
+Haggle {R}
+Instant — Adventure
+You may discard a card. If you do, draw a card. (Then exile this card. You may cast the creature later from exile.)
+
+Merchant's Dockhand {1}
+Artifact Creature — Construct 1/2
+{3}{U}, {T}, Tap X untapped artifacts you control: Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
+
+Merciless Eviction {4}{W}{B}
+Sorcery
+Choose one —
+• Exile all artifacts.
+• Exile all creatures.
+• Exile all enchantments.
+• Exile all planeswalkers.
+
+Merciless Executioner {2}{B}
+Creature — Orc Warrior 3/1
+When this creature enters, each player sacrifices a creature of their choice.
+
+Merciless Javelineer {2}{B}{R}
+Creature — Minotaur Warrior 4/2
+{2}, Discard a card: Put a -1/-1 counter on target creature. That creature can't block this turn.
+
+Merciless Repurposing {4}{B}{B}
+Instant
+Exile target creature. Incubate 3. (Create an Incubator token with three +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Merciless Resolve {2}{B}
+Instant
+As an additional cost to cast this spell, sacrifice a creature or land.
+Draw two cards.
+
+Mercurial Chemister {3}{U}{R}
+Creature — Human Wizard 2/3
+{U}, {T}: Draw two cards.
+{R}, {T}, Discard a card: This creature deals damage to target creature equal to the discarded card's mana value.
+
+Mercurial Geists {2}{U}{R}
+Creature — Spirit 1/3
+Flying
+Whenever you cast an instant or sorcery spell, this creature gets +3/+0 until end of turn.
+
+Mercurial Kite {3}{U}
+Creature — Bird 2/2
+Flying
+Whenever this creature deals combat damage to a creature, tap that creature. That creature doesn't untap during its controller's next untap step.
+
+Mercurial Pretender {4}{U}
+Creature — Shapeshifter 0/0
+You may have this creature enter as a copy of a creature you control, except it has "{2}{U}{U}: Return this creature to its owner's hand."
+
+Merfolk Branchwalker {1}{G}
+Creature — Merfolk Scout 2/1
+When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+
+Merfolk Coralsmith {2}{U}
+Creature — Merfolk 2/3
+{1}: This creature gets +1/-1 until end of turn.
+When this creature dies, scry 2.
+
+Merfolk Falconer {3}{U}{U}
+Creature — Merfolk Wizard 4/4
+Flying
+Whenever you cast a kicked spell, scry 2.
+
+Merfolk Mesmerist {1}{U}
+Creature — Merfolk Wizard 1/2
+{U}, {T}: Target player mills two cards.
+
+Merfolk Mistbinder {G}{U}
+Creature — Merfolk Shaman 2/2
+Other Merfolk you control get +1/+1.
+
+Merfolk Observer {1}{U}
+Creature — Merfolk Rogue 2/1
+When this creature enters, look at the top card of target player's library.
+
+Merfolk Pupil {1}{U}
+Creature — Merfolk Wizard 1/1
+When this creature enters, draw a card, then discard a card.
+{1}{U}, Exile this card from your graveyard: Draw a card, then discard a card.
+
+Merfolk Seastalkers {3}{U}
+Creature — Merfolk Scout 2/3
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+{2}{U}: Tap target creature without flying.
+
+Merfolk Secretkeeper {U}
+Creature — Merfolk Wizard 0/4
+//
+Venture Deeper {U}
+Sorcery — Adventure
+Target player mills four cards. (Then exile this card. You may cast the creature later from exile.)
+
+Merfolk Seer {2}{U}
+Creature — Merfolk Wizard 2/2
+When this creature dies, you may pay {1}{U}. If you do, draw a card.
+
+Merfolk Skyscout {2}{U}{U}
+Creature — Merfolk Scout 2/3
+Flying
+Whenever this creature attacks or blocks, untap target permanent.
+
+Merfolk Sovereign {1}{U}{U}
+Creature — Merfolk Noble 2/2
+Other Merfolk creatures you control get +1/+1.
+{T}: Target Merfolk creature can't be blocked this turn.
+
+Merfolk Thaumaturgist {2}{U}
+Creature — Merfolk Wizard 1/2
+{T}: Switch target creature's power and toughness until end of turn.
+
+Merfolk Traders {1}{U}
+Creature — Merfolk 1/2
+When this creature enters, draw a card, then discard a card.
+
+Merfolk Trickster {U}{U}
+Creature — Merfolk Wizard 2/2
+Flash
+When this creature enters, tap target creature an opponent controls. It loses all abilities until end of turn.
+
+Merfolk of the Depths {4}{G/U}{G/U}
+Creature — Merfolk Soldier 4/2
+Flash (You may cast this spell any time you could cast an instant.)
+
+Merfolk of the Pearl Trident {U}
+Creature — Merfolk 1/1
+
+Meria's Outrider {4}{R}
+Creature — Elf Archer 4/4
+Reach
+Domain — When this creature enters, it deals damage to each opponent equal to the number of basic land types among lands you control.
+
+Meria, Scholar of Antiquity {1}{R}{G}
+Legendary Creature — Elf Artificer 3/3
+Tap an untapped nontoken artifact you control: Add {G}.
+Tap two untapped nontoken artifacts you control: Exile the top card of your library. You may play it this turn.
+
+Meriadoc Brandybuck {1}{G}
+Legendary Creature — Halfling Citizen 2/2
+Whenever one or more Halflings you control attack a player, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Merrow Bonegnawer {B}
+Creature — Merfolk Rogue 1/1
+{T}: Target player exiles a card from their graveyard.
+Whenever you cast a black spell, you may untap this creature.
+
+Merrow Commerce {1}{U}
+Kindred Enchantment — Merfolk
+At the beginning of your end step, untap all Merfolk you control.
+
+Merrow Harbinger {3}{U}
+Creature — Merfolk Wizard 2/3
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+When this creature enters, you may search your library for a Merfolk card, reveal it, then shuffle and put that card on top.
+
+Merrow Levitator {3}{U}
+Creature — Merfolk Wizard 2/3
+{T}: Target creature gains flying until end of turn.
+Whenever you cast a blue spell, you may untap this creature.
+
+Merrow Reejerey {2}{U}
+Creature — Merfolk Soldier 2/2
+Other Merfolk creatures you control get +1/+1.
+Whenever you cast a Merfolk spell, you may tap or untap target permanent.
+
+Merrow Witsniper {U}
+Creature — Merfolk Rogue 1/1
+When this creature enters, target player mills a card.
+
+Merry Bards {2}{R}
+Creature — Human Bard 3/2
+When this creature enters, you may pay {1}. When you do, create a Young Hero Role token attached to target creature you control. (If you control another Role on it, put that one into the graveyard. Enchanted creature has "Whenever this creature attacks, if its toughness is 3 or less, put a +1/+1 counter on it.")
+
+Mesa Cavalier {2}{W}
+Creature — Human Knight 2/1
+Flying
+When this creature enters, you gain 2 life.
+
+Mesa Enchantress {1}{W}{W}
+Creature — Human Druid 0/2
+Whenever you cast an enchantment spell, you may draw a card.
+
+Mesa Falcon {1}{W}
+Creature — Bird 1/1
+Flying
+{1}{W}: This creature gets +0/+1 until end of turn.
+
+Mesa Unicorn {1}{W}
+Creature — Unicorn 2/2
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Mesmeric Fiend {1}{B}
+Creature — Nightmare Horror 1/1
+When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+
+Mesmeric Trance {1}{U}{U}
+Enchantment
+Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+{U}, Discard a card: Draw a card.
+
+Mesmerizing Benthid {3}{U}{U}
+Creature — Octopus 4/5
+When this creature enters, create two 0/2 blue Illusion creature tokens with "Whenever this token blocks a creature, that creature doesn't untap during its controller's next untap step."
+This creature has hexproof as long as you control an Illusion.
+
+Mesmerizing Dose {1}{U}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature, then proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+Enchanted creature doesn't untap during its controller's untap step.
+
+Messenger Drake {3}{U}{U}
+Creature — Drake 3/3
+Flying
+When this creature dies, draw a card.
+
+Messenger Falcons {2}{G/U}{W}
+Creature — Bird 2/2
+Flying
+When this creature enters, draw a card.
+
+Messenger's Speed {R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has trample and haste.
+
+Metal Fatigue {2}{W}
+Instant
+Tap all artifacts.
+
+Metallic Mastery {2}{R}
+Sorcery
+Gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn.
+
+Metallic Sliver {1}
+Artifact Creature — Sliver 1/1
+
+Metallurgeon {1}{W}
+Artifact Creature — Human Artificer 1/2
+{W}, {T}: Regenerate target artifact.
+
+Metallurgic Summonings {3}{U}{U}
+Enchantment
+Whenever you cast an instant or sorcery spell, create an X/X colorless Construct artifact creature token, where X is that spell's mana value.
+{3}{U}{U}, Exile this enchantment: Return all instant and sorcery cards from your graveyard to your hand. Activate only if you control six or more artifacts.
+
+Metalwork Colossus {11}
+Artifact Creature — Construct 10/10
+This spell costs {X} less to cast, where X is the total mana value of noncreature artifacts you control.
+Sacrifice two artifacts: Return this card from your graveyard to your hand.
+
+Metamorphic Wurm {3}{G}{G}
+Creature — Elephant Wurm 3/3
+Threshold — This creature gets +4/+4 as long as there are seven or more cards in your graveyard.
+
+Metamorphosis {G}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Add X mana of any one color, where X is 1 plus the sacrificed creature's mana value. Spend this mana only to cast creature spells.
+
+Metathran Soldier {1}{U}
+Creature — Metathran Soldier 1/1
+This creature can't be blocked.
+
+Metathran Zombie {1}{U}
+Creature — Metathran Zombie 1/1
+{B}: Regenerate this creature.
+
+Methods of the Mighty {3}{W}
+Instant
+Choose one or more —
+• Destroy target artifact.
+• Destroy target tapped creature.
+• Put a +1/+1 counter on each creature you control.
+
+Metropolis Angel {2}{W}{U}
+Creature — Angel Soldier 3/1
+Flying
+Whenever you attack with one or more creatures with counters on them, draw a card.
+
+Metropolis Reformer {2}{W}
+Creature — Angel Cleric 2/3
+Flying, vigilance
+You have hexproof.
+Whenever this creature is dealt damage, you gain that much life.
+
+Metropolis Sprite {1}{U}
+Creature — Faerie Rogue 1/2
+Flying
+{U}: This creature gets +1/-1 until end of turn.
+
+Miara, Thorn of the Glade {1}{B}
+Legendary Creature — Elf Scout 1/2
+Whenever Miara or another Elf you control dies, you may pay {1} and 1 life. If you do, draw a card.
+Partner (You can have two commanders if both have partner.)
+
+Miasmic Mummy {1}{B}
+Creature — Zombie Jackal 2/2
+When this creature enters, each player discards a card.
+
+Michelangelo, On the Scene {4}{G}{G}
+Legendary Creature — Mutant Ninja Turtle 2/2
+Trample (This creature can deal excess combat damage to the player it's attacking.)
+Michelangelo enters with a +1/+1 counter on him for each land you control.
+When Michelangelo dies, return this card to your hand.
+
+Michiko Konda, Truth Seeker {3}{W}
+Legendary Creature — Human Advisor 2/2
+Whenever a source an opponent controls deals damage to you, that player sacrifices a permanent of their choice.
+
+Midnight Angel Armor {3}{W}{W}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 white Soldier creature token, then attach this Equipment to it.
+Equipped creature gets +3/+3 and has flying and vigilance.
+Equip {3}
+
+Midnight Assassin {2}{B}
+Creature — Vampire Assassin 1/2
+Flying
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Midnight Banshee {3}{B}{B}{B}
+Creature — Spirit 5/5
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+At the beginning of your upkeep, put a -1/-1 counter on each nonblack creature.
+
+Midnight Charm {B}
+Instant
+Choose one —
+• Midnight Charm deals 1 damage to target creature and you gain 1 life.
+• Target creature gains first strike until end of turn.
+• Tap target creature.
+
+Midnight Covenant {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{B}: This creature gets +1/+1 until end of turn."
+
+Midnight Duelist {W}
+Creature — Human Soldier 1/2
+Protection from Vampires
+
+Midnight Entourage {2}{B}{B}
+Creature — Aetherborn Rogue 3/3
+Other Aetherborn you control get +1/+1.
+Whenever this creature or another Aetherborn you control dies, you draw a card and you lose 1 life.
+
+Midnight Guard {2}{W}
+Creature — Human Soldier 2/3
+Whenever another creature enters, untap this creature.
+
+Midnight Haunting {2}{W}
+Instant
+Create two 1/1 white Spirit creature tokens with flying.
+
+Midnight Reaper {2}{B}
+Creature — Zombie Knight 3/2
+Whenever a nontoken creature you control dies, this creature deals 1 damage to you and you draw a card.
+
+Midnight Ritual {X}{2}{B}
+Sorcery
+Exile X target creature cards from your graveyard. For each creature card exiled this way, create a 2/2 black Zombie creature token.
+
+Midnight Scavengers {4}{B}
+Creature — Human Rogue 3/3
+When this creature enters, you may return target creature card with mana value 3 or less from your graveyard to your hand.
+(Melds with Graf Rats.)
+
+Midsummer Revel {3}{G}{G}
+Enchantment
+At the beginning of your upkeep, you may put a verse counter on this enchantment.
+{G}, Sacrifice this enchantment: Create X 3/3 green Beast creature tokens, where X is the number of verse counters on this enchantment.
+
+Midvast Protector {3}{W}
+Creature — Human Wizard 2/3
+When this creature enters, target creature you control gains protection from the color of your choice until end of turn.
+
+Might Beyond Reason {3}{G}
+Instant
+Put two +1/+1 counters on target creature.
+Delirium — Put three +1/+1 counters on that creature instead if there are four or more card types among cards in your graveyard.
+
+Might Weaver {1}{G}
+Creature — Human Wizard 2/1
+{2}: Target red or white creature gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Might of Alara {G}
+Instant
+Domain — Target creature gets +1/+1 until end of turn for each basic land type among lands you control.
+
+Might of Murasa {1}{G}
+Instant
+Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)
+Target creature gets +3/+3 until end of turn. If this spell was kicked, that creature gets +5/+5 until end of turn instead.
+
+Might of Oaks {3}{G}
+Instant
+Target creature gets +7/+7 until end of turn.
+
+Might of Old Krosa {G}
+Instant
+Target creature gets +2/+2 until end of turn. If you cast this spell during your main phase, that creature gets +4/+4 until end of turn instead.
+
+Might of the Ancestors {2}{W}
+Enchantment
+At the beginning of combat on your turn, target creature you control gets +2/+0 and gains vigilance until end of turn.
+
+Might of the Masses {G}
+Instant
+Target creature gets +1/+1 until end of turn for each creature you control.
+
+Might of the Old Ways {1}{G}
+Instant
+Target creature gets +2/+2 until end of turn.
+Coven — Then if you control three or more creatures with different powers, draw a card.
+
+Mightstone {4}
+Artifact
+Attacking creatures get +1/+0.
+
+Mighty Emergence {2}{G}
+Enchantment
+Whenever a creature you control with power 5 or greater enters, you may put two +1/+1 counters on it.
+
+Mighty Leap {1}{W}
+Instant
+Target creature gets +2/+2 and gains flying until end of turn.
+
+Migration Path {3}{G}
+Sorcery
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Migratory Route {3}{W}{U}
+Sorcery
+Create four 1/1 white Bird creature tokens with flying.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Mikokoro, Center of the Sea
+Legendary Land
+{T}: Add {C}.
+{2}, {T}: Each player draws a card.
+
+Miles "Tails" Prower {1}{W}{U}
+Legendary Creature — Fox Artificer 3/1
+Flash
+Flying
+Whenever a Vehicle you control enters, draw a card if it has flying. Otherwise, put a flying counter on it.
+
+Militant Angel {3}{W}{W}
+Creature — Angel 3/4
+Flying, lifelink
+When this creature enters, create a number of 2/2 white Knight creature tokens with vigilance equal to the number of opponents you attacked this turn.
+
+Militant Inquisitor {2}{W}
+Creature — Human Cleric 2/3
+This creature gets +1/+0 for each Equipment you control.
+
+Military Discipline {W}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, enchanted creature gains first strike until end of turn.
+Enchanted creature gets +1/+0.
+
+Militia Rallier {2}{W}
+Creature — Human Soldier 3/3
+This creature can't attack alone.
+Whenever this creature attacks, untap target creature.
+
+Militia's Pride {1}{W}
+Kindred Enchantment — Kithkin
+Whenever a nontoken creature you control attacks, you may pay {W}. If you do, create a 1/1 white Kithkin Soldier creature token that's tapped and attacking.
+
+Millennial Gargoyle {4}
+Artifact Creature — Gargoyle 2/2
+Flying
+
+Millicent, Restless Revenant {5}{W}{U}
+Legendary Creature — Spirit Soldier 4/4
+Affinity for Spirits (This spell costs {1} less to cast for each Spirit you control.)
+Flying
+Whenever Millicent or another nontoken Spirit you control dies or deals combat damage to a player, create a 1/1 white Spirit creature token with flying.
+
+Mimic {2}
+Artifact — Treasure
+{T}, Sacrifice this artifact: Add one mana of any color.
+{2}: This artifact becomes a Shapeshifter artifact creature with base power and toughness 3/3 until end of turn.
+
+Miming Slime {2}{G}
+Sorcery
+Create an X/X green Ooze creature token, where X is the greatest power among creatures you control.
+
+Mina and Denn, Wildborn {2}{R}{G}
+Legendary Creature — Elf Ally 4/4
+You may play an additional land on each of your turns.
+{R}{G}, Return a land you control to its owner's hand: Target creature gains trample until end of turn.
+
+Minas Tirith
+Legendary Land
+Minas Tirith enters tapped unless you control a legendary creature.
+{T}: Add {W}.
+{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn.
+
+Mind Control {3}{U}{U}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+
+Mind Flayer {3}{U}{U}
+Creature — Horror 3/3
+Dominate Monster — When this creature enters, gain control of target creature for as long as you control this creature.
+
+Mind Games {U}
+Instant
+Buyback {2}{U} (You may pay an additional {2}{U} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Tap target artifact, creature, or land.
+
+Mind Harness {U}
+Enchantment — Aura
+Enchant red or green creature
+Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+You control enchanted creature.
+
+Mind Knives {1}{B}
+Sorcery
+Target opponent discards a card at random.
+
+Mind Over Matter {2}{U}{U}{U}{U}
+Enchantment
+Discard a card: You may tap or untap target artifact, creature, or land.
+
+Mind Peel {B}
+Sorcery
+Buyback {2}{B}{B} (You may pay an additional {2}{B}{B} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Target player discards a card.
+
+Mind Rake {2}{B}
+Sorcery
+Target player discards two cards.
+Overload {1}{B} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Mind Ravel {2}{B}
+Sorcery
+Target player discards a card.
+Draw a card at the beginning of the next turn's upkeep.
+
+Mind Sculpt {1}{U}
+Sorcery
+Target opponent mills seven cards.
+
+Mind Shatter {X}{B}{B}
+Sorcery
+Target player discards X cards at random.
+
+Mind Slash {1}{B}{B}
+Enchantment
+{B}, Sacrifice a creature: Target opponent reveals their hand. You choose a card from it. That player discards that card. Activate only as a sorcery.
+
+Mind Sludge {4}{B}
+Sorcery
+Target player discards a card for each Swamp you control.
+
+Mind Spring {X}{U}{U}
+Sorcery
+Draw X cards.
+
+Mind Unbound {4}{U}{U}
+Enchantment
+At the beginning of your upkeep, put a lore counter on this enchantment, then draw a card for each lore counter on this enchantment.
+
+Mind's Eye {5}
+Artifact
+Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.
+
+Mindcrank {2}
+Artifact
+Whenever an opponent loses life, that player mills that many cards. (Damage causes loss of life.)
+
+Mindeye Drake {4}{U}
+Creature — Drake 2/5
+Flying
+When this creature dies, target player mills five cards.
+
+Mindleech Ghoul {1}{B}
+Creature — Zombie 2/2
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, each opponent exiles a card from their hand.
+
+Mindless Automaton {4}
+Artifact Creature — Construct 0/0
+This creature enters with two +1/+1 counters on it.
+{1}, Discard a card: Put a +1/+1 counter on this creature.
+Remove two +1/+1 counters from this creature: Draw a card.
+
+Mindless Null {2}{B}
+Creature — Zombie 2/2
+This creature can't block unless you control a Vampire.
+
+Mindmelter {1}{U}{B}
+Creature — Eldrazi Drone 2/2
+Devoid (This card has no color.)
+This creature can't be blocked.
+{3}{C}: Target opponent exiles a card from their hand. Activate only as a sorcery. ({C} represents colorless mana.)
+
+Mindscour Dragon {4}{U}{U}
+Creature — Dragon 4/4
+Flying
+Whenever this creature deals combat damage to an opponent, target player mills four cards.
+
+Mindslicer {2}{B}{B}
+Creature — Horror 4/3
+When this creature dies, each player discards their hand.
+
+Mindsparker {1}{R}{R}
+Creature — Elemental 3/2
+First strike (This creature deals combat damage before creatures without first strike.)
+Whenever an opponent casts a white or blue instant or sorcery spell, this creature deals 2 damage to that player.
+
+Mindsplice Apparatus {3}{U}
+Artifact
+Flash
+At the beginning of your upkeep, put an oil counter on this artifact.
+Instant and sorcery spells you cast cost {1} less to cast for each oil counter on this artifact.
+
+Mindstab {5}{B}
+Sorcery
+Target player discards three cards.
+Suspend 4—{B} (Rather than cast this card from your hand, you may pay {B} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+
+Mindstatic {3}{U}
+Instant
+Counter target spell unless its controller pays {6}.
+
+Mindswipe {X}{U}{R}
+Instant
+Counter target spell unless its controller pays {X}. Mindswipe deals X damage to that spell's controller.
+
+Mindwarper {2}{B}{B}
+Creature — Spirit 0/0
+This creature enters with three +1/+1 counters on it.
+{2}{B}, Remove a +1/+1 counter from this creature: Target player discards a card. Activate only as a sorcery.
+
+Mindwrack Demon {2}{B}{B}
+Creature — Demon 4/5
+Flying, trample
+When this creature enters, mill four cards.
+Delirium — At the beginning of your upkeep, you lose 4 life unless there are four or more card types among cards in your graveyard.
+
+Mindwrack Harpy {3}{B}
+Enchantment Creature — Harpy 3/2
+Flying
+At the beginning of combat on your turn, each player mills three cards.
+
+Mindwrack Liege {3}{U/R}{U/R}{U/R}
+Creature — Horror 4/4
+Other blue creatures you control get +1/+1.
+Other red creatures you control get +1/+1.
+{U/R}{U/R}{U/R}{U/R}: You may put a blue or red creature card from your hand onto the battlefield.
+
+Mine Bearer {2}{W}
+Creature — Human Soldier 1/1
+{T}, Sacrifice this creature: Destroy target attacking creature.
+
+Minecart Daredevil {2}{R}
+Creature — Dwarf Knight 4/2
+//
+Ride the Rails {1}{R}
+Instant — Adventure
+Target creature gets +2/+1 until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Miner's Bane {4}{R}{R}
+Creature — Elemental 6/3
+{2}{R}: This creature gets +1/+0 and gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Mines of Moria
+Legendary Land
+Mines of Moria enters tapped unless you control a legendary creature.
+{T}: Add {R}.
+{3}{R}, {T}, Exile three cards from your graveyard: Create two Treasure tokens.
+
+Mineshaft Spider {3}{G}
+Creature — Spider 3/4
+Reach
+When this creature enters, you may mill two cards. (You may put the top two cards of your library into your graveyard.)
+
+Minion Missile {1}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature or discard a card.
+Destroy target creature. Minion Missile deals 2 damage to that creature's controller.
+
+Minion Reflector {5}
+Artifact
+Whenever a nontoken creature you control enters, you may pay {2}. If you do, create a token that's a copy of that creature, except it has haste and "At the beginning of the end step, sacrifice this permanent."
+
+Minion of Tevesh Szat {4}{B}{B}{B}
+Creature — Demon Minion 4/4
+At the beginning of your upkeep, this creature deals 2 damage to you unless you pay {B}{B}.
+{T}: Target creature gets +3/-2 until end of turn.
+
+Minion of the Mighty {R}
+Creature — Kobold 0/1
+Menace
+Pack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, you may put a Dragon creature card from your hand onto the battlefield tapped and attacking.
+
+Minion's Return {2}{B}
+Enchantment — Aura
+Flash
+Enchant creature
+When enchanted creature dies, return that card to the battlefield under your control.
+
+Minister of Impediments {2}{W/U}
+Creature — Human Advisor 1/1
+({W/U} can be paid with either {W} or {U}.)
+{T}: Tap target creature.
+
+Minister of Inquiries {U}
+Creature — Vedalken Advisor 1/2
+When this creature enters, you get {E}{E} (two energy counters).
+{T}, Pay {E}: Target player mills three cards.
+
+Minister of Pain {2}{B}
+Creature — Human Shaman 2/3
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, creatures your opponents control get -1/-1 until end of turn.
+
+Ministrant of Obligation {2}{W}
+Creature — Human Cleric 2/1
+Afterlife 2 (When this creature dies, create two 1/1 white and black Spirit creature tokens with flying.)
+
+Minn, Wily Illusionist {1}{U}{U}
+Legendary Creature — Gnome Wizard 1/3
+Whenever you draw your second card each turn, create a 1/1 blue Illusion creature token with "This token gets +1/+0 for each other Illusion you control."
+Whenever an Illusion you control dies, you may put a permanent card with mana value less than or equal to that creature's power from your hand onto the battlefield.
+
+Minor Misstep {U}
+Instant
+Counter target spell with mana value 1 or less.
+
+Minotaur Abomination {4}{B}{B}
+Creature — Zombie Minotaur 4/6
+
+Minotaur Aggressor {6}{R}
+Creature — Minotaur Berserker 6/2
+First strike, haste
+
+Minotaur Illusionist {3}{U}{R}
+Creature — Minotaur Wizard 3/4
+{1}{U}: This creature gains shroud until end of turn. (It can't be the target of spells or abilities.)
+{R}, Sacrifice this creature: It deals damage equal to its power to target creature.
+
+Minotaur Skullcleaver {2}{R}
+Creature — Minotaur Berserker 2/2
+Haste
+When this creature enters, it gets +2/+0 until end of turn.
+
+Minotaur Sureshot {2}{R}
+Creature — Minotaur Archer 2/3
+Reach (This creature can block creatures with flying.)
+{1}{R}: This creature gets +1/+0 until end of turn.
+
+Minotaur Tactician {3}{R}
+Creature — Minotaur 1/1
+Haste
+This creature gets +1/+1 as long as you control a white creature.
+This creature gets +1/+1 as long as you control a blue creature.
+
+Minotaur Warrior {2}{R}
+Creature — Minotaur Warrior 2/3
+
+Minotaur, Roxxon CEO {4}{B}{B}
+Legendary Creature — Minotaur Villain 4/4
+Whenever Minotaur, Roxxon CEO or another nontoken creature dies, you create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)
+
+Mintstrosity {1}{B}
+Creature — Horror 3/1
+When this creature dies, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Miraculous Recovery {4}{W}
+Instant
+Return target creature card from your graveyard to the battlefield. Put a +1/+1 counter on it.
+
+Mirage Mirror {3}
+Artifact
+{2}: This artifact becomes a copy of target artifact, creature, enchantment, or land until end of turn.
+
+Mirage Mockery {2}{U}
+Sorcery
+Choose one —
+• Create a token that's a copy of target artifact creature you control.
+• Create a token that's a copy of target nonartifact creature you control.
+Entwine {2}{U} (Choose both if you pay the entwine cost.)
+
+Mirari {5}
+Legendary Artifact
+Whenever you cast an instant or sorcery spell, you may pay {3}. If you do, copy that spell. You may choose new targets for the copy.
+
+Mirari's Wake {3}{G}{W}
+Enchantment
+Creatures you control get +1/+1.
+Whenever you tap a land for mana, add one mana of any type that land produced.
+
+Mire Blight {B}
+Enchantment — Aura
+Enchant creature
+When enchanted creature is dealt damage, destroy it.
+
+Mire Boa {1}{G}
+Creature — Snake 2/1
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+{G}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Mire Kavu {3}{R}
+Creature — Kavu 3/2
+This creature gets +1/+1 as long as you control a Swamp.
+
+Mire Shade {1}{B}
+Creature — Shade 1/1
+{B}, Sacrifice a Swamp: Put a +1/+1 counter on this creature. Activate only as a sorcery.
+
+Mire in Misery {1}{B}
+Sorcery
+Each opponent sacrifices a creature or enchantment of their choice.
+
+Mire's Grasp {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -3/-3.
+
+Miriam, Herd Whisperer {G}{W}
+Legendary Creature — Human Druid 3/2
+During your turn, Mounts and Vehicles you control have hexproof.
+Whenever a Mount or Vehicle you control attacks, put a +1/+1 counter on it.
+
+Mirkwood Channeler {3}{G}
+Creature — Elf Druid 3/3
+At the beginning of combat on your turn, target Elf you control gains trample and gets +X/+X until end of turn, where X is the number of Forests you control.
+
+Mirkwood Elk {5}{G}
+Creature — Elk 6/6
+Trample
+Whenever this creature enters or attacks, return target Elf card from your graveyard to your hand. You gain life equal to that card's power.
+
+Mirkwood Spider {G}
+Creature — Spider 1/1
+Deathtouch
+Whenever this creature attacks, target legendary creature you control gains deathtouch until end of turn.
+
+Mirozel {3}{U}
+Creature — Illusion 2/3
+Flying
+When this creature becomes the target of a spell or ability, return this creature to its owner's hand.
+
+Mirran Banesplitter {R}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +2/+0.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mirran Bardiche {4}{W}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Equipped creature gets +2/+1 and has vigilance.
+Equip {3}{W} ({3}{W}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mirran Crusader {1}{W}{W}
+Creature — Human Knight 2/2
+Double strike, protection from black and from green
+
+Mirran Mettle {G}
+Instant
+Target creature gets +2/+2 until end of turn.
+Metalcraft — That creature gets +4/+4 until end of turn instead if you control three or more artifacts.
+
+Mirran Spy {2}{U}
+Creature — Drone 1/3
+Flying
+Whenever you cast an artifact spell, you may untap target creature.
+
+Mirrex
+Land — Sphere
+{T}: Add {C}.
+{T}: Add one mana of any color. Activate only if this land entered this turn.
+{3}, {T}: Create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block." (Players dealt combat damage by it also get a poison counter.)
+
+Mirri the Cursed {2}{B}{B}
+Legendary Creature — Vampire Cat 3/2
+Flying, first strike, haste
+Whenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.
+
+Mirri's Guile {G}
+Enchantment
+At the beginning of your upkeep, you may look at the top three cards of your library, then put them back in any order.
+
+Mirri, Cat Warrior {1}{G}{G}
+Legendary Creature — Cat Warrior 2/3
+First strike, forestwalk, vigilance (This creature deals combat damage before creatures without first strike, it can't be blocked as long as defending player controls a Forest, and attacking doesn't cause this creature to tap.)
+
+Mirrodin Avenged {B}
+Instant
+Destroy target creature that was dealt damage this turn.
+Draw a card.
+
+Mirrodin Besieged {2}{U}
+Enchantment
+As this enchantment enters, choose Mirran or Phyrexian.
+• Mirran — Whenever you cast an artifact spell, create a 1/1 colorless Myr artifact creature token.
+• Phyrexian — At the beginning of your end step, draw a card, then discard a card. Then if there are fifteen or more artifact cards in your graveyard, target opponent loses the game.
+
+Mirrodin's Core
+Land
+{T}: Add {C}.
+{T}: Put a charge counter on this land.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Mirror Image {2}{U}
+Creature — Shapeshifter 0/0
+You may have this creature enter as a copy of a creature you control.
+
+Mirror Mockery {1}{U}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, you may create a token that's a copy of that creature. Exile that token at end of combat.
+
+Mirror Sheen {1}{U/R}{U/R}
+Enchantment
+{1}{U/R}{U/R}: Copy target instant or sorcery spell that targets you. You may choose new targets for the copy.
+
+Mirror Universe {6}
+Artifact
+{T}, Sacrifice this artifact: Exchange life totals with target opponent. Activate only during your upkeep.
+
+Mirror Wall {3}{U}
+Creature — Wall 3/4
+Defender (This creature can't attack.)
+{W}: This creature can attack this turn as though it didn't have defender.
+
+Mirror of Galadriel {2}
+Legendary Artifact
+{5}, {T}: Scry 1, then draw a card. This ability costs {1} less to activate for each legendary creature you control.
+
+Mirror of the Forebears {2}
+Artifact
+As this artifact enters, choose a creature type.
+{1}: Until end of turn, this artifact becomes a copy of target creature you control of the chosen type, except it's an artifact in addition to its other types.
+
+Mirror-Sigil Sergeant {5}{W}
+Creature — Rhino Soldier 4/4
+Trample
+At the beginning of your upkeep, if you control a blue permanent, you may create a token that's a copy of this creature.
+
+Mirrormade {1}{U}{U}
+Enchantment
+You may have this enchantment enter as a copy of any artifact or enchantment on the battlefield.
+
+Mirrormere Guardian {2}{G}
+Creature — Dwarf Soldier 4/2
+When this creature dies, the Ring tempts you.
+
+Mirrorweave {2}{W/U}{W/U}
+Instant
+Each other creature becomes a copy of target nonlegendary creature until end of turn.
+
+Mirrorworks {5}
+Artifact
+Whenever another nontoken artifact you control enters, you may pay {2}. If you do, create a token that's a copy of that artifact.
+
+Miscast {U}
+Instant
+Counter target instant or sorcery spell unless its controller pays {3}.
+
+Mischief and Mayhem {4}{G}
+Sorcery
+Up to two target creatures each get +4/+4 until end of turn.
+
+Mischievous Poltergeist {2}{B}
+Creature — Spirit 1/1
+Flying
+Pay 1 life: Regenerate this creature.
+
+Misdirection {3}{U}{U}
+Instant
+You may exile a blue card from your hand rather than pay this spell's mana cost.
+Change the target of target spell with a single target.
+
+Misery Charm {B}
+Instant
+Choose one —
+• Destroy target Cleric.
+• Return target Cleric card from your graveyard to your hand.
+• Target player loses 2 life.
+
+Misery's Shadow {1}{B}
+Creature — Shade 2/2
+If a creature an opponent controls would die, exile it instead.
+{1}: This creature gets +1/+1 until end of turn.
+
+Misguided Rage {2}{R}
+Sorcery
+Target player sacrifices a permanent of their choice.
+
+Mishra's Foundry
+Land
+{T}: Add {C}.
+{2}: This land becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a land.
+{1}, {T}: Target attacking Assembly-Worker gets +2/+2 until end of turn.
+
+Mishra's Groundbreaker {4}
+Artifact
+{T}, Sacrifice this artifact: Target land becomes a 3/3 artifact creature that's still a land. (This effect lasts indefinitely.)
+
+Mishra's Helix {5}
+Artifact
+{X}, {T}: Tap X target lands.
+
+Mishra's Juggernaut {5}
+Artifact Creature — Juggernaut 5/3
+Trample
+This creature attacks each combat if able.
+Unearth {5}{R} ({5}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Mishra's Onslaught {3}{R}
+Instant
+Choose one —
+• Create two 1/1 colorless Soldier artifact creature tokens.
+• Creatures you control get +2/+0 until end of turn.
+
+Mishra's Research Desk {1}
+Artifact
+{1}, {T}, Sacrifice this artifact: Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.
+Unearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Mishra's Self-Replicator {5}
+Artifact Creature — Assembly-Worker 2/2
+Whenever you cast a historic spell, you may pay {1}. If you do, create a token that's a copy of this creature. (Artifacts, legendaries, and Sagas are historic.)
+
+Misleading Motes {3}{U}
+Instant
+Target creature's owner puts it on their choice of the top or bottom of their library.
+
+Misshapen Fiend {1}{B}
+Creature — Horror Mercenary 1/1
+Flying
+
+Mist Dancer {4}{U}
+Creature — Merfolk Wizard 3/3
+Flying
+Other Merfolk you control get +1/+0 and have flying.
+Encore {5}{U}{U} ({5}{U}{U}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Mist Leopard {3}{G}
+Creature — Cat 3/2
+Shroud (This creature can't be the target of spells or abilities.)
+
+Mist-Cloaked Herald {U}
+Creature — Merfolk Warrior 1/1
+This creature can't be blocked.
+
+Mist-Syndicate Naga {2}{U}
+Creature — Snake Ninja 3/1
+Ninjutsu {2}{U} ({2}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, create a token that's a copy of this creature.
+
+Mistcutter Hydra {X}{G}
+Creature — Hydra 0/0
+This spell can't be countered.
+Haste, protection from blue
+This creature enters with X +1/+1 counters on it.
+
+Mister Fantastic {2}{U}
+Legendary Creature — Human Scientist Hero 2/4
+Reach, vigilance
+At the beginning of combat on your turn, if you've cast a noncreature spell this turn, draw a card.
+{R}{G}{W}{U}, {T}: Copy target triggered ability you control twice. You may choose new targets for the copies.
+
+Mistfire Adept {3}{U}
+Creature — Human Monk 3/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever you cast a noncreature spell, target creature gains flying until end of turn.
+
+Mistfire Weaver {3}{U}
+Creature — Djinn Wizard 3/1
+Flying
+Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, target creature you control gains hexproof until end of turn.
+
+Mistford River Turtle {3}{U}
+Creature — Turtle 1/5
+Whenever this creature attacks, another target attacking non-Human creature can't be blocked this turn.
+
+Misthios's Fury {1}{R}
+Instant
+Misthios's Fury deals 3 damage to target creature. If you control an Equipment, Misthios's Fury also deals 2 damage to that creature's controller.
+
+Misthollow Griffin {2}{U}{U}
+Creature — Griffin 3/3
+Flying
+You may cast this card from exile.
+
+Mistmeadow Vanisher {2}{W/U}
+Creature — Kithkin Wizard 3/2
+Whenever this creature becomes tapped, exile up to one target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Mistmeadow Witch {1}{W/U}
+Creature — Kithkin Wizard 1/1
+{2}{W}{U}: Exile target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Mistmoon Griffin {3}{W}
+Creature — Griffin 2/2
+Flying
+When this creature dies, exile it, then return the top creature card of your graveyard to the battlefield.
+
+Mistral Charger {1}{W}
+Creature — Pegasus 2/1
+Flying
+
+Mistral Singer {2}{U}
+Creature — Siren 2/2
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Mists of Littjara {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature or Vehicle
+Enchanted creature gets -3/-0.
+
+Mistvault Bridge
+Artifact Land
+This land enters tapped.
+Indestructible
+{T}: Add {U} or {B}.
+
+Mistvein Borderpost {1}{U}{B}
+Artifact
+You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.
+This artifact enters tapped.
+{T}: Add {U} or {B}.
+
+Mistwalker {2}{U}
+Creature — Shapeshifter 1/4
+Changeling (This card is every creature type.)
+Flying
+{1}{U}: This creature gets +1/-1 until end of turn.
+
+Mite Overseer {3}{W}
+Creature — Phyrexian Soldier 4/2
+First strike
+During your turn, creature tokens you control get +1/+0 and have first strike.
+{3}{W/P}: Create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block." (Players dealt combat damage by it also get a poison counter. {W/P} can be paid with either {W} or 2 life.)
+
+Mithril Coat {3}
+Legendary Artifact — Equipment
+Flash
+Indestructible
+When Mithril Coat enters, attach it to target legendary creature you control.
+Equipped creature has indestructible.
+Equip {3}
+
+Mizzium Mortars {1}{R}
+Sorcery
+Mizzium Mortars deals 4 damage to target creature you don't control.
+Overload {3}{R}{R}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Mizzium Skin {U}
+Instant
+Target creature you control gets +0/+1 and gains hexproof until end of turn.
+Overload {1}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Mizzium Transreliquat {3}
+Artifact
+{3}: This artifact becomes a copy of target artifact until end of turn.
+{1}{U}{R}: This artifact becomes a copy of target artifact, except it has this ability.
+
+Mjölnir's Might {3}{R}
+Sorcery
+Mjölnir's Might deals 4 damage to target player.
+Exile the top card of your library. Until the end of your next turn, you may play that card.
+
+Mnemonic Wall {4}{U}
+Creature — Wall 0/4
+Defender
+When this creature enters, you may return target instant or sorcery card from your graveyard to your hand.
+
+Moan of the Unhallowed {2}{B}{B}
+Sorcery
+Create two 2/2 black Zombie creature tokens.
+Flashback {5}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Moaning Spirit {2}{B}
+Creature — Spirit 2/1
+Flying
+
+Moaning Wall {2}{B}
+Creature — Zombie Wall 0/5
+Defender
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Moat Piranhas {1}{U}
+Creature — Fish 3/3
+Defender (This creature can't attack.)
+
+Mob {4}{B}
+Instant
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Destroy target creature.
+
+Mob Justice {1}{R}
+Sorcery
+Mob Justice deals damage to target player or planeswalker equal to the number of creatures you control.
+
+Mobile Fort {4}
+Artifact Creature — Wall 0/6
+Defender (This creature can't attack.)
+{3}: This creature gets +3/-1 until end of turn and can attack this turn as though it didn't have defender. Activate only once each turn.
+
+Mobile Garrison {3}
+Artifact — Vehicle 3/4
+Whenever this Vehicle attacks, untap another target artifact or creature you control.
+Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Mobilization {2}{W}
+Enchantment
+Soldier creatures have vigilance.
+{2}{W}: Create a 1/1 white Soldier creature token.
+
+Mobilize {G}
+Sorcery
+Untap all creatures you control.
+
+Mobilized District
+Land
+{T}: Add {C}.
+{4}: This land becomes a 3/3 Citizen creature with vigilance until end of turn. It's still a land. This ability costs {1} less to activate for each legendary creature and planeswalker you control.
+
+Mockery of Nature {9}
+Creature — Eldrazi Beast 6/5
+Emerge {7}{G} (You may cast this spell by sacrificing a creature and paying the emerge cost reduced by that creature's mana value.)
+When you cast this spell, you may destroy target artifact or enchantment.
+
+Mockingbird, Bobbi Morse {3}{W}
+Legendary Creature — Human Hero 3/3
+Whenever Mockingbird is dealt damage, put a +1/+1 counter on her. (She must survive the damage to get the counter.)
+
+Mogg Alarm {1}{R}{R}
+Sorcery
+You may sacrifice two Mountains rather than pay this spell's mana cost.
+Create two 1/1 red Goblin creature tokens.
+
+Mogg Bombers {3}{R}
+Creature — Goblin 3/4
+When another creature enters, sacrifice this creature and it deals 3 damage to target player or planeswalker.
+
+Mogg Cannon {2}
+Artifact
+{T}: Target creature you control gets +1/+0 and gains flying until end of turn. Destroy that creature at the beginning of the next end step.
+
+Mogg Conscripts {R}
+Creature — Goblin 2/2
+This creature can't attack unless you've cast a creature spell this turn.
+
+Mogg Flunkies {1}{R}
+Creature — Goblin 3/3
+This creature can't attack or block alone.
+
+Mogg Maniac {1}{R}
+Creature — Goblin 1/1
+Whenever this creature is dealt damage, it deals that much damage to target opponent or planeswalker.
+
+Mogg Raider {R}
+Creature — Goblin 1/1
+Sacrifice a Goblin: Target creature gets +1/+1 until end of turn.
+
+Mogg Sentry {R}
+Creature — Goblin Warrior 1/1
+Whenever an opponent casts a spell, this creature gets +2/+2 until end of turn.
+
+Moggcatcher {2}{R}{R}
+Creature — Human Mercenary 2/2
+{3}, {T}: Search your library for a Goblin permanent card, put it onto the battlefield, then shuffle.
+
+Mogis's Favor {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/-1.
+Escape—{2}{B}, Exile two other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+
+Mogis's Warhound {1}{R}
+Enchantment Creature — Dog 2/2
+Bestow {2}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+This creature attacks each combat if able.
+Enchanted creature gets +2/+2 and attacks each combat if able.
+
+Moira, Urborg Haunt {2}{B}
+Legendary Creature — Spirit Wizard 3/2
+Menace
+Whenever Moira deals combat damage to a player, return to the battlefield target creature card in your graveyard that was put there from the battlefield this turn.
+
+Mold Adder {G}
+Creature — Fungus Snake 1/1
+Whenever an opponent casts a blue or black spell, you may put a +1/+1 counter on this creature.
+
+Mold Folk {1}{B}
+Creature — Fungus Warrior 1/1
+Lifelink
+Mold Harvest — {1}, Sacrifice another creature or an artifact: Put a +1/+1 counter on this creature.
+
+Mold Shambler {3}{G}
+Creature — Fungus Beast 3/3
+Kicker {1}{G} (You may pay an additional {1}{G} as you cast this spell.)
+When this creature enters, if it was kicked, destroy target noncreature permanent.
+
+Molder {X}{G}
+Instant
+Destroy target artifact or enchantment with mana value X. It can't be regenerated. You gain X life.
+
+Molder Beast {4}{G}
+Creature — Beast 5/3
+Trample
+Whenever an artifact is put into a graveyard from the battlefield, this creature gets +2/+0 until end of turn.
+
+Molder Slug {3}{G}{G}
+Creature — Slug Beast 4/6
+At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.
+
+Molderhulk {7}{B}{G}
+Creature — Fungus Zombie 6/6
+Undergrowth — This spell costs {1} less to cast for each creature card in your graveyard.
+When this creature enters, return target land card from your graveyard to the battlefield.
+
+Moldering Karok {2}{B}{G}
+Creature — Zombie Crocodile 3/3
+Trample, lifelink
+
+Moldervine Cloak {2}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3.
+Dredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)
+
+Moldervine Reclamation {3}{B}{G}
+Enchantment
+Whenever a creature you control dies, you gain 1 life and draw a card.
+
+Moldgraf Millipede {4}{G}
+Creature — Insect Horror 2/2
+When this creature enters, mill three cards, then put a +1/+1 counter on this creature for each creature card in your graveyard. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Moldgraf Scavenger {1}{G}
+Creature — Fungus 0/4
+Delirium — This creature gets +3/+0 as long as there are four or more card types among cards in your graveyard.
+
+Mole Module {5}
+Artifact — Vehicle 6/6
+Menace
+Whenever this Vehicle deals combat damage to a player, mill four cards. You may put a permanent card from among them onto the battlefield.
+Crew 2
+
+Molimo, Maro-Sorcerer {4}{G}{G}{G}
+Legendary Creature — Elemental Sorcerer */*
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Molimo's power and toughness are each equal to the number of lands you control.
+
+Molly Hayes, Runaway {2}{R}
+Legendary Creature — Mutant Hero 3/3
+Power-up — {5}{R}: Put two +1/+1 counters on Molly Hayes. Exile the top card of your library. Until the end of your next turn, you may play that card. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Molten Birth {1}{R}{R}
+Sorcery
+Create two 1/1 red Elemental creature tokens, then flip a coin. If you win the flip, return Molten Birth to its owner's hand.
+
+Molten Blast {2}{R}
+Instant
+Choose one —
+• Molten Blast deals 2 damage to target creature or planeswalker.
+• Destroy target artifact.
+
+Molten Duplication {1}{R}
+Sorcery
+Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Molten Echoes {2}{R}{R}
+Enchantment
+As this enchantment enters, choose a creature type.
+Whenever a nontoken creature you control of the chosen type enters, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step.
+
+Molten Frame {1}{R}
+Instant
+Destroy target artifact creature.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Molten Monstrosity {7}{R}
+Creature — Hellion 5/5
+This spell costs {X} less to cast, where X is the greatest power among creatures you control.
+Trample
+
+Molten Nursery {2}{R}
+Enchantment
+Devoid (This card has no color.)
+Whenever you cast a colorless spell, this enchantment deals 1 damage to any target.
+
+Molten Ravager {2}{R}
+Creature — Elemental 0/4
+{R}: This creature gets +1/+0 until end of turn.
+
+Molten Rebuke {4}{R}
+Sorcery
+Choose one or both —
+• Molten Rebuke deals 5 damage to target creature or planeswalker.
+• Destroy target Equipment.
+
+Molten Vortex {R}
+Enchantment
+{R}, Discard a land card: This enchantment deals 2 damage to any target.
+
+Molten-Tail Masticore {4}
+Artifact Creature — Masticore 4/4
+At the beginning of your upkeep, sacrifice this creature unless you discard a card.
+{4}, Exile a creature card from your graveyard: This creature deals 4 damage to any target.
+{2}: Regenerate this creature.
+
+Moltensteel Dragon {4}{R/P}{R/P}
+Artifact Creature — Phyrexian Dragon 4/4
+({R/P} can be paid with either {R} or 2 life.)
+Flying
+{R/P}: This creature gets +1/+0 until end of turn.
+
+Molting Harpy {B}
+Creature — Harpy Mercenary 2/1
+Flying
+At the beginning of your upkeep, sacrifice this creature unless you pay {2}.
+
+Molting Skin {2}{G}
+Enchantment
+Return this enchantment to its owner's hand: Regenerate target creature.
+
+Molting Snakeskin {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+0 and has "{2}{B}: Regenerate this creature."
+
+Moment of Craving {1}{B}
+Instant
+Target creature gets -2/-2 until end of turn. You gain 2 life.
+
+Moment of Defiance {2}{B}
+Instant
+Target creature gets +2/+1 and gains lifelink until end of turn.
+Draw a card.
+
+Moment of Heroism {1}{W}
+Instant
+Target creature gets +2/+2 and gains lifelink until end of turn. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Moment of Triumph {W}
+Instant
+Target creature gets +2/+2 until end of turn. You gain 2 life.
+
+Moment of Valor {2}{W}
+Instant
+Choose one —
+• Untap target creature. It gets +1/+0 and gains indestructible until end of turn.
+• Destroy target creature with power 4 or greater.
+
+Moment's Peace {1}{G}
+Instant
+Prevent all combat damage that would be dealt this turn.
+Flashback {2}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Momentous Fall {2}{G}{G}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+You draw cards equal to the sacrificed creature's power, then you gain life equal to its toughness.
+
+Momentum {2}{G}
+Enchantment — Aura
+Enchant creature
+At the beginning of your upkeep, you may put a growth counter on this Aura.
+Enchanted creature gets +1/+1 for each growth counter on this Aura.
+
+Momo's Heist {2}{R}
+Sorcery
+Gain control of target artifact. Untap it. It gains haste. At the beginning of the next end step, sacrifice it.
+
+Momo, Rambunctious Rascal {2}{W}
+Legendary Creature — Lemur Bat Ally 1/1
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When Momo enters, he deals 4 damage to target tapped creature an opponent controls.
+
+Mona Lisa, Ever Adaptable {3}{G}
+Legendary Creature — Lizard Mutant 4/4
+Whenever a player casts a creature spell, you create a Mutagen token. (It's an artifact with "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.")
+
+Monastery Flock {2}{U}
+Creature — Bird 0/5
+Defender, flying
+Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Monastery Mentor {2}{W}
+Creature — Human Monk 2/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever you cast a noncreature spell, create a 1/1 white Monk creature token with prowess.
+
+Mondronen Shaman {3}{R}
+Creature — Human Shaman Werewolf 3/2
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Tovolar's Magehunter
+Creature — Werewolf 5/5
+Color indicator: {R}
+Whenever an opponent casts a spell, this creature deals 2 damage to that player.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Monk Gyatso {3}{W}
+Legendary Creature — Human Monk 3/3
+Whenever another creature you control becomes the target of a spell or ability, you may airbend that creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+
+Monk Idealist {2}{W}
+Creature — Human Monk Cleric 2/2
+When this creature enters, return target enchantment card from your graveyard to your hand.
+
+Monk Realist {1}{W}
+Creature — Human Monk Cleric 1/1
+When this creature enters, destroy target enchantment.
+
+Monk of the Open Hand {W}
+Creature — Elf Monk 1/1
+Flurry of Blows — Whenever you cast your second spell each turn, put a +1/+1 counter on this creature.
+
+Monologue Tax {2}{W}
+Enchantment
+Whenever an opponent casts their second spell each turn, you create a Treasure token.
+
+Monoskelion {2}
+Artifact Creature — Construct 1/1
+This creature enters with a +1/+1 counter on it.
+{1}, Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
+
+Mons's Goblin Raiders {R}
+Creature — Goblin 1/1
+
+Monster Manual {3}{G}
+Artifact — Book
+{1}{G}, {T}: You may put a creature card from your hand onto the battlefield.
+//
+Zoological Study {2}{G}
+Sorcery — Adventure
+Mill five cards, then return a creature card milled this way to your hand. (Then exile this card. You may cast the artifact later from exile.)
+
+Monster Mashup {3}{R}
+Creature — Werewolf Fish Zombie Vampire 4/3
+Reach (This creature can block creatures with flying.)
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Monstrify {3}{G}
+Sorcery
+Target creature gets +4/+4 until end of turn.
+Retrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)
+
+Monstrosity of the Lake {4}{U}
+Legendary Creature — Kraken 4/6
+When Monstrosity of the Lake enters, you may pay {5}. If you do, tap all creatures your opponents control, then put a stun counter on each of those creatures. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Islandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)
+
+Monstrous Carabid {3}{B}{R}
+Creature — Insect 4/4
+This creature attacks each combat if able.
+Cycling {B/R} ({B/R}, Discard this card: Draw a card.)
+
+Monstrous Growth {1}{G}
+Sorcery
+Target creature gets +4/+4 until end of turn.
+
+Monumental Corruption {3}{B}{B}
+Sorcery
+Target player draws X cards and loses X life, where X is the number of artifacts you control.
+
+Moodmark Painter {2}{B}{B}
+Creature — Human Shaman 2/3
+Undergrowth — When this creature enters, target creature gains menace and gets +X/+0 until end of turn, where X is the number of creature cards in your graveyard. (It can't be blocked except by two or more creatures.)
+
+Moon Heron {3}{U}
+Creature — Spirit Bird 3/2
+Flying
+
+Moon Sprite {1}{G}
+Creature — Faerie 1/1
+Flying
+
+Moon-Blessed Cleric {2}{W}
+Creature — Human Elf Cleric 3/2
+Divine Intervention — When this creature enters, you may search your library for an enchantment card, reveal it, then shuffle and put that card on top.
+
+Moon-Boy, Dino Rider {1}{G}
+Legendary Creature — Ape Human 2/2
+Dinosaur spells you cast cost {1} less to cast.
+Whenever Moon-Boy attacks while you control a Dinosaur, Moon-Boy gets +1/+1 until end of turn.
+
+Moon-Eating Dog {3}{U}
+Creature — Dog 3/3
+As long as you control a Yanling planeswalker, this creature has flying. (It can't be blocked except by creatures with flying or reach.)
+
+Moonglove Changeling {2}{B}
+Creature — Shapeshifter 2/2
+Changeling (This card is every creature type.)
+{B}: This creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy that creature.)
+
+Moonglove Extract {3}
+Artifact
+Sacrifice this artifact: It deals 2 damage to any target.
+
+Moonglove Winnower {3}{B}
+Creature — Elf Rogue 2/3
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Moonlight Geist {2}{W}
+Creature — Spirit 2/1
+Flying
+{3}{W}: Prevent all combat damage that would be dealt to and dealt by this creature this turn.
+
+Moonlit Scavengers {5}{U}
+Creature — Merfolk Rogue 4/5
+When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.
+
+Moonlit Wake {2}{W}
+Enchantment
+Whenever a creature dies, you gain 1 life.
+
+Moonring Island
+Land — Island
+({T}: Add {U}.)
+This land enters tapped.
+{U}, {T}: Look at the top card of target player's library. Activate only if you control two or more blue permanents.
+
+Moonshaker Cavalry {5}{W}{W}{W}
+Creature — Spirit Knight 6/6
+Flying
+When this creature enters, creatures you control gain flying and get +X/+X until end of turn, where X is the number of creatures you control.
+
+Moonsilver Spear {4}
+Artifact — Equipment
+Equipped creature has first strike.
+Whenever equipped creature attacks, create a 4/4 white Angel creature token with flying.
+Equip {4}
+
+Moonstone Eulogist {3}{B}{B}
+Creature — Bat Warlock 4/4
+Flying
+Whenever a creature an opponent controls dies, you create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and you gain 1 life.
+
+Moonveil Dragon {3}{R}{R}{R}
+Creature — Dragon 5/5
+Flying
+{R}: Each creature you control gets +1/+0 until end of turn.
+
+Moonwing Moth {1}{W}{W}
+Creature — Insect 2/1
+Flying
+{W}: This creature gets +0/+1 until end of turn.
+
+Moor Fiend {3}{B}
+Creature — Horror 3/3
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Moorish Cavalry {2}{W}{W}
+Creature — Human Knight 3/3
+Trample
+
+Moorland Drifter {1}{W}
+Creature — Spirit 2/2
+Delirium — This creature has flying as long as there are four or more card types among cards in your graveyard.
+
+Moorland Haunt
+Land
+{T}: Add {C}.
+{W}{U}, {T}, Exile a creature card from your graveyard: Create a 1/1 white Spirit creature token with flying.
+
+Moorland Inquisitor {1}{W}
+Creature — Human Soldier 2/2
+{2}{W}: This creature gains first strike until end of turn. (It deals combat damage before creatures without first strike.)
+
+Morale {1}{W}{W}
+Instant
+Attacking creatures get +1/+1 until end of turn.
+
+Morbid Curiosity {1}{B}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact or creature.
+Draw cards equal to the mana value of the sacrificed permanent.
+
+Morbid Hunger {4}{B}{B}
+Sorcery
+Morbid Hunger deals 3 damage to any target. You gain 3 life.
+Flashback {7}{B}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Morbid Plunder {1}{B}{B}
+Sorcery
+Return up to two target creature cards from your graveyard to your hand.
+
+Mordenkainen's Polymorph {1}{U}
+Instant
+Until end of turn, target creature becomes a Dragon with base power and toughness 4/4 and gains flying. (It loses all other creature types.)
+
+Mordor Muster {1}{B}
+Sorcery
+You draw a card and you lose 1 life.
+Amass Orcs 1. (Put a +1/+1 counter on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)
+
+Mordor Trebuchet {2}{B}
+Artifact Creature — Wall 1/4
+Defender
+Whenever you attack with one or more Goblins and/or Orcs, create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at end of combat.
+
+Mordor on the March {3}{B}{R}
+Sorcery
+Exile a creature card from your graveyard. Create a token that's a copy of it. It gains haste until end of turn. Exile it at the beginning of the next end step.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Morgue Theft {1}{B}
+Sorcery
+Return target creature card from your graveyard to your hand.
+Flashback {4}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Morgue Thrull {2}{B}
+Creature — Thrull 2/2
+Sacrifice this creature: Mill three cards.
+
+Morgue Toad {2}{B}
+Creature — Frog 2/2
+Sacrifice this creature: Add {U}{R}.
+
+Morgul-Knife Wound {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -3/-0 and has "At the beginning of your upkeep, exile this creature unless you pay 2 life."
+
+Moria Marauder {R}{R}
+Creature — Goblin Warrior 1/1
+Double strike
+Whenever a Goblin or Orc you control deals combat damage to a player, exile the top card of your library. You may play that card this turn.
+
+Moriok Reaver {2}{B}
+Creature — Human Warrior 3/2
+
+Moriok Replica {3}
+Artifact Creature — Warrior 2/2
+{1}{B}, Sacrifice this creature: You draw two cards and you lose 2 life.
+
+Moriok Rigger {2}{B}
+Creature — Human Rogue Rigger 2/2
+Whenever an artifact is put into a graveyard from the battlefield, you may put a +1/+1 counter on this creature.
+
+Moriok Scavenger {3}{B}
+Creature — Human Rogue 2/3
+When this creature enters, you may return target artifact creature card from your graveyard to your hand.
+
+Morkrut Banshee {3}{B}{B}
+Creature — Spirit 4/4
+Morbid — When this creature enters, if a creature died this turn, target creature gets -4/-4 until end of turn.
+
+Morkrut Behemoth {4}{B}
+Creature — Zombie Giant 7/6
+As an additional cost to cast this spell, sacrifice a creature or pay {1}{B}.
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Morningtide {1}{W}
+Sorcery
+Exile all graveyards.
+
+Moroii {2}{U}{B}
+Creature — Vampire 4/4
+Flying
+At the beginning of your upkeep, you lose 1 life.
+
+Morphling {3}{U}{U}
+Creature — Shapeshifter 3/3
+{U}: Untap this creature.
+{U}: This creature gains flying until end of turn.
+{U}: This creature gains shroud until end of turn. (It can't be the target of spells or abilities.)
+{1}: This creature gets +1/-1 until end of turn.
+{1}: This creature gets -1/+1 until end of turn.
+
+Morselhoarder {4}{R/G}{R/G}
+Creature — Elemental 6/4
+This creature enters with two -1/-1 counters on it.
+Remove a -1/-1 counter from this creature: Add one mana of any color.
+
+Morska, Undersea Sleuth {G}{W}{U}
+Legendary Creature — Vedalken Fish Detective 2/3
+You have no maximum hand size.
+At the beginning of your upkeep, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you draw your second card each turn, put two +1/+1 counters on Morska.
+
+Mortal Obstinacy {W}
+Enchantment — Aura
+Enchant creature you control
+Enchanted creature gets +1/+1.
+Whenever enchanted creature deals combat damage to a player, you may sacrifice this Aura. If you do, destroy target enchantment.
+
+Mortal Wound {G}
+Enchantment — Aura
+Enchant creature
+When enchanted creature is dealt damage, destroy it.
+
+Mortal's Ardor {W}
+Instant
+Target creature gets +1/+1 and gains lifelink until end of turn. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Mortal's Resolve {1}{G}
+Instant
+Target creature gets +1/+1 and gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Mortality Spear {2}{B}{G}
+Instant
+This spell costs {2} less to cast if you gained life this turn.
+Destroy target nonland permanent.
+
+Mortarpod {2}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +0/+1 and has "Sacrifice this creature: This creature deals 1 damage to any target."
+Equip {2}
+
+Mortician Beetle {B}
+Creature — Insect 1/1
+Whenever a player sacrifices a creature, you may put a +1/+1 counter on this creature.
+
+Mortify {1}{W}{B}
+Instant
+Destroy target creature or enchantment.
+
+Mortiphobia {1}{B}{B}
+Enchantment
+{1}{B}, Discard a card: Exile target card from a graveyard.
+{1}{B}, Sacrifice this enchantment: Exile target card from a graveyard.
+
+Mortis Dogs {3}{B}
+Creature — Phyrexian Dog 2/2
+Whenever this creature attacks, it gets +2/+0 until end of turn.
+When this creature dies, target player loses life equal to its power.
+
+Mortuary {3}{B}
+Enchantment
+Whenever a creature is put into your graveyard from the battlefield, put that card on top of your library.
+
+Mortuary Mire
+Land
+This land enters tapped.
+When this land enters, you may put target creature card from your graveyard on top of your library.
+{T}: Add {B}.
+
+Mortus Strider {1}{U}{B}
+Creature — Skeleton 1/1
+When this creature dies, return it to its owner's hand.
+
+Mosquito Guard {W}
+Creature — Kithkin Soldier 1/1
+First strike
+Reinforce 1—{1}{W} ({1}{W}, Discard this card: Put a +1/+1 counter on target creature.)
+
+Moss Diamond {2}
+Artifact
+This artifact enters tapped.
+{T}: Add {G}.
+
+Moss Kami {5}{G}
+Creature — Spirit 5/5
+Trample
+
+Moss Monster {3}{G}{G}
+Creature — Elemental 3/6
+
+Moss Viper {G}
+Creature — Snake 1/1
+Deathtouch
+
+Mossbeard Ancient {5}{G}{G}
+Creature — Treefolk 7/7
+Trample
+When this creature enters, you gain 5 life.
+
+Mosscoat Goriak {2}{G}
+Creature — Beast 2/4
+Vigilance
+
+Mossdog {G}
+Creature — Plant Dog 1/1
+Whenever this creature becomes the target of a spell or ability an opponent controls, put a +1/+1 counter on this creature.
+
+Mossfire Valley
+Land
+{1}, {T}: Add {R}{G}.
+
+Mosstodon {4}{G}
+Creature — Plant Elephant 5/3
+{1}: Target creature with power 5 or greater gains trample until end of turn.
+
+Mosswood Dreadknight {1}{G}
+Creature — Human Knight 3/2
+Trample
+When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.
+//
+Dread Whispers {1}{B}
+Sorcery — Adventure
+You draw a card and you lose 1 life. (Then exile this card. You may cast the creature later from exile.)
+
+Mosswort Bridge
+Land
+Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+This land enters tapped.
+{T}: Add {G}.
+{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.
+
+Most Wanted {2}{G}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +2/+1.
+When enchanted creature dies, create two Treasure tokens.
+
+Mothdust Changeling {U}
+Creature — Shapeshifter 1/1
+Changeling (This card is every creature type.)
+Tap an untapped creature you control: This creature gains flying until end of turn.
+
+Mothrider Samurai {3}{W}
+Creature — Human Samurai 2/2
+Flying
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Mountain Bandit {R}
+Creature — Human Soldier Rogue 1/1
+Haste
+
+Mountain Goat {R}
+Creature — Goat 1/1
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+
+Mountain Titan {2}{B}{R}
+Creature — Giant 2/2
+{1}{R}{R}: Until end of turn, whenever you cast a black spell, put a +1/+1 counter on this creature.
+
+Mountain Valley
+Land
+This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
+
+Mountain Yeti {2}{R}{R}
+Creature — Yeti 3/3
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+Protection from white
+
+Mounted Dreadknight {4}{R}
+Creature — Vampire Knight 5/4
+Trample
+This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
+
+Mourner's Surprise {1}{B}
+Sorcery
+Return up to one target creature card from your graveyard to your hand. Create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Mournful Zombie {2}{B}
+Creature — Zombie 2/1
+{W}, {T}: Target player gains 1 life.
+
+Mourning {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -2/-0.
+{B}: Return this Aura to its owner's hand.
+
+Mourning Thrull {1}{W/B}
+Creature — Thrull 1/1
+({W/B} can be paid with either {W} or {B}.)
+Flying
+Whenever this creature deals damage, you gain that much life.
+
+Mournwhelk {6}{B}
+Creature — Elemental 3/3
+When this creature enters, target player discards two cards.
+Evoke {3}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Mournwillow {1}{B}{G}
+Creature — Plant Skeleton 3/2
+Haste
+Delirium — When this creature enters, if there are four or more card types among cards in your graveyard, creatures with power 2 or less can't block this turn.
+
+Mouth {2}{G}
+Sorcery
+Create a 3/3 green Hippo creature token.
+//
+Feed {3}{G}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Draw a card for each creature you control with power 3 or greater.
+
+Mox Amber {0}
+Legendary Artifact
+{T}: Add one mana of any color among legendary creatures and planeswalkers you control.
+
+Mox Tantalite
+Artifact
+Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+{T}: Add one mana of any color.
+
+Mr. Orfeo, the Boulder {1}{B}{R}{G}
+Legendary Creature — Rhino Warrior 2/4
+Whenever you attack, double target creature's power until end of turn.
+
+Ms. Bumbleflower {1}{G}{W}{U}
+Legendary Creature — Rabbit Citizen 1/5
+Vigilance
+Whenever you cast a spell, target opponent draws a card. Put a +1/+1 counter on target creature. It gains flying until end of turn. If this is the second time this ability has resolved this turn, you draw two cards.
+
+Ms. Marvel, Elastic Ally {2}{G/W}
+Legendary Creature — Mutant Inhuman Hero 2/2
+Reach
+When Ms. Marvel enters, target creature gets +2/+0 until end of turn.
+Whenever a creature you control with power greater than its base power deals combat damage to a player, draw a card. This ability triggers only once each turn.
+
+Mtenda Griffin {3}{W}
+Creature — Griffin 2/2
+Flying
+{W}, {T}: Return this creature to its owner's hand and return target Griffin card from your graveyard to your hand. Activate only during your upkeep.
+
+Mu Yanling, Celestial Wind {4}{U}{U}
+Legendary Planeswalker — Yanling 5
+[+1]: Until your next turn, up to one target creature gets -5/-0.
+[−3]: Return up to two target creatures to their owners' hands.
+[−7]: Creatures you control with flying get +5/+5 until end of turn.
+
+Muad'Dib, Prophet Foretold {G}{U}{R}
+Legendary Creature — Human Noble Warrior 3/3
+You may look at the top card of your library any time.
+Landfall — Whenever a land you control enters, you may mill a card.
+Delirium — As long as there are four or more card types among cards in your graveyard, you may play the top card of your library.
+
+Muck Rats {B}
+Creature — Rat 1/1
+
+Mudbrawler Cohort {1}{R}
+Creature — Goblin Warrior 1/1
+Haste
+This creature gets +1/+1 as long as you control another red creature.
+
+Mudbrawler Raiders {2}{R/G}{R/G}
+Creature — Goblin Warrior 3/3
+This creature can't be blocked by blue creatures.
+
+Mudbutton Torchrunner {2}{R}
+Creature — Goblin Warrior 1/1
+When this creature dies, it deals 3 damage to any target.
+
+Mugging {R}
+Sorcery
+Mugging deals 2 damage to target creature. That creature can't block this turn.
+
+Multani's Acolyte {G}{G}
+Creature — Elf 2/1
+Echo {G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, draw a card.
+
+Multani's Harmony {G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: Add one mana of any color."
+
+Multani, Yavimaya's Avatar {4}{G}{G}
+Legendary Creature — Elemental Avatar 0/0
+Reach, trample
+Multani gets +1/+1 for each land you control and each land card in your graveyard.
+{1}{G}, Return two lands you control to their owner's hand: Return this card from your graveyard to your hand.
+
+Multiversal Recruitment {3}{U}
+Sorcery
+Create a token that's a copy of target creature you control, except it isn't legendary.
+Flashback {5}{U}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mummy Paramount {1}{W}
+Creature — Zombie 2/2
+Whenever another Zombie you control enters, this creature gets +1/+1 until end of turn.
+
+Munda's Vanguard {4}{W}
+Creature — Kor Knight Ally 3/3
+Cohort — {T}, Tap an untapped Ally you control: Put a +1/+1 counter on each creature you control.
+
+Murasa Behemoth {4}{G}{G}
+Creature — Beast 5/5
+Trample
+This creature gets +3/+3 as long as there is a land card in your graveyard.
+
+Murasa Brute {2}{G}
+Creature — Troll Warrior 3/3
+
+Murasa Pyromancer {4}{R}{R}
+Creature — Human Shaman Ally 3/2
+Whenever this creature or another Ally you control enters, you may have this creature deal damage to target creature equal to the number of Allies you control.
+
+Murasa Ranger {3}{G}
+Creature — Human Warrior Ranger 3/3
+Landfall — Whenever a land you control enters, you may pay {3}{G}. If you do, put two +1/+1 counters on this creature.
+
+Murasa Rootgrazer {G}{W}
+Creature — Beast 2/3
+Vigilance
+{T}: You may put a basic land card from your hand onto the battlefield.
+{T}: Return target basic land you control to its owner's hand.
+
+Murder Investigation {1}{W}
+Enchantment — Aura
+Enchant creature you control
+When enchanted creature dies, create X 1/1 white Soldier creature tokens, where X is its power.
+
+Murder of Crows {3}{U}{U}
+Creature — Bird 4/4
+Flying
+Whenever another creature dies, you may draw a card. If you do, discard a card.
+
+Murderer's Axe {4}
+Artifact — Equipment
+Equipped creature gets +2/+2.
+Equip—Discard a card.
+
+Murderous Compulsion {1}{B}
+Sorcery
+Destroy target tapped creature.
+Madness {1}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Murderous Cut {4}{B}
+Instant
+Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
+Destroy target creature.
+
+Murmuring Phantasm {1}{U}
+Creature — Spirit 0/5
+Defender
+
+Muse Drake {3}{U}
+Creature — Drake 1/3
+Flying
+When this creature enters, draw a card.
+
+Mushroom Watchdogs {1}{G}
+Creature — Dog 2/2
+Sacrifice a Food: Put a +1/+1 counter on this creature. It gains vigilance until end of turn. Activate only as a sorcery.
+
+Mutant's Prey {G}
+Instant
+Target creature you control with a +1/+1 counter on it fights target creature an opponent controls. (Each deals damage equal to its power to the other.)
+
+Mutilate {2}{B}{B}
+Sorcery
+All creatures get -1/-1 until end of turn for each Swamp you control.
+
+Mutual Destruction {B}
+Sorcery
+This spell has flash as long as you control a permanent with flash.
+As an additional cost to cast this spell, sacrifice a creature.
+Destroy target creature.
+
+Muxus, Goblin Grandee {4}{R}{R}
+Legendary Creature — Goblin Noble 4/4
+When Muxus enters, reveal the top six cards of your library. Put all Goblin creature cards with mana value 5 or less from among them onto the battlefield and the rest on the bottom of your library in a random order.
+Whenever Muxus attacks, it gets +1/+1 until end of turn for each other Goblin you control.
+
+Muzzio, Visionary Architect {1}{U}{U}
+Legendary Creature — Human Artificer 1/3
+{3}{U}, {T}: Look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the rest on the bottom of your library in any order.
+
+Mwonvuli Acid-Moss {2}{G}{G}
+Sorcery
+Destroy target land. Search your library for a Forest card, put that card onto the battlefield tapped, then shuffle.
+
+Mycoid Shepherd {1}{G}{G}{W}
+Creature — Fungus 5/4
+Whenever this creature or another creature you control with power 5 or greater dies, you may gain 5 life.
+
+Mycologist {1}{W}
+Creature — Human Druid 0/2
+At the beginning of your upkeep, put a spore counter on this creature.
+Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Sacrifice a Saproling: You gain 2 life.
+
+Mycoloth {3}{G}{G}
+Creature — Fungus 4/4
+Devour 2 (As this creature enters, you may sacrifice any number of creatures. It enters with twice that many +1/+1 counters on it.)
+At the beginning of your upkeep, create a 1/1 green Saproling creature token for each +1/+1 counter on this creature.
+
+Myconid Spore Tender {3}{G}
+Creature — Fungus 4/1
+Infesting Spores — When this creature enters, destroy up to one target artifact or enchantment.
+
+Mycosynth Golem {11}
+Artifact Creature — Golem 4/5
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Artifact creature spells you cast have affinity for artifacts. (They cost {1} less to cast for each artifact you control.)
+
+Mycosynth Wellspring {2}
+Artifact
+When this artifact enters or is put into a graveyard from the battlefield, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+
+Myojin of Blooming Dawn {5}{W}{W}{W}
+Legendary Creature — Spirit 4/6
+Myojin of Blooming Dawn enters with an indestructible counter on it if you cast it from your hand.
+Remove an indestructible counter from Myojin of Blooming Dawn: Create a 1/1 colorless Spirit creature token for each permanent you control.
+
+Myojin of Cleansing Fire {5}{W}{W}{W}
+Legendary Creature — Spirit 4/6
+Myojin of Cleansing Fire enters with a divinity counter on it if you cast it from your hand.
+Myojin of Cleansing Fire has indestructible as long as it has a divinity counter on it.
+Remove a divinity counter from Myojin of Cleansing Fire: Destroy all other creatures.
+
+Myojin of Infinite Rage {7}{R}{R}{R}
+Legendary Creature — Spirit 7/4
+Myojin of Infinite Rage enters with a divinity counter on it if you cast it from your hand.
+Myojin of Infinite Rage has indestructible as long as it has a divinity counter on it.
+Remove a divinity counter from Myojin of Infinite Rage: Destroy all lands.
+
+Myojin of Night's Reach {5}{B}{B}{B}
+Legendary Creature — Spirit 5/2
+Myojin of Night's Reach enters with a divinity counter on it if you cast it from your hand.
+Myojin of Night's Reach has indestructible as long as it has a divinity counter on it.
+Remove a divinity counter from Myojin of Night's Reach: Each opponent discards their hand.
+
+Myojin of Roaring Blades {5}{R}{R}{R}
+Legendary Creature — Spirit 7/4
+Myojin of Roaring Blades enters with an indestructible counter on it if you cast it from your hand.
+Remove an indestructible counter from Myojin of Roaring Blades: It deals 7 damage to each of up to three targets.
+
+Myojin of Seeing Winds {7}{U}{U}{U}
+Legendary Creature — Spirit 3/3
+Myojin of Seeing Winds enters with a divinity counter on it if you cast it from your hand.
+Myojin of Seeing Winds has indestructible as long as it has a divinity counter on it.
+Remove a divinity counter from Myojin of Seeing Winds: Draw a card for each permanent you control.
+
+Myojin of Towering Might {5}{G}{G}{G}
+Legendary Creature — Spirit 8/8
+Myojin of Towering Might enters with an indestructible counter on it if you cast it from your hand.
+Remove an indestructible counter from Myojin of Towering Might: Distribute eight +1/+1 counters among any number of target creatures you control. They gain trample until end of turn.
+
+Myr Enforcer {7}
+Artifact Creature — Myr 4/4
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+
+Myr Galvanizer {3}
+Artifact Creature — Myr 2/2
+Other Myr creatures you control get +1/+1.
+{1}, {T}: Untap each other Myr you control.
+
+Myr Kinsmith {4}
+Artifact Creature — Myr 3/1
+When this creature enters, you may search your library for a Myr card, reveal it, put it into your hand, then shuffle.
+
+Myr Landshaper {3}
+Artifact Creature — Myr 1/1
+{T}: Target land becomes an artifact in addition to its other types until end of turn.
+
+Myr Matrix {5}
+Artifact
+Indestructible (Effects that say "destroy" don't destroy this artifact.)
+Myr creatures get +1/+1.
+{5}: Create a 1/1 colorless Myr artifact creature token.
+
+Myr Mindservant {1}
+Artifact Creature — Myr 1/1
+{2}, {T}: Shuffle your library.
+
+Myr Moonvessel {1}
+Artifact Creature — Myr 1/1
+When this creature dies, add {C}.
+
+Myr Propagator {3}
+Artifact Creature — Myr 1/1
+{3}, {T}: Create a token that's a copy of this creature.
+
+Myr Quadropod {4}
+Artifact Creature — Myr 1/4
+{3}: Switch this creature's power and toughness until end of turn.
+
+Myr Reservoir {3}
+Artifact
+{T}: Add {C}{C}. Spend this mana only to cast Myr spells or activate abilities of Myr.
+{3}, {T}: Return target Myr card from your graveyard to your hand.
+
+Myr Retriever {2}
+Artifact Creature — Myr 1/1
+When this creature dies, return another target artifact card from your graveyard to your hand.
+
+Myr Scrapling {1}
+Artifact Creature — Myr 1/1
+Sacrifice this creature: Put a +1/+1 counter on target creature.
+
+Myr Servitor {1}
+Artifact Creature — Myr 1/1
+At the beginning of your upkeep, if this creature is on the battlefield, each player returns all cards named Myr Servitor from their graveyard to the battlefield.
+
+Myr Sire {2}
+Artifact Creature — Phyrexian Myr 1/1
+When this creature dies, create a 1/1 colorless Phyrexian Myr artifact creature token.
+
+Myr Turbine {5}
+Artifact
+{T}: Create a 1/1 colorless Myr artifact creature token.
+{T}, Tap five untapped Myr you control: Search your library for a Myr creature card, put it onto the battlefield, then shuffle.
+
+Myriad Construct {4}
+Artifact Creature — Construct 4/4
+Kicker {3}
+If this creature was kicked, it enters with a +1/+1 counter on it for each nonbasic land your opponents control.
+When this creature becomes the target of a spell, sacrifice it and create a number of 1/1 colorless Construct artifact creature tokens equal to its power.
+
+Myrkul's Invoker {2}{B}
+Creature — Cat Rogue 2/3
+Psychic Blades — {8}: Creatures you control get +2/+0 and gain menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)
+
+Myrsmith {1}{W}
+Creature — Human Artificer 2/1
+Whenever you cast an artifact spell, you may pay {1}. If you do, create a 1/1 colorless Myr artifact creature token.
+
+Mysterio's Mirage {2}{U}
+Enchantment
+At the beginning of your end step, if you discarded a card this turn, create a 3/3 blue Illusion Villain creature token.
+
+Mysterious Tome {2}{U}
+Artifact — Book
+{2}, {T}: Draw a card. Transform this artifact.
+//
+Chilling Chronicle
+Artifact — Book
+Color indicator: {U}
+{1}, {T}: Tap target nonland permanent. Transform this artifact.
+
+Mystery Key {1}{U}
+Artifact — Equipment
+When equipped creature deals combat damage to a player, sacrifice this Equipment. If you do, draw three cards.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Mystic Archaeologist {1}{U}
+Creature — Human Wizard 2/1
+{3}{U}{U}: Draw two cards.
+
+Mystic Crusader {1}{W}{W}
+Creature — Human Nomad Mystic 2/1
+Protection from black and from red
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.
+
+Mystic Denial {1}{U}{U}
+Instant
+Counter target creature or sorcery spell.
+
+Mystic Enforcer {2}{G}{W}
+Creature — Human Nomad Mystic 3/3
+Protection from black
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +3/+3 and has flying.
+
+Mystic Familiar {1}{W}
+Creature — Bird 1/2
+Flying
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has protection from black.
+
+Mystic Meditation {3}{U}
+Sorcery
+Draw three cards. Then discard two cards unless you discard a creature card.
+
+Mystic Melting {3}{G}
+Instant
+Destroy target artifact or enchantment.
+Draw a card at the beginning of the next turn's upkeep.
+
+Mystic Might {U}
+Enchantment — Aura
+Enchant land you control
+Cumulative upkeep {1}{U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+Enchanted land has "{T}: Target creature gets +2/+2 until end of turn."
+
+Mystic Penitent {W}
+Creature — Human Nomad Mystic 1/1
+Vigilance
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.
+
+Mystic Redaction {2}{U}
+Enchantment
+At the beginning of your upkeep, scry 1.
+Whenever you discard a card, each opponent mills two cards. (They put the top two cards of their library into their graveyard.)
+
+Mystic Repeal {G}
+Instant
+Put target enchantment on the bottom of its owner's library.
+
+Mystic Restraints {2}{U}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+
+Mystic Retrieval {3}{U}
+Sorcery
+Return target instant or sorcery card from your graveyard to your hand.
+Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mystic Sanctuary
+Land — Island
+({T}: Add {U}.)
+This land enters tapped unless you control three or more other Islands.
+When this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.
+
+Mystic Skull {2}
+Artifact
+{1}, {T}: Add one mana of any color.
+{5}, {T}: Transform this artifact.
+//
+Mystic Monstrosity
+Artifact Creature — Construct 5/6
+Lands you control have "{T}: Add one mana of any color."
+
+Mystic Skyfish {2}{U}
+Creature — Fish 3/1
+Whenever you draw your second card each turn, this creature gains flying until end of turn.
+
+Mystic Speculation {U}
+Sorcery
+Buyback {2} (You may pay an additional {2} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Scry 3. (Look at the top three cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Mystic Subdual {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets -2/-0 and loses all abilities. (Mutating onto the creature won't give it new abilities. It can gain abilities in other ways.)
+
+Mystic Veil {1}{U}
+Enchantment — Aura
+You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.
+Enchant creature
+Enchanted creature has shroud. (It can't be the target of spells or abilities.)
+
+Mystic Visionary {1}{W}
+Creature — Human Nomad Mystic 2/1
+Threshold — This creature has flying as long as there are seven or more cards in your graveyard.
+
+Mystic Zealot {3}{W}
+Creature — Human Nomad Mystic 2/4
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.
+
+Mystic of the Hidden Way {4}{U}
+Creature — Human Monk 3/2
+This creature can't be blocked.
+Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Mystical Dispute {2}{U}
+Instant
+This spell costs {2} less to cast if it targets a blue spell.
+Counter target spell unless its controller pays {3}.
+
+Mystical Teachings {3}{U}
+Instant
+Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.
+Flashback {5}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mythic Proportions {4}{G}{G}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +8/+8 and has trample.
+
+Márton Stromgald {2}{R}{R}
+Legendary Creature — Human Knight 1/1
+Whenever Márton Stromgald attacks, other attacking creatures get +1/+1 until end of turn for each attacking creature other than Márton Stromgald.
+Whenever Márton Stromgald blocks, other blocking creatures get +1/+1 until end of turn for each blocking creature other than Márton Stromgald.

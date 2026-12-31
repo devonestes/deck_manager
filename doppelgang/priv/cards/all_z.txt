@@ -1,0 +1,367 @@
+Zacama, Primal Calamity {6}{R}{G}{W}
+Legendary Creature — Elder Dinosaur 9/9
+Reach, vigilance, trample
+When Zacama enters, if you cast it, untap all lands you control.
+{2}{R}: Zacama deals 3 damage to target creature.
+{2}{G}: Destroy target artifact or enchantment.
+{2}{W}: You gain 3 life.
+
+Zada's Commando {1}{R}
+Creature — Goblin Archer Ally 2/1
+First strike
+Cohort — {T}, Tap an untapped Ally you control: This creature deals 1 damage to target opponent or planeswalker.
+
+Zagoth Crystal {3}
+Artifact
+{T}: Add {B}, {G}, or {U}.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Zahid, Djinn of the Lamp {4}{U}{U}
+Legendary Creature — Djinn 5/6
+You may pay {3}{U} and tap an untapped artifact you control rather than pay this spell's mana cost.
+Flying
+
+Zamriel, Seraph of Steel {2}{W}{W}
+Legendary Creature — Angel 3/4
+Flying
+During your turn, equipped creatures you control have indestructible.
+
+Zanikev Locust {5}{B}
+Creature — Insect 3/3
+Flying
+Scavenge {2}{B}{B} ({2}{B}{B}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
+
+Zap {2}{R}
+Instant
+Zap deals 1 damage to any target.
+Draw a card.
+
+Zarichi Tiger {3}{W}
+Creature — Cat 2/3
+{1}{W}, {T}: You gain 2 life.
+
+Zaxara, the Exemplary {1}{B}{G}{U}
+Legendary Creature — Nightmare Hydra 2/3
+Deathtouch
+{T}: Add two mana of any one color.
+Whenever you cast a spell with {X} in its mana cost, create a 0/0 green Hydra creature token, then put X +1/+1 counters on it.
+
+Zealot of the God-Pharaoh {3}{R}
+Creature — Minotaur Archer 4/3
+{4}{R}: This creature deals 2 damage to target opponent or planeswalker.
+
+Zealot's Conviction {W}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +1/+1.
+Corrupted — As long as an opponent has three or more poison counters, enchanted creature gets an additional +1/+0 and has first strike.
+
+Zealous Guardian {W/U}
+Creature — Kithkin Soldier 1/1
+Flash
+
+Zealous Strike {1}{W}
+Instant
+Target creature gets +2/+2 and gains first strike until end of turn.
+
+Zebra Unicorn {2}{G}{W}
+Creature — Unicorn 2/2
+Whenever this creature deals damage, you gain that much life.
+
+Zedruu the Greathearted {1}{U}{R}{W}
+Legendary Creature — Minotaur Monk 2/4
+At the beginning of your upkeep, you gain X life and draw X cards, where X is the number of permanents you own that your opponents control.
+{U}{R}{W}: Target opponent gains control of target permanent you control.
+
+Zegana, Utopian Speaker {2}{G}{U}
+Legendary Creature — Merfolk Wizard 4/4
+When Zegana enters, if you control another creature with a +1/+1 counter on it, draw a card.
+{4}{G}{U}: Adapt 4. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)
+Each creature you control with a +1/+1 counter on it has trample.
+
+Zendikar Farguide {4}{G}
+Creature — Elemental 3/3
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Zendikar Resurgent {5}{G}{G}
+Enchantment
+Whenever you tap a land for mana, add one mana of any type that land produced. (The types of mana are white, blue, black, red, green, and colorless.)
+Whenever you cast a creature spell, draw a card.
+
+Zendikar's Roil {3}{G}{G}
+Enchantment
+Landfall — Whenever a land you control enters, create a 2/2 green Elemental creature token.
+
+Zenith Chronicler {2}
+Artifact Creature — Phyrexian Construct 3/1
+Whenever a player casts their first multicolored spell each turn, each other player draws a card.
+
+Zenith Festival {X}{R}{R}
+Sorcery
+Exile the top X cards of your library. You may play them until the end of your next turn.
+Harmonize {X}{R}{R} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by an amount of generic mana equal to its power. Then exile this spell.)
+
+Zenith Seeker {3}{U}
+Creature — Bird Wizard 2/2
+Flying
+Whenever you cycle or discard a card, target creature gains flying until end of turn.
+
+Zephid {4}{U}{U}
+Creature — Illusion 3/4
+Flying
+Shroud (This creature can't be the target of spells or abilities.)
+
+Zephid's Embrace {2}{U}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has flying and shroud. (It can't be the target of spells or abilities.)
+
+Zephyr Boots {1}
+Artifact — Equipment
+Equipped creature has flying.
+Whenever equipped creature deals combat damage to a player, draw a card, then discard a card.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Zephyr Charge {1}{U}
+Enchantment
+{1}{U}: Target creature gains flying until end of turn.
+
+Zephyr Falcon {1}{U}
+Creature — Bird 1/1
+Flying, vigilance
+
+Zephyr Net {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has defender and flying.
+
+Zephyr Scribe {2}{U}
+Creature — Human Monk 2/1
+{U}, {T}: Draw a card, then discard a card.
+Whenever you cast a noncreature spell, untap this creature.
+
+Zephyr Spirit {5}{U}
+Creature — Spirit 0/6
+When this creature blocks, return it to its owner's hand.
+
+Zephyr Sprite {U}
+Creature — Faerie 1/1
+Flying
+
+Zephyrim {3}{W}
+Creature — Human Warrior 3/3
+Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Flying, vigilance
+Miracle {1}{W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Zeriam, Golden Wind {3}{W}
+Legendary Creature — Griffin 3/4
+Flying
+Whenever a Griffin you control deals combat damage to a player, create a 2/2 white Griffin creature token with flying.
+
+Zetalpa, Primal Dawn {6}{W}{W}
+Legendary Creature — Elder Dinosaur 4/8
+Flying, double strike, vigilance, trample, indestructible
+
+Zhalfirin Lancer {2}{W}
+Creature — Human Knight 3/3
+Whenever another Knight you control enters, this creature gets +1/+1 and gains vigilance until end of turn.
+
+Zhalfirin Shapecraft {1}{U}
+Instant
+Target creature has base power and toughness 4/3 until end of turn.
+Draw a card.
+
+Zhalfirin Void
+Land
+When this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+{T}: Add {C}.
+
+Zhao, the Seething Flame {4}{R}
+Legendary Creature — Human Soldier 5/5
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Zhentarim Bandit {1}{B}
+Creature — Halfling Rogue 2/1
+Whenever this creature attacks, you may pay 1 life. If you do, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Zhuge Jin, Wu Strategist {1}{U}{U}
+Legendary Creature — Human Advisor 1/1
+{T}: Target creature can't be blocked this turn. Activate only during your turn, before attackers are declared.
+
+Zhur-Taa Ancient {3}{R}{G}
+Creature — Beast 7/5
+Whenever a player taps a land for mana, that player adds one mana of any type that land produced.
+
+Zhur-Taa Goblin {R}{G}
+Creature — Goblin Berserker 2/2
+Riot (This creature enters with your choice of a +1/+1 counter or haste.)
+
+Zhur-Taa Swine {3}{R}{G}
+Creature — Boar 5/4
+Bloodrush — {1}{R}{G}, Discard this card: Target attacking creature gets +5/+4 until end of turn.
+
+Ziatora, the Incinerator {3}{B}{R}{G}
+Legendary Creature — Demon Dragon 6/6
+Flying
+At the beginning of your end step, you may sacrifice another creature. When you do, Ziatora deals damage equal to that creature's power to any target and you create three Treasure tokens.
+
+Zimone, Quandrix Prodigy {G}{U}
+Legendary Creature — Human Wizard 1/2
+{1}, {T}: You may put a land card from your hand onto the battlefield tapped.
+{4}, {T}: Draw a card. If you control eight or more lands, draw two cards instead.
+
+Zirilan of the Claw {3}{R}{R}
+Legendary Creature — Lizard Shaman 3/4
+{1}{R}{R}, {T}: Search your library for a Dragon permanent card, put that card onto the battlefield, then shuffle. That Dragon gains haste until end of turn. Exile it at the beginning of the next end step.
+
+Zoanthrope {X}{U}{R}
+Creature — Tyranid 0/0
+Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)
+Flying, ward {2}
+Warp Blast — When this creature enters, it deals X damage to any target.
+
+Zodiac Dog {2}{R}
+Creature — Dog 2/2
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+
+Zodiac Goat {R}
+Creature — Goat 1/1
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+
+Zodiac Horse {3}{G}
+Creature — Horse 3/3
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+
+Zodiac Monkey {1}{G}
+Creature — Monkey 2/1
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Zodiac Ox {3}{G}
+Creature — Ox 3/3
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Zodiac Pig {3}{B}
+Creature — Boar 3/3
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Zodiac Rabbit {G}
+Creature — Rabbit 1/1
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Zodiac Rat {B}
+Creature — Rat 1/1
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Zodiac Rooster {1}{G}
+Creature — Bird 2/1
+Plainswalk (This creature can't be blocked as long as defending player controls a Plains.)
+
+Zodiac Snake {2}{B}
+Creature — Snake 2/2
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Zodiac Tiger {2}{G}{G}
+Creature — Cat 3/4
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Zoetic Cavern
+Land
+{T}: Add {C}.
+Morph {2} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Zof Consumption {4}{B}{B}
+Sorcery
+Each opponent loses 4 life and you gain 4 life.
+//
+Zof Bloodbog
+Land
+This land enters tapped.
+{T}: Add {B}.
+
+Zof Shade {3}{B}
+Creature — Shade 2/2
+{2}{B}: This creature gets +2/+2 until end of turn.
+
+Zombie Apocalypse {3}{B}{B}{B}
+Sorcery
+Return all Zombie creature cards from your graveyard to the battlefield tapped, then destroy all Humans.
+
+Zombie Cannibal {B}
+Creature — Zombie 1/1
+Whenever this creature deals combat damage to a player, you may exile target card from that player's graveyard.
+
+Zombie Goliath {4}{B}
+Creature — Zombie Giant 4/3
+
+Zombie Master {1}{B}{B}
+Creature — Zombie 2/3
+Other Zombie creatures have swampwalk. (They can't be blocked as long as defending player controls a Swamp.)
+Other Zombies have "{B}: Regenerate this permanent."
+
+Zombie Mob {2}{B}{B}
+Creature — Zombie 2/0
+This creature enters with a +1/+1 counter on it for each creature card in your graveyard.
+When this creature enters, exile all creature cards from your graveyard.
+
+Zombie Outlander {U}{B}
+Creature — Zombie Scout 2/2
+Protection from green
+
+Zopandrel, Hunger Dominus {5}{G}{G}
+Legendary Creature — Phyrexian Horror 4/6
+Reach
+At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
+{G/P}{G/P}, Sacrifice two other creatures: Put an indestructible counter on Zopandrel. ({G/P} can be paid with either {G} or 2 life.)
+
+Zuberi, Golden Feather {4}{W}
+Legendary Creature — Griffin 3/3
+Flying
+Other Griffin creatures get +1/+1.
+
+Zuko's Offense {R}
+Sorcery
+Zuko's Offense deals 2 damage to any target.
+
+Zuko, Avatar Hunter {3}{R}{R}
+Legendary Creature — Human Noble 4/5
+Reach (This creature can block creatures with flying.)
+Whenever you cast a red spell, create a 2/2 red Soldier creature token.
+
+Zuko, Seeking Honor {2}{B/R}
+Legendary Creature — Human Noble 2/2
+Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
+Whenever you cast a noncreature spell, Zuko gains first strike until end of turn.
+Whenever Zuko deals combat damage to a player, put a +1/+1 counter on him.
+
+Zulaport Chainmage {3}{B}
+Creature — Human Shaman Ally 4/2
+Cohort — {T}, Tap an untapped Ally you control: Target opponent loses 2 life.
+
+Zulaport Cutthroat {1}{B}
+Creature — Human Rogue Ally 1/1
+Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.
+
+Zulaport Duelist {U}
+Creature — Human Rogue 1/1
+Flash
+When this creature enters, up to one target creature gets -2/-0 until end of turn. Its controller mills two cards. (They put the top two cards of their library into their graveyard.)
+
+Zur the Enchanter {1}{W}{U}{B}
+Legendary Creature — Human Wizard 1/4
+Flying
+Whenever Zur attacks, you may search your library for an enchantment card with mana value 3 or less, put it onto the battlefield, then shuffle.
+
+Zuran Enchanter {1}{U}
+Creature — Human Wizard 1/1
+{2}{B}, {T}: Target player discards a card. Activate only during your turn.
+
+Zuran Spellcaster {2}{U}
+Creature — Human Wizard 1/1
+{T}: This creature deals 1 damage to any target.
+
+Zuri, Warrior of Wakanda {1}{G}
+Legendary Creature — Human Warrior Hero 2/2
+Trample
+Whenever you cast an artifact spell with mana value 4 or greater, put a +1/+1 counter on each creature you control.

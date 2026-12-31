@@ -1,0 +1,1500 @@
+Oaken Siren {1}{U}
+Artifact Creature — Siren Pirate 1/2
+Flying, vigilance
+{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.
+
+Oakenform {2}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3.
+
+Oakgnarl Warrior {5}{G}{G}
+Creature — Treefolk Warrior 5/7
+Vigilance, trample
+
+Oakhame Adversary {3}{G}
+Creature — Elf Warrior 2/3
+This spell costs {2} less to cast if an opponent controls a green permanent.
+Deathtouch
+Whenever this creature deals combat damage to a player, draw a card.
+
+Oakhame Ranger {G/W}{G/W}{G/W}{G/W}
+Creature — Elf Knight Ranger 2/2
+{T}: Creatures you control get +1/+1 until end of turn.
+//
+Bring Back {G/W}{G/W}{G/W}{G/W}
+Sorcery — Adventure
+Create two 1/1 white Human creature tokens. (Then exile this card. You may cast the creature later from exile.)
+
+Oakheart Dryads {2}{G}
+Enchantment Creature — Nymph Dryad 2/3
+Constellation — Whenever this creature or another enchantment you control enters, target creature gets +1/+1 until end of turn.
+
+Oashra Cultivator {G}
+Creature — Human Druid 0/3
+{2}{G}, {T}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Oasis Ritualist {3}{G}
+Creature — Snake Druid 2/4
+{T}: Add one mana of any color.
+{T}, Exert this creature: Add two mana of any one color. (An exerted creature won't untap during your next untap step.)
+
+Oath of Ajani {G}{W}
+Legendary Enchantment
+When Oath of Ajani enters, put a +1/+1 counter on each creature you control.
+Planeswalker spells you cast cost {1} less to cast.
+
+Oath of Chandra {1}{R}
+Legendary Enchantment
+When Oath of Chandra enters, it deals 3 damage to target creature an opponent controls.
+At the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, Oath of Chandra deals 2 damage to each opponent.
+
+Oath of Eorl {3}{R}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create two 1/1 white Human Soldier creature tokens.
+II — Create two 2/2 red Human Knight creature tokens with trample and haste.
+III — Put an indestructible counter on up to one target Human. You become the monarch.
+
+Oath of Gideon {2}{W}
+Legendary Enchantment
+When Oath of Gideon enters, create two 1/1 white Kor Ally creature tokens.
+Each planeswalker you control enters with an additional loyalty counter on it.
+
+Oath of Jace {2}{U}
+Legendary Enchantment
+When Oath of Jace enters, draw three cards, then discard two cards.
+At the beginning of your upkeep, scry X, where X is the number of planeswalkers you control.
+
+Oath of Liliana {2}{B}
+Legendary Enchantment
+When Oath of Liliana enters, each opponent sacrifices a creature of their choice.
+At the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, create a 2/2 black Zombie creature token.
+
+Oath of the Ancient Wood {2}{G}
+Enchantment
+Whenever this enchantment or another enchantment you control enters, you may put a +1/+1 counter on target creature.
+
+Oathsworn Giant {4}{W}{W}
+Creature — Giant Soldier 3/4
+Vigilance
+Other creatures you control get +0/+2 and have vigilance.
+
+Oathsworn Vampire {1}{B}
+Creature — Vampire Knight 2/2
+This creature enters tapped.
+You may cast this card from your graveyard if you gained life this turn.
+
+Ob Nixilis's Cruelty {2}{B}
+Instant
+Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead.
+
+Ob Nixilis, Unshackled {4}{B}{B}
+Legendary Creature — Demon 4/4
+Flying, trample
+Whenever an opponent searches their library, that player sacrifices a creature of their choice and loses 10 life.
+Whenever another creature dies, put a +1/+1 counter on Ob Nixilis.
+
+Ob Nixilis, the Ascended {5}{W}{W}
+Legendary Creature — Angel 4/4
+Flying
+When Ob Nixilis enters, destroy all tapped creatures your opponents control. You gain 1 life for each creature destroyed this way.
+At the beginning of each end step, if you gained life this turn, create a 4/4 white Angel creature token with flying.
+
+Ob Nixilis, the Hate-Twisted {3}{B}{B}
+Legendary Planeswalker — Nixilis 5
+Whenever an opponent draws a card, Ob Nixilis deals 1 damage to that player.
+[−2]: Destroy target creature. Its controller draws two cards.
+
+Obelisk Spider {1}{B}{G}
+Creature — Spider 1/4
+Reach
+Whenever this creature deals combat damage to a creature, put a -1/-1 counter on that creature.
+Whenever you put one or more -1/-1 counters on a creature, each opponent loses 1 life and you gain 1 life.
+
+Obelisk of Alara {6}
+Artifact
+{1}{W}, {T}: You gain 5 life.
+{1}{U}, {T}: Draw a card, then discard a card.
+{1}{B}, {T}: Target creature gets -2/-2 until end of turn.
+{1}{R}, {T}: This artifact deals 3 damage to target player or planeswalker.
+{1}{G}, {T}: Target creature gets +4/+4 until end of turn.
+
+Obelisk of Bant {3}
+Artifact
+{T}: Add {G}, {W}, or {U}.
+
+Obelisk of Esper {3}
+Artifact
+{T}: Add {W}, {U}, or {B}.
+
+Obelisk of Grixis {3}
+Artifact
+{T}: Add {U}, {B}, or {R}.
+
+Obelisk of Jund {3}
+Artifact
+{T}: Add {B}, {R}, or {G}.
+
+Obelisk of Naya {3}
+Artifact
+{T}: Add {R}, {G}, or {W}.
+
+Oblation {2}{W}
+Instant
+The owner of target nonland permanent shuffles it into their library, then draws two cards.
+
+Obliterate {6}{R}{R}
+Sorcery
+This spell can't be countered.
+Destroy all artifacts, creatures, and lands. They can't be regenerated.
+
+Obliterating Bolt {1}{R}
+Sorcery
+Obliterating Bolt deals 4 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.
+
+Oblivion Crown {1}{B}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Enchanted creature has "Discard a card: This creature gets +1/+1 until end of turn."
+
+Oblivion Strike {3}{B}
+Sorcery
+Devoid (This card has no color.)
+Exile target creature.
+
+Oboro Breezecaller {1}{U}
+Creature — Moonfolk Wizard 1/1
+Flying
+{2}, Return a land you control to its owner's hand: Untap target land.
+
+Oboro Envoy {3}{U}
+Creature — Moonfolk Wizard 1/3
+Flying
+{2}, Return a land you control to its owner's hand: Target creature gets -X/-0 until end of turn, where X is the number of cards in your hand.
+
+Oboro, Palace in the Clouds
+Legendary Land
+{T}: Add {U}.
+{1}: Return Oboro to its owner's hand.
+
+Obscura Charm {W}{U}{B}
+Instant
+Choose one —
+• Return target multicolored permanent card with mana value 3 or less from your graveyard to the battlefield tapped.
+• Counter target instant or sorcery spell.
+• Destroy target creature or planeswalker with mana value 3 or less.
+
+Obscura Initiate {2}{U}
+Creature — Bird Citizen 2/2
+Flying
+{1}{W/B}: This creature gains lifelink until end of turn.
+
+Observant Alseid {2}{W}
+Enchantment Creature — Nymph 2/2
+Bestow {4}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Vigilance
+Enchanted creature gets +2/+2 and has vigilance.
+
+Obsessive Search {U}
+Instant
+Draw a card.
+Madness {U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Obsessive Skinner {1}{G}
+Creature — Human Rogue 1/1
+When this creature enters, put a +1/+1 counter on target creature.
+Delirium — At the beginning of each opponent's upkeep, if there are four or more card types among cards in your graveyard, put a +1/+1 counter on target creature.
+
+Obsianus Golem {6}
+Artifact Creature — Golem 4/6
+
+Obsidian Battle-Axe {3}
+Kindred Artifact — Warrior Equipment
+Equipped creature gets +2/+1 and has haste.
+Whenever a Warrior creature enters, you may attach this Equipment to it.
+Equip {3}
+
+Obsidian Giant {4}{R}
+Creature — Giant 4/4
+
+Obsidian Obelisk {2}
+Artifact
+This artifact enters tapped.
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a multicolored spell.
+
+Obyra's Attendants {4}{U}
+Creature — Faerie Wizard 3/4
+Flying
+//
+Desperate Parry {1}{U}
+Instant — Adventure
+Target creature gets -4/-0 until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Obyra, Dreaming Duelist {U}{B}
+Legendary Creature — Faerie Warrior 2/2
+Flash
+Flying
+Whenever another Faerie you control enters, each opponent loses 1 life.
+
+Obzedat's Aid {3}{W}{B}
+Sorcery
+Return target permanent card from your graveyard to the battlefield.
+
+Oceanus Dragon {4}{U}{U}
+Creature — Dragon 3/5
+Flying
+When this creature enters, tap target creature an opponent controls. Goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+
+Octoprophet {3}{U}
+Creature — Octopus 3/3
+When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Ocular Halo {3}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: Draw a card."
+{W}: Enchanted creature gains vigilance until end of turn.
+
+Oculus {1}{U}
+Creature — Phyrexian Homunculus 1/1
+When this creature dies, you may draw a card.
+
+Odious Trow {B/G}
+Creature — Troll 1/1
+{1}{B/G}: Regenerate this creature.
+
+Odric's Outrider {3}{W}
+Creature — Human Knight 2/4
+Whenever this creature or another creature you control dies, put a +1/+1 counter on target creature you control.
+
+Odunos River Trawler {2}{B}
+Creature — Zombie 2/2
+When this creature enters, return target enchantment creature card from your graveyard to your hand.
+{W}, Sacrifice this creature: Return target enchantment creature card from your graveyard to your hand.
+
+Odylic Wraith {3}{B}
+Creature — Wraith 2/2
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+Whenever this creature deals damage to a player, that player discards a card.
+
+Of Herbs and Stewed Rabbit {2}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Put a +1/+1 counter on up to one target creature. Create a Food token.
+II — Draw a card. Create a Food token.
+III — Create a 1/1 white Halfling creature token for each Food you control.
+
+Of One Mind {2}{U}
+Sorcery
+This spell costs {2} less to cast if you control a Human creature and a non-Human creature.
+Draw two cards.
+
+Off Balance {W}
+Instant
+Target creature can't attack or block this turn.
+
+Offalsnout {2}{B}
+Creature — Elemental 2/2
+Flash
+When this creature leaves the battlefield, exile target card from a graveyard.
+Evoke {B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Offer Immortality {1}{B}
+Instant
+Target creature gains deathtouch and indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Offering to Asha {2}{W}{U}
+Instant
+Counter target spell unless its controller pays {4}. You gain 4 life.
+
+Offspring's Revenge {2}{R}{W}{B}
+Enchantment
+At the beginning of combat on your turn, exile target red, white, or black creature card from your graveyard. Create a token that's a copy of that card, except it's 1/1. It gains haste until your next turn.
+
+Oggyar Battle-Seer {3}{U}{R}
+Creature — Ogre Shaman 3/4
+Haste
+{T}: Scry 1.
+
+Ognis, the Dragon's Lash {1}{B/R}{R}{R/G}
+Legendary Creature — Lizard Warrior 3/3
+Haste
+Whenever a creature you control with haste attacks, create a tapped Treasure token.
+
+Ogre Arsonist {4}{R}
+Creature — Ogre 3/3
+When this creature enters, destroy target land.
+
+Ogre Battledriver {2}{R}{R}
+Creature — Ogre Warrior 3/3
+Whenever another creature you control enters, that creature gets +2/+0 and gains haste until end of turn. (It can attack and {T} this turn.)
+
+Ogre Berserker {4}{R}
+Creature — Ogre Berserker 4/2
+Haste
+
+Ogre Chitterlord {4}{R}{R}
+Creature — Ogre Warrior 6/5
+Menace
+Whenever this creature enters or attacks, create two 1/1 black Rat creature tokens with "This token can't block." Then if you control five or more Rats, each Rat you control gets +2/+0 until end of turn.
+
+Ogre Errant {3}{R}
+Creature — Ogre Knight 3/4
+Whenever this creature attacks, another target attacking Knight gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+
+Ogre Gatecrasher {3}{R}
+Creature — Ogre Rogue 3/3
+When this creature enters, destroy target creature with defender.
+
+Ogre Jailbreaker {3}{B}
+Creature — Ogre Rogue 4/4
+Defender
+This creature can attack as though it didn't have defender as long as you control a Gate.
+
+Ogre Leadfoot {4}{R}
+Creature — Ogre 3/3
+Whenever this creature becomes blocked by an artifact creature, destroy that creature.
+
+Ogre Menial {3}{R}
+Creature — Phyrexian Ogre 0/4
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+{R}: This creature gets +1/+0 until end of turn.
+
+Ogre Recluse {3}{R}
+Creature — Ogre Warrior 5/4
+Whenever a player casts a spell, tap this creature.
+
+Ogre Resister {2}{R}{R}
+Creature — Ogre 4/3
+
+Ogre Savant {4}{R}
+Creature — Ogre Wizard 3/2
+When this creature enters, if {U} was spent to cast it, return target creature to its owner's hand.
+
+Ogre Sentry {1}{R}
+Creature — Ogre Warrior 3/3
+Defender
+
+Ogre Siegebreaker {2}{B}{R}
+Creature — Ogre Berserker 4/3
+{2}{B}{R}: Destroy target creature that was dealt damage this turn.
+
+Ogre Slumlord {3}{B}{B}
+Creature — Ogre Rogue 3/3
+Whenever another nontoken creature dies, you may create a 1/1 black Rat creature token.
+Rats you control have deathtouch.
+
+Ogre Taskmaster {3}{R}
+Creature — Ogre 4/3
+This creature can't block.
+
+Ogre Warrior {3}{R}
+Creature — Ogre Warrior 3/3
+
+Ogre's Cleaver {2}
+Artifact — Equipment
+Equipped creature gets +5/+0.
+Equip {5}
+
+Ohabi Caleria {1}{G}{W}
+Legendary Creature — Elf Archer 1/3
+Reach
+Untap all Archers you control during each other player's untap step.
+Whenever an Archer you control deals damage to a creature, you may pay {2}. If you do, draw a card.
+
+Ohran Frostfang {3}{G}{G}
+Snow Creature — Snake 2/6
+Attacking creatures you control have deathtouch.
+Whenever a creature you control deals combat damage to a player, draw a card.
+
+Oil-Gorger Troll {3}{G}{G}
+Creature — Phyrexian Troll Warrior 3/4
+When this creature enters, you gain 3 life. Then if you control a permanent with an oil counter on it, draw a card.
+
+Oji, the Exquisite Blade {2}{W}{U}
+Legendary Creature — Human Monk 2/3
+When Oji enters, you gain 2 life and scry 2.
+Whenever you cast your second spell each turn, exile up to one target creature you control, then return it to the battlefield under its owner's control.
+
+Ojutai Monument {3}
+Artifact
+{T}: Add {W} or {U}.
+{4}{W}{U}: This artifact becomes a 4/4 white and blue Dragon artifact creature with flying until end of turn.
+
+Ojutai's Breath {2}{U}
+Instant
+Tap target creature. It doesn't untap during its controller's next untap step.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Ojutai's Command {2}{W}{U}
+Instant
+Choose two —
+• Return target creature card with mana value 2 or less from your graveyard to the battlefield.
+• You gain 4 life.
+• Counter target creature spell.
+• Draw a card.
+
+Ojutai's Summons {3}{U}{U}
+Sorcery
+Create a 2/2 blue Djinn Monk creature token with flying.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Ojutai, Soul of Winter {5}{W}{U}
+Legendary Creature — Dragon 5/6
+Flying, vigilance
+Whenever a Dragon you control attacks, tap target nonland permanent an opponent controls. That permanent doesn't untap during its controller's next untap step.
+
+Oketra the True {3}{W}
+Legendary Creature — God 3/6
+Double strike, indestructible
+Oketra can't attack or block unless you control at least three other creatures.
+{3}{W}: Create a 1/1 white Warrior creature token with vigilance.
+
+Oketra's Avenger {1}{W}
+Creature — Human Warrior 3/1
+You may exert this creature as it attacks. When you do, prevent all combat damage that would be dealt to it this turn. (An exerted creature won't untap during your next untap step.)
+
+Okina, Temple to the Grandfathers
+Legendary Land
+{T}: Add {G}.
+{G}, {T}: Target legendary creature gets +1/+1 until end of turn.
+
+Oko's Accomplices {2}{U}
+Creature — Faerie 2/3
+Flying
+
+Oko's Hospitality {3}{G}{U}
+Instant
+Creatures you control have base power and toughness 3/3 until end of turn. You may search your library and/or graveyard for a card named Oko, the Trickster, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Oko, the Ringleader {2}{G}{U}
+Legendary Planeswalker — Oko 3
+At the beginning of combat on your turn, Oko becomes a copy of up to one target creature you control until end of turn, except he has hexproof.
+[+1]: Draw two cards. If you've committed a crime this turn, discard a card. Otherwise, discard two cards.
+[−1]: Create a 3/3 green Elk creature token.
+[−5]: For each other nonland permanent you control, create a token that's a copy of that permanent.
+
+Olag and Miau, New Friends {W}{B}{G}
+Legendary Creature — Zombie Cat 3/3
+Whenever another Zombie you control enters, put a +1/+1 counter on target Cat you control.
+Whenever another Cat you control enters, put a +1/+1 counter on target Zombie you control.
+At the beginning of your end step, each opponent loses life equal to the number of tapped Cats and/or Zombies you control.
+
+Old Flitterfang {4}{B}
+Legendary Creature — Rat Faerie 3/4
+Flying
+At the beginning of each end step, if a creature died this turn, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+{2}{B}, Sacrifice another creature or artifact: Old Flitterfang gets +2/+2 until end of turn.
+
+Old Ghastbark {3}{G/W}{G/W}
+Creature — Treefolk Warrior 3/6
+
+Old Gnawbone {5}{G}{G}
+Legendary Creature — Dragon 7/7
+Flying
+Whenever a creature you control deals combat damage to a player, create that many Treasure tokens.
+
+Old Man Willow {2}{B}{G}
+Legendary Creature — Treefolk */*
+Old Man Willow's power and toughness are each equal to the number of lands you control.
+Whenever Old Man Willow attacks, you may sacrifice another creature or a token. When you do, target creature an opponent controls gets -2/-2 until end of turn.
+
+Old One Eye {5}{G}
+Legendary Creature — Tyranid 6/6
+Trample
+Other creatures you control have trample.
+When Old One Eye enters, create a 5/5 green Tyranid creature token.
+Fast Healing — At the beginning of your first main phase, you may discard two cards. If you do, return this card from your graveyard to your hand.
+
+Olivia Voldaren {2}{B}{R}
+Legendary Creature — Vampire 3/3
+Flying
+{1}{R}: Olivia Voldaren deals 1 damage to another target creature. That creature becomes a Vampire in addition to its other types. Put a +1/+1 counter on Olivia Voldaren.
+{3}{B}{B}: Gain control of target Vampire for as long as you control Olivia Voldaren.
+
+Olivia's Attendants {4}{R}{R}
+Creature — Vampire 6/6
+Menace
+Whenever this creature deals damage, create that many Blood tokens. (They're artifacts with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+{2}{R}: This creature deals 1 damage to any target.
+
+Olivia's Bloodsworn {1}{B}
+Creature — Vampire Soldier 2/1
+Flying
+This creature can't block.
+{R}: Target Vampire gains haste until end of turn.
+
+Olivia's Dragoon {1}{B}
+Creature — Vampire Berserker 2/2
+Discard a card: This creature gains flying until end of turn.
+
+Olivia's Wrath {4}{B}
+Sorcery
+Each non-Vampire creature gets -X/-X until end of turn, where X is the number of Vampires you control.
+
+Olivia, Crimson Bride {4}{B}{R}
+Legendary Creature — Vampire Noble 3/4
+Flying, haste
+Whenever Olivia attacks, return target creature card from your graveyard to the battlefield tapped and attacking. It gains "When you don't control a legendary Vampire, exile this creature."
+
+Ollenbock Escort {W}
+Creature — Human Cleric 1/1
+Vigilance
+Sacrifice this creature: Target creature you control with a +1/+1 counter on it gains lifelink and indestructible until end of turn.
+
+Olog-hai Crusher {3}{R}
+Creature — Troll Soldier 4/4
+Trample
+This creature can't block unless you control a Goblin or Orc.
+
+Oltec Archaeologists {4}{W}
+Creature — Human Artificer Scout 4/4
+When this creature enters, choose one —
+• Return target artifact card from your graveyard to your hand.
+• Scry 3. (Look at the top three cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Oltec Cloud Guard {3}{W}
+Creature — Human Soldier 3/2
+Flying
+When this creature enters, create a 1/1 colorless Gnome artifact creature token.
+
+Oltec Matterweaver {2}{W}
+Creature — Human Artificer 2/4
+Whenever you cast a creature spell, choose one —
+• Create a 1/1 colorless Gnome artifact creature token.
+• Create a token that's a copy of target artifact token you control.
+
+Omega Myr {2}
+Artifact Creature — Myr 1/2
+
+Omen {1}{U}
+Sorcery
+Look at the top three cards of your library, then put them back in any order. You may shuffle.
+Draw a card.
+
+Omen Hawker {U}
+Creature — Octopus Advisor 1/1
+{T}: Add {C}{U}. Spend this mana only to activate abilities.
+
+Omen of the Dead {B}
+Enchantment
+Flash
+When this enchantment enters, return target creature card from your graveyard to your hand.
+{2}{B}, Sacrifice this enchantment: Scry 2.
+
+Omen of the Forge {1}{R}
+Enchantment
+Flash
+When this enchantment enters, it deals 2 damage to any target.
+{2}{R}, Sacrifice this enchantment: Scry 2.
+
+Omen of the Hunt {2}{G}
+Enchantment
+Flash
+When this enchantment enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+{2}{G}, Sacrifice this enchantment: Scry 2.
+
+Omen of the Sun {2}{W}
+Enchantment
+Flash
+When this enchantment enters, create two 1/1 white Human Soldier creature tokens and you gain 2 life.
+{2}{W}, Sacrifice this enchantment: Scry 2.
+
+Omenport Vigilante {1}{W}
+Creature — Human Mercenary 2/2
+This creature has double strike as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Omenspeaker {1}{U}
+Creature — Human Wizard 1/3
+When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Ominous Parcel {1}
+Artifact
+{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+{5}, {T}, Sacrifice this artifact: It deals 4 damage to target creature.
+
+Ominous Roost {2}{U}
+Enchantment
+When this enchantment enters and whenever you cast a spell from your graveyard, create a 1/1 blue Bird creature token with flying and "This token can block only creatures with flying."
+
+Ominous Seas {1}{U}
+Enchantment
+Whenever you draw a card, put a foreshadow counter on this enchantment.
+Remove eight foreshadow counters from this enchantment: Create an 8/8 blue Kraken creature token.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Ominous Sphinx {3}{U}{U}
+Creature — Sphinx 4/4
+Flying
+Whenever you cycle or discard a card, target creature an opponent controls gets -2/-0 until end of turn.
+
+Omnath, Locus of the Roil {1}{G}{U}{R}
+Legendary Creature — Elemental 3/3
+When Omnath enters, it deals damage to any target equal to the number of Elementals you control.
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target Elemental you control. If you control eight or more lands, draw a card.
+
+Omnibian {1}{G}{G}{U}
+Creature — Frog 3/3
+{T}: Target creature becomes a Frog with base power and toughness 3/3 until end of turn.
+
+Omnispell Adept {4}{U}
+Creature — Human Wizard 3/4
+{2}{U}, {T}: You may cast an instant or sorcery spell from your hand without paying its mana cost.
+
+On Thin Ice {W}
+Snow Enchantment — Aura
+Enchant snow land you control
+When this Aura enters, exile target creature an opponent controls until this Aura leaves the battlefield.
+
+On the Job {2}{W}{W}
+Instant
+Creatures you control get +2/+1 until end of turn. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+On the Shoulders of Giants {2}{U}
+Enchantment
+Historic creatures you control have flying. (Artifacts, legendaries, and Sagas are historic.)
+
+On the Trail {1}{G}
+Enchantment
+Whenever you draw your second card each turn, you may put a land card from your hand onto the battlefield tapped.
+
+Onakke Ogre {2}{R}
+Creature — Ogre Warrior 4/2
+
+Ondu Champion {2}{R}{R}
+Creature — Minotaur Warrior Ally 4/3
+Rally — Whenever this creature or another Ally you control enters, creatures you control gain trample until end of turn.
+
+Ondu Cleric {1}{W}
+Creature — Kor Cleric Ally 1/1
+Whenever this creature or another Ally you control enters, you may gain life equal to the number of Allies you control.
+
+Ondu Giant {3}{G}
+Creature — Giant Druid 2/4
+When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Ondu Greathorn {3}{W}
+Creature — Beast 2/3
+First strike
+Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+
+Ondu Inversion {6}{W}{W}
+Sorcery
+Destroy all nonland permanents.
+//
+Ondu Skyruins
+Land
+This land enters tapped.
+{T}: Add {W}.
+
+Ondu Spiritdancer {4}{W}
+Creature — Kor Cleric 3/3
+Whenever an enchantment you control enters, you may create a token that's a copy of it. Do this only once each turn.
+
+Ondu War Cleric {1}{W}
+Creature — Human Cleric Ally 2/2
+Cohort — {T}, Tap an untapped Ally you control: You gain 2 life.
+
+One Dozen Eyes {5}{G}
+Sorcery
+Choose one —
+• Create a 5/5 green Beast creature token.
+• Create five 1/1 green Insect creature tokens.
+Entwine {G}{G}{G} (Choose both if you pay the entwine cost.)
+
+One Thousand Lashes {2}{W}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block, and its activated abilities can't be activated.
+At the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.
+
+One With the Wind {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has flying.
+
+One with Nature {G}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature deals combat damage to a player, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+One with Nothing {B}
+Instant
+Discard your hand.
+
+One with the Machine {3}{U}
+Sorcery
+Draw cards equal to the greatest mana value among artifacts you control.
+
+One with the Stars {3}{U}
+Enchantment — Aura
+Enchant creature or enchantment
+Enchanted permanent is an enchantment and loses all other card types. (It still has its abilities, but it's no longer a creature.)
+
+One, Borg Evolved {4}{W}{U}{B}
+Legendary Artifact Creature — Borg Artificer 3/3
+Artifact creatures you control have flying, double strike, vigilance, menace, lifelink, and ward {2}.
+
+One-Eyed Scarecrow {3}
+Artifact Creature — Scarecrow 2/3
+Defender
+Creatures with flying your opponents control get -1/-0.
+
+Oneirophage {3}{U}
+Creature — Squid Illusion 1/2
+Flying
+Whenever you draw a card, put a +1/+1 counter on this creature.
+
+Ongoing Investigation {1}{U}
+Enchantment
+Whenever one or more creatures you control deal combat damage to a player, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{1}{G}, Exile a creature card from your graveyard: Investigate. You gain 2 life.
+
+Oni of Wild Places {5}{R}
+Creature — Demon Spirit 6/5
+Haste
+At the beginning of your upkeep, return a red creature you control to its owner's hand.
+
+Onslaught {R}
+Enchantment
+Whenever you cast a creature spell, tap target creature.
+
+Onulet {3}
+Artifact Creature — Construct 2/2
+When this creature dies, you gain 2 life.
+
+Onward {2}{R}
+Instant
+Target creature gets +X/+0 until end of turn, where X is its power.
+//
+Victory {2}{W}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Target creature gains double strike until end of turn.
+
+Onyx Goblet {2}{B}
+Artifact
+{T}: Target player loses 1 life.
+
+Onyx Mage {1}{B}
+Creature — Human Wizard 2/1
+{1}{B}: Target creature you control gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
+
+Onyx Talisman {2}
+Artifact
+Whenever a player casts a black spell, you may pay {3}. If you do, untap target permanent.
+
+Oona's Blackguard {1}{B}
+Creature — Faerie Rogue 1/1
+Flying
+Each other Rogue creature you control enters with an additional +1/+1 counter on it.
+Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player, that player discards a card.
+
+Oona's Gatewarden {U/B}
+Creature — Faerie Soldier 2/1
+Defender, flying
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+
+Oona's Grace {2}{U}
+Instant
+Target player draws a card.
+Retrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)
+
+Ooze Garden {1}{G}
+Enchantment
+{1}{G}, Sacrifice a non-Ooze creature: Create an X/X green Ooze creature token, where X is the sacrificed creature's power. Activate only as a sorcery.
+
+Opal Lake Gatekeepers {3}{U}
+Creature — Vedalken Soldier 2/4
+When this creature enters, if you control two or more Gates, you may draw a card.
+
+Opaline Bracers {4}
+Artifact — Equipment
+Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)
+Equipped creature gets +X/+X, where X is the number of charge counters on this Equipment.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Opaline Unicorn {3}
+Artifact Creature — Unicorn 1/2
+{T}: Add one mana of any color.
+
+Open Fire {2}{R}
+Instant
+Open Fire deals 3 damage to any target.
+
+Open the Gates {G}
+Sorcery
+Search your library for a basic land card or Gate card, reveal it, put it into your hand, then shuffle.
+
+Open the Graves {3}{B}{B}
+Enchantment
+Whenever a nontoken creature you control dies, create a 2/2 black Zombie creature token.
+
+Open the Vaults {4}{W}{W}
+Sorcery
+Return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control. (Auras with nothing to enchant remain in graveyards.)
+
+Operations Officer {3}{W}
+Creature — Human Officer 2/2
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+When this creature enters, draw a card.
+Whenever this creature attacks, put a +1/+1 counter on it.
+
+Ophidian Eye {2}{U}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Whenever enchanted creature deals damage to an opponent, you may draw a card.
+
+Opportunist {2}{R}
+Creature — Human Soldier 2/2
+{T}: This creature deals 1 damage to target creature that was dealt damage this turn.
+
+Opportunity {4}{U}{U}
+Instant
+Target player draws four cards.
+
+Opposition {2}{U}{U}
+Enchantment
+Tap an untapped creature you control: Tap target artifact, creature, or land.
+
+Oppression {1}{B}{B}
+Enchantment
+Whenever a player casts a spell, that player discards a card.
+
+Oppressive Will {2}{U}
+Instant
+Counter target spell unless its controller pays {1} for each card in your hand.
+
+Optimization Annex {1}{U}
+Artifact Creature — Borg 1/3
+If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.
+
+Oracle of Nectars {2}{G/W}
+Creature — Elf Cleric 2/2
+{X}, {T}: You gain X life.
+
+Oracle's Insight {3}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: Scry 1, then draw a card." (To scry 1, look at the top card of your library, then you may put that card on the bottom.)
+
+Oracle's Vault {4}
+Artifact
+{2}, {T}: Exile the top card of your library. Until end of turn, you may play that card. Put a brick counter on this artifact.
+{T}: Exile the top card of your library. Until end of turn, you may play that card without paying its mana cost. Activate only if there are three or more brick counters on this artifact.
+
+Orah, Skyclave Hierophant {2}{W}{B}
+Legendary Creature — Kor Cleric 3/3
+Lifelink
+Whenever Orah or another Cleric you control dies, return target Cleric card with lesser mana value from your graveyard to the battlefield.
+
+Oran-Rief Invoker {1}{G}
+Creature — Human Shaman 2/2
+{8}: This creature gets +5/+5 and gains trample until end of turn.
+
+Oran-Rief Ooze {2}{G}
+Creature — Ooze 2/2
+When this creature enters, put a +1/+1 counter on target creature you control.
+Whenever this creature attacks, put a +1/+1 counter on each attacking creature with a +1/+1 counter on it.
+
+Oran-Rief Recluse {2}{G}
+Creature — Spider 1/3
+Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)
+Reach (This creature can block creatures with flying.)
+When this creature enters, if it was kicked, destroy target creature with flying.
+
+Oran-Rief Survivalist {1}{G}
+Creature — Human Warrior Ally 1/1
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Oran-Rief, the Vastwood
+Land
+This land enters tapped.
+{T}: Add {G}.
+{T}: Put a +1/+1 counter on each green creature that entered this turn.
+
+Oraxid {3}{U}
+Creature — Crab Beast 2/3
+Protection from red
+
+Orazca Frillback {2}{G}
+Creature — Dinosaur 4/2
+
+Orazca Raptor {2}{R}{R}
+Creature — Dinosaur 3/4
+
+Orazca Relic {3}
+Artifact
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+{T}: Add {C}.
+{T}, Sacrifice this artifact: You gain 3 life and draw a card. Activate only if you have the city's blessing.
+
+Orb of Dragonkind {1}{R}
+Artifact
+{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.
+{R}, {T}, Sacrifice this artifact: Look at the top seven cards of your library. You may reveal a Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Orb of Dreams {3}
+Artifact
+Permanents enter tapped.
+
+Orc General {2}{R}
+Creature — Orc Warrior 2/2
+{T}, Sacrifice another Orc or Goblin: Other Orc creatures get +1/+1 until end of turn.
+
+Orc Sureshot {3}{B}
+Creature — Orc Archer 4/2
+Whenever another creature you control enters, target creature an opponent controls gets -1/-1 until end of turn.
+
+Orchard Spirit {2}{G}
+Creature — Spirit 2/2
+This creature can't be blocked except by creatures with flying or reach.
+
+Orchard Strider {4}{G}{G}
+Creature — Treefolk 6/4
+When this creature enters, create two Food tokens. (They're artifacts with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Basic landcycling {1}{G} ({1}{G}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Orcish Artillery {1}{R}{R}
+Creature — Orc Warrior 1/3
+{T}: This creature deals 2 damage to any target and 3 damage to you.
+
+Orcish Bloodpainter {2}{R}
+Creature — Orc Shaman 2/1
+{T}, Sacrifice a creature: This creature deals 1 damage to any target.
+
+Orcish Cannonade {1}{R}{R}
+Instant
+Orcish Cannonade deals 2 damage to any target and 3 damage to you.
+Draw a card.
+
+Orcish Cannoneers {1}{R}{R}
+Creature — Orc Warrior 1/3
+{T}: This creature deals 2 damage to any target and 3 damage to you.
+
+Orcish Captain {R}
+Creature — Orc Warrior 1/1
+{1}: Flip a coin. If you win the flip, target Orc creature gets +2/+0 until end of turn. If you lose the flip, it gets -0/-2 until end of turn.
+
+Orcish Hellraiser {1}{R}
+Creature — Orc Warrior 3/2
+Echo {R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature dies, it deals 2 damage to target player or planeswalker.
+
+Orcish Mechanics {2}{R}
+Creature — Orc 1/1
+{T}, Sacrifice an artifact: This creature deals 2 damage to any target.
+
+Orcish Medicine {1}{B}
+Instant
+Target creature gains your choice of lifelink or indestructible until end of turn.
+Amass Orcs 1. (Put a +1/+1 counter on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)
+
+Orcish Oriflamme {3}{R}
+Enchantment
+Attacking creatures you control get +1/+0.
+
+Orcish Settlers {1}{R}
+Creature — Orc 1/1
+{X}{X}{R}, {T}, Sacrifice this creature: Destroy X target lands.
+
+Orcish Siegemaster {2}{R}
+Creature — Orc Soldier 0/5
+Trample
+Other Orcs and Goblins you control have trample.
+Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power among creatures you control.
+
+Orcish Vandal {1}{R}
+Creature — Orc Warrior 1/1
+{T}, Sacrifice an artifact: This creature deals 2 damage to any target.
+
+Ordeal of Erebos {1}{B}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
+When you sacrifice this Aura, target player discards two cards.
+
+Ordeal of Heliod {1}{W}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
+When you sacrifice this Aura, you gain 10 life.
+
+Ordeal of Nylea {1}{G}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
+When you sacrifice this Aura, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+
+Ordeal of Purphoros {1}{R}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
+When you sacrifice this Aura, it deals 3 damage to any target.
+
+Ordeal of Thassa {1}{U}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature attacks, put a +1/+1 counter on it. Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
+When you sacrifice this Aura, draw two cards.
+
+Order {3}{W}
+Instant
+Exile target attacking creature.
+//
+Chaos {2}{R}
+Instant
+Creatures can't block this turn.
+
+Order of Leitbur {W}{W}
+Creature — Human Cleric Knight 2/1
+Protection from black
+{W}: This creature gains first strike until end of turn.
+{W}{W}: This creature gets +1/+0 until end of turn.
+
+Order of Yawgmoth {2}{B}{B}
+Creature — Phyrexian Zombie Knight 2/2
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+Whenever this creature deals damage to a player, that player discards a card.
+
+Order of the Ebon Hand {B}{B}
+Creature — Cleric Knight 2/1
+Protection from white
+{B}: This creature gains first strike until end of turn.
+{B}{B}: This creature gets +1/+0 until end of turn.
+
+Order of the Golden Cricket {1}{W}
+Creature — Kithkin Knight 2/2
+Whenever this creature attacks, you may pay {W}. If you do, it gains flying until end of turn.
+
+Order of the Sacred Bell {3}{G}
+Creature — Human Monk 4/3
+
+Order of the Sacred Torch {1}{W}{W}
+Creature — Human Knight 2/2
+{T}, Pay 1 life: Counter target black spell.
+
+Order of the White Shield {W}{W}
+Creature — Human Knight 2/1
+Protection from black
+{W}: This creature gains first strike until end of turn.
+{W}{W}: This creature gets +1/+0 until end of turn.
+
+Ordered Migration {3}{W}{U}
+Sorcery
+Domain — Create a 1/1 blue Bird creature token with flying for each basic land type among lands you control.
+
+Ordruun Veteran {2}{R}{W}
+Creature — Minotaur Soldier 3/1
+Battalion — Whenever this creature and at least two other creatures attack, this creature gains double strike until end of turn. (It deals both first-strike and regular combat damage.)
+
+Ore Gorger {3}{R}{R}
+Creature — Spirit 3/1
+Whenever you cast a Spirit or Arcane spell, you may destroy target nonbasic land.
+
+Ore-Scale Guardian {5}{R}{R}
+Creature — Dragon 4/4
+This spell costs {1} less to cast for each land card in your graveyard.
+Flying, haste
+
+Oread of Mountain's Blaze {1}{R}
+Enchantment Creature — Nymph 1/3
+{2}{R}, Discard a card: Draw a card.
+
+Oreskos Sun Guide {1}{W}
+Creature — Cat Monk 2/2
+Inspired — Whenever this creature becomes untapped, you gain 2 life.
+
+Oreskos Swiftclaw {1}{W}
+Creature — Cat Warrior 3/1
+
+Organ Grinder {2}{B}
+Creature — Zombie 3/1
+{T}, Exile three cards from your graveyard: Target player loses 3 life.
+
+Organic Extinction {8}{W}{W}
+Sorcery
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Destroy all nonartifact creatures.
+
+Ori, Plate Stacker {5}{W}{W}
+Legendary Creature — Dwarf Bard 3/3
+When Ori enters, destroy all artifacts and enchantments your opponents control. You gain 1 life for each permanent destroyed this way.
+
+Origin Spellbomb {1}
+Artifact
+{1}, {T}, Sacrifice this artifact: Create a 1/1 colorless Myr artifact creature token.
+When this artifact is put into a graveyard from the battlefield, you may pay {W}. If you do, draw a card.
+
+Origin of Captain America {2}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Put a +1/+1 counter on target creature you control. It gains first strike and vigilance until end of turn.
+II — Create a colorless Equipment artifact token named Sturdy Shield with "Equipped creature gets +1/+2" and equip {2}.
+III — Tap up to one target creature and put a stun counter on it.
+
+Origin of the Hulk {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create a 1/1 green and white Citizen creature token.
+II — Put two +1/+1 counters on target creature you control.
+III — Target creature you control gets +3/+3 and gains trample until end of turn.
+
+Orim's Prayer {1}{W}{W}
+Enchantment
+Whenever one or more creatures attack you, you gain 1 life for each attacking creature.
+
+Ornamental Courage {G}
+Instant
+Untap target creature. It gets +1/+3 until end of turn.
+
+Ornery Dilophosaur {3}{G}
+Creature — Dinosaur 2/2
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Whenever this creature attacks, if you control a creature with power 4 or greater, this creature gets +2/+2 until end of turn.
+
+Ornery Goblin {1}{R}
+Creature — Goblin Warrior 2/1
+Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to that creature.
+
+Ornery Kudu {2}{G}
+Creature — Antelope 3/4
+When this creature enters, put a -1/-1 counter on target creature you control.
+
+Orochi Hatchery {X}{X}
+Artifact
+This artifact enters with X charge counters on it.
+{5}, {T}: Create a 1/1 green Snake creature token for each charge counter on this artifact.
+
+Orochi Leafcaller {G}
+Creature — Snake Shaman 1/1
+{G}: Add one mana of any color.
+
+Orochi Sustainer {1}{G}
+Creature — Snake Shaman 1/2
+{T}: Add {G}.
+
+Oros, the Avenger {3}{R}{W}{B}
+Legendary Creature — Dragon 6/6
+Flying
+Whenever Oros deals combat damage to a player, you may pay {2}{W}. If you do, Oros deals 3 damage to each nonwhite creature.
+
+Orthion, Hero of Lavabrink {3}{R}
+Legendary Creature — Human Soldier 3/3
+{1}{R}, {T}: Create a token that's a copy of another target creature you control. It gains haste. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.
+{6}{R}{R}{R}, {T}: Create five tokens that are copies of another target creature you control. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.
+
+Orthodoxy Enforcer {3}{W}
+Creature — Phyrexian Cleric 2/4
+Vigilance
+This creature gets +2/+0 as long as you control two or more artifacts.
+
+Orzhov Charm {W}{B}
+Instant
+Choose one —
+• Return target creature you control and all Auras you control attached to it to their owner's hand.
+• Destroy target creature and you lose life equal to its toughness.
+• Return target creature card with mana value 1 or less from your graveyard to the battlefield.
+
+Orzhov Cluestone {3}
+Artifact
+{T}: Add {W} or {B}.
+{W}{B}, {T}, Sacrifice this artifact: Draw a card.
+
+Orzhov Guildgate
+Land — Gate
+This land enters tapped.
+{T}: Add {W} or {B}.
+
+Orzhov Guildmage {W/B}{W/B}
+Creature — Human Wizard 2/2
+{2}{W}: Target player gains 1 life.
+{2}{B}: Each player loses 1 life.
+
+Orzhov Keyrune {3}
+Artifact
+{T}: Add {W} or {B}.
+{W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn.
+
+Orzhov Locket {3}
+Artifact
+{T}: Add {W} or {B}.
+{W/B}{W/B}{W/B}{W/B}, {T}, Sacrifice this artifact: Draw two cards.
+
+Orzhov Racketeers {4}{B}
+Creature — Human Rogue 3/2
+Whenever this creature deals combat damage to a player, that player discards a card.
+Afterlife 2 (When this creature dies, create two 1/1 white and black Spirit creature tokens with flying.)
+
+Orzhov Signet {2}
+Artifact
+{1}, {T}: Add {W}{B}.
+
+Orzhova, the Church of Deals
+Land
+{T}: Add {C}.
+{3}{W}{B}, {T}: Target player loses 1 life and you gain 1 life.
+
+Osai Vultures {1}{W}
+Creature — Bird 1/1
+Flying
+At the beginning of each end step, if a creature died this turn, put a carrion counter on this creature.
+Remove two carrion counters from this creature: This creature gets +1/+1 until end of turn.
+
+Osgood, Operation Double {2}{U}{U}
+Legendary Creature — Human Alien Shapeshifter 2/2
+When you cast this spell, create a token that's a copy of it, except it isn't legendary.
+{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact.
+Paradox — Whenever you cast a spell from anywhere other than your hand, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Ossification {1}{W}
+Enchantment — Aura
+Enchant basic land you control
+When this Aura enters, exile target creature or planeswalker an opponent controls until this Aura leaves the battlefield.
+
+Ossuary Rats {5}{B}
+Creature — Rat 3/2
+When this creature enters, it deals X damage to target creature or planeswalker an opponent controls, where X is the number of creature cards in your graveyard.
+
+Ostiary Thrull {3}{B}
+Creature — Thrull 2/2
+{W}, {T}: Tap target creature.
+
+Ostracize {B}
+Sorcery
+Target opponent reveals their hand. You choose a creature card from it. That player discards that card.
+
+Otarian Juggernaut {4}
+Artifact Creature — Juggernaut 2/3
+This creature can't be blocked by Walls.
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +3/+0 and attacks each combat if able.
+
+Otepec Huntmaster {1}{R}
+Creature — Human Shaman 1/2
+Dinosaur spells you cast cost {1} less to cast.
+{T}: Target Dinosaur gains haste until end of turn.
+
+Otherworld Atlas {4}
+Artifact — Book
+{T}: Put a charge counter on this artifact.
+{T}: Each player draws a card for each charge counter on this artifact.
+
+Otherworldly Gaze {U}
+Instant
+Surveil 3. (Look at the top three cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Flashback {1}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Otherworldly Journey {1}{W}
+Instant — Arcane
+Exile target creature. At the beginning of the next end step, return that card to the battlefield under its owner's control with a +1/+1 counter on it.
+
+Otherworldly Outburst {R}
+Instant
+Target creature gets +1/+0 until end of turn. When that creature dies this turn, create a 3/2 colorless Eldrazi Horror creature token.
+
+Out Cold {3}{U}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Tap up to two target creatures and put a stun counter on each of them. Investigate. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Out of Air {2}{U}{U}
+Instant
+This spell costs {2} less to cast if it targets a creature spell.
+Counter target spell.
+
+Out of the Way {3}{U}
+Instant
+This spell costs {2} less to cast if it targets a green permanent.
+Return target nonland permanent an opponent controls to its owner's hand.
+Draw a card.
+
+Outcaster Greenblade {2}{G}
+Creature — Human Mercenary 1/2
+When this creature enters, search your library for a basic land card or a Desert card, reveal it, put it into your hand, then shuffle.
+This creature gets +1/+1 for each Desert you control.
+
+Outcaster Trailblazer {2}{G}
+Creature — Human Druid 4/2
+When this creature enters, add one mana of any color.
+Whenever another creature you control with power 4 or greater enters, draw a card.
+Plot {2}{G} (You may pay {2}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Outflank {W}
+Instant
+Outflank deals damage to target attacking or blocking creature equal to the number of creatures you control.
+
+Outland Boar {2}{R}{G}
+Creature — Boar 4/4
+This creature can't be blocked by creatures with power 2 or less.
+
+Outnumber {R}
+Instant
+Outnumber deals damage to target creature equal to the number of creatures you control.
+
+Outpost Siege {3}{R}
+Enchantment
+As this enchantment enters, choose Khans or Dragons.
+• Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card.
+• Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target.
+
+Outrider of Jhess {3}{U}
+Creature — Human Knight 2/2
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+
+Outwit {U}
+Instant
+Counter target spell that targets a player.
+
+Ovalchase Daredevil {3}{B}
+Creature — Human Pilot 4/2
+Whenever an artifact you control enters, you may return this card from your graveyard to your hand.
+
+Ovalchase Dragster {4}
+Artifact — Vehicle 6/1
+Trample, haste
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Overcome {3}{G}{G}
+Sorcery
+Creatures you control get +2/+2 and gain trample until end of turn. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Overflowing Basin
+Land
+{1}, {T}: Add {G}{U}.
+
+Overflowing Insight {4}{U}{U}{U}
+Sorcery
+Target player draws seven cards.
+
+Overgrown Armasaur {3}{G}{G}
+Creature — Dinosaur 4/4
+Enrage — Whenever this creature is dealt damage, create a 1/1 green Saproling creature token.
+
+Overgrown Battlement {1}{G}
+Creature — Wall 0/4
+Defender
+{T}: Add {G} for each creature you control with defender.
+
+Overgrown Estate {W}{B}{G}
+Enchantment
+Sacrifice a land: You gain 3 life.
+
+Overgrowth {2}{G}
+Enchantment — Aura
+Enchant land
+Whenever enchanted land is tapped for mana, its controller adds an additional {G}{G}.
+
+Overrule {X}{W}{U}
+Instant
+Counter target spell unless its controller pays {X}. You gain X life.
+
+Overseer of the Damned {5}{B}{B}
+Creature — Demon 5/5
+Flying
+When this creature enters, you may destroy target creature.
+Whenever a nontoken creature an opponent controls dies, create a tapped 2/2 black Zombie creature token.
+
+Overtaker {1}{U}
+Creature — Merfolk Spellshaper 1/1
+{3}{U}, {T}, Discard a card: Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn.
+
+Overwhelm {5}{G}{G}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Creatures you control get +3/+3 until end of turn.
+
+Overwhelmed Apprentice {U}
+Creature — Human Wizard 1/2
+When this creature enters, each opponent mills two cards. Then you scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Overwhelming Forces {6}{B}{B}
+Sorcery
+Destroy all creatures target opponent controls. Draw a card for each creature destroyed this way.
+
+Overwhelming Instinct {2}{G}
+Enchantment
+Whenever you attack with three or more creatures, draw a card.
+
+Overwhelming Remorse {4}{B}
+Instant
+This spell costs {1} less to cast for each creature card in your graveyard.
+Exile target creature or planeswalker.
+
+Overwhelming Stampede {3}{G}{G}
+Sorcery
+Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.
+
+Overzealous Muscle {4}{B}
+Creature — Ogre Mercenary 5/4
+Whenever you commit a crime during your turn, this creature gains indestructible until end of turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime. Damage and effects that say "destroy" don't destroy a creature with indestructible.)
+
+Owl Familiar {1}{U}
+Creature — Bird 1/1
+Flying
+When this creature enters, draw a card, then discard a card.
+
+Owlbear Shepherd {2}{G}
+Creature — Goblin Druid 1/4
+At the beginning of your end step, if creatures you control have total power 8 or greater, draw a card.
+
+Owlin Shieldmage {3}{W}{B}
+Creature — Bird Warlock 3/3
+Flying
+Ward—Pay 3 life. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays 3 life.)
+
+Ox Drover {3}{W}
+Creature — Human Peasant 4/4
+Vigilance
+This creature can't be blocked by Oxen.
+Whenever this creature enters or attacks, target opponent creates a 2/4 white Ox creature token and you draw a card.
+
+Oxidda Daredevil {1}{R}
+Creature — Goblin Artificer 2/1
+Sacrifice an artifact: This creature gains haste until end of turn.
+
+Oxidda Finisher {5}{R}{R}
+Creature — Ogre Rebel 7/5
+Affinity for Equipment (This spell costs {1} less to cast for each Equipment you control.)
+Trample
+
+Oxidda Golem {6}
+Artifact Creature — Golem 3/2
+Affinity for Mountains (This spell costs {1} less to cast for each Mountain you control.)
+Haste
+
+Oxidda Scrapmelter {3}{R}
+Creature — Beast 3/3
+When this creature enters, destroy target artifact.
+
+Oxidize {G}
+Instant
+Destroy target artifact. It can't be regenerated.
+
+Oyobi, Who Split the Heavens {6}{W}
+Legendary Creature — Spirit 3/6
+Flying
+Whenever you cast a Spirit or Arcane spell, create a 3/3 white Spirit creature token with flying.
+
+Ozox, the Clattering King {2}{B}
+Legendary Creature — Skeleton Noble 3/2
+Ozox can't block.
+When Ozox dies, create Jumblebones, a legendary 2/1 black Skeleton creature token with "Jumblebones can't block" and "When Jumblebones leaves the battlefield, return target card named Ozox, the Clattering King from your graveyard to your hand."
+
+Éomer of the Riddermark {4}{R}
+Legendary Creature — Human Knight 5/4
+Haste
+Whenever Éomer attacks, if you control a creature with the greatest power among creatures on the battlefield, create a 1/1 white Human Soldier creature token.
+
+Éomer, Marshal of Rohan {2}{R}{R}
+Legendary Creature — Human Knight 4/4
+Haste
+Whenever one or more other attacking legendary creatures you control die, untap all creatures you control. After this phase, there is an additional combat phase. This ability triggers only once each turn.
+
+Éowyn, Shieldmaiden {2}{U}{R}{W}
+Legendary Creature — Human Knight 5/4
+First strike
+At the beginning of combat on your turn, if another Human entered the battlefield under your control this turn, create two 2/2 red Human Knight creature tokens with trample and haste. Then if you control six or more Humans, draw a card.

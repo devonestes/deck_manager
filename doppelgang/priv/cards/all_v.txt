@@ -1,0 +1,2052 @@
+Vacuumelt {2}{U}
+Sorcery
+Replicate {2}{U} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
+Return target creature to its owner's hand.
+
+Vadmir, New Blood {1}{B}
+Legendary Creature — Vampire Rogue 2/2
+Whenever you commit a crime, put a +1/+1 counter on Vadmir. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+As long as Vadmir has four or more +1/+1 counters on it, it has menace and lifelink.
+
+Vaevictis Asmadi {2}{B}{B}{R}{R}{G}{G}
+Legendary Creature — Elder Dragon 7/7
+Flying
+At the beginning of your upkeep, sacrifice Vaevictis Asmadi unless you pay {B}{R}{G}.
+{B}: Vaevictis Asmadi gets +1/+0 until end of turn.
+{R}: Vaevictis Asmadi gets +1/+0 until end of turn.
+{G}: Vaevictis Asmadi gets +1/+0 until end of turn.
+
+Vagrant Plowbeasts {5}{G}{W}
+Creature — Beast 6/6
+{1}: Regenerate target creature with power 5 or greater.
+
+Valakut Invoker {2}{R}
+Creature — Human Shaman 2/3
+{8}: This creature deals 3 damage to any target.
+
+Valakut Predator {2}{R}
+Creature — Elemental 2/2
+Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+
+Valeria Richards, Precocious {3}{U}
+Legendary Creature — Human Scientist Hero 3/3
+Noncreature spells you cast cost {1} less to cast.
+Whenever you cast your first noncreature spell each turn, draw a card.
+
+Valeron Outlander {G}{W}
+Creature — Human Scout 2/2
+Protection from black
+
+Valiant Guard {W}
+Creature — Human Soldier 0/3
+
+Valiant Knight {3}{W}
+Creature — Human Knight 3/4
+Other Knights you control get +1/+1.
+{3}{W}{W}: Knights you control gain double strike until end of turn.
+
+Valiant Veteran {1}{W}
+Creature — Kor Soldier 2/2
+Other Soldiers you control get +1/+1.
+{3}{W}{W}, Exile this card from your graveyard: Put a +1/+1 counter on each Soldier you control.
+
+Valkyrie Harbinger {4}{W}{W}
+Creature — Angel Cleric 4/5
+Flying
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.
+
+Valkyrie's Sword {1}{W}
+Artifact — Equipment
+When this Equipment enters, you may pay {4}{W}. If you do, create a 4/4 white Angel Warrior creature token with flying and vigilance, then attach this Equipment to it.
+Equipped creature gets +2/+1.
+Equip {3}
+
+Valkyrior Skyrider {4}{W}
+Creature — God Warrior Hero 3/4
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, you gain 4 life.
+
+Valley Dasher {1}{R}
+Creature — Human Berserker 2/2
+Haste
+This creature attacks each combat if able.
+
+Valor Singer {2}{R}
+Creature — Tiefling Bard 2/3
+Combat Inspiration — At the beginning of combat on your turn, target creature you control gets +1/+0 until end of turn.
+
+Valor in Akros {3}{W}
+Enchantment
+Whenever a creature you control enters, creatures you control get +1/+1 until end of turn.
+
+Valor of the Worthy {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1.
+When enchanted creature leaves the battlefield, create a 1/1 white Spirit creature token with flying.
+
+Valorous Charge {1}{W}{W}
+Sorcery
+White creatures get +2/+0 until end of turn.
+
+Valorous Stance {1}{W}
+Instant
+Choose one —
+• Target creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+• Destroy target creature with toughness 4 or greater.
+
+Valorous Steed {4}{W}
+Creature — Unicorn 3/3
+Vigilance (Attacking doesn't cause this creature to tap.)
+When this creature enters, create a 2/2 white Knight creature token with vigilance.
+
+Vampire Aristocrat {2}{B}
+Creature — Vampire Rogue Noble 2/2
+Sacrifice a creature: This creature gets +2/+2 until end of turn.
+
+Vampire Champion {3}{B}
+Creature — Vampire Soldier 3/3
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Vampire Envoy {2}{B}
+Creature — Vampire Cleric Ally 1/4
+Flying
+Whenever this creature becomes tapped, you gain 1 life.
+
+Vampire Hexmage {B}{B}
+Creature — Vampire Shaman 2/1
+First strike
+Sacrifice this creature: Remove all counters from target permanent.
+
+Vampire Hounds {2}{B}
+Creature — Vampire Dog 2/2
+Discard a creature card: This creature gets +2/+2 until end of turn.
+
+Vampire Interloper {1}{B}
+Creature — Vampire Scout 2/1
+Flying
+This creature can't block.
+
+Vampire Neonate {B}
+Creature — Vampire 0/3
+{2}, {T}: Each opponent loses 1 life and you gain 1 life.
+
+Vampire Noble {2}{B}
+Creature — Vampire Noble 3/2
+
+Vampire Opportunist {1}{B}
+Creature — Vampire 2/1
+{6}{B}: Each opponent loses 2 life and you gain 2 life.
+
+Vampire Revenant {3}{B}
+Creature — Vampire Spirit 3/1
+Flying
+
+Vampire Scrivener {4}{B}
+Creature — Vampire Warlock 2/2
+Flying
+Whenever you gain life during your turn, put a +1/+1 counter on this creature.
+Whenever you lose life during your turn, put a +1/+1 counter on this creature.
+
+Vampire Slayer {1}{W}
+Creature — Human Soldier 2/2
+Whenever this creature deals damage to a Vampire, destroy that creature.
+
+Vampire Spawn {2}{B}
+Creature — Vampire 2/3
+When this creature enters, each opponent loses 2 life and you gain 2 life.
+
+Vampire Warlord {4}{B}
+Creature — Vampire Warrior 4/2
+Sacrifice another creature: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Vampire of the Dire Moon {B}
+Creature — Vampire 1/1
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Vampire's Bite {B}
+Instant
+Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)
+Target creature gets +3/+0 until end of turn. If this spell was kicked, that creature gains lifelink until end of turn. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Vampire's Kiss {1}{B}
+Sorcery
+Target player loses 2 life and you gain 2 life. Create two Blood tokens. (They're artifacts with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+
+Vampire's Zeal {W}
+Instant
+Target creature gets +2/+2 until end of turn. If it's a Vampire, it gains first strike until end of turn.
+
+Vampires' Vengeance {2}{R}
+Instant
+Vampires' Vengeance deals 2 damage to each non-Vampire creature. Create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+
+Vampiric Feast {5}{B}{B}
+Sorcery
+Vampiric Feast deals 4 damage to any target and you gain 4 life.
+
+Vampiric Fury {1}{R}
+Instant
+Vampire creatures you control get +2/+0 and gain first strike until end of turn. (They deal combat damage before creatures without first strike.)
+
+Vampiric Link {B}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature deals damage, you gain that much life.
+
+Vampiric Spirit {2}{B}{B}
+Creature — Spirit 4/3
+Flying
+When this creature enters, you lose 4 life.
+
+Vampiric Touch {2}{B}
+Sorcery
+Vampiric Touch deals 2 damage to target opponent or planeswalker and you gain 2 life.
+
+Vampirism {1}{B}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card at the beginning of the next turn's upkeep.
+Enchanted creature gets +1/+1 for each other creature you control.
+Other creatures you control get -1/-1.
+
+Vandalblast {R}
+Sorcery
+Destroy target artifact you don't control.
+Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Vandalize {4}{R}
+Sorcery
+Choose one or both —
+• Destroy target artifact.
+• Destroy target land.
+
+Vanguard Suppressor {3}{U}
+Creature — Astartes Warrior 3/2
+Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Flying
+Suppressing Fire — Whenever this creature deals combat damage to a player, draw a card.
+
+Vanguard of Brimaz {W}{W}
+Creature — Cat Soldier 2/2
+Vigilance
+Heroic — Whenever you cast a spell that targets this creature, create a 1/1 white Cat Soldier creature token with vigilance.
+
+Vanguard of the Rose {1}{W}
+Creature — Vampire Knight 3/1
+{1}, Sacrifice another creature or artifact: This creature gains indestructible until end of turn. Tap it.
+
+Vanguard's Shield {2}
+Artifact — Equipment
+Equipped creature gets +0/+3 and can block an additional creature each combat.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vanish into Eternity {2}{W}
+Instant
+This spell costs {3} more to cast if it targets a creature.
+Exile target nonland permanent.
+
+Vanishing {U}
+Enchantment — Aura
+Enchant creature
+{U}{U}: Enchanted creature phases out. (While it's phased out, it's treated as though it doesn't exist. It phases in before its controller untaps during their next untap step.)
+
+Vanishing Verse {W}{B}
+Instant
+Exile target monocolored permanent.
+
+Vanishment {4}{U}
+Instant
+Put target nonland permanent on top of its owner's library.
+Miracle {U} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Vanquish {2}{W}
+Instant
+Destroy target blocking creature.
+
+Vanquish the Foul {5}{W}
+Sorcery
+Destroy target creature with power 4 or greater. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Vanquish the Horde {6}{W}{W}
+Sorcery
+This spell costs {1} less to cast for each creature on the battlefield.
+Destroy all creatures.
+
+Vanquish the Weak {2}{B}
+Instant
+Destroy target creature with power 3 or less.
+
+Vanquisher's Axe {1}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vanquisher's Banner {5}
+Artifact
+As this artifact enters, choose a creature type.
+Creatures you control of the chosen type get +1/+1.
+Whenever you cast a creature spell of the chosen type, draw a card.
+
+Vapor Snag {U}
+Instant
+Return target creature to its owner's hand. Its controller loses 1 life.
+
+Vaporkin {1}{U}
+Creature — Elemental 2/1
+Flying
+This creature can block only creatures with flying.
+
+Vaporous Djinn {2}{U}{U}
+Creature — Djinn 3/4
+Flying
+At the beginning of your upkeep, this creature phases out unless you pay {U}{U}. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)
+
+Varina, Lich Queen {1}{W}{U}{B}
+Legendary Creature — Zombie Wizard 4/4
+Whenever you attack with one or more Zombies, draw that many cards, then discard that many cards. You gain that much life.
+{2}, Exile two cards from your graveyard: Create a tapped 2/2 black Zombie creature token.
+
+Varolz, the Scar-Striped {1}{B}{G}
+Legendary Creature — Troll Warrior 2/2
+Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost. (Exile a creature card from your graveyard and pay its mana cost: Put a number of +1/+1 counters equal to that card's power on target creature. Scavenge only as a sorcery.)
+Sacrifice another creature: Regenerate Varolz.
+
+Vashta Nerada {2}{B}
+Creature — Alien Horror 1/1
+Indestructible
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Morbid — At the beginning of each end step, if a creature died this turn, put a +1/+1 counter on this creature.
+
+Vassal Soul {1}{W/U}{W/U}
+Creature — Spirit 2/2
+Flying
+
+Vastwood Fortification {G}
+Instant
+Put a +1/+1 counter on target creature.
+//
+Vastwood Thicket
+Land
+This land enters tapped.
+{T}: Add {G}.
+
+Vastwood Gorger {5}{G}
+Creature — Wurm 5/6
+
+Vastwood Surge {3}{G}
+Sorcery
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If this spell was kicked, put two +1/+1 counters on each creature you control.
+
+Vat Emergence {4}{B}
+Sorcery
+Put target creature card from a graveyard onto the battlefield under your control. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Vat of Rebirth {B}
+Artifact
+Whenever another artifact or creature you control is put into a graveyard from the battlefield, put an oil counter on this artifact.
+{2}{B}, {T}, Remove four oil counters from this artifact: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.
+
+Vault 75: Middle School {2}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Exile all creatures with power 4 or greater.
+II, III — Put a +1/+1 counter on each creature you control.
+
+Vault 87: Forced Evolution {3}{G}{U}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Gain control of target non-Mutant creature for as long as you control this Saga.
+II — Put a +1/+1 counter on target creature you control. It becomes a Mutant in addition to its other types.
+III — Draw cards equal to the greatest power among Mutants you control.
+
+Vault Guardsman {5}{W}
+Artifact Creature — Human Advisor 3/4
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this creature enters, exile target artifact or creature an opponent controls until this creature leaves the battlefield.
+
+Vault Plunderer {2}{B}
+Creature — Human Rogue 3/1
+When this creature enters, target player draws a card and loses 1 life.
+
+Vault Robber {1}{R}
+Creature — Dwarf Rogue 1/3
+{1}, {T}, Exile a creature card from your graveyard: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Vault Skyward {U}
+Instant
+Target creature gains flying until end of turn. Untap it.
+
+Vault of Whispers
+Artifact Land
+{T}: Add {B}.
+
+Vault of the Archangel
+Land
+{T}: Add {C}.
+{2}{W}{B}, {T}: Creatures you control gain deathtouch and lifelink until end of turn.
+
+Vaultbreaker {3}{R}
+Creature — Orc Rogue 4/2
+Whenever this creature attacks, you may discard a card. If you do, draw a card.
+Dash {2}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Vectis Agents {3}{U}{B}
+Artifact Creature — Human Rogue 4/3
+{U}{B}: This creature gets -2/-0 until end of turn and can't be blocked this turn.
+
+Vectis Silencers {2}{U}
+Artifact Creature — Human Rogue 1/2
+{2}{B}: This creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy that creature.)
+
+Vector Asp {1}
+Artifact Creature — Phyrexian Snake 1/1
+{B}: This creature gains infect until end of turn. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+
+Vedalken Anatomist {2}{U}
+Creature — Phyrexian Vedalken Wizard 1/2
+{2}{U}, {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.
+
+Vedalken Archmage {2}{U}{U}
+Creature — Vedalken Wizard 0/2
+Whenever you cast an artifact spell, draw a card.
+
+Vedalken Blademaster {2}{U}
+Creature — Vedalken Soldier 2/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Vedalken Certarch {U}
+Creature — Vedalken Wizard 1/1
+Metalcraft — {T}: Tap target artifact, creature, or land. Activate only if you control three or more artifacts.
+
+Vedalken Dismisser {5}{U}
+Creature — Vedalken Wizard 2/2
+When this creature enters, put target creature on top of its owner's library.
+
+Vedalken Engineer {1}{U}
+Creature — Vedalken Artificer 1/1
+{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.
+
+Vedalken Entrancer {3}{U}
+Creature — Vedalken Wizard 1/4
+{U}, {T}: Target player mills two cards.
+
+Vedalken Ghoul {U}{B}
+Creature — Vedalken Zombie 1/1
+Whenever this creature becomes blocked, defending player loses 4 life.
+
+Vedalken Heretic {G}{U}
+Creature — Vedalken Rogue 1/1
+Whenever this creature deals damage to an opponent, you may draw a card.
+
+Vedalken Infiltrator {1}{U}
+Creature — Vedalken Rogue 1/3
+This creature can't be blocked.
+Metalcraft — This creature gets +1/+0 as long as you control three or more artifacts.
+
+Vedalken Infuser {3}{U}
+Creature — Vedalken Wizard 1/4
+At the beginning of your upkeep, you may put a charge counter on target artifact.
+
+Vedalken Mastermind {U}{U}
+Creature — Vedalken Wizard 1/2
+{U}, {T}: Return target permanent you control to its owner's hand.
+
+Vedalken Mesmerist {1}{U}
+Creature — Vedalken Wizard 2/1
+Whenever this creature attacks, target creature an opponent controls gets -2/-0 until end of turn.
+
+Vedalken Orrery {4}
+Artifact
+You may cast spells as though they had flash.
+
+Vedalken Outlander {W}{U}
+Artifact Creature — Vedalken Scout 2/2
+Protection from red
+
+Vedalken Plotter {2}{U}
+Creature — Vedalken Wizard 1/1
+When this creature enters, exchange control of target land you control and target land an opponent controls.
+
+Vega, the Watcher {1}{W}{U}
+Legendary Creature — Bird Spirit 2/2
+Flying
+Whenever you cast a spell from anywhere other than your hand, draw a card.
+
+Veil of Assimilation {1}{W}
+Artifact
+Whenever this artifact or another artifact you control enters, target creature you control gets +1/+1 and gains vigilance until end of turn.
+
+Veilborn Ghoul {4}{B}
+Creature — Zombie 4/1
+This creature can't block.
+Whenever a Swamp you control enters, you may return this card from your graveyard to your hand.
+
+Veiled Shade {2}{B}
+Creature — Shade 2/2
+{1}{B}: This creature gets +1/+1 until end of turn.
+
+Vein Ripper {3}{B}{B}{B}
+Creature — Vampire Assassin 6/5
+Flying
+Ward—Sacrifice a creature.
+Whenever a creature dies, target opponent loses 2 life and you gain 2 life.
+
+Veinfire Borderpost {1}{B}{R}
+Artifact
+You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.
+This artifact enters tapped.
+{T}: Add {B} or {R}.
+
+Veinwitch Coven {2}{B}
+Creature — Vampire Warlock 3/3
+Menace
+Whenever you gain life, you may pay {B}. If you do, return target creature card from your graveyard to your hand.
+
+Veldt
+Land
+This land doesn't untap during your untap step if it has a depletion counter on it.
+At the beginning of your upkeep, remove a depletion counter from this land.
+{T}: Add {G} or {W}. Put a depletion counter on this land.
+
+Venerable Knight {W}
+Creature — Human Knight 2/1
+When this creature dies, put a +1/+1 counter on target Knight you control.
+
+Venerable Lammasu {6}{W}
+Creature — Lammasu 5/4
+Flying
+
+Venerable Monk {2}{W}
+Creature — Human Monk Cleric 2/2
+When this creature enters, you gain 2 life.
+
+Vengeance {3}{W}
+Sorcery
+Destroy target tapped creature.
+
+Vengeant Vampire {4}{B}{B}
+Creature — Vampire 4/4
+Lifelink
+When this creature dies, destroy target creature an opponent controls and you gain 4 life.
+
+Vengeful Dead {3}{B}
+Creature — Zombie 3/2
+Whenever this creature or another Zombie dies, each opponent loses 1 life.
+
+Vengeful Devil {1}{R}
+Creature — Devil 1/1
+Haste
+Morbid — {T}: This creature deals 1 damage to any target. Activate only if a creature died this turn.
+
+Vengeful Dreams {W}{W}
+Instant
+As an additional cost to cast this spell, discard X cards.
+Exile X target attacking creatures.
+
+Vengeful Reaper {3}{B}
+Creature — Angel Cleric 2/3
+Flying, deathtouch, haste
+Foretell {1}{B} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Vengeful Townsfolk {2}{W}
+Creature — Human Citizen 3/3
+Whenever one or more other creatures you control die, put a +1/+1 counter on this creature.
+
+Vengeful Tracker {1}{R}
+Creature — Human Detective 2/2
+Whenever an opponent sacrifices an artifact, this creature deals 2 damage to them.
+
+Vengeful Warchief {4}{B}
+Creature — Orc Warrior 4/4
+Whenever you lose life for the first time each turn, put a +1/+1 counter on this creature. (Damage causes loss of life.)
+
+Venom Blast {2}{G}{G}
+Sorcery
+Put two +1/+1 counters on target creature you control. It deals damage equal to its power to up to one other target creature.
+
+Venom Connoisseur {1}{G}
+Creature — Human Druid 2/2
+Alliance — Whenever another creature you control enters, this creature gains deathtouch until end of turn. If this is the second time this ability has resolved this turn, all creatures you control gain deathtouch until end of turn.
+
+Venom Sliver {1}{G}
+Creature — Sliver 1/1
+Sliver creatures you control have deathtouch. (Any amount of damage a creature with deathtouch deals to a creature is enough to destroy it.)
+
+Venomcrawler {3}{B}
+Artifact Creature — Demon 2/2
+Lifelink
+Devourer of Souls — Whenever another creature dies, put a +1/+1 counter on this creature.
+
+Venomous Brutalizer {2}{G}{G}
+Creature — Phyrexian Knight 4/4
+Toxic 3 (Players dealt combat damage by this creature also get three poison counters.)
+When this creature enters, you may pay {1}{G}. If you do, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Venomous Changeling {2}{B}
+Creature — Shapeshifter 1/3
+Changeling (This card is every creature type.)
+Deathtouch
+
+Venomous Hierophant {3}{B}
+Creature — Gorgon Cleric 3/3
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)
+
+Venomspout Brackus {6}{G}
+Creature — Beast 5/5
+{1}{G}, {T}: This creature deals 5 damage to target attacking or blocking creature with flying.
+Morph {3}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Venomthrope {1}{G}{U}
+Creature — Tyranid 2/2
+Flying, deathtouch, hexproof
+
+Venser's Journal {5}
+Artifact — Book
+You have no maximum hand size.
+At the beginning of your upkeep, you gain 1 life for each card in your hand.
+
+Venser's Sliver {5}
+Artifact Creature — Sliver 3/3
+
+Vent Sentinel {3}{R}
+Creature — Elemental 2/4
+Defender
+{1}{R}, {T}: This creature deals damage to target player or planeswalker equal to the number of creatures you control with defender.
+
+Verdant Automaton {2}
+Artifact Creature — Construct 1/2
+{3}{G}: Put a +1/+1 counter on this creature.
+
+Verdant Confluence {4}{G}{G}
+Sorcery
+Choose three. You may choose the same mode more than once.
+• Put two +1/+1 counters on target creature.
+• Return target permanent card from your graveyard to your hand.
+• Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Verdant Eidolon {3}{G}
+Creature — Spirit 2/2
+{G}, Sacrifice this creature: Add three mana of any one color.
+Whenever you cast a multicolored spell, you may return this card from your graveyard to your hand.
+
+Verdant Embrace {3}{G}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3 and has "At the beginning of each upkeep, create a 1/1 green Saproling creature token."
+
+Verdant Field {2}{G}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Target creature gets +1/+1 until end of turn."
+
+Verdant Force {5}{G}{G}{G}
+Creature — Elemental 7/7
+At the beginning of each upkeep, create a 1/1 green Saproling creature token.
+
+Verdant Haven {2}{G}
+Enchantment — Aura
+Enchant land
+When this Aura enters, you gain 2 life.
+Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
+
+Verdant Outrider {2}{G}
+Creature — Human Knight 4/2
+{1}{G}: This creature can't be blocked by creatures with power 2 or less this turn.
+
+Verdant Rebirth {1}{G}
+Instant
+Until end of turn, target creature gains "When this creature dies, return it to its owner's hand."
+Draw a card.
+
+Verdant Touch {1}{G}
+Sorcery
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Target land becomes a 2/2 creature that's still a land. (This effect lasts indefinitely.)
+
+Verdigris {2}{G}
+Instant
+Destroy target artifact.
+
+Verduran Emissary {2}{G}
+Creature — Human Wizard 2/3
+Kicker {1}{R} (You may pay an additional {1}{R} as you cast this spell.)
+When this creature enters, if it was kicked, destroy target artifact. It can't be regenerated.
+
+Verduran Enchantress {1}{G}{G}
+Creature — Human Druid 0/2
+Whenever you cast an enchantment spell, you may draw a card.
+
+Verix Bladewing {2}{R}{R}
+Legendary Creature — Dragon 4/4
+Kicker {3} (You may pay an additional {3} as you cast this spell.)
+Flying
+When Verix Bladewing enters, if it was kicked, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.
+
+Vermiculos {4}{B}
+Creature — Horror 1/1
+Whenever an artifact enters, this creature gets +4/+4 until end of turn.
+
+Vernadi Shieldmate {1}{G/W}
+Creature — Human Soldier 2/2
+Vigilance
+
+Vertigo {R}
+Instant
+Vertigo deals 2 damage to target creature with flying. That creature loses flying until end of turn.
+
+Vertigo Spawn {1}{U}
+Creature — Illusion 0/3
+Defender
+Whenever this creature blocks a creature, tap that creature. That creature doesn't untap during its controller's next untap step.
+
+Vesper Ghoul {2}{B}
+Creature — Zombie Druid 1/1
+{T}, Pay 1 life: Add one mana of any color.
+
+Vesperlark {2}{W}
+Creature — Elemental 2/1
+Flying
+When this creature leaves the battlefield, return target creature card with power 1 or less from your graveyard to the battlefield.
+Evoke {1}{W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Vessel of Endless Rest {3}
+Artifact
+When this artifact enters, put target card from a graveyard on the bottom of its owner's library.
+{T}: Add one mana of any color.
+
+Vessel of Ephemera {1}{W}
+Enchantment
+{2}{W}, Sacrifice this enchantment: Create two 1/1 white Spirit creature tokens with flying.
+
+Vessel of Malignity {1}{B}
+Enchantment
+{1}{B}, Sacrifice this enchantment: Target opponent exiles two cards from their hand. Activate only as a sorcery.
+
+Vessel of Nascency {G}
+Enchantment
+{1}{G}, Sacrifice this enchantment: Reveal the top four cards of your library. You may put an artifact, creature, enchantment, land, or planeswalker card from among them into your hand. Put the rest into your graveyard.
+
+Vessel of Paramnesia {1}{U}
+Enchantment
+{U}, Sacrifice this enchantment: Target player mills three cards. Draw a card.
+
+Vessel of Volatility {1}{R}
+Enchantment
+{1}{R}, Sacrifice this enchantment: Add {R}{R}{R}{R}.
+
+Vestige of Emrakul {3}{R}
+Creature — Eldrazi Drone 3/4
+Devoid (This card has no color.)
+Trample
+
+Vesuva
+Land
+You may have this land enter tapped as a copy of any land on the battlefield.
+
+Veteran Armorer {1}{W}
+Creature — Human Soldier 2/2
+Other creatures you control get +0/+1.
+
+Veteran Armorsmith {W}{W}
+Creature — Human Soldier 2/3
+Other Soldier creatures you control get +0/+1.
+
+Veteran Cathar {1}{G}
+Creature — Human Soldier 2/2
+{3}{W}: Target Human gains double strike until end of turn.
+
+Veteran Cavalier {W}{W}
+Creature — Human Knight 2/2
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Veteran Swordsmith {2}{W}
+Creature — Human Soldier 3/2
+Other Soldier creatures you control get +1/+0.
+
+Veteran Warleader {1}{G}{W}
+Creature — Human Soldier Ally */*
+Veteran Warleader's power and toughness are each equal to the number of creatures you control.
+Tap another untapped Ally you control: This creature gains your choice of first strike, vigilance, or trample until end of turn.
+
+Veteran of the Depths {3}{W}
+Creature — Merfolk Soldier 2/2
+Whenever this creature becomes tapped, you may put a +1/+1 counter on it.
+
+Veteran's Armaments {2}
+Kindred Artifact — Soldier Equipment
+Equipped creature has "Whenever this creature attacks or blocks, it gets +1/+1 until end of turn for each attacking creature."
+Whenever a Soldier creature enters, you may attach this Equipment to it.
+Equip {2}
+
+Veteran's Powerblade {3}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Equip Soldier {W}
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Veteran's Reflexes {W}
+Instant
+Target creature gets +1/+1 until end of turn. Untap that creature.
+
+Veteran's Sidearm {2}
+Artifact — Equipment
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vexing Gull {2}{U}
+Creature — Bird 2/2
+Flash
+Flying
+
+Vexing Scuttler {8}
+Creature — Eldrazi Crab 4/5
+Emerge {6}{U} (You may cast this spell by sacrificing a creature and paying the emerge cost reduced by that creature's mana value.)
+When you cast this spell, you may return target instant or sorcery card from your graveyard to your hand.
+
+Vial of Dragonfire {2}
+Artifact
+{2}, {T}, Sacrifice this artifact: It deals 2 damage to target creature.
+
+Vial of Poison {1}
+Artifact
+{1}, Sacrifice this artifact: Target creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
+
+Viashino Bladescout {1}{R}{R}
+Creature — Lizard Scout 2/1
+Flash (You may cast this spell any time you could cast an instant.)
+When this creature enters, target creature gains first strike until end of turn.
+
+Viashino Branchrider {R}
+Creature — Lizard Warrior 1/1
+Kicker {2}{G} (You may pay an additional {2}{G} as you cast this spell.)
+Haste
+If this creature was kicked, it enters with two +1/+1 counters on it.
+{2}{R}: This creature gets +2/+0 until end of turn.
+
+Viashino Cutthroat {2}{R}{R}
+Creature — Lizard 5/3
+Haste
+At the beginning of the end step, return this creature to its owner's hand.
+
+Viashino Fangtail {2}{R}{R}
+Creature — Lizard Warrior 3/3
+{T}: This creature deals 1 damage to any target.
+
+Viashino Firstblade {1}{R}{W}
+Creature — Lizard Soldier 2/2
+Haste
+When this creature enters, it gets +2/+2 until end of turn.
+
+Viashino Grappler {2}{R}
+Creature — Lizard 3/1
+{G}: This creature gains trample until end of turn.
+
+Viashino Lashclaw {1}{R}
+Creature — Lizard Warrior 2/2
+{T}, Discard a card: Creatures you control gain haste until end of turn.
+
+Viashino Outrider {2}{R}
+Creature — Lizard 4/3
+Echo {2}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+
+Viashino Pyromancer {1}{R}
+Creature — Lizard Wizard 2/1
+When this creature enters, it deals 2 damage to target player or planeswalker.
+
+Viashino Racketeer {2}{R}
+Creature — Lizard Rogue 2/1
+When this creature enters, you may discard a card. If you do, draw a card.
+
+Viashino Runner {3}{R}
+Creature — Lizard 3/2
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Viashino Sandscout {1}{R}
+Creature — Lizard Scout 2/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+At the beginning of the end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)
+
+Viashino Sandsprinter {1}{R}{R}
+Creature — Lizard Warrior 4/1
+Trample, haste
+At the beginning of the end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)
+Cycling {R} ({R}, Discard this card: Draw a card.)
+
+Viashino Sandstalker {1}{R}{R}
+Creature — Lizard Warrior 4/2
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+At the beginning of the end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)
+
+Viashino Sandswimmer {2}{R}{R}
+Creature — Lizard 3/2
+{R}: Flip a coin. If you win the flip, return this creature to its owner's hand. If you lose the flip, sacrifice this creature.
+
+Viashino Shanktail {3}{R}
+Creature — Lizard Warrior 3/1
+First strike
+Bloodrush — {2}{R}, Discard this card: Target attacking creature gets +3/+1 and gains first strike until end of turn.
+
+Viashino Skeleton {3}{R}
+Creature — Lizard Skeleton 2/1
+{1}{B}, Discard a card: Regenerate this creature.
+
+Viashino Slasher {1}{R}
+Creature — Lizard Warrior 1/2
+{R}: This creature gets +1/-1 until end of turn.
+
+Viashino Slaughtermaster {1}{R}
+Creature — Lizard Warrior 1/1
+Double strike
+{B}{G}: This creature gets +1/+1 until end of turn. Activate only once each turn.
+
+Viashino Spearhunter {2}{R}
+Creature — Lizard Warrior 2/1
+First strike (This creature deals combat damage before creatures without first strike.)
+
+Viashino Warrior {3}{R}
+Creature — Lizard Warrior 4/2
+
+Viashino Weaponsmith {3}{R}
+Creature — Lizard 2/2
+Whenever this creature becomes blocked by a creature, this creature gets +2/+2 until end of turn.
+
+Viashivan Dragon {2}{R}{R}{G}{G}
+Creature — Dragon 4/4
+Flying
+{R}: This creature gets +1/+0 until end of turn.
+{G}: This creature gets +0/+1 until end of turn.
+
+Vibranium Strike Gauntlets {4}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +3/+0 and has trample and "Whenever this creature deals combat damage to a player, draw a card."
+Equip {3}
+
+Vicious Conquistador {B}
+Creature — Vampire Soldier 1/2
+Whenever this creature attacks, each opponent loses 1 life.
+
+Vicious Hunger {B}{B}
+Sorcery
+Vicious Hunger deals 2 damage to target creature and you gain 2 life.
+
+Vicious Kavu {1}{B}{R}
+Creature — Kavu 2/2
+Whenever this creature attacks, it gets +2/+0 until end of turn.
+
+Vicious Offering {1}{B}
+Instant
+Kicker—Sacrifice a creature. (You may sacrifice a creature in addition to any other costs as you cast this spell.)
+Target creature gets -2/-2 until end of turn. If this spell was kicked, that creature gets -5/-5 until end of turn instead.
+
+Vicious Rumors {B}
+Sorcery
+Vicious Rumors deals 1 damage to each opponent. Each opponent discards a card, then mills a card. You gain 1 life.
+
+Viconia, Drow Apostate {2}{B}
+Legendary Creature — Elf Cleric 2/3
+At the beginning of your upkeep, if there are four or more creature cards in your graveyard, return a creature card at random from your graveyard to your hand.
+Choose a Background (You can have a Background as a second commander.)
+
+Victim of Night {B}{B}
+Instant
+Destroy target non-Vampire, non-Werewolf, non-Zombie creature.
+
+Victorious Destruction {4}{R}
+Sorcery
+Destroy target artifact or land. Its controller loses 1 life.
+
+Victory's Envoy {3}{W}{W}
+Creature — Human Cleric 3/3
+At the beginning of your upkeep, put a +1/+1 counter on each other creature you control.
+
+Victory's Herald {3}{W}{W}{W}
+Creature — Angel 4/4
+Flying
+Whenever this creature attacks, attacking creatures gain flying and lifelink until end of turn.
+
+View from Above {1}{U}
+Instant
+Target creature gains flying until end of turn. If you control a white permanent, return View from Above to its owner's hand.
+
+Vigean Graftmage {2}{U}
+Creature — Vedalken Wizard Mutant 0/0
+Graft 2 (This creature enters with two +1/+1 counters on it. Whenever another creature enters, you may move a +1/+1 counter from this creature onto it.)
+{1}{U}: Untap target creature with a +1/+1 counter on it.
+
+Vigean Hydropon {1}{G}{U}
+Creature — Plant Mutant 0/0
+Graft 5 (This creature enters with five +1/+1 counters on it. Whenever another creature enters, you may move a +1/+1 counter from this creature onto it.)
+This creature can't attack or block.
+
+Vigil for the Lost {3}{W}
+Enchantment
+Whenever a creature you control dies, you may pay {X}. If you do, you gain X life.
+
+Vigilance {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has vigilance. (Attacking doesn't cause it to tap.)
+
+Vigilant Baloth {3}{G}{G}
+Creature — Beast 5/5
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Vigilant Drake {4}{U}
+Creature — Drake 3/3
+Flying
+{2}{U}: Untap this creature.
+
+Vigilant Martyr {W}
+Creature — Human Cleric 1/1
+Sacrifice this creature: Regenerate target creature.
+{W}{W}, {T}, Sacrifice this creature: Counter target spell that targets an enchantment.
+
+Vigilant Sentry {1}{W}{W}
+Creature — Human Nomad 2/2
+Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has "{T}: Target attacking or blocking creature gets +3/+3 until end of turn."
+
+Vigilante Justice {3}{R}
+Enchantment
+Whenever a Human you control enters, this enchantment deals 1 damage to any target.
+
+Vigor Mortis {2}{B}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield. If {G} was spent to cast this spell, that creature enters with an additional +1/+1 counter on it.
+
+Vigorspore Wurm {5}{G}
+Creature — Wurm 6/4
+Undergrowth — When this creature enters, target creature gains vigilance and gets +X/+X until end of turn, where X is the number of creature cards in your graveyard.
+This creature can't be blocked by more than one creature.
+
+Vildin-Pack Outcast {4}{R}
+Creature — Werewolf Horror 4/4
+Trample
+{R}: This creature gets +1/-1 until end of turn.
+{5}{R}{R}: Transform this creature.
+//
+Dronepack Kindred
+Creature — Eldrazi Werewolf 5/7
+Trample
+{1}: This creature gets +1/+0 until end of turn.
+
+Vile Consumption {1}{U}{B}
+Enchantment
+All creatures have "At the beginning of your upkeep, sacrifice this creature unless you pay 1 life."
+
+Vile Deacon {2}{B}{B}
+Creature — Human Cleric 2/2
+Whenever this creature attacks, it gets +X/+X until end of turn, where X is the number of Clerics on the battlefield.
+
+Vile Entomber {2}{B}{B}
+Creature — Zombie Warlock 2/2
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+When this creature enters, search your library for a card, put that card into your graveyard, then shuffle.
+
+Vile Rebirth {B}
+Instant
+Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token.
+
+Vilis, Broker of Blood {5}{B}{B}{B}
+Legendary Creature — Demon 8/8
+Flying
+{B}, Pay 2 life: Target creature gets -1/-1 until end of turn.
+Whenever you lose life, draw that many cards. (Damage causes loss of life.)
+
+Village Bell-Ringer {2}{W}
+Creature — Human Scout 1/4
+Flash (You may cast this spell any time you could cast an instant.)
+When this creature enters, untap all creatures you control.
+
+Village Cannibals {2}{B}
+Creature — Human 2/2
+Whenever another Human creature dies, put a +1/+1 counter on this creature.
+
+Village Elder {G}
+Creature — Human Druid 1/1
+{G}, {T}, Sacrifice a Forest: Regenerate target creature.
+
+Village Ironsmith {1}{R}
+Creature — Human Werewolf 1/1
+First strike
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Ironfang
+Creature — Werewolf 3/1
+Color indicator: {R}
+First strike
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Village Messenger {R}
+Creature — Human Werewolf 1/1
+Haste
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Moonrise Intruder
+Creature — Werewolf 2/2
+Color indicator: {R}
+Menace (This creature can't be blocked except by two or more creatures.)
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Village Pillagers {3}{R}{R}
+Creature — Goblin Warrior 5/5
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+When this creature enters, it deals 1 damage to each creature your opponents control.
+Whenever a creature an opponent controls with a counter on it dies, you create a tapped Treasure token.
+
+Village Watch {4}{R}
+Creature — Human Werewolf 4/3
+Haste
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Village Reavers
+Creature — Werewolf 5/4
+Color indicator: {R}
+Wolves and Werewolves you control have haste.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Villagers of Estwald {2}{G}
+Creature — Human Werewolf 2/3
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Howlpack of Estwald
+Creature — Werewolf 4/6
+Color indicator: {G}
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Villainous Ogre {2}{B}
+Creature — Ogre Warrior 3/2
+This creature can't block.
+As long as you control a Demon, this creature has "{B}: Regenerate this creature."
+
+Villainous Syndication {1}{B}
+Enchantment — Plan
+Tap an untapped Villain you control: Mill a card. Put a plan counter on this enchantment. Activate only as a sorcery. (To mill a card, put the top card of your library into your graveyard.)
+When the fourth plan counter is put on this enchantment, sacrifice it. When you do, return target creature card from your graveyard to the battlefield.
+
+Villainous Wealth {X}{B}{G}{U}
+Sorcery
+Target opponent exiles the top X cards of their library. You may cast any number of spells with mana value X or less from among them without paying their mana costs.
+
+Vindictive Flamestoker {R}
+Creature — Phyrexian Wizard 1/2
+Whenever you cast a noncreature spell, put an oil counter on this creature.
+{6}{R}, Sacrifice this creature: Discard your hand, then draw four cards. This ability costs {1} less to activate for each oil counter on this creature.
+
+Vindictive Mob {4}{B}{B}
+Creature — Human Berserker 5/5
+When this creature enters, sacrifice a creature.
+This creature can't be blocked by Saprolings.
+
+Vindictive Vampire {3}{B}
+Creature — Vampire 2/3
+Whenever another creature you control dies, this creature deals 1 damage to each opponent and you gain 1 life.
+
+Vine Dryad {3}{G}
+Creature — Dryad 1/3
+You may exile a green card from your hand rather than pay this spell's mana cost.
+Flash
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Vine Gecko {1}{G}
+Creature — Elemental Lizard 2/2
+The first kicked spell you cast each turn costs {1} less to cast.
+Whenever you cast a kicked spell, put a +1/+1 counter on this creature.
+
+Vine Mare {2}{G}{G}
+Creature — Elemental Horse 5/3
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+This creature can't be blocked by black creatures.
+
+Vine Snare {2}{G}
+Instant
+Prevent all combat damage that would be dealt this turn by creatures with power 4 or less.
+
+Vine Trellis {1}{G}
+Creature — Plant Wall 0/4
+Defender (This creature can't attack.)
+{T}: Add {G}.
+
+Vinelasher Kudzu {1}{G}
+Creature — Plant 1/1
+Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.
+
+Vines of the Recluse {G}
+Instant
+Target creature gets +1/+2 and gains reach until end of turn. Untap it. (A creature with reach can block creatures with flying.)
+
+Vineshaper Mystic {2}{G}
+Creature — Merfolk Shaman 1/3
+When this creature enters, put a +1/+1 counter on each of up to two target Merfolk you control.
+
+Vineshaper Prodigy {1}{G}
+Creature — Elf Druid 2/2
+Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)
+When this creature enters, if it was kicked, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
+
+Vineweft {G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1.
+{4}{G}: Return this card from your graveyard to your hand.
+
+Vintara Snapper {G}{G}
+Creature — Turtle 2/2
+This creature has shroud as long as you control no untapped lands. (It can't be the target of spells or abilities.)
+
+Violent Eruption {1}{R}{R}{R}
+Instant
+Violent Eruption deals 4 damage divided as you choose among any number of targets.
+Madness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Violent Impact {3}{R}
+Sorcery
+Destroy target artifact or land.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Violent Outburst {1}{R}{G}
+Instant
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+Creatures you control get +1/+0 until end of turn.
+
+Violent Ultimatum {B}{B}{R}{R}{R}{G}{G}
+Sorcery
+Destroy three target permanents.
+
+Violet Pall {4}{B}
+Kindred Instant — Faerie
+Destroy target nonblack creature. Create a 1/1 black Faerie Rogue creature token with flying.
+
+Viper, Cruel Conspirator {1}{B}
+Legendary Creature — Human Assassin Villain 2/2
+{B}: Target creature that's attacking alone gets +1/+1 until end of turn.
+{B}: Target creature that's attacking alone gains your choice of deathtouch or lifelink until end of turn.
+
+Viridescent Bog
+Land
+{1}, {T}: Add {B}{G}.
+
+Viridian Acolyte {G}
+Creature — Elf Shaman 1/1
+{1}, {T}: Add one mana of any color.
+
+Viridian Claw {2}
+Artifact — Equipment
+Equipped creature gets +1/+0 and has first strike.
+Equip {1}
+
+Viridian Emissary {1}{G}
+Creature — Phyrexian Elf Scout 2/1
+When this creature dies, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Viridian Joiner {2}{G}
+Creature — Elf Druid 1/2
+{T}: Add an amount of {G} equal to this creature's power.
+
+Viridian Longbow {1}
+Artifact — Equipment
+Equipped creature has "{T}: This creature deals 1 damage to any target."
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Viridian Lorebearers {3}{G}
+Creature — Elf Shaman 3/3
+{3}{G}, {T}: Target creature gets +X/+X until end of turn, where X is the number of artifacts your opponents control.
+
+Viridian Scout {3}{G}
+Creature — Elf Warrior Scout 1/2
+{2}{G}, Sacrifice this creature: It deals 2 damage to target creature with flying.
+
+Viridian Shaman {2}{G}
+Creature — Elf Shaman 2/2
+When this creature enters, destroy target artifact.
+
+Viridian Zealot {G}{G}
+Creature — Elf Warrior 2/1
+{1}{G}, Sacrifice this creature: Destroy target artifact or enchantment.
+
+Virtue of Knowledge {4}{U}
+Enchantment
+If a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+//
+Vantress Visions {1}{U}
+Instant — Adventure
+Copy target activated or triggered ability you control. You may choose new targets for the copy.
+
+Virtue of Loyalty {3}{W}{W}
+Enchantment
+At the beginning of your end step, put a +1/+1 counter on each creature you control. Untap those creatures.
+//
+Ardenvale Fealty {1}{W}
+Instant — Adventure
+Create a 2/2 white Knight creature token with vigilance. (Then exile this card. You may cast the enchantment later from exile.)
+
+Virtue of Strength {5}{G}{G}
+Enchantment
+If you tap a basic land for mana, it produces three times as much of that mana instead.
+//
+Garenbrig Growth {G}
+Sorcery — Adventure
+Return target creature or land card from your graveyard to your hand. (Then exile this card. You may cast the enchantment later from exile.)
+
+Virtue's Ruin {2}{B}
+Sorcery
+Destroy all white creatures.
+
+Virtuous Charge {2}{W}
+Sorcery
+Creatures you control get +1/+1 until end of turn.
+
+Virtuous Variant {2}{W}
+Creature — Spider Human Hero 1/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, put a +1/+1 counter on target creature you control.
+
+Virulent Plague {2}{B}
+Enchantment
+Creature tokens get -2/-2.
+
+Virulent Swipe {B}
+Instant
+Target creature gets +2/+0 and gains deathtouch until end of turn.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Visage Bandit {3}{U}
+Creature — Shapeshifter Rogue 2/2
+You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its other types.
+Plot {2}{U} (You may pay {2}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Visage of Bolas {4}
+Artifact
+When this artifact enters, you may search your library and/or graveyard for a card named Nicol Bolas, the Deceiver, reveal it, and put it into your hand. If you search your library this way, shuffle.
+{T}: Add {U}, {B}, or {R}.
+
+Visara the Dreadful {3}{B}{B}{B}
+Legendary Creature — Gorgon 5/5
+Flying
+{T}: Destroy target creature. It can't be regenerated.
+
+Viscera Dragger {3}{B}
+Creature — Zombie Ogre Warrior 3/3
+Cycling {2} ({2}, Discard this card: Draw a card.)
+Unearth {1}{B} ({1}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Viscera Seer {B}
+Creature — Vampire Wizard 1/1
+Sacrifice a creature: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Viscerid Armor {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1.
+{1}{U}: Return this Aura to its owner's hand.
+
+Viscerid Deepwalker {4}{U}
+Creature — Homarid Warrior 2/3
+{U}: This creature gets +1/+0 until end of turn.
+Suspend 4—{U} (Rather than cast this card from your hand, you may pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Vision Skeins {1}{U}
+Instant
+Each player draws two cards.
+
+Vital Splicer {3}{G}
+Creature — Phyrexian Human Artificer 1/1
+When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
+{1}: Regenerate target Golem you control.
+
+Vital Surge {1}{G}
+Instant — Arcane
+You gain 3 life.
+Splice onto Arcane {1}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
+
+Vitality Charm {G}
+Instant
+Choose one —
+• Create a 1/1 green Insect creature token.
+• Target creature gets +1/+1 and gains trample until end of turn.
+• Regenerate target Beast.
+
+Vitality Hunter {3}{W}
+Creature — Nightmare 3/4
+Lifelink
+{X}{W}{W}: Monstrosity X. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
+When this creature becomes monstrous, put a lifelink counter on each of up to X target creatures.
+
+Vitalize {G}
+Instant
+Untap all creatures you control.
+
+Vitalizing Wind {8}{G}
+Instant
+Creatures you control get +7/+7 until end of turn.
+
+Vitaspore Thallid {1}{G}
+Creature — Fungus 1/1
+At the beginning of your upkeep, put a spore counter on this creature.
+Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Sacrifice a Saproling: Target creature gains haste until end of turn.
+
+Vithian Renegades {1}{R}{G}
+Creature — Human Shaman 3/2
+When this creature enters, destroy target artifact.
+
+Vithian Stinger {2}{R}
+Creature — Human Shaman 0/1
+{T}: This creature deals 1 damage to any target.
+Unearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Vito's Inquisitor {3}{B}
+Creature — Vampire Knight 3/3
+{B}, Sacrifice another creature or artifact: Put a +1/+1 counter on this creature. It gains menace until end of turn.
+
+Vito, Fanatic of Aclazotz {2}{W}{B}
+Legendary Creature — Vampire Demon 4/4
+Flying
+Whenever you sacrifice another permanent, you gain 2 life if this is the first time this ability has resolved this turn. If it's the second time, each opponent loses 2 life. If it's the third time, create a 4/3 white and black Vampire Demon creature token with flying.
+
+Vito, Thorn of the Dusk Rose {2}{B}
+Legendary Creature — Vampire Cleric 1/3
+Whenever you gain life, target opponent loses that much life.
+{3}{B}{B}: Creatures you control gain lifelink until end of turn.
+
+Vitu-Ghazi, the City-Tree
+Land
+{T}: Add {C}.
+{2}{G}{W}, {T}: Create a 1/1 green Saproling creature token.
+
+Vivid Crag
+Land
+This land enters tapped with two charge counters on it.
+{T}: Add {R}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Vivid Creek
+Land
+This land enters tapped with two charge counters on it.
+{T}: Add {U}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Vivid Flying Fish {1}{U}
+Creature — Fish Lizard 1/1
+This creature has flying as long as it's attacking. (It can't be blocked except by creatures with flying or reach.)
+
+Vivid Grove
+Land
+This land enters tapped with two charge counters on it.
+{T}: Add {G}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Vivid Marsh
+Land
+This land enters tapped with two charge counters on it.
+{T}: Add {B}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Vivid Meadow
+Land
+This land enters tapped with two charge counters on it.
+{T}: Add {W}.
+{T}, Remove a charge counter from this land: Add one mana of any color.
+
+Vivid Revival {4}{G}
+Sorcery
+Return up to three target multicolored cards from your graveyard to your hand. Exile Vivid Revival.
+
+Vivien of the Arkbow {4}{G}{G}
+Legendary Planeswalker — Vivien 5
+[+2]: Put two +1/+1 counters on up to one target creature.
+[−3]: Target creature you control deals damage equal to its power to target creature you don't control.
+[−9]: Creatures you control get +4/+4 and gain trample until end of turn.
+
+Vivien's Crocodile {2}{G}
+Creature — Crocodile Spirit 3/3
+This creature gets +1/+1 as long as you control a Vivien planeswalker.
+
+Vivien's Jaguar {2}{G}
+Creature — Cat Spirit 3/2
+Reach (This creature can block creatures with flying.)
+{2}{G}: Return this card from your graveyard to your hand. Activate only if you control a Vivien planeswalker.
+
+Vivien, Nature's Avenger {4}{G}{G}
+Legendary Planeswalker — Vivien 3
+[+1]: Put three +1/+1 counters on up to one target creature.
+[−1]: Reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order.
+[−6]: Target creature gets +10/+10 and gains trample until end of turn.
+
+Vivify {2}{G}
+Instant
+Target land becomes a 3/3 creature until end of turn. It's still a land.
+Draw a card.
+
+Vivisection {3}{U}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Draw three cards.
+
+Vivisection Evangelist {3}{W}{B}
+Creature — Phyrexian Cleric 4/4
+Vigilance
+Corrupted — When this creature enters, if an opponent has three or more poison counters, destroy target creature or planeswalker an opponent controls.
+
+Vivisurgeon's Insight {3}{U}{U}
+Sorcery
+Draw three cards. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Vizier of the Scorpion {2}{B}
+Creature — Zombie Wizard 1/1
+When this creature enters, amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+Zombie tokens you control have deathtouch.
+
+Vizkopa Guildmage {W}{B}
+Creature — Human Wizard 2/2
+{1}{W}{B}: Target creature gains lifelink until end of turn.
+{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.
+
+Vizkopa Vampire {2}{W/B}
+Creature — Vampire 3/1
+Lifelink
+
+Vizzerdrix {6}{U}
+Creature — Rabbit Beast 6/6
+
+Vodalian Arcanist {1}{U}
+Creature — Merfolk Wizard 1/3
+{T}: Add {C}. Spend this mana only to cast an instant or sorcery spell.
+
+Vodalian Hexcatcher {1}{U}
+Creature — Merfolk Wizard 1/1
+Flash
+Other Merfolk you control get +1/+1.
+Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}.
+
+Vodalian Hypnotist {1}{U}
+Creature — Merfolk Wizard 1/1
+{2}{B}, {T}: Target player discards a card. Activate only as a sorcery.
+
+Vodalian Illusionist {2}{U}
+Creature — Merfolk Wizard 2/2
+{U}{U}, {T}: Target creature phases out. (While it's phased out, it's treated as though it doesn't exist. It phases in before its controller untaps during their next untap step.)
+
+Vodalian Mage {2}{U}
+Creature — Merfolk Wizard 1/1
+{U}, {T}: Counter target spell unless its controller pays {1}.
+
+Vodalian Merchant {1}{U}
+Creature — Merfolk 1/2
+When this creature enters, draw a card, then discard a card.
+
+Vodalian Soldiers {1}{U}
+Creature — Merfolk Soldier 1/2
+
+Vodalian Wave-Knight {2}{W}{U}
+Creature — Merfolk Knight 3/3
+Whenever you draw a card, put a +1/+1 counter on each other Merfolk and/or Knight you control.
+
+Vodalian Zombie {U}{B}
+Creature — Merfolk Zombie 2/2
+Protection from green
+
+Vogar, Necropolis Tyrant {3}{B}{B}
+Legendary Creature — Zombie Giant 4/4
+Menace
+Whenever another creature dies during your turn, put a +1/+1 counter on Vogar.
+When Vogar dies, draw a card for each +1/+1 counter on it.
+
+Voice of Duty {3}{W}
+Creature — Angel 2/2
+Flying, protection from green
+
+Voice of Grace {3}{W}
+Creature — Angel 2/2
+Flying, protection from black
+
+Voice of Law {3}{W}
+Creature — Angel 2/2
+Flying, protection from red
+
+Voice of Reason {3}{W}
+Creature — Angel 2/2
+Flying, protection from blue
+
+Voice of Truth {3}{W}
+Creature — Angel 2/2
+Flying, protection from white
+
+Voice of the Blessed {W}{W}
+Creature — Spirit Cleric 2/2
+Whenever you gain life, put a +1/+1 counter on this creature.
+As long as this creature has four or more +1/+1 counters on it, it has flying and vigilance.
+As long as this creature has ten or more +1/+1 counters on it, it has indestructible.
+
+Voice of the Provinces {4}{W}{W}
+Creature — Angel 3/3
+Flying
+When this creature enters, create a 1/1 white Human creature token.
+
+Voice of the Vermin {3}{G}
+Creature — Human Citizen 2/2
+This creature enters with a shield counter on it. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
+Whenever this creature attacks, target creature you control has base power and toughness 4/4 until end of turn.
+
+Voice of the Woods {3}{G}{G}
+Creature — Elf 2/2
+Tap five untapped Elves you control: Create a 7/7 green Elemental creature token with trample. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Voiceless Spirit {2}{W}
+Creature — Spirit 2/1
+Flying, first strike
+
+Voices from the Void {4}{B}
+Sorcery
+Domain — Target player discards a card for each basic land type among lands you control.
+
+Void Beckoner {6}{B}{B}
+Creature — Nightmare Horror 8/8
+Deathtouch
+Cycling {2}{B} ({2}{B}, Discard this card: Draw a card.)
+When you cycle this card, put a deathtouch counter on target creature you control.
+
+Void Grafter {1}{G}{U}
+Creature — Eldrazi Drone 2/4
+Devoid (This card has no color.)
+Flash (You may cast this spell any time you could cast an instant.)
+When this creature enters, another target creature you control gains hexproof until end of turn.
+
+Void Helix {4}{B}{B}
+Instant
+Void Helix deals 5 damage to any target and you gain 5 life.
+
+Void Rend {W}{U}{B}
+Instant
+This spell can't be countered.
+Destroy target nonland permanent.
+
+Void Shatter {1}{U}{U}
+Instant
+Devoid (This card has no color.)
+Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+Void Snare {U}
+Sorcery
+Return target nonland permanent to its owner's hand.
+
+Void Squall {4}{U}
+Sorcery
+Return target nonland permanent to its owner's hand.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Voidmage Apprentice {1}{U}
+Creature — Human Wizard 1/1
+Morph {2}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, counter target spell.
+
+Voidmage Prodigy {U}{U}
+Creature — Human Wizard 2/1
+{U}{U}, Sacrifice a Wizard: Counter target spell.
+Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Voidslime {G}{U}{U}
+Instant
+Counter target spell, activated ability, or triggered ability. (Mana abilities can't be targeted.)
+
+Voidwielder {4}{U}
+Creature — Human Wizard 1/4
+When this creature enters, you may return target creature to its owner's hand.
+
+Voja, Jaws of the Conclave {2}{R}{G}{W}
+Legendary Creature — Wolf 5/5
+Vigilance, trample, ward {3}
+Whenever Voja attacks, put X +1/+1 counters on each creature you control, where X is the number of Elves you control. Draw a card for each Wolf you control.
+
+Volatile Fjord
+Snow Land — Island Mountain
+({T}: Add {U} or {R}.)
+This land enters tapped.
+
+Volatile Rig {4}
+Artifact Creature — Construct 4/4
+Trample
+This creature attacks each combat if able.
+Whenever this creature is dealt damage, flip a coin. If you lose the flip, sacrifice this creature.
+When this creature dies, flip a coin. If you lose the flip, it deals 4 damage to each creature and each player.
+
+Volatile Wanderglyph {1}{R}
+Artifact Creature — Golem 2/2
+Whenever this creature becomes tapped, you may discard a card. If you do, draw a card.
+
+Volcanic Awakening {4}{R}{R}
+Sorcery
+Destroy target land.
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)
+
+Volcanic Dragon {4}{R}{R}
+Creature — Dragon 4/4
+Flying, haste
+
+Volcanic Fallout {1}{R}{R}
+Instant
+This spell can't be countered.
+Volcanic Fallout deals 2 damage to each creature and each player.
+
+Volcanic Geyser {X}{R}{R}
+Instant
+Volcanic Geyser deals X damage to any target.
+
+Volcanic Hammer {1}{R}
+Sorcery
+Volcanic Hammer deals 3 damage to any target.
+
+Volcanic Rambler {5}{R}
+Creature — Elemental 6/4
+{2}{R}: This creature deals 1 damage to target player or planeswalker.
+
+Volcanic Rush {4}{R}
+Instant
+Attacking creatures get +2/+0 and gain trample until end of turn.
+
+Volcanic Salvo {10}{R}{R}
+Sorcery
+This spell costs {X} less to cast, where X is the total power of creatures you control.
+Volcanic Salvo deals 6 damage to each of up to two target creatures and/or planeswalkers.
+
+Volcanic Spite {1}{R}
+Instant
+Volcanic Spite deals 3 damage to target creature, planeswalker, or battle. You may put a card from your hand on the bottom of your library. If you do, draw a card.
+
+Volcanic Spray {1}{R}
+Sorcery
+Volcanic Spray deals 1 damage to each creature without flying and each player.
+Flashback {1}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Volcanic Strength {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has mountainwalk. (It can't be blocked as long as defending player controls a Mountain.)
+
+Volcanic Submersion {4}{R}
+Sorcery
+Destroy target artifact or land.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Volcanic Upheaval {3}{R}
+Instant
+Destroy target land.
+
+Volcanic Vision {5}{R}{R}
+Sorcery
+Return target instant or sorcery card from your graveyard to your hand. Volcanic Vision deals damage equal to that card's mana value to each creature your opponents control. Exile Volcanic Vision.
+
+Volcano Imp {3}{B}
+Creature — Imp 2/2
+Flying
+{1}{R}: This creature gains first strike until end of turn.
+
+Voldaren Ambusher {2}{R}
+Creature — Vampire Archer 2/2
+When this creature enters, if an opponent lost life this turn, it deals X damage to up to one target creature or planeswalker, where X is the number of Vampires you control.
+
+Voldaren Bloodcaster {1}{B}
+Creature — Vampire Wizard 2/1
+Flying
+Whenever this creature or another nontoken creature you control dies, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+Whenever you create a Blood token, if you control five or more Blood tokens, transform this creature.
+//
+Bloodbat Summoner
+Creature — Vampire Wizard 3/3
+Color indicator: {B}
+Flying
+At the beginning of combat on your turn, up to one target Blood token you control becomes a 2/2 black Bat creature with flying and haste in addition to its other types.
+
+Voldaren Duelist {3}{R}
+Creature — Vampire Warrior 3/2
+Haste
+When this creature enters, target creature can't block this turn.
+
+Voldaren Estate
+Land
+{T}: Add {C}.
+{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a Vampire spell.
+{5}, {T}: Create a Blood token. This ability costs {1} less to activate for each Vampire you control. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+
+Voldaren Pariah {3}{B}{B}
+Creature — Vampire Horror 3/3
+Flying
+Sacrifice three other creatures: Transform this creature.
+Madness {B}{B}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+//
+Abolisher of Bloodlines
+Creature — Eldrazi Vampire 6/5
+Flying
+When this creature transforms into Abolisher of Bloodlines, target opponent sacrifices three creatures of their choice.
+
+Voldaren Stinger {R}
+Creature — Vampire Warrior 1/1
+This creature has first strike as long as it's attacking.
+{2}{R}: This creature gets +2/+0 until end of turn.
+
+Voldaren Thrillseeker {2}{R}
+Creature — Vampire Warrior 1/1
+Backup 2 (When this creature enters, put two +1/+1 counters on target creature. If that's another creature, it gains the following ability until end of turn.)
+{1}, Sacrifice this creature: It deals damage equal to its power to any target.
+
+Volley Veteran {3}{R}
+Creature — Goblin Warrior 4/2
+When this creature enters, it deals damage to target creature an opponent controls equal to the number of Goblins you control.
+
+Volley of Boulders {8}{R}
+Sorcery
+Volley of Boulders deals 6 damage divided as you choose among any number of targets.
+Flashback {R}{R}{R}{R}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Volrath the Fallen {3}{B}{B}{B}
+Legendary Creature — Phyrexian Shapeshifter 6/4
+{1}{B}, Discard a creature card: Volrath gets +X/+X until end of turn, where X is the discarded card's mana value.
+
+Volrath's Gardens {1}{G}
+Enchantment
+{2}, Tap an untapped creature you control: You gain 2 life. Activate only as a sorcery.
+
+Volrath, the Shapestealer {2}{B}{G}{U}
+Legendary Creature — Phyrexian Shapeshifter 7/5
+At the beginning of combat on your turn, put a -1/-1 counter on up to one target creature.
+{1}: Until your next turn, Volrath becomes a copy of target creature with a counter on it, except it's 7/5 and it has this ability.
+
+Volt Charge {2}{R}
+Instant
+Volt Charge deals 3 damage to any target. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Voltaic Brawler {R}{G}
+Creature — Human Warrior 3/2
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}. If you do, it gets +1/+1 and gains trample until end of turn.
+
+Voltaic Construct {4}
+Artifact Creature — Golem Construct 2/2
+{2}: Untap target artifact creature.
+
+Voltaic Key {1}
+Artifact
+{1}, {T}: Untap target artifact.
+
+Voltaic Servant {2}
+Artifact Creature — Construct 1/3
+At the beginning of your end step, untap target artifact.
+
+Voltaic Whip {2}{B}
+Artifact — Equipment
+Equipped creature gets +2/+0 and has "Whenever this creature attacks alone, you draw a card and lose 1 life."
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Volunteer Militia {W}
+Creature — Human Soldier 1/2
+
+Vona, Butcher of Magan {3}{W}{B}
+Legendary Creature — Vampire Knight 4/4
+Vigilance, lifelink
+{T}, Pay 7 life: Destroy target nonland permanent. Activate only during your turn.
+
+Voracious Cobra {2}{R}{G}
+Creature — Snake 2/2
+First strike
+Whenever this creature deals combat damage to a creature, destroy that creature.
+
+Voracious Hatchling {3}{W/B}
+Creature — Elemental 6/6
+Lifelink
+This creature enters with four -1/-1 counters on it.
+Whenever you cast a white spell, remove a -1/-1 counter from this creature.
+Whenever you cast a black spell, remove a -1/-1 counter from this creature.
+
+Voracious Hydra {X}{G}{G}
+Creature — Hydra 0/1
+Trample
+This creature enters with X +1/+1 counters on it.
+When this creature enters, choose one —
+• Double the number of +1/+1 counters on this creature.
+• This creature fights target creature you don't control.
+
+Voracious Null {2}{B}
+Creature — Zombie 2/2
+{1}{B}, Sacrifice another creature: Put two +1/+1 counters on this creature. Activate only as a sorcery.
+
+Voracious Typhon {2}{G}{G}
+Creature — Snake Beast 4/4
+Escape—{5}{G}{G}, Exile four other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
+This creature escapes with three +1/+1 counters on it.
+
+Voracious Vampire {2}{B}
+Creature — Vampire Knight 2/2
+Menace
+When this creature enters, target Vampire you control gets +1/+1 and gains menace until end of turn.
+
+Vorel of the Hull Clade {1}{G}{U}
+Legendary Creature — Human Merfolk 1/4
+{G}{U}, {T}: Double the number of each kind of counter on target artifact, creature, or land.
+
+Vorinclex {3}{G}{G}
+Legendary Creature — Phyrexian Praetor 6/6
+Reach, trample
+When Vorinclex enters, search your library for up to two Forest cards, reveal them, put them into your hand, then shuffle.
+{6}{G}{G}: Exile Vorinclex, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery.
+//
+The Grand Evolution
+Enchantment — Saga
+Color indicator: {G}
+(As this Saga enters and after your draw step, add a lore counter.)
+I — Mill ten cards. Put up to two creature cards from among the milled cards onto the battlefield.
+II — Distribute seven +1/+1 counters among any number of target creatures you control.
+III — Until end of turn, creatures you control gain "{1}: This creature fights target creature you don't control." Exile this Saga, then return it to the battlefield (front face up).
+
+Vorosh, the Hunter {3}{B}{G}{U}
+Legendary Creature — Dragon 6/6
+Flying
+Whenever Vorosh deals combat damage to a player, you may pay {2}{G}. If you do, put six +1/+1 counters on Vorosh.
+
+Vorpal Sword {B}
+Artifact — Equipment
+Equipped creature gets +2/+0 and has deathtouch.
+{5}{B}{B}{B}: Until end of turn, this Equipment gains "Whenever equipped creature deals combat damage to a player, that player loses the game."
+Equip {B}{B}
+
+Vorstclaw {4}{G}{G}
+Creature — Elemental Horror 7/7
+
+Vortex Runner {2}{U}
+Creature — Human Wizard 2/3
+As long as you control eight or more lands, this creature gets +1/+0 and can't be blocked.
+
+Votary of the Conclave {W}
+Creature — Human Soldier 1/1
+{2}{G}: Regenerate this creature.
+
+Voyage's End {1}{U}
+Instant
+Return target creature to its owner's hand. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Voyager Drake {3}{U}
+Creature — Drake 3/3
+Multikicker {U} (You may pay an additional {U} any number of times as you cast this spell.)
+Flying
+When this creature enters, up to X target creatures gain flying until end of turn, where X is the number of times this creature was kicked.
+
+Voyaging Satyr {1}{G}
+Creature — Satyr Druid 1/2
+{T}: Untap target land.
+
+Vraan, Executioner Thane {1}{B}
+Legendary Creature — Phyrexian Vampire 2/2
+Whenever one or more other creatures you control die, each opponent loses 2 life and you gain 2 life. This ability triggers only once each turn.
+
+Vraska Joins Up {B}{G}
+Legendary Enchantment
+When Vraska Joins Up enters, put a deathtouch counter on each creature you control.
+Whenever a legendary creature you control deals combat damage to a player, draw a card.
+
+Vraska's Conquistador {1}{B}
+Creature — Vampire Soldier 2/1
+Whenever this creature attacks or blocks, if you control a Vraska planeswalker, target opponent loses 2 life and you gain 2 life.
+
+Vraska's Contempt {2}{B}{B}
+Instant
+Exile target creature or planeswalker. You gain 2 life.
+
+Vraska's Fall {2}{B}
+Instant
+Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.
+
+Vraska's Finisher {2}{B}
+Creature — Gorgon Assassin 3/2
+When this creature enters, destroy target creature or planeswalker an opponent controls that was dealt damage this turn.
+
+Vraska's Scorn {2}{B}{B}
+Sorcery
+Target opponent loses 4 life. You may search your library and/or graveyard for a card named Vraska, Scheming Gorgon, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Vraska's Stoneglare {4}{B}{G}
+Sorcery
+Destroy target creature. You gain life equal to its toughness. You may search your library and/or graveyard for a card named Vraska, Regal Gorgon, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Vrestin, Menoptra Leader {X}{G}{G}{W}
+Legendary Creature — Alien Insect Scout 0/0
+Flying
+Vrestin enters with X +1/+1 counters on it.
+When Vrestin enters, create X 1/1 green and white Alien Insect creature tokens with flying.
+Whenever you attack with one or more Insects, put a +1/+1 counter on each of them.
+
+Vryn Wingmare {2}{W}
+Creature — Pegasus 2/1
+Flying
+Noncreature spells cost {1} more to cast.
+
+Vug Lizard {1}{R}{R}
+Creature — Lizard 3/4
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+Echo {1}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+
+Vulpine Goliath {4}{G}{G}
+Creature — Fox 6/5
+Trample
+
+Vulshok Battlegear {3}
+Artifact — Equipment
+Equipped creature gets +3/+3.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vulshok Berserker {3}{R}
+Creature — Human Berserker 3/2
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+
+Vulshok Factory {2}{R}
+Artifact
+{T}: Add {R}. Put a charge counter on this artifact.
+{2}{R}, {T}, Sacrifice this artifact: Create an X/X colorless Golem artifact creature token with haste, where X is the number of charge counters on Vulshok Factory. Activate only as a sorcery.
+
+Vulshok Gauntlets {2}
+Artifact — Equipment
+Equipped creature gets +4/+2 and doesn't untap during its controller's untap step.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vulshok Heartstoker {2}{R}
+Creature — Human Shaman 2/2
+When this creature enters, target creature gets +2/+0 until end of turn.
+
+Vulshok Refugee {1}{R}{R}
+Creature — Human Warrior 3/2
+Protection from red
+
+Vulshok Replica {3}
+Artifact Creature — Berserker 3/1
+{1}{R}, Sacrifice this creature: It deals 3 damage to target player or planeswalker.
+
+Vulshok Sorcerer {1}{R}{R}
+Creature — Human Shaman Sorcerer 1/1
+Haste
+{T}: This creature deals 1 damage to any target.
+
+Vulshok Splitter {3}{R}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Equipped creature gets +2/+0.
+Equip {2}{R} ({2}{R}: Attach to target creature you control. Equip only as a sorcery.)
+
+Vulture, Feathered Fiend {2}{U}{U}
+Legendary Creature — Human Artificer Villain 2/4
+Flying
+Whenever one or more creatures you control with flying deal combat damage to a player, put a +1/+1 counter on each of those creatures and draw a card.
+
+Vulturous Aven {3}{B}
+Creature — Bird Shaman 2/3
+Flying
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, you draw two cards and you lose 2 life.
+
+Vulturous Zombie {3}{B}{G}
+Creature — Plant Zombie 3/3
+Flying
+Whenever a card is put into an opponent's graveyard from anywhere, put a +1/+1 counter on this creature.

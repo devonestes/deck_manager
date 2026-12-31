@@ -227,9 +227,11 @@ defmodule Doppelgang.Oracle do
 
           # (The same token again, from another card, is the one already renamed.)
           renamed =
-            Enum.find([sized, with_keywords], fn candidate ->
-              acc[candidate] in [nil, token]
-            end) || raise(ArgumentError, "two different #{sized} tokens")
+            Enum.find(
+              [sized, with_keywords | tl(token_names(name, token))],
+              "#{name} #{:erlang.phash2(token)}",
+              &(acc[&1] in [nil, token])
+            )
 
           {rename_token(card, name, renamed), Map.put(acc, renamed, token)}
 

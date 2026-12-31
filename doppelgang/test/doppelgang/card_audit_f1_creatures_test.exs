@@ -409,7 +409,7 @@ defmodule Doppelgang.CardAuditF1CreaturesTest do
     {s, a, _} = table()
     s = lands(s, a, "Island", 4)
     names = ["Shock", "Fireball", "Llanowar Elves", "Counterspell", "Stab", "Plains"]
-    names = Enum.filter(names, &(&1 in Doppelgang.Card.known()))
+    names = Enum.filter(names, &Doppelgang.Card.card?/1)
     {_, s} = CardsInZones.library(s, a, names)
     {id, s} = give(s, a, "Micromancer")
     s = s |> cast(id) |> both_pass() |> both_pass()

@@ -1,0 +1,1921 @@
+I.K.S. Negh'Var, Imperial Flagship {3}
+Legendary Artifact — Spacecraft 6/6
+Klingons and Warriors you control have vigilance.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)
+10+ | Flying, vigilance
+
+Icatian Crier {2}{W}
+Creature — Human Spellshaper 1/1
+{1}{W}, {T}, Discard a card: Create two 1/1 white Citizen creature tokens.
+
+Icatian Javelineers {W}
+Creature — Human Soldier 1/1
+This creature enters with a javelin counter on it.
+{T}, Remove a javelin counter from this creature: It deals 1 damage to any target.
+
+Icatian Lieutenant {W}{W}
+Creature — Human Soldier 1/2
+{1}{W}: Target Soldier creature gets +1/+0 until end of turn.
+
+Icatian Moneychanger {W}
+Creature — Human 0/2
+This creature enters with three credit counters on it.
+When this creature enters, it deals 3 damage to you.
+At the beginning of your upkeep, put a credit counter on this creature.
+Sacrifice this creature: You gain 1 life for each credit counter on this creature. Activate only during your upkeep.
+
+Icatian Priest {W}
+Creature — Human Cleric 1/1
+{1}{W}{W}: Target creature gets +1/+1 until end of turn.
+
+Icatian Scout {W}
+Creature — Human Soldier Scout 1/1
+{1}, {T}: Target creature gains first strike until end of turn.
+
+Icatian Town {5}{W}
+Sorcery
+Create four 1/1 white Citizen creature tokens.
+
+Ice Cage {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block, and its activated abilities can't be activated.
+When enchanted creature becomes the target of a spell or ability, destroy this Aura.
+
+Ice Over {1}{U}
+Enchantment — Aura
+Enchant artifact or creature
+Enchanted permanent doesn't untap during its controller's untap step.
+
+Ice Storm {2}{G}
+Sorcery
+Destroy target land.
+
+Ice Tunnel
+Snow Land — Island Swamp
+({T}: Add {U} or {B}.)
+This land enters tapped.
+
+Ice-Fang Coatl {G}{U}
+Snow Creature — Snake 1/1
+Flash
+Flying
+When this creature enters, draw a card.
+This creature has deathtouch as long as you control at least three other snow permanents.
+
+Iceberg {X}{U}{U}
+Enchantment
+This enchantment enters with X ice counters on it.
+{3}: Put an ice counter on this enchantment.
+Remove an ice counter from this enchantment: Add {C}.
+
+Icefeather Aven {G}{U}
+Creature — Bird Shaman 2/2
+Flying
+Morph {1}{G}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, you may return another target creature to its owner's hand.
+
+Iceman and Firestar {2}{U/R}{U/R}
+Legendary Creature — Mutant Hero 3/3
+Flying
+Whenever you cast a blue spell, tap up to one target creature.
+Whenever you cast a red spell, you may discard a card. If you do, draw a card.
+
+Icewind Stalwart {3}{W}
+Creature — Tiefling Warrior 3/3
+Protection Fighting Style — When this creature enters, exile up to one target non-Warrior creature you control, then return it to the battlefield under its owner's control.
+
+Icewrought Sentry {2}{U}
+Creature — Elemental Soldier 2/3
+Vigilance
+Whenever this creature attacks, you may pay {1}{U}. When you do, tap target creature an opponent controls.
+Whenever you tap an untapped creature an opponent controls, this creature gets +2/+1 until end of turn.
+
+Ichor Drinker {B}
+Creature — Phyrexian Vampire 1/1
+Lifelink
+{B}, Exile this card from your graveyard: Incubate 2. Activate only as a sorcery. (Create an Incubator token with two +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Ichor Explosion {5}{B}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+All creatures get -X/-X until end of turn, where X is the sacrificed creature's power.
+
+Ichor Rats {1}{B}{B}
+Creature — Phyrexian Rat 2/1
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+When this creature enters, each player gets a poison counter.
+
+Ichor Shade {2}{B}
+Creature — Phyrexian Shade 2/3
+At the beginning of your end step, if an artifact or creature was put into a graveyard from the battlefield this turn, put a +1/+1 counter on this creature.
+
+Ichor Slick {2}{B}
+Sorcery
+Target creature gets -3/-3 until end of turn.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+Madness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Ichor Synthesizer {1}{U}
+Creature — Phyrexian Wizard 1/3
+Whenever you cast a noncreature spell, put an oil counter on this creature.
+As long as this creature has four or more oil counters on it, it gets +2/+0 and can't be blocked.
+
+Ichor Wellspring {2}
+Artifact
+When this artifact enters or is put into a graveyard from the battlefield, draw a card.
+
+Ichorplate Golem {3}
+Artifact Creature — Phyrexian Golem 2/3
+Whenever a creature you control enters, if it has one or more oil counters on it, put an oil counter on it.
+Creatures you control with oil counters on them get +1/+1.
+
+Ichorspit Basilisk {2}{G}
+Creature — Phyrexian Basilisk 1/3
+Deathtouch
+Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)
+
+Ichthyomorphosis {2}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature loses all abilities and is a blue Fish with base power and toughness 0/1.
+
+Iconic Shield {W}
+Artifact — Equipment
+Equipped creature gets +1/+2 and has "Whenever this creature attacks, another target attacking creature gains indestructible until end of turn." (Damage and effects that say "destroy" don't destroy it.)
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Ideas Unbound {U}{U}
+Sorcery — Arcane
+Draw three cards. Discard three cards at the beginning of the next end step.
+
+Idle Thoughts {3}{U}
+Enchantment
+{2}: Draw a card if you have no cards in hand.
+
+Idolized {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever this creature attacks alone, it gets +X/+X until end of turn, where X is the number of nonland permanents you control."
+
+Idyllic Beachfront
+Land — Plains Island
+({T}: Add {W} or {U}.)
+This land enters tapped.
+
+Ifnir Deadlands
+Land — Desert
+{T}: Add {C}.
+{T}, Pay 1 life: Add {B}.
+{2}{B}{B}, {T}, Sacrifice a Desert: Put two -1/-1 counters on target creature an opponent controls. Activate only as a sorcery.
+
+Igneous Cur {1}{R}
+Creature — Elemental Dog 1/2
+{1}{R}: This creature gets +2/+0 until end of turn.
+
+Igneous Golem {5}
+Artifact Creature — Golem 3/4
+{2}: This creature gains trample until end of turn.
+
+Ignite Disorder {1}{R}
+Instant
+Ignite Disorder deals 3 damage divided as you choose among one, two, or three target white and/or blue creatures.
+
+Ignite the Beacon {4}{W}
+Instant
+Search your library for up to two planeswalker cards, reveal them, put them into your hand, then shuffle.
+
+Ihsan's Shade {3}{B}{B}{B}
+Legendary Creature — Shade Knight 5/5
+Protection from white
+
+Iizuka the Ruthless {3}{R}{R}
+Legendary Creature — Human Samurai 3/3
+Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
+{2}{R}, Sacrifice a Samurai: Samurai creatures you control gain double strike until end of turn.
+
+Ikiral Outrider {1}{W}
+Creature — Human Soldier 1/2
+Level up {4} ({4}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-3
+2/6
+Vigilance
+LEVEL 4+
+3/10
+Vigilance
+
+Ill-Gotten Inheritance {3}{B}
+Enchantment
+At the beginning of your upkeep, this enchantment deals 1 damage to each opponent and you gain 1 life.
+{5}{B}, Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.
+
+Ill-Tempered Cyclops {3}{R}
+Creature — Cyclops 3/3
+Trample
+{5}{R}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
+
+Ill-Tempered Loner {2}{R}{R}
+Creature — Human Werewolf 3/3
+Whenever this creature is dealt damage, it deals that much damage to any target.
+{1}{R}: This creature gets +2/+0 until end of turn.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Howlpack Avenger
+Creature — Werewolf 4/4
+Color indicator: {R}
+Whenever a permanent you control is dealt damage, this creature deals that much damage to any target.
+{1}{R}: This creature gets +2/+0 until end of turn.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Illicit Masquerade {3}{B}
+Enchantment
+Flash
+When this enchantment enters, put an impostor counter on each creature you control.
+Whenever a creature you control with an impostor counter on it dies, exile it. Return up to one other target creature card from your graveyard to the battlefield.
+
+Illness in the Ranks {B}
+Enchantment
+Creature tokens get -1/-1.
+
+Illuminate History {2}{R}{R}
+Sorcery — Lesson
+Discard any number of cards, then draw that many cards. Then if there are seven or more cards in your graveyard, create a 3/2 red and white Spirit creature token.
+
+Illuminated Wings {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has flying.
+{2}, Sacrifice this Aura: Draw a card.
+
+Illusionary Armor {4}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +4/+4.
+When enchanted creature becomes the target of a spell or ability, sacrifice this Aura.
+
+Illusionary Forces {3}{U}
+Creature — Illusion 4/4
+Flying
+Cumulative upkeep {U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+
+Illusionary Servant {1}{U}{U}
+Creature — Illusion 3/4
+Flying
+When this creature becomes the target of a spell or ability, sacrifice it.
+
+Illusionary Wall {4}{U}
+Creature — Illusion Wall 7/4
+Defender, flying, first strike
+Cumulative upkeep {U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+
+Illusions of Grandeur {3}{U}
+Enchantment
+Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+When this enchantment enters, you gain 20 life.
+When this enchantment leaves the battlefield, you lose 20 life.
+
+Illusory Ambusher {4}{U}
+Creature — Cat Illusion 4/1
+Flash (You may cast this spell any time you could cast an instant.)
+Whenever this creature is dealt damage, draw that many cards.
+
+Illusory Demon {1}{U}{B}
+Creature — Demon Illusion 4/3
+Flying
+When you cast a spell, sacrifice this creature.
+
+Illusory Gains {3}{U}{U}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+Whenever a creature an opponent controls enters, attach this Aura to that creature.
+
+Illusory Wrappings {2}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has base power and toughness 0/2.
+
+Illustrious Historian {1}{R}
+Creature — Human Shaman 2/1
+{5}, Exile this card from your graveyard: Create a tapped 3/2 red and white Spirit creature token.
+
+Illustrious Wanderglyph {4}{W}
+Artifact Creature — Golem 2/2
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+Other artifact creatures you control get +2/+2 as long as you have the city's blessing.
+At the beginning of each upkeep, create a 1/1 colorless Gnome artifact creature token.
+
+Imi Statue {3}
+Artifact
+Players can't untap more than one artifact during their untap steps.
+
+Immaculate Magistrate {3}{G}
+Creature — Elf Shaman 2/2
+{T}: Put a +1/+1 counter on target creature for each Elf you control.
+
+Immersturm Predator {2}{B}{R}
+Creature — Vampire Dragon 3/3
+Flying
+Whenever this creature becomes tapped, exile up to one target card from a graveyard and put a +1/+1 counter on this creature.
+Sacrifice another creature: This creature gains indestructible until end of turn. Tap it.
+
+Immersturm Raider {1}{R}
+Creature — Demon Berserker 2/1
+When this creature enters, you may discard a card. If you do, draw a card.
+
+Immersturm Skullcairn
+Land
+This land enters tapped.
+{T}: Add {B}.
+{1}{B}{R}{R}, {T}, Sacrifice this land: It deals 3 damage to target player. That player discards a card. Activate only as a sorcery.
+
+Immobilizer Eldrazi {1}{R}
+Creature — Eldrazi Drone 2/1
+Devoid (This card has no color.)
+{2}{C}: Each creature with toughness greater than its power can't block this turn. ({C} represents colorless mana.)
+
+Immobilizing Ink {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature doesn't untap during its controller's untap step.
+Enchanted creature has "{1}, Discard a card: Untap this creature."
+
+Immolating Glare {1}{W}
+Instant
+Destroy target attacking creature.
+
+Immolating Gyre {4}{R}{R}
+Sorcery
+Immolating Gyre deals X damage to each creature and planeswalker you don't control, where X is the number of instant and sorcery cards in your graveyard.
+
+Immolating Souleater {2}
+Artifact Creature — Phyrexian Dog 1/1
+{R/P}: This creature gets +1/+0 until end of turn. ({R/P} can be paid with either {R} or 2 life.)
+
+Immolation {R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/-2.
+
+Immortal Phoenix {4}{R}{R}
+Creature — Phoenix 5/3
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature dies, return it to its owner's hand.
+
+Immortal Servitude {X}{W/B}{W/B}{W/B}
+Sorcery
+Return each creature card with mana value X from your graveyard to the battlefield.
+
+Imotekh the Stormlord {2}{B}{B}
+Legendary Artifact Creature — Necron 3/3
+Phaeron — Whenever one or more artifact cards leave your graveyard, create two 2/2 black Necron Warrior artifact creature tokens.
+Grand Strategist — At the beginning of combat on your turn, another target artifact creature you control gets +2/+2 and gains menace until end of turn.
+
+Impale {2}{B}{B}
+Sorcery
+Destroy target creature.
+
+Impaler Shrike {2}{U}{U}
+Creature — Phyrexian Bird 3/1
+Flying
+Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, draw three cards.
+
+Impassioned Orator {1}{W}
+Creature — Human Cleric 2/2
+Whenever another creature you control enters, you gain 1 life.
+
+Impeccable Timing {1}{W}
+Instant
+Impeccable Timing deals 3 damage to target attacking or blocking creature.
+
+Impede Momentum {1}{U}
+Sorcery
+Tap target creature and put three stun counters on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Imperial Aerosaur {3}{W}
+Creature — Dinosaur 3/3
+Flying
+When this creature enters, another target creature you control gets +1/+1 and gains flying until end of turn.
+
+Imperial Ceratops {4}{W}
+Creature — Dinosaur 3/5
+Enrage — Whenever this creature is dealt damage, you gain 2 life.
+
+Imperial Cosmographer {2}{U}
+Creature — Kree Scientist 2/3
+Vigilance
+Whenever another creature you control leaves the battlefield without dying, put two +1/+1 counters on this creature.
+
+Imperial Hellkite {5}{R}{R}
+Creature — Dragon 6/6
+Flying
+Morph {6}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, you may search your library for a Dragon card, reveal it, put it into your hand, then shuffle.
+
+Imperial Hullbreachers {2}{W}
+Creature — Klingon Warrior 2/2
+Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Flying
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+
+Imperial Lancer {W}
+Creature — Human Knight 1/1
+This creature has double strike as long as you control a Dinosaur.
+
+Imperial Outrider {3}{W}
+Creature — Human Knight 1/5
+
+Imperious Mindbreaker {1}{U}{U}
+Creature — Human Wizard 1/4
+Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
+As long as Imperious Mindbreaker is paired with another creature, each of those creatures has "Whenever this creature attacks, each opponent mills cards equal to its toughness."
+
+Imperious Oligarch {W}{B}
+Creature — Human Cleric 2/1
+Vigilance
+Afterlife 1 (When this creature dies, create a 1/1 white and black Spirit creature token with flying.)
+
+Impervious Greatwurm {7}{G}{G}{G}
+Creature — Wurm 16/16
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Indestructible
+
+Impetuous Sunchaser {1}{R}
+Creature — Human Soldier 1/1
+Flying, haste
+This creature attacks each combat if able.
+
+Implement of Combustion {1}
+Artifact
+{R}, Sacrifice this artifact: It deals 1 damage to target player or planeswalker.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Implement of Examination {3}
+Artifact
+{U}, Sacrifice this artifact: Draw a card.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Implement of Ferocity {1}
+Artifact
+{G}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Implement of Improvement {1}
+Artifact
+{W}, Sacrifice this artifact: You gain 2 life.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Implement of Malice {2}
+Artifact
+{B}, Sacrifice this artifact: Target player discards a card. Activate only as a sorcery.
+When this artifact is put into a graveyard from the battlefield, draw a card.
+
+Implements of Sacrifice {2}
+Artifact
+{1}, {T}, Sacrifice this artifact: Add two mana of any one color.
+
+Implode {4}{R}
+Sorcery
+Destroy target land.
+Draw a card.
+
+Imposing Sovereign {1}{W}
+Creature — Human Noble 2/1
+Creatures your opponents control enter tapped.
+
+Imposing Vantasaur {5}{W}
+Creature — Dinosaur 3/6
+Vigilance
+Cycling {1} ({1}, Discard this card: Draw a card.)
+
+Imposing Visage {R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has menace. (It can't be blocked except by two or more creatures.)
+
+Impossible Man {2}{U}
+Legendary Creature — Alien Shapeshifter 1/4
+Flying
+{2}{U}: Impossible Man becomes a copy of another target permanent until end of turn, except his name is Impossible Man.
+
+Impostor of the Sixth Pride {1}{W}
+Creature — Shapeshifter 3/1
+Changeling (This card is every creature type.)
+
+Improvised Armor {3}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+5.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Improvised Weaponry {2}{R}
+Sorcery
+Improvised Weaponry deals 2 damage to any target. Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Impulsive Pilferer {R}
+Creature — Goblin Pirate 1/1
+When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Encore {3}{R} ({3}{R}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Impulsivity {6}{R}
+Creature — Elemental Incarnation 7/5
+When this creature enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.
+Encore {7}{R}{R} ({7}{R}{R}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+In Oketra's Name {1}{W}
+Instant
+Zombies you control get +2/+1 until end of turn. Other creatures you control get +1/+1 until end of turn.
+
+In Thrall to the Pit {3}{R}
+Sorcery
+Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If this spell was kicked, sacrifice that creature at the beginning of the next end step.
+
+In the Trenches {1}{W}{W}
+Enchantment
+Creatures you control get +1/+1.
+{5}{W}: Exile target nonland permanent you don't control until this enchantment leaves the battlefield. Activate only as a sorcery and only once.
+
+In the Web of War {3}{R}{R}
+Enchantment
+Whenever a creature you control enters, it gets +2/+0 and gains haste until end of turn.
+
+Inaction Injunction {1}{U}
+Sorcery
+Detain target creature an opponent controls. (Until your next turn, that creature can't attack or block and its activated abilities can't be activated.)
+Draw a card.
+
+Iname, Death Aspect {4}{B}{B}
+Legendary Creature — Spirit 4/4
+When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.
+
+Iname, Life Aspect {4}{G}{G}
+Legendary Creature — Spirit 4/4
+When Iname dies, you may exile it. If you do, return any number of target Spirit cards from your graveyard to your hand.
+
+Incandescent Aria {R}{G}{W}
+Sorcery
+Incandescent Aria deals 3 damage to each nontoken creature.
+
+Incandescent Soulstoke {2}{R}
+Creature — Elemental Shaman 2/2
+Other Elemental creatures you control get +1/+1.
+{1}{R}, {T}: You may put an Elemental creature card from your hand onto the battlefield. That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Incendiary {R}
+Enchantment — Aura
+Enchant creature
+At the beginning of your upkeep, you may put a fuse counter on this Aura.
+When enchanted creature dies, this Aura deals X damage to any target, where X is the number of fuse counters on this Aura.
+
+Incendiary Sabotage {2}{R}{R}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact.
+Incendiary Sabotage deals 3 damage to each creature.
+
+Incisor Glider {1}{W}
+Artifact Creature — Phyrexian Construct 1/3
+Flying
+Corrupted — Whenever this creature attacks, if an opponent has three or more poison counters, creatures you control get +1/+1 until end of turn.
+
+Incorrigible Youths {3}{R}{R}
+Creature — Vampire 4/3
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+Madness {2}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Increasing Devotion {3}{W}{W}
+Sorcery
+Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.
+Flashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Increasing Savagery {2}{G}{G}
+Sorcery
+Put five +1/+1 counters on target creature. If this spell was cast from a graveyard, put ten +1/+1 counters on that creature instead.
+Flashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Incubation Sac {G}
+Artifact
+This artifact enters with three oil counters on it.
+{4}, {T}, Remove an oil counter from this artifact: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery.
+
+Incubator Drone {3}{U}
+Creature — Eldrazi Drone 2/3
+Devoid (This card has no color.)
+When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+
+Incurable Ogre {3}{R}
+Creature — Ogre Mutant 5/1
+
+Incursion Specialist {1}{U}
+Creature — Human Wizard 1/3
+Whenever you cast your second spell each turn, this creature gets +2/+0 until end of turn and can't be blocked this turn.
+
+Indatha Crystal {3}
+Artifact
+{T}: Add {W}, {B}, or {G}.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Indebted Samurai {3}{W}
+Creature — Human Samurai 2/3
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+Whenever a Samurai you control dies, you may put a +1/+1 counter on this creature.
+
+Indelicate Healer {2}{W}
+Creature — Klingon Warrior Doctor 3/3
+Whenever this creature or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.
+
+Independent Troops {1}{R}
+Creature — Human Soldier 2/1
+
+Indestructibility {3}{W}
+Enchantment — Aura
+Enchant permanent
+Enchanted permanent has indestructible. (Effects that say "destroy" don't destroy that permanent. A creature with indestructible can't be destroyed by damage.)
+
+Index {U}
+Sorcery
+Look at the top five cards of your library, then put them back in any order.
+
+Indoctrination Attendant {3}{W}
+Creature — Phyrexian Cleric 3/4
+Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)
+When this creature enters, you may return another permanent you control to its owner's hand. If you do, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block."
+
+Indomitable Ancients {2}{W}{W}
+Creature — Treefolk Warrior 2/10
+
+Indomitable Archangel {2}{W}{W}
+Creature — Angel 4/4
+Flying
+Metalcraft — Artifacts you control have shroud as long as you control three or more artifacts. (An artifact with shroud can't be the target of spells or abilities.)
+
+Indomitable Will {1}{W}
+Enchantment — Aura
+Flash (You may cast this spell any time you could cast an instant.)
+Enchant creature
+Enchanted creature gets +1/+2.
+
+Indrik Stomphowler {4}{G}
+Creature — Beast 4/4
+When this creature enters, destroy target artifact or enchantment.
+
+Indulgent Aristocrat {B}
+Creature — Vampire Noble 1/1
+Lifelink
+{2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.
+
+Indulging Patrician {1}{W}{B}
+Creature — Vampire Noble 1/4
+Flying
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3 life.
+
+Inescapable Blaze {4}{R}{R}
+Instant
+This spell can't be countered.
+Inescapable Blaze deals 6 damage to any target.
+
+Inescapable Brute {5}{R}
+Creature — Giant Warrior 3/3
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+This creature must be blocked if able.
+
+Inevitable Betrayal
+Sorcery
+Color indicator: {U}
+Suspend 3—{1}{U}{U} (Rather than cast this card from your hand, pay {1}{U}{U} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles.
+
+Inevitable End {2}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "At the beginning of your upkeep, sacrifice a creature."
+
+Inexorable Blob {2}{G}
+Creature — Ooze 3/3
+Delirium — Whenever this creature attacks, if there are four or more card types among cards in your graveyard, create a 3/3 green Ooze creature token that's tapped and attacking.
+
+Inexorable Tide {3}{U}{U}
+Enchantment
+Whenever you cast a spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Infantry Veteran {W}
+Creature — Human Soldier 1/1
+{T}: Target attacking creature gets +1/+1 until end of turn.
+
+Infected Defector {4}{W}
+Creature — Phyrexian Knight 4/3
+When this creature dies, incubate 3. (Create an Incubator token with three +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+
+Infected Vermin {2}{B}
+Creature — Rat 1/1
+{2}{B}: This creature deals 1 damage to each creature and each player.
+Threshold — {3}{B}: This creature deals 3 damage to each creature and each player. Activate only if there are seven or more cards in your graveyard.
+
+Infectious Bloodlust {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+1, has haste, and attacks each combat if able.
+When enchanted creature dies, you may search your library for a card named Infectious Bloodlust, reveal it, put it into your hand, then shuffle.
+
+Infectious Horror {3}{B}
+Creature — Zombie Horror 2/2
+Whenever this creature attacks, each opponent loses 2 life.
+
+Infectious Host {2}{B}
+Creature — Zombie 1/1
+When this creature dies, target player loses 2 life.
+
+Infectious Inquiry {2}{B}
+Sorcery
+You draw two cards and you lose 2 life. Each opponent gets a poison counter.
+
+Infernal Caretaker {3}{B}
+Creature — Human Cleric 2/2
+Morph {3}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, return all Zombie cards from all graveyards to their owners' hands.
+
+Infernal Contract {B}{B}{B}
+Sorcery
+Draw four cards. You lose half your life, rounded up.
+
+Infernal Idol {3}
+Artifact
+{T}: Add {B}.
+{1}{B}{B}, {T}, Sacrifice this artifact: You draw two cards and lose 2 life.
+
+Infernal Pet {2}{B}
+Creature — Imp 2/2
+Whenever you cast your second spell each turn, put a +1/+1 counter on this creature and it gains flying until end of turn.
+
+Infernal Plunge {R}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Add {R}{R}{R}.
+
+Infernal Rebirth {3}{B}
+Instant
+Return one or two target creature cards from your graveyard to your hand.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Infernal Reckoning {B}
+Instant
+Exile target colorless creature. You gain life equal to its power.
+
+Infernal Scarring {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+0 and has "When this creature dies, draw a card."
+
+Infernal Sovereign {4}{B}{B}
+Creature — Demon 6/6
+Flying, trample
+Skip your draw step.
+Whenever you play a land or cast a spell, you draw a card and you lose 1 life.
+
+Infernal Tribute {B}{B}{B}
+Enchantment
+{2}, Sacrifice a nontoken permanent: Draw a card.
+
+Inferno {5}{R}{R}
+Instant
+Inferno deals 6 damage to each creature and each player.
+
+Inferno Elemental {4}{R}{R}
+Creature — Elemental 4/4
+Whenever this creature blocks or becomes blocked by a creature, this creature deals 3 damage to that creature.
+
+Inferno Fist {1}{R}
+Enchantment — Aura
+Enchant creature you control
+Enchanted creature gets +2/+0.
+{R}, Sacrifice this Aura: This Aura deals 2 damage to any target.
+
+Inferno Hellion {3}{R}
+Creature — Hellion 7/3
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+At the beginning of each end step, if this creature attacked or blocked this turn, its owner shuffles it into their library.
+
+Inferno Jet {5}{R}
+Sorcery
+Inferno Jet deals 6 damage to target opponent or planeswalker.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Infest {1}{B}{B}
+Sorcery
+All creatures get -2/-2 until end of turn.
+
+Infestation Expert {4}{G}
+Creature — Human Werewolf 3/4
+Whenever this creature enters or attacks, create a 1/1 green Insect creature token.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Infested Werewolf
+Creature — Werewolf 4/5
+Color indicator: {G}
+Whenever this creature enters or attacks, create two 1/1 green Insect creature tokens.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Infested Fleshcutter {1}{W}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature attacks, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block." (Players dealt combat damage by it also get a poison counter.)
+Equip {2}{W}
+
+Infested Roothold {4}{G}
+Creature — Wall 0/3
+Defender (This creature can't attack.)
+Protection from artifacts
+Whenever an opponent casts an artifact spell, you may create a 1/1 green Insect creature token.
+
+Infiltrate {U}
+Instant
+Target creature can't be blocked this turn.
+
+Infiltration Lens {1}
+Artifact — Equipment
+Whenever equipped creature becomes blocked by a creature, you may draw two cards.
+Equip {1}
+
+Infiltrator il-Kor {4}{U}
+Creature — Kor Rogue 3/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Suspend 2—{1}{U} (Rather than cast this card from your hand, you may pay {1}{U} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Infinity Formula {2}{W}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Infuriate {R}
+Instant
+Target creature gets +3/+2 until end of turn.
+
+Infuse {2}{U}
+Instant
+Untap target artifact, creature, or land.
+Draw a card at the beginning of the next turn's upkeep.
+
+Infuse with Vitality {B}{G}
+Instant
+Until end of turn, target creature gains deathtouch and "When this creature dies, return it to the battlefield tapped under its owner's control."
+You gain 2 life.
+
+Infuse with the Elements {3}{G}
+Instant
+Converge — Put X +1/+1 counters on target creature, where X is the number of colors of mana spent to cast this spell. That creature gains trample until end of turn.
+
+Infused Arrows {4}
+Artifact
+Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)
+{T}, Remove X charge counters from this artifact: Target creature gets -X/-X until end of turn.
+
+Inga Rune-Eyes {3}{U}
+Legendary Creature — Human Wizard 3/3
+When Inga Rune-Eyes enters, scry 3.
+When Inga Rune-Eyes dies, draw three cards if three or more creatures died this turn.
+
+Ingenious Infiltrator {2}{U}{B}
+Creature — Vedalken Ninja 2/3
+Ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever a Ninja you control deals combat damage to a player, draw a card.
+
+Ingenious Leonin {4}{W}
+Creature — Cat Soldier 4/4
+{3}{W}: Put a +1/+1 counter on another target attacking creature you control. If that creature is a Cat, it gains first strike until end of turn. (It deals combat damage before creatures without first strike.)
+
+Ingenious Skaab {2}{U}
+Creature — Zombie Horror 2/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+{U}: This creature gets +1/-1 until end of turn.
+
+Ingenious Smith {1}{W}
+Creature — Human Artificer 1/1
+When this creature enters, look at the top four cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Whenever one or more artifacts you control enter, put a +1/+1 counter on this creature. This ability triggers only once each turn.
+
+Ingenious Thief {1}{U}
+Creature — Human Rogue 1/1
+Flying
+When this creature enters, look at target player's hand.
+
+Ingenuity Engine {7}
+Artifact
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+{1}, {T}, Sacrifice an artifact: Return target artifact you control to its owner's hand.
+
+Ingot Chewer {4}{R}
+Creature — Elemental 3/3
+When this creature enters, destroy target artifact.
+Evoke {R} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Inheritance {W}
+Enchantment
+Whenever a creature dies, you may pay {3}. If you do, draw a card.
+
+Inherited Envelope {3}
+Artifact
+When this artifact enters, the Ring tempts you.
+{T}: Add one mana of any color.
+
+Initiate's Companion {1}{G}
+Creature — Cat 3/1
+Whenever this creature deals combat damage to a player, untap target creature or land.
+
+Injector Crocodile {4}{B}{B}
+Creature — Phyrexian Crocodile 5/5
+When this creature dies, incubate 3. (Create an Incubator token with three +1/+1 counters on it and "{2}: Transform this token." It transforms into a 0/0 Phyrexian artifact creature.)
+Swampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
+
+Ink-Eyes, Servant of Oni {4}{B}{B}
+Legendary Creature — Rat Ninja 5/4
+Ninjutsu {3}{B}{B} ({3}{B}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever Ink-Eyes deals combat damage to a player, you may put target creature card from that player's graveyard onto the battlefield under your control.
+{1}{B}: Regenerate Ink-Eyes.
+
+Inkfathom Divers {3}{U}{U}
+Creature — Merfolk Soldier 3/3
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+When this creature enters, look at the top four cards of your library, then put them back in any order.
+
+Inkling Summoning {1}{W/B}{W/B}
+Sorcery — Lesson
+Create a 2/1 white and black Inkling creature token with flying.
+
+Inkwell Leviathan {7}{U}{U}
+Artifact Creature — Leviathan 7/11
+Trample
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+Shroud (This creature can't be the target of spells or abilities.)
+
+Inner Calm, Outer Strength {2}{G}
+Instant — Arcane
+Target creature gets +X/+X until end of turn, where X is the number of cards in your hand.
+
+Inner Demon {2}{B}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2, has flying, and is a Demon in addition to its other types.
+When this Aura enters, all non-Demon creatures get -2/-2 until end of turn.
+
+Inner Fire {3}{R}
+Sorcery
+Add {R} for each card in your hand.
+
+Inner Struggle {3}{R}
+Instant
+Target creature deals damage to itself equal to its power.
+
+Inner-Chamber Guard {1}{W}
+Creature — Human Samurai 0/2
+Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
+
+Inner-Flame Acolyte {1}{R}{R}
+Creature — Elemental Shaman 2/2
+When this creature enters, target creature gets +2/+0 and gains haste until end of turn.
+Evoke {R} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Inner-Flame Igniter {2}{R}
+Creature — Elemental Warrior 2/2
+{2}{R}: Creatures you control get +1/+0 until end of turn. If this is the third time this ability has resolved this turn, creatures you control gain first strike until end of turn.
+
+Innocence Kami {3}{W}{W}
+Creature — Spirit 2/3
+{W}, {T}: Tap target creature.
+Whenever you cast a Spirit or Arcane spell, untap this creature.
+
+Innocent Blood {B}
+Sorcery
+Each player sacrifices a creature of their choice.
+
+Inordinate Rage {1}{R}
+Instant
+Target creature gets +3/+2 until end of turn. Scry 1.
+
+Inquisitive Puppet {1}
+Artifact Creature — Construct 0/2
+When this creature enters, scry 1.
+Exile this creature: Create a 1/1 white Human creature token.
+
+Inquisitor Exarch {W}{W}
+Creature — Phyrexian Cleric 2/2
+When this creature enters, choose one —
+• You gain 2 life.
+• Target opponent loses 2 life.
+
+Inquisitor Greyfax {1}{W}{U}{B}
+Legendary Creature — Human Inquisitor 3/3
+Vigilance
+Unquestionable Wisdom — Other creatures you control get +1/+0 and have vigilance.
+Hunt for Heresy — {1}, {T}: Tap target creature an opponent controls. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Inquisitor's Ox {3}{W}
+Creature — Ox 2/5
+Delirium — This creature gets +1/+0 and has vigilance as long as there are four or more card types among cards in your graveyard.
+
+Insatiable Gorgers {2}{R}{R}
+Creature — Vampire Berserker 5/3
+This creature attacks each combat if able.
+Madness {3}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Insatiable Harpy {2}{B}{B}
+Creature — Harpy 2/2
+Flying, lifelink
+
+Insatiable Souleater {4}
+Artifact Creature — Phyrexian Beast 5/1
+{G/P}: This creature gains trample until end of turn. ({G/P} can be paid with either {G} or 2 life.)
+
+Inscribed Tablet {1}
+Artifact
+{1}, {T}, Sacrifice this artifact: Reveal the top five cards of your library. Put a land card from among them into your hand and the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, draw a card.
+
+Inside Out {1}{U/R}
+Instant
+Switch target creature's power and toughness until end of turn.
+Draw a card.
+
+Inside Source {2}{W}
+Creature — Human Citizen 1/1
+When this creature enters, create a 2/2 white and blue Detective creature token.
+{3}, {T}: Target Detective you control gets +2/+0 and gains vigilance until end of turn. Activate only as a sorcery.
+
+Insidious Bookworms {B}
+Creature — Worm 1/1
+When this creature dies, you may pay {1}{B}. If you do, target player discards a card at random.
+
+Insight {2}{U}
+Enchantment
+Whenever an opponent casts a green spell, you draw a card.
+
+Insight Engine {2}{U}
+Artifact
+{2}, {T}: Put a charge counter on this artifact, then draw a card for each charge counter on it.
+
+Insolence {2}{R}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.
+
+Insolent Neonate {R}
+Creature — Vampire 1/1
+Menace (This creature can't be blocked except by two or more creatures.)
+Discard a card, Sacrifice this creature: Draw a card.
+
+Inspiration {3}{U}
+Instant
+Target player draws two cards.
+
+Inspired Charge {2}{W}{W}
+Instant
+Creatures you control get +2/+1 until end of turn.
+
+Inspired Fire {3}{R}
+Instant
+This spell costs {1} less to cast for each card you've drawn this turn.
+Inspired Fire deals 4 damage to target creature.
+
+Inspired Insurgent {1}{W}
+Creature — Human Peasant Ally 2/2
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.
+
+Inspired Skypainter {U}{R}
+Creature — Lizard Wizard 2/2
+Flying
+When this creature enters and whenever one or more creature tokens you control deal combat damage to a player, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Maestro's Gift {3}{U}{R}
+Sorcery
+Create a token that's a copy of target creature you control. That token gains haste until end of turn.
+
+Inspired Sprite {3}{U}
+Creature — Faerie Wizard 2/2
+Flash
+Flying
+Whenever you cast a Wizard spell, you may untap this creature.
+{T}: Draw a card, then discard a card.
+
+Inspired Tinkering {4}{R}
+Sorcery
+Exile the top three cards of your library. Until the end of your next turn, you may play those cards.
+Create three Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Inspiring Bard {3}{G}
+Creature — Elf Bard 3/3
+When this creature enters, choose one —
+• Bardic Inspiration — Target creature gets +2/+2 until end of turn.
+• Song of Rest — You gain 3 life.
+
+Inspiring Captain {3}{W}
+Creature — Human Knight 3/3
+When this creature enters, creatures you control get +1/+1 until end of turn.
+
+Inspiring Cleric {2}{W}
+Creature — Vampire Cleric 3/2
+When this creature enters, you gain 4 life.
+
+Inspiring Roar {3}{W}
+Sorcery
+Put a +1/+1 counter on each creature you control.
+
+Inspiring Statuary {3}
+Artifact
+Nonartifact spells you cast have improvise. (Your artifacts can help cast those spells. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+
+Inspiring Unicorn {2}{W}{W}
+Creature — Unicorn 2/2
+Whenever this creature attacks, creatures you control get +1/+1 until end of turn.
+
+Inspiring Veteran {R}{W}
+Creature — Human Knight 2/2
+Other Knights you control get +1/+1.
+
+Inspirit {2}{W}
+Instant
+Untap target creature. It gets +2/+4 until end of turn.
+
+Instigator Gang {3}{R}
+Creature — Human Werewolf 2/3
+Attacking creatures you control get +1/+0.
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Wildblood Pack
+Creature — Werewolf 5/5
+Color indicator: {R}
+Trample
+Attacking creatures you control get +3/+0.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Instill Furor {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "At the beginning of your end step, sacrifice this creature unless it attacked this turn."
+
+Instill Infection {3}{B}
+Instant
+Put a -1/-1 counter on target creature.
+Draw a card.
+
+Instruments of War {4}
+Artifact
+Flash
+As this artifact enters, choose a creature type.
+Creatures you control of the chosen type get +1/+1.
+
+Insufferable Balladeer {1}{R}
+Creature — Dwarf Bard 2/1
+Vicious Mockery — When this creature enters, target creature an opponent controls can't block this turn. Goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+
+Intangible Virtue {1}{W}
+Enchantment
+Creature tokens you control get +1/+1 and have vigilance.
+
+Integrity {R/W}
+Instant
+Target creature gets +2/+2 until end of turn.
+//
+Intervention {2}{R}{W}
+Instant
+Intervention deals 3 damage to any target and you gain 3 life.
+
+Intelligence Bobblehead {3}
+Artifact — Bobblehead
+{T}: Add one mana of any color.
+{5}, {T}: Draw X cards, where X is the number of Bobbleheads you control.
+
+Interdisciplinary Mascot {6}{U}{U}
+Creature — Elemental Fractal 5/5
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Ward {3}
+When this creature enters, look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order.
+
+Intermediate Chirography {1}{B}
+Enchantment — Class
+(Gain the next level as a sorcery to add its ability.)
+When this Class enters, create a 2/1 white and black Inkling creature token with flying.
+{1}{B}: Level 2
+Whenever you lose life for the first time each turn, put a +1/+1 counter on target creature you control.
+{2}{B}: Level 3
+At the beginning of each end step, if a modified creature died under your control this turn, create a 2/1 white and black Inkling creature token with flying. (Equipment, Auras you control, and counters are modifications.)
+
+Intervene {U}
+Instant
+Counter target spell that targets a creature.
+
+Intimidation {2}{B}{B}{B}
+Enchantment
+Creatures you control have fear. (They can't be blocked except by artifact creatures and/or black creatures.)
+
+Intimidation Bolt {1}{R}{W}
+Instant
+Intimidation Bolt deals 3 damage to target creature. Other creatures can't attack this turn.
+
+Intimidator Initiate {R}
+Creature — Goblin Shaman 1/1
+Whenever a player casts a red spell, you may pay {1}. If you do, target creature can't block this turn.
+
+Into Thin Air {5}{U}
+Instant
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Return target artifact to its owner's hand.
+
+Into the Core {2}{R}{R}
+Instant
+Exile two target artifacts.
+
+Into the Fae Court {3}{U}{U}
+Sorcery
+Draw three cards. Create a 1/1 blue Faerie creature token with flying and "This token can block only creatures with flying."
+
+Into the Fire {2}{R}
+Sorcery
+Choose one —
+• Into the Fire deals 2 damage to each creature, planeswalker, and battle.
+• Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.
+
+Into the Maw of Hell {4}{R}{R}
+Sorcery
+Destroy target land. Into the Maw of Hell deals 13 damage to target creature.
+
+Into the North {1}{G}
+Sorcery
+Search your library for a snow land card, put it onto the battlefield tapped, then shuffle.
+
+Into the Void {3}{U}
+Sorcery
+Return up to two target creatures to their owners' hands.
+
+Into the Wilds {3}{G}
+Enchantment
+At the beginning of your upkeep, look at the top card of your library. If it's a land card, you may put it onto the battlefield.
+
+Intrepid Hero {2}{W}
+Creature — Human Soldier 1/1
+{T}: Destroy target creature with power 4 or greater.
+
+Intrepid Provisioner {3}{G}
+Creature — Human Scout 3/3
+Trample
+When this creature enters, another target Human you control gets +2/+2 until end of turn.
+
+Intrepid Stablemaster {1}{G}
+Creature — Human Scout 2/2
+Reach
+{T}: Add {G}.
+{T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.
+
+Intrepid Trufflesnout {1}{G}
+Creature — Boar 3/1
+Whenever this creature attacks alone, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+//
+Go Hog Wild {1}{G}
+Instant — Adventure
+Target creature gets +2/+2 until end of turn. (Then exile this card. You may cast the creature later from exile.)
+
+Introduction to Annihilation {5}
+Sorcery — Lesson
+Exile target nonland permanent. Its controller draws a card.
+
+Introduction to Prophecy {3}
+Sorcery — Lesson
+Scry 2, then draw a card.
+
+Intrusive Packbeast {4}{W}
+Creature — Beast 3/3
+Vigilance
+When this creature enters, tap up to two target creatures your opponents control.
+
+Inundate {3}{U}{U}{U}
+Sorcery
+Return all nonblue creatures to their owners' hands.
+
+Invade the City {1}{U}{R}
+Sorcery
+Amass Zombies X, where X is the number of instant and sorcery cards in your graveyard. (Put X +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Invading Manticore {5}{R}
+Creature — Zombie Manticore 4/5
+When this creature enters, amass Zombies 2. (Put two +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Invasion of Azgol {B}{R}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, target player sacrifices a creature or planeswalker of their choice and loses 1 life.
+//
+Ashen Reaper
+Creature — Zombie Elemental 2/1
+Color indicator: {B}{R}
+Menace
+At the beginning of your end step, put a +1/+1 counter on this creature if a permanent was put into a graveyard from the battlefield this turn.
+
+Invasion of Belenon {2}{W}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, create a 2/2 white and blue Knight creature token with vigilance.
+//
+Belenon War Anthem
+Enchantment
+Color indicator: {W}
+Creatures you control get +1/+1.
+
+Invasion of Dominaria {2}{W}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, you gain 4 life and draw a card.
+//
+Serra Faithkeeper
+Creature — Angel 4/4
+Color indicator: {W}
+Flying, vigilance
+
+Invasion of Eldraine {3}{B}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, target opponent discards two cards.
+//
+Prickle Faeries
+Creature — Faerie 2/2
+Color indicator: {B}
+Flying
+At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to them.
+
+Invasion of Ergamon {R}{G}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, create a Treasure token. Then you may discard a card. If you do, draw a card.
+//
+Truga Cliffcharger
+Creature — Rhino 3/4
+Color indicator: {G}{R}
+Trample
+When this creature enters, you may discard a card. If you do, search your library for a land or battle card, reveal it, put it into your hand, then shuffle.
+
+Invasion of Innistrad {2}{B}{B}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+Flash
+When this Siege enters, target creature an opponent controls gets -13/-13 until end of turn.
+//
+Deluge of the Dead
+Enchantment
+Color indicator: {B}
+When this enchantment enters, create two 2/2 black Zombie creature tokens.
+{2}{B}: Exile target card from a graveyard. If it was a creature card, create a 2/2 black Zombie creature token.
+
+Invasion of Ixalan {1}{G}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+//
+Belligerent Regisaur
+Creature — Dinosaur 4/3
+Color indicator: {G}
+Trample
+Whenever you cast a spell, this creature gains indestructible until end of turn.
+
+Invasion of Karsus {2}{R}{R}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, it deals 3 damage to each creature and each planeswalker.
+//
+Refraction Elemental
+Creature — Elemental 4/4
+Color indicator: {R}
+Ward—Pay 2 life.
+Whenever you cast a spell, this creature deals 2 damage to each opponent.
+
+Invasion of Moag {2}{G}{W}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, put a +1/+1 counter on each creature you control.
+//
+Bloomwielder Dryads
+Creature — Dryad 3/3
+Color indicator: {G}{W}
+Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+At the beginning of your end step, put a +1/+1 counter on target creature you control.
+
+Invasion of Segovia {2}{U}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, create two 1/1 blue Kraken creature tokens with trample.
+//
+Caetus, Sea Tyrant of Segovia
+Legendary Creature — Serpent 3/3
+Color indicator: {U}
+Noncreature spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting a noncreature spell pays for {1} or one mana of that creature's color.)
+At the beginning of your end step, untap up to four target creatures.
+
+Invasion of Shandalar {3}{G}{G}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, return up to three target permanent cards from your graveyard to your hand.
+//
+Leyline Surge
+Enchantment
+Color indicator: {G}
+At the beginning of your upkeep, you may put a permanent card from your hand onto the battlefield.
+
+Invasion of Theros {2}{W}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, search your library for an Aura, God, or Demigod card, reveal it, put it into your hand, then shuffle.
+//
+Ephara, Ever-Sheltering
+Legendary Enchantment Creature — God 4/4
+Color indicator: {U}{W}
+Ephara has lifelink and indestructible as long as you control at least three other enchantments.
+Whenever another enchantment you control enters, draw a card.
+
+Invasion of Tolvada {3}{W}{B}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, return target nonbattle permanent card from your graveyard to the battlefield.
+//
+The Broken Sky
+Enchantment
+Color indicator: {B}{W}
+Creature tokens you control get +1/+0 and have lifelink.
+At the beginning of your end step, create a 1/1 white and black Spirit creature token with flying.
+
+Invasion of Ulgrotha {4}{B}
+Battle — Siege 5
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, it deals 3 damage to any other target and you gain 3 life.
+//
+Grandmother Ravi Sengir
+Legendary Creature — Human Wizard 3/3
+Color indicator: {B}
+Flying
+Whenever a creature an opponent controls dies, put a +1/+1 counter on Grandmother Ravi Sengir and you gain 1 life.
+
+Invasion of Vryn {3}{U}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, draw three cards, then discard a card.
+//
+Overloaded Mage-Ring
+Artifact
+Color indicator: {U}
+{1}, {T}, Sacrifice this artifact: Copy target spell you control. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
+
+Invasion of Xerex {2}{W}{U}
+Battle — Siege 4
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, return up to one target creature to its owner's hand.
+//
+Vertex Paladin
+Creature — Angel Knight */*
+Color indicator: {U}{W}
+Flying
+Vertex Paladin's power and toughness are each equal to the number of creatures you control.
+
+Invasion of Zendikar {3}{G}
+Battle — Siege 3
+(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+//
+Awakened Skyclave
+Creature — Elemental 4/4
+Color indicator: {G}
+Vigilance, haste
+As long as this creature is on the battlefield, it's a land in addition to its other types.
+{T}: Add one mana of any color.
+
+Invasive Species {2}{G}
+Creature — Insect 3/3
+When this creature enters, return another permanent you control to its owner's hand.
+
+Inventor's Apprentice {R}
+Creature — Human Artificer 1/2
+This creature gets +1/+1 as long as you control an artifact.
+
+Inventor's Goggles {1}
+Artifact — Equipment
+Equipped creature gets +1/+2.
+Whenever an Artificer you control enters, you may attach this Equipment to it.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Invigorated Rampage {1}{R}
+Instant
+Choose one —
+• Target creature gets +4/+0 and gains trample until end of turn.
+• Two target creatures each get +2/+0 and gain trample until end of turn.
+
+Invigorating Falls {2}{G}{G}
+Sorcery
+You gain life equal to the number of creature cards in all graveyards.
+
+Invigorating Surge {2}{G}
+Instant
+Put a +1/+1 counter on target creature you control, then double the number of +1/+1 counters on that creature.
+
+Invisible Force Field {1}{W}
+Instant
+Up to four target permanents you control gain indestructible until end of turn.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Invisible Stalker {1}{U}
+Creature — Human Rogue 1/1
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+This creature can't be blocked.
+
+Invisible Woman {2}{W}
+Legendary Creature — Human Hero 3/3
+At the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a 0/3 colorless Wall creature token with defender and reach.
+Whenever you attack, you may pay {R}{G}{W}{U}. When you do, target creature gets +1/+0 until end of turn for each creature you control and can't be blocked this turn.
+
+Invocation of Saint Traft {1}{W}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever this creature attacks, create a 4/4 white Angel creature token with flying that's tapped and attacking. Exile that token at end of combat."
+
+Invoke the Divine {2}{W}
+Instant
+Destroy target artifact or enchantment. You gain 4 life.
+
+Invoke the Firemind {X}{U}{U}{R}
+Sorcery
+Choose one —
+• Draw X cards.
+• Invoke the Firemind deals X damage to any target.
+
+Involuntary Cooldown {3}{U}
+Sorcery
+Tap up to two target artifacts and/or creatures. Put two stun counters on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Iona's Blessing {3}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2, has vigilance, and can block an additional creature each combat.
+
+Iona's Judgment {4}{W}
+Sorcery
+Exile target creature or enchantment.
+
+Ionize {1}{U}{R}
+Instant
+Counter target spell. Ionize deals 2 damage to that spell's controller.
+
+Ioreth of the Healing House {2}{U}
+Legendary Creature — Human Cleric 1/4
+{T}: Untap another target permanent.
+{T}: Untap two other target legendary creatures.
+
+Ipnu Rivulet
+Land — Desert
+{T}: Add {C}.
+{T}, Pay 1 life: Add {U}.
+{1}{U}, {T}, Sacrifice a Desert: Target player mills four cards. (They put the top four cards of their library into their graveyard.)
+
+Irascible Wolverine {2}{R}
+Creature — Wolverine 3/2
+When this creature enters, exile the top card of your library. Until end of turn, you may play that card.
+Plot {2}{R} (You may pay {2}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Ire of Kaminari {3}{R}
+Instant — Arcane
+Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.
+
+Irencrag Pyromancer {2}{R}
+Creature — Human Wizard 0/4
+Whenever you draw your second card each turn, this creature deals 3 damage to any target.
+
+Iridescent Angel {5}{W}{U}
+Creature — Angel 4/4
+Flying, protection from each color
+
+Iridescent Blademaster {1}{G}
+Creature — Elf Warrior 2/2
+{3}{G}: This creature gets +2/+2 until end of turn.
+
+Irma, Part-Time Mutant {2}{U}
+Legendary Creature — Human Mutant Shapeshifter 1/1
+At the beginning of combat on your turn, Irma becomes a copy of up to one other target creature you control, except her name is Irma, Part-Time Mutant and she has this ability. Then put a +1/+1 counter on her.
+
+Iroas's Blessing {3}{R}
+Enchantment — Aura
+Enchant creature you control
+When this Aura enters, it deals 4 damage to target creature or planeswalker an opponent controls.
+Enchanted creature gets +1/+1.
+
+Iroas's Champion {1}{R}{W}
+Creature — Human Soldier 2/2
+Double strike (This creature deals both first-strike and regular combat damage.)
+
+Iroas, God of Victory {2}{R}{W}
+Legendary Enchantment Creature — God 7/4
+Indestructible
+As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+Creatures you control have menace.
+Prevent all damage that would be dealt to attacking creatures you control.
+
+Iroh, Dragon of the West {2}{R}{R}
+Legendary Creature — Human Noble Ally 4/4
+Haste
+Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
+At the beginning of combat on your turn, each creature you control with a counter on it gains firebending 2 until end of turn. (Whenever it attacks, add {R}{R}. This mana lasts until end of combat.)
+
+Iroh, Firebending Instructor {2}{R}
+Legendary Creature — Human Noble Ally 2/2
+Whenever Iroh attacks, attacking creatures get +1/+1 until end of turn.
+
+Iron Bully {3}
+Artifact Creature — Golem 1/1
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, put a +1/+1 counter on target creature.
+
+Iron Lad, Young Avenger {2}{U/R}
+Legendary Artifact Creature — Human Hero 2/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Noncreature spells you cast cost {1} less to cast.
+
+Iron Lance {2}
+Artifact
+{3}, {T}: Target creature gains first strike until end of turn.
+
+Iron League Steed {4}
+Artifact Creature — Construct 2/2
+Haste
+Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)
+
+Iron Man, Armored Avenger {3}{U}
+Legendary Artifact Creature — Human Hero 2/2
+Flying
+Whenever you draw a card, put a +1/+1 counter on target creature.
+Whenever Iron Man attacks, other attacking modified creatures gain flying until end of turn. (Equipment, Auras you control, and counters are modifications.)
+
+Iron Man, Modern Marvel {2}{U}{U}
+Legendary Artifact Creature — Human Hero 3/3
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Other artifact creatures you control get +1/+1.
+Whenever Iron Man attacks, if you control another artifact creature, draw a card.
+
+Iron Man, Tony Stark {3}{R}{R}
+Legendary Artifact Creature — Human Hero 3/3
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Attacking creatures you control get +1/+0.
+Whenever you cast a red spell, create a 2/1 colorless Robot Hero artifact creature token with flying.
+
+Iron Myr {2}
+Artifact Creature — Myr 1/1
+{T}: Add {R}.
+
+Iron Star {1}
+Artifact
+Whenever a player casts a red spell, you may pay {1}. If you do, you gain 1 life.
+
+Iron Suitcase {1}
+Artifact
+When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+{3}: This artifact becomes a 3/3 Construct artifact creature with flying until end of turn.
+
+Iron Tusk Elephant {4}{W}
+Creature — Elephant 3/3
+Trample
+
+Iron Verdict {2}{W}
+Instant
+Iron Verdict deals 5 damage to target tapped creature.
+Foretell {W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Iron Will {W}
+Instant
+Target creature gets +0/+4 until end of turn.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Iron-Barb Hellion {5}{R}
+Creature — Hellion Beast 5/4
+Haste
+This creature can't block.
+
+Iron-Craw Crusher {7}
+Artifact Creature — Wurm 4/6
+Prototype {2}{G}{G} — 2/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
+Whenever this creature attacks, target attacking creature gets +X/+0 until end of turn, where X is this creature's power.
+
+Iron-Fist Pulverizer {4}{R}
+Creature — Giant Warrior 4/5
+Reach
+Whenever you cast your second spell each turn, this creature deals 2 damage to target opponent. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Ironclad Krovod {3}{W}
+Creature — Beast 2/5
+
+Ironclad Slayer {2}{W}
+Creature — Human Warrior 3/2
+When this creature enters, you may return target Aura or Equipment card from your graveyard to your hand.
+
+Ironclaw Buzzardiers {2}{R}
+Creature — Orc Scout 2/2
+This creature can't block creatures with power 2 or greater.
+{R}: This creature gains flying until end of turn.
+
+Ironclaw Orcs {1}{R}
+Creature — Orc 2/2
+This creature can't block creatures with power 2 or greater.
+
+Ironhoof Ox {3}{G}{G}
+Creature — Ox 4/4
+This creature can't be blocked by more than one creature.
+
+Ironpaw Aspirant {1}{W}
+Creature — Cat Warrior 1/2
+When this creature enters, put a +1/+1 counter on target creature.
+
+Ironroot Treefolk {4}{G}
+Creature — Treefolk 3/5
+
+Ironshell Beetle {1}{G}
+Creature — Insect 1/1
+When this creature enters, put a +1/+1 counter on target creature.
+
+Irontread Crusher {4}
+Artifact — Vehicle 6/6
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Ironwright's Cleansing {2}{W}
+Sorcery
+Exile target artifact or enchantment.
+
+Irradiate {3}{B}
+Instant
+Target creature gets -1/-1 until end of turn for each artifact you control.
+
+Irregular Cohort {2}{W}{W}
+Creature — Shapeshifter 2/2
+Changeling (This card is every creature type.)
+When this creature enters, create a 2/2 colorless Shapeshifter creature token with changeling.
+
+Irreverent Revelers {2}{R}
+Creature — Satyr 2/2
+When this creature enters, choose one —
+• Destroy target artifact.
+• This creature gains haste until end of turn.
+
+Irrigation Ditch
+Land
+This land enters tapped.
+{T}: Add {W}.
+{T}, Sacrifice this land: Add {G}{U}.
+
+Isamaru, Hound of Konda {W}
+Legendary Creature — Dog 2/2
+
+Isao, Enlightened Bushi {2}{G}
+Legendary Creature — Human Samurai 2/1
+This spell can't be countered.
+Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
+{2}: Regenerate target Samurai.
+
+Ishi-Ishi, Akki Crackshot {1}{R}
+Legendary Creature — Goblin Warrior 1/1
+Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
+
+Ishkanah, Grafwidow {4}{G}
+Legendary Creature — Spider 3/5
+Reach
+Delirium — When Ishkanah enters, if there are four or more card types among cards in your graveyard, create three 1/2 green Spider creature tokens with reach.
+{6}{B}: Target opponent loses 1 life for each Spider you control.
+
+Isleback Spawn {5}{U}{U}
+Creature — Kraken 4/8
+Shroud (This creature can't be the target of spells or abilities.)
+This creature gets +4/+8 as long as a library has twenty or fewer cards in it.
+
+Isolate {W}
+Instant
+Exile target permanent with mana value 1.
+
+Isolation Cell {4}
+Artifact
+Whenever an opponent casts a creature spell, that player loses 2 life unless they pay {2}.
+
+Isolation Zone {2}{W}{W}
+Enchantment
+When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield. (That permanent returns under its owner's control.)
+
+Isolation at Orthanc {3}{U}
+Instant
+Put target creature into its owner's library second from the top.
+
+Isperia's Skywatch {5}{U}
+Creature — Vedalken Knight 3/3
+Flying
+When this creature enters, detain target creature an opponent controls. (Until your next turn, that creature can't attack or block and its activated abilities can't be activated.)
+
+Isperia, Supreme Judge {2}{W}{W}{U}{U}
+Legendary Creature — Sphinx 6/4
+Flying
+Whenever a creature attacks you or a planeswalker you control, you may draw a card.
+
+It Doesn't Add Up {3}{B}{B}
+Instant
+Return target creature card from your graveyard to the battlefield. Suspect it. (It has menace and can't block.)
+
+It of the Horrid Swarm {8}
+Creature — Eldrazi Insect 4/4
+Emerge {6}{G} (You may cast this spell by sacrificing a creature and paying the emerge cost reduced by that creature's mana value.)
+When you cast this spell, create two 1/1 green Insect creature tokens.
+
+It's Clobberin' Time! {2}{G}
+Sorcery
+Choose one —
+• Target creature you control deals damage equal to its power to target creature an opponent controls.
+• Destroy target artifact or enchantment.
+Rebound
+
+Ithilien Kingfisher {2}{U}
+Creature — Bird 2/1
+Flying
+When this creature dies, draw a card.
+
+Itzquinth, Firstborn of Gishath {R}{G}
+Legendary Creature — Dinosaur 2/3
+Haste
+When Itzquinth enters, you may pay {2}. When you do, target Dinosaur you control deals damage equal to its power to another target creature.
+
+Ivory Crane Netsuke {2}
+Artifact
+At the beginning of your upkeep, if you have seven or more cards in hand, you gain 4 life.
+
+Ivory Cup {1}
+Artifact
+Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.
+
+Ivory Giant {5}{W}{W}
+Creature — Giant 3/4
+When this creature enters, tap all nonwhite creatures.
+Suspend 5—{W} (Rather than cast this card from your hand, you may pay {W} and exile it with five time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Ivory Tower {1}
+Artifact
+At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.
+
+Ivy Elemental {X}{G}
+Creature — Elemental 0/0
+This creature enters with X +1/+1 counters on it.
+
+Ivy Lane Denizen {3}{G}
+Creature — Elf Warrior 2/3
+Whenever another green creature you control enters, put a +1/+1 counter on target creature.
+
+Ixalli's Diviner {1}{G}
+Creature — Human Druid 0/3
+When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+
+Ixalli's Keeper {1}{G}
+Creature — Human Shaman 2/2
+{7}{G}, {T}, Sacrifice this creature: Target creature gets +5/+5 and gains trample until end of turn.
+
+Ixidor's Will {2}{U}
+Instant
+Counter target spell unless its controller pays {2} for each Wizard on the battlefield.
+
+Izoni, Thousand-Eyed {2}{B}{B}{G}{G}
+Legendary Creature — Elf Shaman 2/3
+Undergrowth — When Izoni enters, create a 1/1 black and green Insect creature token for each creature card in your graveyard.
+{B}{G}, Sacrifice another creature: You gain 1 life and draw a card.
+
+Izzet Chronarch {3}{U}{R}
+Creature — Human Wizard 2/2
+When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+
+Izzet Cluestone {3}
+Artifact
+{T}: Add {U} or {R}.
+{U}{R}, {T}, Sacrifice this artifact: Draw a card.
+
+Izzet Guildgate
+Land — Gate
+This land enters tapped.
+{T}: Add {U} or {R}.
+
+Izzet Guildmage {U/R}{U/R}
+Creature — Human Wizard 2/2
+({U/R} can be paid with either {U} or {R}.)
+{2}{U}: Copy target instant spell you control with mana value 2 or less. You may choose new targets for the copy.
+{2}{R}: Copy target sorcery spell you control with mana value 2 or less. You may choose new targets for the copy.
+
+Izzet Keyrune {3}
+Artifact
+{T}: Add {U} or {R}.
+{U}{R}: Until end of turn, this artifact becomes a 2/1 blue and red Elemental artifact creature.
+Whenever this artifact deals combat damage to a player, you may draw a card. If you do, discard a card.
+
+Izzet Locket {3}
+Artifact
+{T}: Add {U} or {R}.
+{U/R}{U/R}{U/R}{U/R}, {T}, Sacrifice this artifact: Draw two cards.
+
+Izzet Signet {2}
+Artifact
+{1}, {T}: Add {U}{R}.
+
+Izzet Staticaster {1}{U}{R}
+Creature — Human Wizard 0/3
+Flash (You may cast this spell any time you could cast an instant.)
+Haste
+{T}: This creature deals 1 damage to target creature and each other creature with the same name as that creature.

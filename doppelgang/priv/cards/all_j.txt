@@ -1,0 +1,705 @@
+Jace Beleren {1}{U}{U}
+Legendary Planeswalker — Jace 3
+[+2]: Each player draws a card.
+[−1]: Target player draws a card.
+[−10]: Target player mills twenty cards.
+
+Jace's Ingenuity {3}{U}{U}
+Instant
+Draw three cards.
+
+Jace's Projection {2}{U}{U}
+Creature — Wizard Illusion 2/2
+Whenever you draw a card, put a +1/+1 counter on this creature.
+{3}{U}: Put a loyalty counter on target Jace planeswalker.
+
+Jace's Ruse {3}{U}{U}
+Sorcery
+Return up to two target creatures to their owner's hand. You may search your library and/or graveyard for a card named Jace, Arcane Strategist, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Jace's Sanctum {3}{U}
+Enchantment
+Instant and sorcery spells you cast cost {1} less to cast.
+Whenever you cast an instant or sorcery spell, scry 1.
+
+Jace's Scrutiny {1}{U}
+Instant
+Target creature gets -4/-0 until end of turn.
+Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Jace's Sentinel {1}{U}
+Creature — Merfolk Warrior 1/3
+As long as you control a Jace planeswalker, this creature gets +1/+0 and can't be blocked.
+
+Jace's Triumph {2}{U}
+Sorcery
+Draw two cards. If you control a Jace planeswalker, draw three cards instead.
+
+Jace, Arcane Strategist {4}{U}{U}
+Legendary Planeswalker — Jace 4
+Whenever you draw your second card each turn, put a +1/+1 counter on target creature you control.
+[+1]: Draw a card.
+[−7]: Creatures you control can't be blocked this turn.
+
+Jace, Ingenious Mind-Mage {4}{U}{U}
+Legendary Planeswalker — Jace 5
+[+1]: Draw a card.
+[+1]: Untap all creatures you control.
+[−9]: Gain control of up to three target creatures.
+
+Jace, Unraveler of Secrets {3}{U}{U}
+Legendary Planeswalker — Jace 5
+[+1]: Scry 1, then draw a card.
+[−2]: Return target creature to its owner's hand.
+[−8]: You get an emblem with "Whenever an opponent casts their first spell each turn, counter that spell."
+
+Jace, the Living Guildpact {2}{U}{U}
+Legendary Planeswalker — Jace 5
+[+1]: Look at the top two cards of your library. Put one of them into your graveyard.
+[−3]: Return another target nonland permanent to its owner's hand.
+[−8]: Each player shuffles their hand and graveyard into their library. You draw seven cards.
+
+Jack of Hearts, Volatile Hero {1}{R}{R}
+Legendary Creature — Alien Human Hero 2/2
+Flying, haste
+When Jack of Hearts dies, he deals damage equal to his power to each creature.
+Power-up — {4}{R}{R}: Discard your hand, then draw three cards. Put two +1/+1 counters on Jack of Hearts. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
+
+Jackal Familiar {R}
+Creature — Jackal 2/2
+This creature can't attack or block alone.
+
+Jackalope Herd {3}{G}
+Creature — Rabbit Beast 4/5
+When you cast a spell, return this creature to its owner's hand.
+
+Jackdaw {1}{U}{R}
+Legendary Artifact — Vehicle 4/4
+Whenever Jackdaw deals combat damage to a player, you may discard your hand. If you do, draw a card for each artifact you control.
+Crew 3
+
+Jackhammer {1}{R}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Jacques le Vert {1}{R}{G}{W}
+Legendary Creature — Human Warrior 3/2
+Green creatures you control get +0/+2.
+
+Jadar, Ghoulcaller of Nephalia {1}{B}
+Legendary Creature — Human Wizard 1/1
+At the beginning of your end step, if you control no creatures with decayed, create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
+
+Jaddi Offshoot {G}
+Creature — Plant 0/3
+Defender
+Landfall — Whenever a land you control enters, you gain 1 life.
+
+Jade Bearer {G}
+Creature — Merfolk Shaman 1/1
+When this creature enters, put a +1/+1 counter on another target Merfolk you control.
+
+Jade Guardian {3}{G}
+Creature — Merfolk Shaman 2/2
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+When this creature enters, put a +1/+1 counter on target Merfolk you control.
+
+Jade Idol {4}
+Artifact
+Whenever you cast a Spirit or Arcane spell, this artifact becomes a 4/4 Spirit artifact creature until end of turn.
+
+Jade Mage {1}{G}
+Creature — Human Shaman 2/1
+{2}{G}: Create a 1/1 green Saproling creature token.
+
+Jadecraft Artisan {3}{G}
+Creature — Merfolk Shaman 3/3
+When this creature enters, target creature gets +2/+2 until end of turn.
+
+Jaded Sell-Sword {3}{R}
+Creature — Dragon Warrior 4/3
+When this creature enters, if mana from a Treasure was spent to cast it, it gains first strike and haste until end of turn.
+
+Jadelight Spelunker {X}{G}
+Creature — Merfolk Scout 1/1
+When this creature enters, it explores X times. (To have it explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)
+
+Jagged Lightning {3}{R}{R}
+Sorcery
+Jagged Lightning deals 3 damage to each of two target creatures.
+
+Jagged-Scar Archers {1}{G}{G}
+Creature — Elf Archer */*
+Jagged-Scar Archers's power and toughness are each equal to the number of Elves you control.
+{T}: This creature deals damage equal to its power to target creature with flying.
+
+Jagwasp Swarm {3}{B}
+Creature — Insect 3/2
+Flying
+
+Jaheira, Friend of the Forest {2}{G}
+Legendary Creature — Human Elf Druid 2/3
+Tokens you control have "{T}: Add {G}."
+Choose a Background (You can have a Background as a second commander.)
+
+Jalum Tome {3}
+Artifact — Book
+{2}, {T}: Draw a card, then discard a card.
+
+James, Wandering Dad {2}{U}
+Legendary Creature — Human Scientist 2/4
+{T}: Add {C}{C}. Spend this mana only to activate abilities.
+//
+Follow Him {X}{U}{U}
+Instant — Adventure
+Investigate X times. (Then exile this card. You may cast the creature later from exile.)
+
+Jamuraan Lion {2}{W}
+Creature — Cat 3/1
+{W}, {T}: Target creature can't block this turn.
+
+Jan Jansen, Chaos Crafter {R}{W}{B}
+Legendary Creature — Gnome Artificer 3/3
+Haste
+{T}, Sacrifice an artifact creature: Create two Treasure tokens.
+{T}, Sacrifice a noncreature artifact: Create two 1/1 colorless Construct artifact creature tokens.
+
+Jandor's Saddlebags {2}
+Artifact
+{3}, {T}: Untap target creature.
+
+Jangling Automaton {3}
+Artifact Creature — Construct 3/2
+Whenever this creature attacks, untap all creatures defending player controls.
+
+Janjeet Sentry {2}{U}
+Creature — Vedalken Soldier 2/3
+When this creature enters, you get {E}{E} (two energy counters).
+{T}, Pay {E}{E}: You may tap or untap target artifact or creature.
+
+Jareth, Leonine Titan {3}{W}{W}{W}
+Legendary Creature — Cat Giant 4/7
+Whenever Jareth blocks, it gets +7/+7 until end of turn.
+{W}: Jareth gains protection from the color of your choice until end of turn.
+
+Jarl of the Forsaken {3}{B}
+Creature — Zombie Cleric 3/2
+Flash
+When this creature enters, destroy target creature or planeswalker an opponent controls that was dealt damage this turn.
+Foretell {1}{B} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Jarvis, Earth's Mightiest Butler {2}{U}
+Legendary Creature — Human Advisor 1/4
+Whenever you cast a Hero spell, draw a card.
+
+Jasmine Boreal {3}{G}{W}
+Legendary Creature — Human 4/5
+
+Jaspera Sentinel {G}
+Creature — Elf Rogue 1/2
+Reach
+{T}, Tap an untapped creature you control: Add one mana of any color.
+
+Javelin of Lightning {1}{R}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control.
+During your turn, equipped creature gets +2/+0 and has first strike.
+Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
+
+Jawbone Duelist {1}{W}
+Creature — Phyrexian Soldier 1/1
+Double strike
+Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)
+
+Jawbone Skulkin {1}
+Artifact Creature — Scarecrow 1/1
+{2}: Target red creature gains haste until end of turn.
+
+Jaya Ballard, Task Mage {1}{R}{R}
+Legendary Creature — Human Spellshaper 2/2
+{R}, {T}, Discard a card: Destroy target blue permanent.
+{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.
+{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player.
+
+Jaya's Firenado {4}{R}
+Sorcery
+Jaya's Firenado deals 5 damage to target creature or planeswalker. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Jaya's Greeting {1}{R}
+Instant
+Jaya's Greeting deals 3 damage to target creature. Scry 1.
+
+Jaya's Immolating Inferno {X}{R}{R}
+Legendary Sorcery
+(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)
+Jaya's Immolating Inferno deals X damage to each of up to three targets.
+
+Jaya, Fiery Negotiator {2}{R}{R}
+Legendary Planeswalker — Jaya 4
+[+1]: Create a 1/1 red Monk creature token with prowess.
+[−1]: Exile the top two cards of your library. Choose one of them. You may play that card this turn.
+[−2]: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.
+[−8]: You get an emblem with "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies."
+
+Jayemdae Tome {4}
+Artifact — Book
+{4}, {T}: Draw a card.
+
+Jazal Goldmane {2}{W}{W}
+Legendary Creature — Cat Warrior 4/4
+First strike (This creature deals combat damage before creatures without first strike.)
+{3}{W}{W}: Attacking creatures you control get +X/+X until end of turn, where X is the number of attacking creatures.
+
+Jedit Ojanen {4}{W}{W}{U}
+Legendary Creature — Cat Warrior 5/5
+
+Jedit's Dragoons {5}{W}
+Creature — Cat Soldier 2/5
+Vigilance
+When this creature enters, you gain 4 life.
+
+Jeering Homunculus {1}{U}
+Creature — Homunculus 0/4
+When this creature enters, you may goad target creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+
+Jeering Instigator {1}{R}
+Creature — Goblin Rogue 2/1
+Morph {2}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, if it's your turn, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.
+
+Jefferies Tube {1}
+Artifact
+{2}, {T}: Put two charge counters on target artifact.
+{3}, {T}: Target creature you control can't be blocked this turn.
+{4}, {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped.
+
+Jelenn Sphinx {3}{W}{U}
+Creature — Sphinx 1/5
+Flying, vigilance
+Whenever this creature attacks, other attacking creatures get +1/+1 until end of turn.
+
+Jem Lightfoote, Sky Explorer {2}{W}{U}
+Legendary Creature — Human Scout 3/3
+Flying, vigilance
+At the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card.
+
+Jenara, Asura of War {G}{W}{U}
+Legendary Creature — Angel 3/3
+Flying
+{1}{W}: Put a +1/+1 counter on Jenara.
+
+Jerrard of the Closed Fist {3}{R}{G}{G}
+Legendary Creature — Human Knight 6/5
+
+Jeska, Warrior Adept {2}{R}{R}
+Legendary Creature — Human Barbarian Warrior 3/1
+First strike, haste
+{T}: Jeska deals 1 damage to any target.
+
+Jeskai Banner {3}
+Artifact
+{T}: Add {U}, {R}, or {W}.
+{U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.
+
+Jeskai Barricade {1}{W}
+Creature — Wall 0/4
+Flash (You may cast this spell any time you could cast an instant.)
+Defender
+When this creature enters, you may return another target creature you control to its owner's hand.
+
+Jeskai Charm {U}{R}{W}
+Instant
+Choose one —
+• Put target creature on top of its owner's library.
+• Jeskai Charm deals 4 damage to target opponent or planeswalker.
+• Creatures you control get +1/+1 and gain lifelink until end of turn.
+
+Jeskai Elder {1}{U}
+Creature — Human Monk 1/2
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card.
+
+Jeskai Sage {1}{U}
+Creature — Human Monk 1/1
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+When this creature dies, draw a card.
+
+Jeskai Student {1}{W}
+Creature — Human Monk 1/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Jeskai Windscout {2}{U}
+Creature — Bird Scout 2/1
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Jet, Rebel Leader {3}{W}
+Legendary Creature — Human Rebel Ally 3/4
+Whenever Jet attacks, look at the top five cards of your library. You may put a creature card with mana value 3 or less from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random order.
+
+Jewel-Eyed Cobra {2}{G}
+Creature — Snake 3/1
+Deathtouch
+When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Jeweled Spirit {3}{W}{W}
+Creature — Spirit 3/3
+Flying
+Sacrifice two lands: This creature gains protection from artifacts or from the color of your choice until end of turn.
+
+Jhessian Infiltrator {G}{U}
+Creature — Human Rogue 2/2
+This creature can't be blocked.
+
+Jhessian Lookout {1}{U}
+Creature — Human Scout 2/1
+
+Jhoira's Familiar {4}
+Artifact Creature — Bird 2/2
+Flying
+Historic spells you cast cost {1} less to cast. (Artifacts, legendaries, and Sagas are historic.)
+
+Jhoira's Toolbox {2}
+Artifact Creature — Insect 1/1
+{2}: Regenerate target artifact creature.
+
+Jhoira, Ageless Innovator {U}{R}
+Legendary Creature — Human Artificer 2/3
+{T}: Put two ingenuity counters on Jhoira, then you may put an artifact card with mana value X or less from your hand onto the battlefield, where X is the number of ingenuity counters on Jhoira.
+
+Jhovall Queen {4}{W}{W}
+Creature — Cat Rebel 4/7
+Vigilance
+
+Jhovall Rider {4}{W}
+Creature — Human Rebel 3/3
+Trample
+
+Jiang Yanggu {4}{G}
+Legendary Planeswalker — Yanggu 4
+[+1]: Target creature gets +2/+2 until end of turn.
+[−1]: If you don't control a creature named Mowu, create Mowu, a legendary 3/3 green Dog creature token.
+[−5]: Until end of turn, target creature gains trample and gets +X/+X, where X is the number of lands you control.
+
+Jiang Yanggu, Wildcrafter {2}{G}
+Legendary Planeswalker — Yanggu 3
+Each creature you control with a +1/+1 counter on it has "{T}: Add one mana of any color."
+[−1]: Put a +1/+1 counter on target creature.
+
+Jilt {1}{U}
+Instant
+Kicker {1}{R} (You may pay an additional {1}{R} as you cast this spell.)
+Return target creature to its owner's hand. If this spell was kicked, it deals 2 damage to another target creature.
+
+Jinxed Idol {2}
+Artifact
+At the beginning of your upkeep, this artifact deals 2 damage to you.
+Sacrifice a creature: Target opponent gains control of this artifact.
+
+Jinxed Ring {2}
+Artifact
+Whenever a nontoken permanent is put into your graveyard from the battlefield, this artifact deals 1 damage to you.
+Sacrifice a creature: Target opponent gains control of this artifact. (This effect lasts indefinitely.)
+
+Jirina, Dauntless General {W}{B}
+Legendary Creature — Human Soldier 2/2
+When Jirina enters, exile target player's graveyard.
+Sacrifice Jirina: Humans you control gain hexproof and indestructible until end of turn.
+
+Jiwari, the Earth Aflame {3}{R}{R}
+Legendary Creature — Spirit 3/3
+{X}{R}, {T}: Jiwari deals X damage to target creature without flying.
+Channel — {X}{R}{R}{R}, Discard this card: It deals X damage to each creature without flying.
+
+Jodah's Codex {5}
+Artifact — Book
+Domain — {5}, {T}: Draw a card. This ability costs {1} less to activate for each basic land type among lands you control.
+
+Jodah, Archmage Eternal {1}{U}{R}{W}
+Legendary Creature — Human Wizard 4/3
+Flying
+You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast.
+
+Join Forces {2}{W}
+Instant
+Untap up to two target creatures. They each get +2/+2 until end of turn.
+
+Join Shields {3}{G}{W}
+Instant
+Untap all creatures you control. They gain hexproof and indestructible until end of turn. (They can't be the targets of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy them.)
+
+Join the Dead {1}{B}{B}
+Instant
+Target creature gets -5/-5 until end of turn.
+Descend 4 — That creature gets -10/-10 until end of turn instead if there are four or more permanent cards in your graveyard.
+
+Join the Ranks {3}{W}
+Instant
+Create two 1/1 white Soldier Ally creature tokens.
+
+Joiner Adept {1}{G}
+Creature — Elf Druid 2/1
+Lands you control have "{T}: Add one mana of any color."
+
+Joint Exploration {1}{U}
+Instant
+Kicker {G} (You may pay an additional {G} as you cast this spell.)
+Scry 2, then draw a card. If this spell was kicked, you may put a land card from your hand onto the battlefield.
+
+Jokulhaups {4}{R}{R}
+Sorcery
+Destroy all artifacts, creatures, and lands. They can't be regenerated.
+
+Jolene, Plundering Pugilist {1}{R}{G}
+Legendary Creature — Human Mercenary 4/2
+Whenever you attack with one or more creatures with power 4 or greater, create a Treasure token.
+{1}{R}, Sacrifice a Treasure: Jolene deals 1 damage to any target.
+
+Jolrael's Favor {1}{G}
+Enchantment — Aura
+Flash
+Enchant creature
+{1}{G}: Regenerate enchanted creature.
+
+Jolt {2}{U}
+Instant
+You may tap or untap target artifact, creature, or land.
+Draw a card at the beginning of the next turn's upkeep.
+
+Jolting Merfolk {2}{U}{U}
+Creature — Merfolk 2/2
+Fading 4 (This creature enters with four fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)
+Remove a fade counter from this creature: Tap target creature.
+
+Jor Kadeen, First Goldwarden {R}{W}
+Legendary Creature — Human Rebel 2/2
+Trample
+Whenever Jor Kadeen attacks, it gets +X/+X until end of turn, where X is the number of equipped creatures you control. Then if Jor Kadeen's power is 4 or greater, draw a card.
+
+Jor Kadeen, the Prevailer {3}{R}{W}
+Legendary Creature — Human Warrior 5/4
+First strike
+Metalcraft — Creatures you control get +3/+0 as long as you control three or more artifacts.
+
+Joraga Auxiliary {1}{G}{W}
+Creature — Elf Soldier Ally 2/3
+{4}{G}{W}: Support 2. (Put a +1/+1 counter on each of up to two other target creatures.)
+
+Joraga Visionary {3}{G}
+Creature — Elf Wizard 3/2
+When this creature enters, draw a card.
+
+Joraga Warcaller {G}
+Creature — Elf Warrior 1/1
+Multikicker {1}{G} (You may pay an additional {1}{G} any number of times as you cast this spell.)
+This creature enters with a +1/+1 counter on it for each time it was kicked.
+Other Elf creatures you control get +1/+1 for each +1/+1 counter on this creature.
+
+Jori En, Ruin Diver {1}{U}{R}
+Legendary Creature — Merfolk Wizard 2/3
+Whenever you cast your second spell each turn, draw a card.
+
+Jorubai Murk Lurker {2}{U}
+Creature — Leech 1/3
+This creature gets +1/+1 as long as you control a Swamp.
+{1}{B}: Target creature gains lifelink until end of turn. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Josu Vess, Lich Knight {2}{B}{B}
+Legendary Creature — Zombie Knight 4/5
+Kicker {5}{B} (You may pay an additional {5}{B} as you cast this spell.)
+Menace
+When Josu Vess enters, if he was kicked, create eight 2/2 black Zombie Knight creature tokens with menace.
+
+Journeyer's Kite {2}
+Artifact
+{3}, {T}: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+
+Jousting Dummy {2}
+Artifact Creature — Scarecrow Knight 2/1
+{3}: This creature gets +1/+0 until end of turn.
+
+Jousting Lance {2}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+During your turn, equipped creature has first strike.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Joven {3}{R}{R}
+Legendary Creature — Human Rogue 3/3
+{R}{R}{R}, {T}: Destroy target noncreature artifact.
+
+Joyous Respite {3}{G}
+Sorcery — Arcane
+You gain 1 life for each land you control.
+
+Jubilant Mascot {2}{W}
+Creature — Homunculus 1/1
+At the beginning of combat on your turn, you may pay {3}{W}. If you do, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)
+
+Jubilation {5}{G}
+Creature — Elemental Incarnation 5/5
+When this creature enters, creatures you control get +2/+2 and gain trample until end of turn.
+Encore {7}{G}{G} ({7}{G}{G}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Judge of Currents {1}{W}
+Creature — Merfolk Wizard 1/1
+Whenever a Merfolk you control becomes tapped, you may gain 1 life.
+
+Judgment Bolt {3}{R}
+Instant
+Judgment Bolt deals 5 damage to target creature and X damage to that creature's controller, where X is the number of Equipment you control.
+
+Judith, Carnage Connoisseur {3}{B}{R}
+Legendary Creature — Human Shaman 3/4
+Whenever you cast an instant or sorcery spell, choose one —
+• That spell gains deathtouch and lifelink.
+• Create a 2/2 red Imp creature token with "When this token dies, it deals 2 damage to each opponent."
+
+Jugan, the Rising Star {3}{G}{G}{G}
+Legendary Creature — Dragon Spirit 5/5
+Flying
+When Jugan dies, you may distribute five +1/+1 counters among any number of target creatures.
+
+Jukai Messenger {G}
+Creature — Human Monk 1/1
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Jund Battlemage {2}{R}
+Creature — Human Shaman 2/2
+{B}, {T}: Target player loses 1 life.
+{G}, {T}: Create a 1/1 green Saproling creature token.
+
+Jund Charm {B}{R}{G}
+Instant
+Choose one —
+• Exile target player's graveyard.
+• Jund Charm deals 2 damage to each creature.
+• Put two +1/+1 counters on target creature.
+
+Jund Hackblade {B/G}{R}
+Creature — Goblin Berserker 2/1
+As long as you control another multicolored permanent, this creature gets +1/+1 and has haste.
+
+Jund Panorama
+Land
+{T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle.
+
+Jungle Barrier {2}{G}{U}
+Creature — Plant Wall 2/6
+Defender (This creature can't attack.)
+When this creature enters, draw a card.
+
+Jungle Creeper {1}{B}{G}
+Creature — Elemental 3/3
+{3}{B}{G}: Return this card from your graveyard to your hand.
+
+Jungle Delver {G}
+Creature — Merfolk Warrior 1/1
+{3}{G}: Put a +1/+1 counter on this creature.
+
+Jungle Lion {G}
+Creature — Cat 2/1
+This creature can't block.
+
+Jungle Patrol {3}{G}
+Creature — Human Soldier 3/2
+{1}{G}, {T}: Create a 0/1 green Wall creature token with defender named Wood.
+Sacrifice a token named Wood: Add {R}.
+
+Jungle Shrine
+Land
+This land enters tapped.
+{T}: Add {R}, {G}, or {W}.
+
+Jungle Troll {1}{R}{G}
+Creature — Troll 2/1
+{R}: Regenerate this creature.
+{G}: Regenerate this creature.
+
+Jungle Weaver {5}{G}{G}
+Creature — Spider 5/6
+Reach (This creature can block creatures with flying.)
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Jungleborn Pioneer {2}{G}
+Creature — Merfolk Scout 2/2
+When this creature enters, create a 1/1 blue Merfolk creature token with hexproof. (It can't be the target of spells or abilities your opponents control.)
+
+Juniper Order Advocate {2}{W}
+Creature — Human Knight 1/2
+As long as this creature is untapped, green creatures you control get +1/+1.
+
+Juniper Order Druid {2}{G}
+Creature — Human Cleric Druid 1/1
+{T}: Untap target land.
+
+Juniper Order Ranger {3}{G}{W}
+Creature — Human Knight Ranger 2/4
+Whenever another creature you control enters, put a +1/+1 counter on that creature and a +1/+1 counter on this creature.
+
+Juniper Order Rootweaver {1}{W}
+Creature — Human Druid 2/2
+Kicker {G} (You may pay an additional {G} as you cast this spell.)
+When this creature enters, if it was kicked, put a +1/+1 counter on target creature you control.
+
+Junk Winder {5}{U}{U}
+Creature — Serpent 5/6
+Affinity for tokens (This spell costs {1} less to cast for each token you control.)
+Whenever a token you control enters, tap target nonland permanent an opponent controls. It doesn't untap during its controller's next untap step.
+
+Junktroller {4}
+Artifact Creature — Golem 0/6
+Defender
+{T}: Put target card from a graveyard on the bottom of its owner's library.
+
+Junún Efreet {1}{B}{B}
+Creature — Efreet 3/3
+Flying
+At the beginning of your upkeep, sacrifice this creature unless you pay {B}{B}.
+
+Jurati, Cordial Queen {1}{W}{U}
+Legendary Artifact Creature — Borg Scientist 3/3
+Whenever one or more artifact creatures you control deal combat damage to a player, create a token that's a copy of target artifact token you control.
+
+Juri, Master of the Revue {B}{R}
+Legendary Creature — Human Shaman 1/1
+Whenever you sacrifice a permanent, put a +1/+1 counter on Juri.
+When Juri dies, it deals damage equal to its power to any target.
+
+Just the Wind {1}{U}
+Instant
+Return target creature to its owner's hand.
+Madness {U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Justice Strike {R}{W}
+Instant
+Target creature deals damage to itself equal to its power.
+
+Justiciar's Portal {1}{W}
+Instant
+Exile target creature you control, then return that card to the battlefield under its owner's control. It gains first strike until end of turn.
+
+Juvenile Gloomwidow {G}{G}
+Creature — Spider 1/3
+Reach (This creature can block creatures with flying.)
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+
+Juzám Djinn {2}{B}{B}
+Creature — Djinn 5/5
+At the beginning of your upkeep, this creature deals 1 damage to you.
+
+Jwar Isle Refuge
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {U} or {B}.
+
+Jwari Scuttler {2}{U}
+Creature — Crab 2/3
+
+Jwari Shapeshifter {1}{U}
+Creature — Shapeshifter Ally 0/0
+You may have this creature enter as a copy of any Ally creature on the battlefield.

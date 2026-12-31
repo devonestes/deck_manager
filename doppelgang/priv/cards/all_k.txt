@@ -1,0 +1,1904 @@
+K'Vort-Class Raider {4}
+Artifact — Spacecraft 5/3
+During your turn, this Spacecraft and creatures you control have hexproof.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)
+4+ | Flying, menace, haste
+
+K't'inga-Class Battle Cruiser {3}
+Artifact — Spacecraft 5/5
+Whenever this Spacecraft enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)
+4+ | Flying
+
+Kabira Crossroads
+Land
+This land enters tapped.
+When this land enters, you gain 2 life.
+{T}: Add {W}.
+
+Kabira Takedown {1}{W}
+Instant
+Kabira Takedown deals damage equal to the number of creatures you control to target creature or planeswalker.
+//
+Kabira Plateau
+Land
+This land enters tapped.
+{T}: Add {W}.
+
+Kabira Vindicator {3}{W}
+Creature — Human Knight 2/4
+Level up {2}{W} ({2}{W}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 2-4
+3/6
+Other creatures you control get +1/+1.
+LEVEL 5+
+4/8
+Other creatures you control get +2/+2.
+
+Kabuto Moth {2}{W}
+Creature — Spirit 1/2
+Flying
+{T}: Target creature gets +1/+2 until end of turn.
+
+Kaervek the Merciless {5}{B}{R}
+Legendary Creature — Human Shaman 5/4
+Whenever an opponent casts a spell, Kaervek deals damage equal to that spell's mana value to any target.
+
+Kaervek, the Spiteful {2}{B}{B}
+Legendary Creature — Human Warlock 3/2
+Other creatures get -1/-1.
+
+Kagemaro's Clutch {3}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -X/-X, where X is the number of cards in your hand.
+
+Kalastria Healer {1}{B}
+Creature — Vampire Cleric Ally 1/2
+Rally — Whenever this creature or another Ally you control enters, each opponent loses 1 life and you gain 1 life.
+
+Kalastria Highborn {B}{B}
+Creature — Vampire Shaman 2/2
+Whenever this creature or another Vampire you control dies, you may pay {B}. If you do, target player loses 2 life and you gain 2 life.
+
+Kalastria Nightwatch {4}{B}
+Creature — Vampire Warrior Ally 4/5
+Whenever you gain life, this creature gains flying until end of turn.
+
+Kaleidoscorch {1}{R}
+Sorcery
+Converge — Kaleidoscorch deals X damage to any target, where X is the number of colors of mana spent to cast this spell.
+Flashback {4}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Kaleidostone {2}
+Artifact
+When this artifact enters, draw a card.
+{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}.
+
+Kalemne's Captain {3}{W}{W}
+Creature — Giant Soldier 5/5
+Vigilance
+{5}{W}{W}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
+When this creature becomes monstrous, exile all artifacts and enchantments.
+
+Kalonian Behemoth {5}{G}{G}
+Creature — Beast 9/9
+Shroud (This creature can't be the target of spells or abilities.)
+
+Kalonian Hydra {3}{G}{G}
+Creature — Hydra 0/0
+Trample
+This creature enters with four +1/+1 counters on it.
+Whenever this creature attacks, double the number of +1/+1 counters on each creature you control.
+
+Kalonian Tusker {G}{G}
+Creature — Beast 3/3
+
+Kalonian Twingrove {5}{G}
+Creature — Treefolk Warrior */*
+Kalonian Twingrove's power and toughness are each equal to the number of Forests you control.
+When this creature enters, create a green Treefolk Warrior creature token with "This token's power and toughness are each equal to the number of Forests you control."
+
+Kamahl, Fist of Krosa {4}{G}{G}
+Legendary Creature — Human Druid 4/3
+{G}: Target land becomes a 1/1 creature until end of turn. It's still a land.
+{2}{G}{G}{G}: Creatures you control get +3/+3 and gain trample until end of turn.
+
+Kamahl, Heart of Krosa {6}{G}{G}
+Legendary Creature — Human Druid 5/5
+At the beginning of combat on your turn, creatures you control get +3/+3 and gain trample until end of turn.
+{1}{G}: Until end of turn, target land you control becomes a 1/1 Elemental creature with vigilance, indestructible, and haste. It's still a land.
+Partner (You can have two commanders if both have partner.)
+
+Kamahl, Pit Fighter {4}{R}{R}
+Legendary Creature — Human Barbarian 6/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+{T}: Kamahl deals 3 damage to any target.
+
+Kambal, Consul of Allocation {1}{W}{B}
+Legendary Creature — Human Advisor 2/3
+Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.
+
+Kami of Ancient Law {1}{W}
+Creature — Spirit 2/2
+Sacrifice this creature: Destroy target enchantment.
+
+Kami of Celebration {4}{R}
+Creature — Spirit 3/3
+Whenever a modified creature you control attacks, exile the top card of your library. You may play that card this turn. (Equipment, Auras you control, and counters are modifications.)
+Whenever you cast a spell from exile, put a +1/+1 counter on target creature you control.
+
+Kami of False Hope {W}
+Creature — Spirit 1/1
+Sacrifice this creature: Prevent all combat damage that would be dealt this turn.
+
+Kami of Fire's Roar {3}{R}
+Creature — Spirit 2/3
+Whenever you cast a Spirit or Arcane spell, target creature can't block this turn.
+
+Kami of Old Stone {3}{W}
+Creature — Spirit 1/7
+
+Kami of Tattered Shoji {4}{W}
+Creature — Spirit 2/5
+Whenever you cast a Spirit or Arcane spell, this creature gains flying until end of turn.
+
+Kami of Twisted Reflection {1}{U}{U}
+Creature — Spirit 2/2
+Sacrifice this creature: Return target creature you control to its owner's hand.
+
+Kami of Whispered Hopes {2}{G}
+Creature — Spirit 1/1
+If one or more +1/+1 counters would be put on a permanent you control, that many plus one +1/+1 counters are put on that permanent instead.
+{T}: Add X mana of any one color, where X is this creature's power.
+
+Kami of the Crescent Moon {U}{U}
+Legendary Creature — Spirit 1/3
+At the beginning of each player's draw step, that player draws an additional card.
+
+Kami of the Hunt {2}{G}
+Creature — Spirit 2/2
+Whenever you cast a Spirit or Arcane spell, this creature gets +1/+1 until end of turn.
+
+Kami of the Painted Road {4}{W}
+Creature — Spirit 3/3
+Whenever you cast a Spirit or Arcane spell, this creature gains protection from the color of your choice until end of turn.
+
+Kami of the Waning Moon {2}{B}
+Creature — Spirit 1/1
+Flying
+Whenever you cast a Spirit or Arcane spell, target creature gains fear until end of turn. (It can't be blocked except by artifact creatures and/or black creatures.)
+
+Kangee's Lieutenant {2}{W}
+Creature — Bird Soldier 1/1
+Flying
+Whenever this creature attacks, attacking creatures with flying get +1/+1 until end of turn.
+Encore {5}{W} ({5}{W}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Kangee, Aerie Keeper {2}{W}{U}
+Legendary Creature — Bird Wizard 2/2
+Kicker {X}{2} (You may pay an additional {X}{2} as you cast this spell.)
+Flying
+When Kangee enters, if it was kicked, put X feather counters on it.
+Other Bird creatures get +1/+1 for each feather counter on Kangee.
+
+Kangee, Sky Warden {3}{W}{U}
+Legendary Creature — Bird Wizard 3/3
+Flying, vigilance
+Whenever Kangee attacks, attacking creatures with flying get +2/+0 until end of turn.
+Whenever Kangee blocks, blocking creatures with flying get +0/+2 until end of turn.
+
+Kapsho Kitefins {4}{U}{U}
+Creature — Fish 3/3
+Flying
+Whenever this creature or another creature you control enters, tap target creature an opponent controls.
+
+Karametra's Favor {1}{G}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature has "{T}: Add one mana of any color."
+
+Karametra, God of Harvests {3}{G}{W}
+Legendary Enchantment Creature — God 6/7
+Indestructible
+As long as your devotion to green and white is less than seven, Karametra isn't a creature.
+Whenever you cast a creature spell, you may search your library for a Forest or Plains card, put it onto the battlefield tapped, then shuffle.
+
+Kardur's Vicious Return {2}{B}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — You may sacrifice a creature. When you do, this Saga deals 3 damage to any target.
+II — Each player discards a card.
+III — Return target creature card from your graveyard to the battlefield. Put a +1/+1 counter on it. It gains haste until your next turn.
+
+Karfell Kennel-Master {4}{B}
+Creature — Zombie Berserker 4/4
+When this creature enters, up to two target creatures each get +1/+0 and gain indestructible until end of turn. (Damage and effects that say "destroy" don't destroy them.)
+
+Kargan Dragonlord {R}{R}
+Creature — Human Warrior 2/2
+Level up {R} ({R}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 4-7
+4/4
+Flying
+LEVEL 8+
+8/8
+Flying, trample
+{R}: This creature gets +1/+0 until end of turn.
+
+Kargan Dragonrider {1}{R}
+Creature — Human Warrior 2/2
+As long as you control a Dragon, this creature has flying.
+
+Kargan Warleader {1}{R}{W}
+Creature — Human Warrior 3/3
+Other Warriors you control get +1/+1.
+
+Karlach, Fury of Avernus {4}{R}
+Legendary Creature — Tiefling Barbarian 5/4
+Whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures. They gain first strike until end of turn. After this phase, there is an additional combat phase.
+Choose a Background (You can have a Background as a second commander.)
+
+Karlov of the Ghost Council {W}{B}
+Legendary Creature — Spirit Advisor 2/2
+Whenever you gain life, put two +1/+1 counters on Karlov.
+{W}{B}, Remove six +1/+1 counters from Karlov: Exile target creature.
+
+Karma {2}{W}{W}
+Enchantment
+At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.
+
+Karmic Guide {3}{W}{W}
+Creature — Angel Spirit 2/2
+Flying, protection from black
+Echo {3}{W}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, return target creature card from your graveyard to the battlefield.
+
+Karn's Bastion
+Land
+{T}: Add {C}.
+{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Karn's Temporal Sundering {4}{U}{U}
+Legendary Sorcery
+(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)
+Target player takes an extra turn after this one. Return up to one target nonland permanent to its owner's hand. Exile Karn's Temporal Sundering.
+
+Karok Wrangler {4}{G}
+Creature — Elf Druid 3/3
+Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on target creature you control.
+
+Karoo Meerkat {1}{G}
+Creature — Mongoose 2/1
+Protection from blue
+
+Karplusan Giant {6}{R}
+Creature — Giant 3/3
+Tap an untapped snow land you control: This creature gets +1/+1 until end of turn.
+
+Karplusan Hound {3}{R}
+Creature — Dog 3/3
+Whenever this creature attacks, if you control a Chandra planeswalker, this creature deals 2 damage to any target.
+
+Karplusan Yeti {3}{R}{R}
+Creature — Yeti 3/3
+{T}: This creature deals damage equal to its power to target creature. That creature deals damage equal to its power to this creature.
+
+Karrthus, Tyrant of Jund {4}{B}{R}{G}
+Legendary Creature — Dragon 7/7
+Flying, haste
+When Karrthus enters, gain control of all Dragons, then untap all Dragons.
+Other Dragon creatures you control have haste.
+
+Karstoderm {2}{G}{G}
+Creature — Beast 0/0
+This creature enters with five +1/+1 counters on it.
+Whenever an artifact enters, remove a +1/+1 counter from this creature.
+
+Karvanista, Loyal Lupari {4}{G}
+Legendary Creature — Alien Dog Soldier 5/5
+Vigilance, trample, haste
+Whenever Karvanista attacks, put a +1/+1 counter on each Human you control.
+//
+Lupari Shield {1}{G}
+Sorcery — Adventure
+Humans you control gain indestructible until your next turn. (Then exile this card. You may cast the creature later from exile.)
+
+Kaseto, Orochi Archmage {1}{G}{U}
+Legendary Creature — Snake Wizard 2/2
+{G}{U}: Target creature can't be blocked this turn. If that creature is a Snake, it gets +2/+2 until end of turn.
+
+Kasimir the Lone Wolf {4}{W}{U}
+Legendary Creature — Human Warrior 5/3
+
+Kasmina's Transmutation {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature loses all abilities and has base power and toughness 1/1.
+
+Katara's Reversal {2}{U}{U}
+Instant
+Counter up to four target spells and/or abilities.
+Untap up to four target artifacts and/or creatures.
+
+Katara, Heroic Healer {4}{W}
+Legendary Creature — Human Warrior Ally 2/3
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+When Katara enters, put a +1/+1 counter on each other creature you control.
+
+Katara, Waterbending Master {1}{U}
+Legendary Creature — Human Warrior Ally 1/3
+Whenever you cast a spell during an opponent's turn, you get an experience counter.
+Whenever Katara attacks, you may draw a card for each experience counter you have. If you do, discard a card.
+
+Kathari Remnant {2}{U}{B}
+Creature — Bird Skeleton 0/1
+Flying
+{B}: Regenerate this creature.
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Kathari Screecher {2}{U}
+Creature — Bird Soldier 2/2
+Flying
+Unearth {2}{U} ({2}{U}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Katilda and Lier {G}{W}{U}
+Legendary Creature — Human 3/3
+Whenever you cast a Human spell, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
+
+Katsumasa, the Animator {2}{U}{U}
+Legendary Creature — Moonfolk Artificer 3/3
+Flying
+{2}{U}: Until end of turn, target noncreature artifact you control becomes an artifact creature and gains flying. If it's not a Vehicle, it has base power and toughness 1/1 until end of turn.
+At the beginning of your upkeep, put a +1/+1 counter on each of up to three target noncreature artifacts.
+
+Kavu Aggressor {2}{R}
+Creature — Kavu 3/2
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+This creature can't block.
+If this creature was kicked, it enters with a +1/+1 counter on it.
+
+Kavu Chameleon {3}{G}{G}
+Creature — Kavu 4/4
+This spell can't be countered.
+{G}: This creature becomes the color of your choice until end of turn.
+
+Kavu Climber {3}{G}{G}
+Creature — Kavu 3/3
+When this creature enters, draw a card.
+
+Kavu Glider {2}{R}
+Creature — Kavu 2/1
+{W}: This creature gets +0/+1 until end of turn.
+{U}: This creature gains flying until end of turn.
+
+Kavu Mauler {4}{G}{G}
+Creature — Kavu 4/4
+Trample
+Whenever this creature attacks, it gets +1/+1 until end of turn for each other attacking Kavu.
+
+Kavu Monarch {2}{R}{R}
+Creature — Kavu 3/3
+Kavu creatures have trample.
+Whenever another Kavu enters, put a +1/+1 counter on this creature.
+
+Kavu Predator {1}{G}
+Creature — Kavu 2/2
+Trample
+Whenever an opponent gains life, put that many +1/+1 counters on this creature.
+
+Kavu Primarch {3}{G}
+Creature — Kavu 3/3
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+If this creature was kicked, it enters with four +1/+1 counters on it.
+
+Kavu Recluse {2}{R}
+Creature — Kavu 2/2
+{T}: Target land becomes a Forest until end of turn.
+
+Kaya's Onslaught {2}{W}
+Instant
+Target creature gets +1/+1 and gains double strike until end of turn.
+Foretell {W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Kayla's Command {1}{W}{W}
+Sorcery
+Choose two —
+• Create a 2/2 colorless Construct artifact creature token.
+• Put a +1/+1 counter on a creature you control. It gains double strike until end of turn.
+• Search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+• You gain 2 life and scry 2.
+
+Kayla's Reconstruction {X}{W}{W}{W}
+Sorcery
+Look at the top seven cards of your library. Put up to X artifact and/or creature cards with mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+
+Kaysa {3}{G}{G}
+Legendary Creature — Elf Druid 2/3
+Green creatures you control get +1/+1.
+
+Kazandu Blademaster {W}{W}
+Creature — Human Soldier Ally 1/1
+First strike, vigilance
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Kazandu Nectarpot {1}{G}
+Creature — Insect 1/3
+Landfall — Whenever a land you control enters, you gain 1 life.
+
+Kazandu Refuge
+Land
+This land enters tapped.
+When this land enters, you gain 1 life.
+{T}: Add {R} or {G}.
+
+Kazandu Tuskcaller {1}{G}
+Creature — Human Shaman 1/1
+Level up {1}{G} ({1}{G}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 2-5
+1/1
+{T}: Create a 3/3 green Elephant creature token.
+LEVEL 6+
+1/1
+{T}: Create two 3/3 green Elephant creature tokens.
+
+Kazarov, Sengir Pureblood {5}{B}{B}
+Legendary Creature — Vampire 4/4
+Flying
+Whenever a creature an opponent controls is dealt damage, put a +1/+1 counter on Kazarov.
+{3}{R}: Kazarov deals 2 damage to target creature.
+
+Kazuul Warlord {4}{R}
+Creature — Minotaur Warrior Ally 3/3
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on each Ally creature you control.
+
+Kazuul's Toll Collector {2}{R}
+Creature — Ogre Warrior 3/2
+{0}: Attach target Equipment you control to this creature. Activate only as a sorcery.
+
+Kederekt Creeper {U}{B}{R}
+Creature — Horror 2/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Kederekt Leviathan {6}{U}{U}
+Creature — Leviathan 5/5
+When this creature enters, return all other nonland permanents to their owners' hands.
+Unearth {6}{U} ({6}{U}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Kederekt Parasite {B}
+Creature — Horror 1/1
+Whenever an opponent draws a card, if you control a red permanent, you may have this creature deal 1 damage to that player.
+
+Keen Glidemaster {1}{U}
+Creature — Human Soldier 2/1
+{2}{U}: Target creature gains flying until end of turn.
+
+Keen Sense {G}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature deals damage to an opponent, you may draw a card.
+
+Keen-Eyed Archers {2}{W}
+Creature — Elf Archer 2/2
+Reach (This creature can block creatures with flying.)
+
+Keen-Eyed Raven {2}{W}
+Creature — Bird 2/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, put a +1/+1 counter on another target creature you control.
+
+Keeneye Aven {3}{U}
+Creature — Bird Soldier 2/3
+Flying
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Keening Apparition {1}{W}
+Creature — Spirit 2/2
+Sacrifice this creature: Destroy target enchantment.
+
+Keening Banshee {2}{B}{B}
+Creature — Spirit 2/2
+Flying
+When this creature enters, target creature gets -2/-2 until end of turn.
+
+Keensight Mentor {2}{W}
+Creature — Human Cleric 1/4
+When this creature enters, put a vigilance counter on target non-Human creature you control.
+{1}{W}, {T}: Put a +1/+1 counter on each creature you control with vigilance.
+
+Keep Safe {1}{U}
+Instant
+Counter target spell that targets a permanent you control.
+Draw a card.
+
+Keep Watch {2}{U}
+Instant
+Draw a card for each attacking creature.
+
+Keeper of Fables {3}{G}{G}
+Creature — Cat 4/5
+Whenever one or more non-Human creatures you control deal combat damage to a player, draw a card.
+
+Keeper of Keys {3}{U}{U}
+Creature — Human Rogue Mutant 4/4
+When this creature enters, you become the monarch.
+At the beginning of your upkeep, if you're the monarch, creatures you control can't be blocked this turn.
+
+Keeper of Progenitus {3}{G}
+Creature — Elf Druid 1/3
+Whenever a player taps a Mountain, Forest, or Plains for mana, that player adds one mana of any type that land produced.
+
+Keeper of Secrets {5}{R}
+Creature — Demon 6/4
+First strike, haste
+Symphony of Pain — Whenever you cast a spell from anywhere other than your hand, this creature deals damage equal to that spell's mana value to target opponent.
+
+Keeper of the Cadence {4}{U}
+Creature — Human Wizard 2/5
+{3}: Put target artifact, instant, or sorcery card from a graveyard on the bottom of its owner's library.
+
+Keeper of the Nine Gales {2}{U}
+Creature — Bird Wizard 1/2
+Flying
+{T}, Tap two untapped Birds you control: Return target permanent to its owner's hand.
+
+Keepers of the Faith {1}{W}{W}
+Creature — Human Cleric 2/3
+
+Keepsake Gorgon {3}{B}{B}
+Creature — Gorgon 2/5
+Deathtouch
+{5}{B}{B}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)
+When this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls.
+
+Kefnet the Mindful {2}{U}
+Legendary Creature — God 5/5
+Flying, indestructible
+Kefnet can't attack or block unless you have seven or more cards in hand.
+{3}{U}: Draw a card, then you may return a land you control to its owner's hand.
+
+Kefnet's Monument {3}
+Legendary Artifact
+Blue creature spells you cast cost {1} less to cast.
+Whenever you cast a creature spell, target creature an opponent controls doesn't untap during its controller's next untap step.
+
+Keiga, the Tide Star {5}{U}
+Legendary Creature — Dragon Spirit 5/5
+Flying
+When Keiga dies, gain control of target creature.
+
+Keldon Arsonist {2}{R}
+Creature — Human Soldier 1/1
+{1}, Sacrifice two lands: Destroy target land.
+
+Keldon Berserker {3}{R}
+Creature — Human Soldier Berserker 2/3
+Whenever this creature attacks, if you control no untapped lands, it gets +3/+0 until end of turn.
+
+Keldon Champion {2}{R}{R}
+Creature — Human Barbarian 3/2
+Haste
+Echo {2}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, it deals 3 damage to target player or planeswalker.
+
+Keldon Halberdier {4}{R}
+Creature — Human Warrior 4/1
+First strike
+Suspend 4—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Keldon Mantle {1}{R}
+Enchantment — Aura
+Enchant creature
+{B}: Regenerate enchanted creature.
+{R}: Enchanted creature gets +1/+0 until end of turn.
+{G}: Enchanted creature gains trample until end of turn.
+
+Keldon Marauders {1}{R}
+Creature — Human Warrior 3/3
+Vanishing 2 (This creature enters with two time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)
+When this creature enters or leaves the battlefield, it deals 1 damage to target player or planeswalker.
+
+Keldon Megaliths
+Land
+This land enters tapped.
+{T}: Add {R}.
+Hellbent — {1}{R}, {T}: This land deals 1 damage to any target. Activate only if you have no cards in hand.
+
+Keldon Necropolis
+Legendary Land
+{T}: Add {C}.
+{4}{R}, {T}, Sacrifice a creature: Keldon Necropolis deals 2 damage to any target.
+
+Keldon Overseer {2}{R}
+Creature — Human Warrior 3/1
+Kicker {3}{R} (You may pay an additional {3}{R} as you cast this spell.)
+Haste
+When this creature enters, if it was kicked, gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.
+
+Keldon Raider {2}{R}{R}
+Creature — Human Warrior 4/3
+When this creature enters, you may discard a card. If you do, draw a card.
+
+Keldon Strike Team {2}{R}
+Creature — Human Warrior 3/1
+Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)
+When this creature enters, if it was kicked, create two 1/1 white Soldier creature tokens.
+As long as this creature entered this turn, creatures you control have haste.
+
+Keldon Vandals {2}{R}
+Creature — Human Rogue 4/1
+Echo {2}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, destroy target artifact.
+
+Keldon Warcaller {1}{R}
+Creature — Human Warrior 2/2
+Whenever this creature attacks, put a lore counter on target Saga you control.
+
+Kelinore Bat {2}{B}
+Creature — Bat 2/1
+Flying
+
+Kellan's Lightblades {1}{W}
+Instant
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+Kellan's Lightblades deals 3 damage to target attacking or blocking creature. If this spell was bargained, destroy that creature instead.
+
+Kellan, Inquisitive Prodigy {2}{G}{U}
+Legendary Creature — Human Faerie Detective 3/4
+Flying, vigilance
+Whenever Kellan attacks, destroy up to one target artifact. If you controlled that permanent, draw a card.
+//
+Tail the Suspect {G}{U}
+Sorcery — Adventure
+Investigate. You may play an additional land this turn. (Then exile this card. You may cast the creature later from exile.)
+
+Kellogg, Dangerous Mind {1}{B}{R}
+Legendary Creature — Human Mercenary 3/2
+First strike, haste
+Whenever Kellogg attacks, create a Treasure token.
+Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.
+
+Kelpie Guide {2}{U}
+Creature — Beast 2/2
+{T}: Untap another target permanent you control.
+{T}: Tap target permanent. Activate only if you control eight or more lands.
+
+Kels, Fight Fixer {2}{B}{B}
+Legendary Creature — Azra Warlock 4/3
+Menace
+Whenever you sacrifice a creature, you may pay {U/B}. If you do, draw a card. ({U/B} can be paid with either {U} or {B}.)
+{1}, Sacrifice a creature: Kels gains indestructible until end of turn.
+
+Kelsinko Ranger {W}
+Creature — Human Ranger 1/1
+{1}{W}: Target green creature gains first strike until end of turn.
+
+Kemba's Banner {3}{W}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Equipped creature gets +1/+1 for each creature you control.
+Equip {2}{W}
+
+Kemba's Skyguard {1}{W}{W}
+Creature — Cat Knight 2/2
+Flying
+When this creature enters, you gain 2 life.
+
+Kemba, Kha Regent {1}{W}{W}
+Legendary Creature — Cat Cleric 2/4
+At the beginning of your upkeep, create a 2/2 white Cat creature token for each Equipment attached to Kemba.
+
+Kemuri-Onna {4}{B}
+Creature — Spirit 3/3
+When this creature enters, target player discards a card.
+Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
+
+Kenrith's Transformation {1}{G}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. (It loses all other card types and creature types.)
+
+Kes, Evolving Telepath {4}{U}
+Legendary Creature — Ocampa Advisor 2/6
+At the beginning of your end step, put a time counter on Kes, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time counters on her, sacrifice her.
+
+Kessig Dire Swine {4}{G}{G}
+Creature — Boar Horror 6/6
+Delirium — This creature has trample as long as there are four or more card types among cards in your graveyard.
+
+Kessig Flamebreather {1}{R}
+Creature — Human Shaman 1/3
+Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
+
+Kessig Forgemaster {1}{R}
+Creature — Human Shaman Werewolf 2/1
+Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to that creature.
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Flameheart Werewolf
+Creature — Werewolf 3/2
+Color indicator: {R}
+Whenever this creature blocks or becomes blocked by a creature, this creature deals 2 damage to that creature.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Kessig Malcontents {2}{R}
+Creature — Human Warrior 3/1
+When this creature enters, it deals damage to target player or planeswalker equal to the number of Humans you control.
+
+Kessig Prowler {G}
+Creature — Werewolf Horror 2/1
+{4}{G}: Transform this creature.
+//
+Sinuous Predator
+Creature — Eldrazi Werewolf 4/4
+This creature can't be blocked by more than one creature.
+
+Kessig Recluse {2}{G}{G}
+Creature — Spider 2/3
+Reach (This creature can block creatures with flying.)
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Kessig Wolf {2}{R}
+Creature — Wolf 3/1
+{1}{R}: This creature gains first strike until end of turn.
+
+Kessig Wolfrider {R}
+Creature — Human Knight 1/2
+Menace
+{2}{R}, {T}, Exile three cards from your graveyard: Create a 3/2 red Wolf creature token.
+
+Ketria Crystal {3}
+Artifact
+{T}: Add {G}, {U}, or {R}.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Key to the City {2}
+Artifact
+{T}, Discard a card: Up to one target creature can't be blocked this turn.
+Whenever this artifact becomes untapped, you may pay {2}. If you do, draw a card.
+
+Keymaster Rogue {3}{U}
+Creature — Human Rogue 3/2
+This creature can't be blocked.
+When this creature enters, return a creature you control to its owner's hand.
+
+Khabál Ghoul {2}{B}
+Creature — Zombie 1/1
+At the beginning of each end step, put a +1/+1 counter on this creature for each creature that died this turn.
+
+Khalni Ambush {2}{G}
+Instant
+Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)
+//
+Khalni Territory
+Land
+This land enters tapped.
+{T}: Add {G}.
+
+Khalni Garden
+Land
+This land enters tapped.
+When this land enters, create a 0/1 green Plant creature token.
+{T}: Add {G}.
+
+Khenra Charioteer {1}{R}{G}
+Creature — Jackal Warrior 3/3
+Trample
+Other creatures you control have trample.
+
+Khenra Scrapper {2}{R}
+Creature — Jackal Warrior 2/3
+Menace
+You may exert this creature as it attacks. When you do, it gets +2/+0 until end of turn. (An exerted creature won't untap during your next untap step.)
+
+Kheru Bloodsucker {2}{B}
+Creature — Vampire 2/2
+Whenever a creature you control with toughness 4 or greater dies, each opponent loses 2 life and you gain 2 life.
+{2}{B}, Sacrifice another creature: Put a +1/+1 counter on this creature.
+
+Kiki-Jiki, Mirror Breaker {2}{R}{R}{R}
+Legendary Creature — Goblin Shaman 2/2
+Haste
+{T}: Create a token that's a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.
+
+Kiku's Shadow {B}{B}
+Sorcery
+Target creature deals damage to itself equal to its power.
+
+Kiku, Night's Flower {B}{B}
+Legendary Creature — Human Assassin 1/1
+{2}{B}{B}, {T}: Target creature deals damage to itself equal to its power.
+
+Kill Shot {2}{W}
+Instant
+Destroy target attacking creature.
+
+Kill! Maim! Burn! {3}{B}{R}
+Instant
+Choose one or more —
+• Destroy target artifact.
+• Destroy target creature.
+• Kill! Maim! Burn! deals 3 damage to target player.
+
+Kill-Zone Acrobat {2}{B}
+Creature — Human Soldier 3/2
+Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, this creature gains flying until end of turn.
+
+Killer Bees {1}{G}{G}
+Creature — Insect 0/1
+Flying
+{G}: This creature gets +1/+1 until end of turn.
+
+Killer Whale {3}{U}{U}
+Creature — Whale 3/5
+{U}: This creature gains flying until end of turn.
+
+Killian, Ink Duelist {W}{B}
+Legendary Creature — Human Warlock 2/2
+Lifelink
+Menace (This creature can't be blocked except by two or more creatures.)
+Spells you cast that target a creature cost {2} less to cast.
+
+Killmonger, Ruthless Usurper {2}{R}
+Legendary Creature — Human Villain 3/3
+Trample
+Whenever Killmonger attacks, he gets +1/+0 until end of turn for each artifact defending player controls.
+Whenever Killmonger deals combat damage to a player, that player sacrifices an artifact of their choice and you create a Treasure token.
+
+Kiln Walker {3}
+Artifact Creature — Phyrexian Construct 0/3
+Whenever this creature attacks, it gets +3/+0 until end of turn.
+
+Kilo, Apogee Mind {U}{R}{W}
+Legendary Artifact Creature — Robot Artificer 3/3
+Haste
+Whenever Kilo becomes tapped, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Kimoyo Beads {4}
+Artifact
+At the beginning of your end step, choose one that hasn't been chosen —
+• AV Bead — Draw a card.
+• Communication Bead — Create two 1/1 white Soldier creature tokens.
+• Prime Bead — You gain 3 life. Exile this artifact, then return it to the battlefield under its owner's control.
+
+Kin-Tree Invocation {B}{G}
+Sorcery
+Create an X/X black and green Spirit Warrior creature token, where X is the greatest toughness among creatures you control.
+
+Kin-Tree Warden {G}
+Creature — Human Warrior 1/1
+{2}: Regenerate this creature.
+Morph {G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Kindercatch {3}{G}{G}{G}
+Creature — Spirit 6/6
+
+Kindly Customer {1}{W}
+Creature — Human Citizen 1/1
+When this creature enters, draw a card.
+
+Kindly Stranger {2}{B}
+Creature — Human 2/3
+Delirium — {2}{B}: Transform this creature. Activate only if there are four or more card types among cards in your graveyard.
+//
+Demon-Possessed Witch
+Creature — Human Shaman 4/3
+Color indicator: {B}
+When this creature transforms into Demon-Possessed Witch, you may destroy target creature.
+
+Kindred Boon {2}{W}{W}
+Enchantment
+As this enchantment enters, choose a creature type.
+{1}{W}: Put a divinity counter on target creature you control of the chosen type.
+Each creature you control with a divinity counter on it has indestructible.
+
+Kindred Discovery {3}{U}{U}
+Enchantment
+As this enchantment enters, choose a creature type.
+Whenever a creature you control of the chosen type enters or attacks, draw a card.
+
+Kindred Dominance {5}{B}{B}
+Sorcery
+Choose a creature type. Destroy all creatures that aren't of the chosen type.
+
+Kinetic Ooze {X}{G}
+Creature — Ooze 0/0
+This creature enters with X +1/+1 counters on it.
+When this creature enters, destroy up to one target artifact or enchantment with mana value X or less. If X is 5 or more, you draw a card. If X is 10 or more, double the number of +1/+1 counters on any number of other target creatures.
+
+King Cheetah {3}{G}
+Creature — Cat 3/2
+Flash
+
+King Crab {4}{U}{U}
+Creature — Crab 4/5
+{1}{U}, {T}: Put target green creature on top of its owner's library.
+
+King Macar, the Gold-Cursed {2}{B}{B}
+Legendary Creature — Human Noble 2/3
+Inspired — Whenever King Macar becomes untapped, you may exile target creature. If you do, create a Gold token. (It's an artifact with "Sacrifice this token: Add one mana of any color.")
+
+King Suleiman {1}{W}
+Creature — Human Noble 1/1
+{T}: Destroy target Djinn or Efreet.
+
+King of the Pride {2}{W}
+Creature — Cat 2/1
+Other Cats you control get +2/+1.
+
+King's Assassin {1}{B}{B}
+Creature — Human Assassin 1/1
+{T}: Destroy target tapped creature. Activate only during your turn, before attackers are declared.
+
+Kingfisher {3}{U}
+Creature — Bird 2/2
+Flying
+When this creature dies, draw a card.
+
+Kinjalli's Caller {W}
+Creature — Human Cleric 0/3
+Dinosaur spells you cast cost {1} less to cast.
+
+Kinjalli's Dawnrunner {2}{W}
+Creature — Human Scout 1/1
+Double strike
+When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+
+Kinjalli's Sunwing {2}{W}
+Creature — Dinosaur 2/3
+Flying
+Creatures your opponents control enter tapped.
+
+Kinsbaile Courier {2}{W}
+Creature — Kithkin Soldier 2/1
+When this creature enters, put a +1/+1 counter on target creature.
+Encore {2}{W} ({2}{W}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Kinsbaile Skirmisher {1}{W}
+Creature — Kithkin Soldier 2/2
+When this creature enters, target creature gets +1/+1 until end of turn.
+
+Kiora's Dambreaker {5}{U}
+Creature — Leviathan 5/6
+When this creature enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Kiora's Follower {G}{U}
+Creature — Merfolk 2/2
+{T}: Untap another target permanent.
+
+Kird Chieftain {3}{R}
+Creature — Ape 3/3
+This creature gets +1/+1 as long as you control a Forest.
+{4}{G}: Target creature gets +2/+2 and gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Kiri-Onna {4}{U}
+Creature — Spirit 2/2
+When this creature enters, return target creature to its owner's hand.
+Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
+
+Kirk, Enterprising Captain {3}{R}
+Legendary Creature — Human Officer 4/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever Kirk attacks while creatures you control have total power 8 or greater, exile the top card of your library. You may play that card this turn.
+
+Kirk, Man of Action {2}{G}{W}{U}
+Legendary Creature — Human Officer 3/3
+Other Officers, Artificers, Doctors, Pilots, Scientists, and Spacecraft creatures you control get +2/+2.
+
+Kirri, Talented Sprout {1}{R}{G}{W}
+Legendary Creature — Plant Druid 0/3
+Other Plants and Treefolk you control get +2/+0.
+At the beginning of each of your postcombat main phases, return target Plant, Treefolk, or land card from your graveyard to your hand.
+
+Kismet {3}{W}
+Enchantment
+Artifacts, creatures, and lands your opponents control enter tapped.
+
+Kiss of Death {4}{B}{B}
+Sorcery
+Kiss of Death deals 4 damage to target opponent or planeswalker. You gain 4 life.
+
+Kiss of the Amesha {4}{W}{U}
+Sorcery
+Target player gains 7 life and draws two cards.
+
+Kitchen
+Land
+This land enters tapped.
+{T}: Add {G} or {U}.
+{4}, {T}: Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Kitchen Imp {3}{B}
+Creature — Imp 2/2
+Flying, haste
+Madness {B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Kite Shield {0}
+Artifact — Equipment
+Equipped creature gets +0/+3.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Kitesail {2}
+Artifact — Equipment
+Equipped creature gets +1/+0 and has flying.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Kitesail Apprentice {W}
+Creature — Kor Soldier 1/1
+As long as this creature is equipped, it gets +1/+1 and has flying.
+
+Kitesail Cleric {W}
+Creature — Kor Cleric 1/1
+Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)
+Flying
+When this creature enters, if it was kicked, tap up to two target creatures.
+
+Kitesail Corsair {1}{U}
+Creature — Human Pirate 2/1
+This creature has flying as long as it's attacking.
+
+Kitesail Scout {W}
+Creature — Kor Scout 1/1
+Flying
+
+Kithkin Billyrider {2}{W}
+Creature — Kithkin Knight 1/3
+Double strike
+
+Kithkin Daggerdare {1}{G}
+Creature — Kithkin Soldier 1/1
+{G}, {T}: Target attacking creature gets +2/+2 until end of turn.
+
+Kithkin Greatheart {1}{W}
+Creature — Kithkin Soldier 2/1
+As long as you control a Giant, this creature gets +1/+1 and has first strike.
+
+Kithkin Harbinger {2}{W}
+Creature — Kithkin Wizard 1/3
+When this creature enters, you may search your library for a Kithkin card, reveal it, then shuffle and put that card on top.
+
+Kithkin Mourncaller {2}{G}
+Creature — Kithkin Scout 2/2
+Whenever an attacking Kithkin or Elf is put into your graveyard from the battlefield, you may draw a card.
+
+Kithkin Shielddare {1}{W}
+Creature — Kithkin Soldier 1/1
+{W}, {T}: Target blocking creature gets +2/+2 until end of turn.
+
+Kithkin Spellduster {4}{W}
+Creature — Kithkin Wizard 2/3
+Flying
+{1}{W}, Sacrifice this creature: Destroy target enchantment.
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Kitsune Blademaster {2}{W}
+Creature — Fox Samurai 2/2
+First strike
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Kitsune Dawnblade {4}{W}
+Creature — Fox Samurai 2/3
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+When this creature enters, you may tap target creature.
+
+Kitsune Diviner {W}
+Creature — Fox Cleric 0/1
+{T}: Tap target Spirit.
+
+Kitsune Loreweaver {1}{W}
+Creature — Fox Cleric 2/1
+{1}{W}: This creature gets +0/+X until end of turn, where X is the number of cards in your hand.
+
+Kitsune Riftwalker {1}{W}{W}
+Creature — Fox Wizard 2/1
+Protection from Spirits and from Arcane
+
+Kjeldoran Dead {B}
+Creature — Skeleton 3/1
+When this creature enters, sacrifice a creature.
+{B}: Regenerate this creature.
+
+Kjeldoran Elite Guard {3}{W}
+Creature — Human Soldier 2/2
+{T}: Target creature gets +2/+2 until end of turn. When that creature leaves the battlefield this turn, sacrifice this creature. Activate only during combat.
+
+Kjeldoran Gargoyle {5}{W}
+Creature — Gargoyle 3/3
+Flying, first strike
+Whenever this creature deals damage, you gain that much life.
+
+Kjeldoran Guard {1}{W}
+Creature — Human Soldier 1/1
+{T}: Target creature gets +1/+1 until end of turn. When that creature leaves the battlefield this turn, sacrifice this creature. Activate only during combat and only if defending player controls no snow lands.
+
+Kjeldoran Javelineer {W}
+Creature — Human Soldier 1/2
+Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+{T}: This creature deals damage equal to the number of age counters on it to target attacking or blocking creature.
+
+Kjeldoran Outrider {1}{W}
+Creature — Human Soldier 2/2
+{W}: This creature gets +0/+1 until end of turn.
+
+Kjeldoran Pride {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+2.
+{2}{U}: Attach this Aura to target creature other than enchanted creature.
+
+Klauth's Will {X}{R}{R}{G}
+Instant
+Choose one. If you control a commander as you cast this spell, you may choose both instead.
+• Breathe Flame — Klauth's Will deals X damage to each creature without flying.
+• Smash Relics — Destroy up to X target artifacts and/or enchantments.
+
+Klingon Strike Force {3}{R}{R}
+Creature — Klingon Warrior 5/5
+Trample (This creature can deal excess combat damage to the player it's attacking.)
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+When this creature dies, it deals 2 damage to each opponent.
+
+Klothys's Design {5}{G}
+Sorcery
+Creatures you control get +X/+X until end of turn, where X is your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+
+Knight Errant {1}{W}
+Creature — Human Knight 2/2
+
+Knight Exemplar {1}{W}{W}
+Creature — Human Knight 2/2
+First strike (This creature deals combat damage before creatures without first strike.)
+Other Knight creatures you control get +1/+1 and have indestructible. (Damage and effects that say "destroy" don't destroy them.)
+
+Knight Paladin {5}
+Artifact — Vehicle 6/6
+Trample
+Rapid-fire Battle Cannon — When this Vehicle enters, it deals 4 damage to each opponent.
+Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Knight Watch {4}{W}
+Sorcery
+Create two 2/2 white Knight creature tokens with vigilance.
+
+Knight of Autumn {1}{G}{W}
+Creature — Dryad Knight 2/1
+When this creature enters, choose one —
+• Put two +1/+1 counters on this creature.
+• Destroy target artifact or enchantment.
+• You gain 4 life.
+
+Knight of Cliffhaven {1}{W}
+Creature — Kor Knight 2/2
+Level up {3} ({3}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-3
+2/3
+Flying
+LEVEL 4+
+4/4
+Flying, vigilance
+
+Knight of Dawn {1}{W}{W}
+Creature — Human Knight 2/2
+First strike
+{W}{W}: This creature gains protection from the color of your choice until end of turn.
+
+Knight of Dawn's Light {1}{W}
+Creature — Human Knight 2/2
+First strike
+If you would gain life, you gain that much life plus 1 instead.
+{1}{W}: This creature gets +1/+1 until end of turn.
+
+Knight of Doves {2}{W}
+Creature — Human Knight 1/3
+Whenever an enchantment you control is put into a graveyard from the battlefield, create a 1/1 white Bird creature token with flying.
+
+Knight of Dusk's Shadow {1}{B}
+Creature — Human Knight 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+Your opponents can't gain life.
+{1}{B}: This creature gets +1/+1 until end of turn.
+
+Knight of Glory {1}{W}
+Creature — Human Knight 2/1
+Protection from black (This creature can't be blocked, targeted, dealt damage, or enchanted by anything black.)
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+
+Knight of Infamy {1}{B}
+Creature — Human Knight 2/1
+Protection from white (This creature can't be blocked, targeted, dealt damage, or enchanted by anything white.)
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+
+Knight of Meadowgrain {W}{W}
+Creature — Kithkin Knight 2/2
+First strike
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Knight of New Benalia {1}{W}
+Creature — Human Knight 3/1
+
+Knight of Obligation {3}{W}
+Creature — Human Knight 2/4
+Vigilance
+Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
+
+Knight of Old Benalia {3}{W}{W}
+Creature — Human Knight 3/3
+Suspend 5—{W} (Rather than cast this card from your hand, you may pay {W} and exile it with five time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+When this creature enters, other creatures you control get +1/+1 until end of turn.
+
+Knight of Sorrows {4}{W}
+Creature — Human Knight 3/3
+This creature can block an additional creature each combat.
+Afterlife 1 (When this creature dies, create a 1/1 white and black Spirit creature token with flying.)
+
+Knight of Stromgald {B}{B}
+Creature — Human Knight 2/1
+Protection from white
+{B}: This creature gains first strike until end of turn.
+{B}{B}: This creature gets +1/+0 until end of turn.
+
+Knight of the Keep {2}{W}
+Creature — Human Knight 3/2
+
+Knight of the Last Breath {5}{W}{B}
+Creature — Giant Knight 4/4
+{3}, Sacrifice another nontoken creature: Create a 1/1 white and black Spirit creature token with flying.
+Afterlife 3 (When this creature dies, create three 1/1 white and black Spirit creature tokens with flying.)
+
+Knight of the New Coalition {3}{W}
+Creature — Human Knight 2/2
+Vigilance
+When this creature enters, create a 2/2 white and blue Knight creature token with vigilance.
+
+Knight of the Skyward Eye {1}{W}
+Creature — Human Knight 2/2
+{3}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn.
+
+Knight of the Stampede {3}{G}
+Creature — Human Knight 2/4
+Dinosaur spells you cast cost {2} less to cast.
+
+Knight of the Tusk {4}{W}{W}
+Creature — Human Knight 3/7
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Knight of the White Orchid {W}{W}
+Creature — Human Knight 2/2
+First strike
+When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card, put it onto the battlefield, then shuffle.
+
+Knight's Pledge {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2.
+
+Knight-Captain of Eos {4}{W}
+Creature — Human Knight 2/2
+When this creature enters, create two 1/1 white Soldier creature tokens.
+{W}, Sacrifice a Soldier: Prevent all combat damage that would be dealt this turn.
+
+Knighted Myr {2}{W}
+Artifact Creature — Myr Knight 2/2
+{2}{W}: Adapt 1. (If this creature has no +1/+1 counters on it, put a +1/+1 counter on it.)
+Whenever one or more +1/+1 counters are put on this creature, it gains double strike until end of turn.
+
+Knighthood {2}{W}
+Enchantment
+Creatures you control have first strike.
+
+Knightly Valor {4}{W}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, create a 2/2 white Knight creature token with vigilance. (Attacking doesn't cause it to tap.)
+Enchanted creature gets +2/+2 and has vigilance.
+
+Knights of Dol Amroth {3}{U}
+Creature — Human Knight 3/3
+Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+
+Knights' Charge {1}{W}{B}
+Enchantment
+Whenever a Knight you control attacks, each opponent loses 1 life and you gain 1 life.
+{6}{W}{B}, Sacrifice this enchantment: Return all Knight creature cards from your graveyard to the battlefield.
+
+Knockout Blow {2}{W}
+Instant
+This spell costs {2} less to cast if it targets a red creature.
+Knockout Blow deals 4 damage to target attacking or blocking creature and you gain 2 life.
+
+Knotvine Mystic {R}{G}{W}
+Creature — Elf Druid 2/2
+{1}, {T}: Add {R}{G}{W}.
+
+Knotvine Paladin {G}{W}
+Creature — Human Knight 2/2
+Whenever this creature attacks, it gets +1/+1 until end of turn for each untapped creature you control.
+
+Knowledge and Power {4}{R}
+Enchantment
+Whenever you scry, you may pay {2}. If you do, this enchantment deals 2 damage to any target.
+
+Knucklebone Witch {B}
+Creature — Goblin Shaman 1/1
+Whenever a Goblin you control is put into a graveyard from the battlefield, you may put a +1/+1 counter on this creature.
+
+Koala-Sheep {2}{W}
+Creature — Bear Sheep 3/2
+When this creature enters, you gain 3 life.
+
+Kobold Drill Sergeant {1}{R}
+Creature — Kobold Soldier 1/2
+Other Kobold creatures you control get +0/+1 and have trample.
+
+Kobold Overlord {1}{R}
+Creature — Kobold 1/2
+First strike
+Other Kobold creatures you control have first strike.
+
+Kobold Taskmaster {1}{R}
+Creature — Kobold 1/2
+Other Kobold creatures you control get +1/+0.
+
+Kobolds of Kher Keep {0}
+Creature — Kobold 0/1
+Color indicator: {R}
+
+Kodama of the North Tree {2}{G}{G}{G}
+Legendary Creature — Spirit 6/4
+Trample
+Shroud (This creature can't be the target of spells or abilities.)
+
+Kodama of the South Tree {2}{G}{G}
+Legendary Creature — Spirit 4/4
+Whenever you cast a Spirit or Arcane spell, each other creature you control gets +1/+1 and gains trample until end of turn.
+
+Kodama's Might {G}
+Instant — Arcane
+Target creature gets +2/+2 until end of turn.
+Splice onto Arcane {G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
+
+Kodama's Reach {2}{G}
+Sorcery — Arcane
+Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+Kogla, the Titan Ape {3}{G}{G}{G}
+Legendary Creature — Ape 7/6
+When Kogla enters, it fights up to one target creature you don't control.
+Whenever Kogla attacks, destroy target artifact or enchantment defending player controls.
+{1}{G}: Return target Human you control to its owner's hand. Kogla gains indestructible until end of turn.
+
+Koilos Roc {4}{U}
+Creature — Bird 3/3
+Flash
+Flying
+When this creature enters, create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
+
+Kokusho, the Evening Star {4}{B}{B}
+Legendary Creature — Dragon Spirit 5/5
+Flying
+When Kokusho dies, each opponent loses 5 life. You gain life equal to the life lost this way.
+
+Kolaghan Aspirant {1}{R}
+Creature — Human Warrior 2/1
+Whenever this creature becomes blocked by a creature, this creature deals 1 damage to that creature.
+
+Kolaghan Monument {3}
+Artifact
+{T}: Add {B} or {R}.
+{4}{B}{R}: This artifact becomes a 4/4 black and red Dragon artifact creature with flying until end of turn.
+
+Kolaghan Skirmisher {1}{B}
+Creature — Human Warrior 2/2
+Dash {2}{B} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Kolaghan, the Storm's Fury {3}{B}{R}
+Legendary Creature — Dragon 4/5
+Flying
+Whenever a Dragon you control attacks, creatures you control get +1/+0 until end of turn.
+Dash {3}{B}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Kolinahr Priest {2}{U}
+Creature — Vulcan Monk 3/2
+Flash (You may cast this spell any time you could cast an instant.)
+
+Koma's Faithful {2}{B}
+Creature — Elf Cleric 3/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+When this creature dies, each player mills three cards. (They each put the top three cards of their library into their graveyard.)
+
+Komodo Rhino {3}{R}
+Creature — Lizard Rhino 5/2
+Trample (This creature can deal excess combat damage to the player it's attacking.)
+
+Konda's Hatamoto {1}{W}
+Creature — Human Samurai 1/2
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+As long as you control a legendary Samurai, this creature gets +1/+2 and has vigilance. (Attacking doesn't cause this creature to tap.)
+
+Konda, Lord of Eiganjo {5}{W}{W}
+Legendary Creature — Human Samurai 3/3
+Vigilance, indestructible
+Bushido 5 (Whenever this creature blocks or becomes blocked, it gets +5/+5 until end of turn.)
+
+Kongming, "Sleeping Dragon" {2}{W}{W}
+Legendary Creature — Human Advisor 2/2
+Other creatures you control get +1/+1.
+
+Kor Aeronaut {W}{W}
+Creature — Kor Soldier 2/2
+Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)
+Flying
+When this creature enters, if it was kicked, target creature gains flying until end of turn.
+
+Kor Blademaster {1}{W}
+Creature — Kor Warrior 1/1
+Double strike
+Equipped Warriors you control have double strike.
+
+Kor Bladewhirl {1}{W}
+Creature — Kor Soldier Ally 2/2
+Rally — Whenever this creature or another Ally you control enters, creatures you control gain first strike until end of turn.
+
+Kor Cartographer {3}{W}
+Creature — Kor Scout 2/2
+When this creature enters, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+
+Kor Celebrant {2}{W}
+Creature — Kor Cleric 1/4
+Whenever this creature or another creature you control enters, you gain 1 life.
+
+Kor Duelist {W}
+Creature — Kor Soldier 1/1
+As long as this creature is equipped, it has double strike. (It deals both first-strike and regular combat damage.)
+
+Kor Entanglers {4}{W}
+Creature — Kor Soldier Ally 3/4
+Rally — Whenever this creature or another Ally you control enters, tap target creature an opponent controls.
+
+Kor Firewalker {W}{W}
+Creature — Kor Soldier 2/2
+Protection from red
+Whenever a player casts a red spell, you may gain 1 life.
+
+Kor Halberd {W}
+Artifact — Equipment
+Equipped creature gets +1/+1 and has vigilance.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Kor Hookmaster {2}{W}
+Creature — Kor Soldier 2/2
+When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+
+Kor Line-Slinger {1}{W}
+Creature — Kor Scout 0/1
+{T}: Tap target creature with power 3 or less.
+
+Kor Outfitter {W}{W}
+Creature — Kor Soldier 2/2
+When this creature enters, you may attach target Equipment you control to target creature you control.
+
+Kor Sanctifiers {2}{W}
+Creature — Kor Cleric 2/3
+Kicker {W} (You may pay an additional {W} as you cast this spell.)
+When this creature enters, if it was kicked, destroy target artifact or enchantment.
+
+Kor Scythemaster {2}{W}
+Creature — Kor Soldier Ally 3/1
+This creature has first strike as long as it's attacking.
+
+Kor Sky Climber {2}{W}
+Creature — Kor Soldier Ally 3/2
+{1}{W}: This creature gains flying until end of turn.
+
+Kor, Cause of Vengeance {1}{R}{W}{B}
+Legendary Creature — Klingon Warrior Officer 4/4
+Whenever you attack, you may sacrifice another creature. If you do, draw a card, then Klingons and Warriors you control get +2/+2 until end of turn.
+
+Korlash, Heir to Blackblade {2}{B}{B}
+Legendary Creature — Zombie Warrior */*
+Korlash's power and toughness are each equal to the number of Swamps you control.
+{1}{B}: Regenerate Korlash.
+Grandeur — Discard another card named Korlash, Heir to Blackblade: Search your library for up to two Swamp cards, put them onto the battlefield tapped, then shuffle.
+
+Korlessa, Scale Singer {G}{U}
+Legendary Creature — Dragon Bard 1/4
+You may look at the top card of your library any time.
+You may cast Dragon spells from the top of your library.
+
+Korok, Liberated Rage {3}{W}
+Legendary Artifact Creature — Klingon Borg 2/2
+Battlefront — Whenever Korok attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn.
+
+Korozda Gorgon {3}{B}{G}
+Creature — Gorgon 2/5
+Deathtouch
+{2}, Remove a +1/+1 counter from a creature you control: Target creature gets -1/-1 until end of turn.
+
+Korozda Monitor {2}{G}{G}
+Creature — Lizard 3/3
+Trample
+Scavenge {5}{G}{G} ({5}{G}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
+
+Korvold and the Noble Thief {3}{R}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+III — Exile the top three cards of target opponent's library. You may play those cards this turn.
+
+Koskun Keep
+Land
+{T}: Add {C}.
+{1}, {T}: Add {R}.
+{2}, {T}: Add {B} or {G}.
+
+Koth's Courier {1}{R}{R}
+Creature — Human Rogue 2/3
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Koth, Fire of Resistance {2}{R}{R}
+Legendary Planeswalker — Koth 4
+[+2]: Search your library for a basic Mountain card, reveal it, put it into your hand, then shuffle.
+[−3]: Koth deals damage to target creature equal to the number of Mountains you control.
+[−7]: You get an emblem with "Whenever a Mountain you control enters, this emblem deals 4 damage to any target."
+
+Kozilek's Channeler {5}
+Creature — Eldrazi 4/4
+{T}: Add {C}{C}.
+
+Kozilek's Return {2}{R}
+Instant
+Devoid (This card has no color.)
+Kozilek's Return deals 2 damage to each creature.
+Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard. If you do, this card deals 5 damage to each creature.
+
+Kozilek's Sentinel {1}{R}
+Creature — Eldrazi Drone 1/4
+Devoid (This card has no color.)
+Whenever you cast a colorless spell, this creature gets +1/+0 until end of turn.
+
+Kozilek's Shrieker {2}{B}
+Creature — Eldrazi Drone 3/2
+Devoid (This card has no color.)
+{C}: This creature gets +1/+0 and gains menace until end of turn. (It can't be blocked except by two or more creatures. {C} represents colorless mana.)
+
+Kozilek's Translator {4}{B}
+Creature — Eldrazi Drone 3/5
+Devoid (This card has no color.)
+Pay 1 life: Add {C}. Activate only once each turn. ({C} represents colorless mana.)
+
+Kozilek, Butcher of Truth {10}
+Legendary Creature — Eldrazi 12/12
+When you cast this spell, draw four cards.
+Annihilator 4 (Whenever this creature attacks, defending player sacrifices four permanents of their choice.)
+When Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.
+
+Kragma Butcher {2}{R}
+Creature — Minotaur Warrior 2/3
+Inspired — Whenever this creature becomes untapped, it gets +2/+0 until end of turn.
+
+Kragma Warcaller {3}{B}{R}
+Creature — Minotaur Warrior 2/3
+Minotaur creatures you control have haste.
+Whenever a Minotaur you control attacks, it gets +2/+0 until end of turn.
+
+Kraken Hatchling {U}
+Creature — Kraken 0/4
+
+Kraken's Eye {2}
+Artifact
+Whenever a player casts a blue spell, you may gain 1 life.
+
+Krakilin {X}{G}{G}
+Creature — Beast 0/0
+This creature enters with X +1/+1 counters on it.
+{1}{G}: Regenerate this creature.
+
+Kranioceros {4}{R}
+Creature — Beast 5/2
+{1}{W}: This creature gets +0/+3 until end of turn.
+
+Krark-Clan Engineers {3}{R}
+Creature — Goblin Artificer 2/2
+{R}, Sacrifice two artifacts: Destroy target artifact.
+
+Krark-Clan Grunt {2}{R}
+Creature — Goblin Warrior 2/2
+Sacrifice an artifact: This creature gets +1/+0 and gains first strike until end of turn.
+
+Krark-Clan Ogre {3}{R}{R}
+Creature — Ogre 3/3
+{R}, Sacrifice an artifact: Target creature can't block this turn.
+
+Krark-Clan Shaman {R}
+Creature — Goblin Shaman 1/1
+Sacrifice an artifact: This creature deals 1 damage to each creature without flying.
+
+Krark-Clan Stoker {2}{R}
+Creature — Goblin Shaman 2/2
+{T}, Sacrifice an artifact: Add {R}{R}.
+
+Krasis Incubation {2}{G}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block, and its activated abilities can't be activated.
+{1}{G}{U}, Return this Aura to its owner's hand: Put two +1/+1 counters on enchanted creature.
+
+Kraul Foragers {4}{G}
+Creature — Insect Scout 4/4
+Undergrowth — When this creature enters, you gain 1 life for each creature card in your graveyard.
+
+Kraul Harpooner {1}{G}
+Creature — Insect Warrior 3/2
+Reach
+Undergrowth — When this creature enters, choose up to one target creature you don't control with flying. This creature gets +X/+0 until end of turn, where X is the number of creature cards in your graveyard, then you may have this creature fight that creature.
+
+Kraul Raider {2}{B}
+Creature — Insect Warrior 2/3
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Kraul Stinger {2}{G}
+Creature — Insect Assassin 2/2
+Deathtouch
+
+Kraul Swarm {4}{B}
+Creature — Insect Warrior 4/1
+Flying
+{2}{B}, Discard a creature card: Return this card from your graveyard to your hand.
+
+Kraul Warrior {1}{G}
+Creature — Insect Warrior 2/2
+{5}{G}: This creature gets +3/+3 until end of turn.
+
+Kraul Whipcracker {B}{G}
+Creature — Insect Assassin 3/2
+Reach
+When this creature enters, destroy target token an opponent controls.
+
+Kraum, Violent Cacophony {2}{U}{R}
+Legendary Creature — Zombie Horror 2/3
+Flying
+Whenever you cast your second spell each turn, put a +1/+1 counter on Kraum and draw a card.
+
+Krenko's Command {1}{R}
+Sorcery
+Create two 1/1 red Goblin creature tokens.
+
+Krenko, Baron of Tin Street {2}{R}
+Legendary Creature — Goblin 3/3
+Haste
+{T}, Sacrifice an artifact: Put a +1/+1 counter on each Goblin you control.
+Whenever an artifact is put into a graveyard from the battlefield, you may pay {R}. If you do, create a 1/1 red Goblin creature token. It gains haste until end of turn.
+
+Kresh the Bloodbraided {2}{B}{R}{G}
+Legendary Creature — Human Warrior 3/3
+Whenever another creature dies, you may put X +1/+1 counters on Kresh, where X is that creature's power.
+
+Kris Mage {R}
+Creature — Human Spellshaper 1/1
+{R}, {T}, Discard a card: This creature deals 1 damage to any target.
+
+Kronch Wrangler {1}{G}
+Creature — Human Warrior 2/1
+Trample
+Whenever a creature you control with power 4 or greater enters, put a +1/+1 counter on this creature.
+
+Krosan Archer {3}{G}
+Creature — Centaur Archer 2/3
+Reach (This creature can block creatures with flying.)
+{G}, Discard a card: This creature gets +0/+2 until end of turn.
+
+Krosan Avenger {2}{G}
+Creature — Human Druid 3/1
+Trample
+Threshold — {1}{G}: Regenerate this creature. Activate only if there are seven or more cards in your graveyard.
+
+Krosan Beast {3}{G}
+Creature — Squirrel Beast 1/1
+Threshold — This creature gets +7/+7 as long as there are seven or more cards in your graveyard.
+
+Krosan Cloudscraper {7}{G}{G}{G}
+Creature — Beast Mutant 13/13
+At the beginning of your upkeep, sacrifice this creature unless you pay {G}{G}.
+Morph {7}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Krosan Colossus {6}{G}{G}{G}
+Creature — Beast 9/9
+Morph {6}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Krosan Constrictor {3}{G}
+Creature — Snake 2/2
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+{T}: Target black creature gets -2/-0 until end of turn.
+
+Krosan Drover {3}{G}
+Creature — Elf 2/2
+Creature spells you cast with mana value 6 or greater cost {2} less to cast.
+
+Krosan Druid {2}{G}
+Creature — Centaur Druid 2/3
+Kicker {4}{G} (You may pay an additional {4}{G} as you cast this spell.)
+When this creature enters, if it was kicked, you gain 10 life.
+
+Krosan Grip {2}{G}
+Instant
+Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
+Destroy target artifact or enchantment.
+
+Krosan Groundshaker {4}{G}{G}{G}
+Creature — Beast 6/6
+{G}: Target Beast creature gains trample until end of turn.
+
+Krosan Reclamation {1}{G}
+Instant
+Target player shuffles up to two target cards from their graveyard into their library.
+Flashback {1}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Krosan Restorer {2}{G}
+Creature — Human Druid 1/2
+{T}: Untap target land.
+Threshold — {T}: Untap up to three target lands. Activate only if there are seven or more cards in your graveyard.
+
+Krosan Verge
+Land
+This land enters tapped.
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.
+
+Krosan Vorine {3}{G}
+Creature — Cat Beast 3/2
+Provoke (Whenever this creature attacks, you may have target creature defending player controls untap and block it if able.)
+This creature can't be blocked by more than one creature.
+
+Krosan Warchief {2}{G}
+Creature — Beast 2/2
+Beast spells you cast cost {1} less to cast.
+{1}{G}: Regenerate target Beast.
+
+Krosan Wayfarer {G}
+Creature — Human Druid 1/1
+Sacrifice this creature: You may put a land card from your hand onto the battlefield.
+
+Krovikan Elementalist {B}{B}
+Creature — Human Wizard 1/1
+{2}{R}: Target creature gets +1/+0 until end of turn.
+{U}{U}: Target creature you control gains flying until end of turn. Sacrifice it at the beginning of the next end step.
+
+Krovikan Fetish {2}{B}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card at the beginning of the next turn's upkeep.
+Enchanted creature gets +1/+1.
+
+Krovikan Scoundrel {1}{B}
+Creature — Human Rogue 2/1
+
+Kroxa and Kunoros {3}{R}{W}{B}
+Legendary Creature — Elder Giant Dog 6/6
+Vigilance, menace, lifelink
+Whenever Kroxa and Kunoros enters or attacks, you may exile five cards from your graveyard. When you do, return target creature card from your graveyard to the battlefield.
+
+Kruge, Genesis Seeker {2}{R}
+Legendary Creature — Klingon Officer 2/2
+Whenever Kruge attacks, attacking Klingons you control get +1/+1 until end of turn.
+
+Kruin Outlaw {1}{R}{R}
+Creature — Human Rogue Werewolf 2/2
+First strike
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Terror of Kruin Pass
+Creature — Werewolf 3/3
+Color indicator: {R}
+Double strike
+Werewolves you control have menace. (A creature with menace can't be blocked except by two or more creatures.)
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Kruin Striker {1}{R}
+Creature — Human Warrior 2/1
+Whenever another creature you control enters, this creature gets +1/+0 and gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Krumar Bond-Kin {3}{B}{B}
+Creature — Orc Warrior 5/3
+Morph {4}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Krydle of Baldur's Gate {U}{B}
+Legendary Creature — Human Elf Rogue 1/3
+Whenever Krydle deals combat damage to a player, that player loses 1 life and mills a card, then you gain 1 life and scry 1.
+Whenever you attack, you may pay {2}. If you do, target creature can't be blocked this turn.
+
+Kujar Seedsculptor {1}{G}
+Creature — Elf Druid 1/2
+When this creature enters, put a +1/+1 counter on target creature you control.
+
+Kuldotha Cackler {2}{R}
+Creature — Phyrexian Hyena 2/3
+Trample
+Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of permanents you control with oil counters on them.
+
+Kuldotha Flamefiend {4}{R}{R}
+Creature — Elemental 4/4
+When this creature enters, you may sacrifice an artifact. If you do, this creature deals 4 damage divided as you choose among any number of targets.
+
+Kuldotha Forgemaster {5}
+Artifact Creature — Construct 3/5
+{T}, Sacrifice three artifacts: Search your library for an artifact card, put it onto the battlefield, then shuffle.
+
+Kuldotha Phoenix {2}{R}{R}{R}
+Creature — Phoenix 4/4
+Flying, haste
+Metalcraft — {4}: Return this card from your graveyard to the battlefield. Activate only during your upkeep and only if you control three or more artifacts.
+
+Kuldotha Ringleader {4}{R}
+Creature — Giant Berserker 4/4
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+This creature attacks each combat if able.
+
+Kulrath Knight {3}{B/R}{B/R}
+Creature — Elemental Knight 3/3
+Flying
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Creatures your opponents control with counters on them can't attack or block.
+
+Kumena's Speaker {G}
+Creature — Merfolk Shaman 1/1
+This creature gets +1/+1 as long as you control another Merfolk or an Island.
+
+Kumena, Tyrant of Orazca {1}{G}{U}
+Legendary Creature — Merfolk Shaman 2/4
+Tap another untapped Merfolk you control: Kumena can't be blocked this turn.
+Tap three untapped Merfolk you control: Draw a card.
+Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control.
+
+Kurgadon {4}{G}
+Creature — Beast 3/3
+Whenever you cast a creature spell with mana value 6 or greater, put three +1/+1 counters on this creature.
+
+Kuro's Taken {1}{B}
+Creature — Rat Samurai 1/1
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+{1}{B}: Regenerate this creature.
+
+Kuro, Pitlord {6}{B}{B}{B}
+Legendary Creature — Demon Spirit 9/9
+At the beginning of your upkeep, sacrifice Kuro unless you pay {B}{B}{B}{B}.
+Pay 1 life: Target creature gets -1/-1 until end of turn.
+
+Kwende, Pride of Femeref {3}{W}
+Legendary Creature — Human Knight 2/2
+Double strike
+Creatures you control with first strike have double strike.
+
+Kykar, Wind's Fury {1}{U}{R}{W}
+Legendary Creature — Bird Wizard 3/3
+Flying
+Whenever you cast a noncreature spell, create a 1/1 white Spirit creature token with flying.
+Sacrifice a Spirit: Add {R}.
+
+Kyoki, Sanity's Eclipse {4}{B}{B}
+Legendary Creature — Demon Spirit 6/4
+Whenever you cast a Spirit or Arcane spell, target opponent exiles a card from their hand.
+
+Kyoshi Warrior Exemplars {3}{G}
+Creature — Human Warrior Ally 4/3
+Whenever this creature attacks, if you control eight or more lands, creatures you control get +2/+2 until end of turn.
+
+Kyoshi Warrior Guard {1}{W}
+Creature — Human Warrior Ally 2/3
+
+Kyren Glider {1}{R}
+Creature — Goblin 1/1
+Flying
+This creature can't block.
+
+Kyren Sniper {2}{R}
+Creature — Goblin 1/1
+At the beginning of your upkeep, you may have this creature deal 1 damage to target player or planeswalker.
+
+Kytheon's Tactics {1}{W}{W}
+Sorcery
+Creatures you control get +2/+1 until end of turn.
+Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, those creatures also gain vigilance until end of turn. (Attacking doesn't cause them to tap.)

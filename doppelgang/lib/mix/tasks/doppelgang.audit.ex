@@ -7,6 +7,9 @@ defmodule Mix.Tasks.Doppelgang.Audit do
 
       mix doppelgang.audit vintage --minutes 10 --workers 2 --out DIR [--seed N] [--cards "A|B"]
 
+  With `--list FILE` in place of the environment's name, the cards named in it, one a line. `--quick`
+  only asks that every card be cast or played once, for lists of thousands.
+
   In `DIR`: `faults.txt`, each kind of fault with an example and how often it happened,
   `unused.txt`, the parts never used, `idle.txt`, the instructions followed that never changed
   anything, `coverage.etf`, taken up again by the next run, and a
@@ -19,29 +22,34 @@ defmodule Mix.Tasks.Doppelgang.Audit do
 
   @impl true
   def run(args) do
-    {opts, [name], _} =
+    {opts, name, _} =
       OptionParser.parse(args,
         strict: [
           minutes: :float,
           workers: :integer,
           out: :string,
           seed: :integer,
-          cards: :string
+          cards: :string,
+          list: :string,
+          quick: :boolean
         ]
       )
 
     Mix.Task.run("app.config")
     {:ok, _} = Application.ensure_all_started(:doppelgang)
     Doppelgang.MemoryWatchdog.ensure_started()
-    env = Environment.parse!(name)
     out = Keyword.get(opts, :out, "audit")
     File.mkdir_p!(out)
     Coverage.trace_patterns()
 
     # Every card of a cube, or of a set's boosters.
-    names = env |> Environment.source() |> Environment.cards() |> Enum.map(& &1.name)
-    names = Enum.uniq(names)
-    parts = names |> Enum.flat_map(&faces/1) |> Enum.flat_map(&Coverage.parts/1) |> Enum.uniq()
+    names = names(opts[:list], name)
+
+    parts =
+      if opts[:quick],
+        do: Enum.map(names, &{:cast, &1}),
+        else: names |> Enum.flat_map(&faces/1) |> Enum.flat_map(&Coverage.parts/1) |> Enum.uniq()
+
     {used, did} = load(out)
     used = MapSet.intersection(used, MapSet.new(parts))
 
@@ -63,6 +71,13 @@ defmodule Mix.Tasks.Doppelgang.Audit do
     state = rounds(state, first, workers, stop)
     report(state)
   end
+
+  defp names(nil, [env]) do
+    source = env |> Environment.parse!() |> Environment.source()
+    source |> Environment.cards() |> Enum.map(& &1.name) |> Enum.uniq()
+  end
+
+  defp names(file, []), do: file |> File.read!() |> String.split("\n", trim: true) |> Enum.uniq()
 
   defp faces(name) do
     card = Card.get(name)

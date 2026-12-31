@@ -832,103 +832,34 @@ defmodule Doppelgang.Card do
 
   defstruct @fields
 
+  alias __MODULE__.Store
+
   @type t :: %__MODULE__{}
   @type ability ::
           %{kind: :mana, cost: [:tap], add: %{atom => pos_integer}}
           | %{kind: :activated, cost: list, targets: list, effects: list}
 
-  # Every card, read from its oracle text at compile time (`Doppelgang.Oracle`):
-  # `priv/cards.txt` and the files in `priv/cards/` (one per cube or batch of cards, so work
-  # on different cards doesn't touch the same file). A new file there needs
-  # `mix compile --force`.
-  # The last files' tokens are the ones renamed when two are called the same (`Oracle.merge/3`),
-  # so a set added later doesn't rename an older one's.
-  card_files = [
-    Path.expand("../../priv/cards.txt", __DIR__)
-    | Path.expand("../../priv/cards/*.txt", __DIR__)
-      |> Path.wildcard()
-      |> Enum.sort_by(fn file ->
-        name = Path.basename(file)
-        # (`set_foundations` was there before them.)
-        name = String.replace_prefix(name, "set_foundations", "foundations")
-        later = Enum.find_index(["neo_", "next_", "set_"], &String.starts_with?(name, &1))
-        {if(later, do: later + 1, else: 0), file}
-      end)
-  ]
-
-  for file <- card_files, do: @external_resource(file)
-
-  %{cards: cards, tokens: tokens, faces: faces} =
-    card_files
-    |> Enum.map(&{Doppelgang.Oracle.read!(&1), String.starts_with?(Path.basename(&1), "set_")})
-    |> then(fn [{first, _} | rest] ->
-      Enum.reduce(rest, first, fn {read, set?}, acc ->
-        Doppelgang.Oracle.merge(acc, read, set?)
-      end)
-    end)
-    |> Doppelgang.Oracle.merge(Doppelgang.Oracle.dungeon(), true)
-
-  {%{triggers: rooms}, cards} = Map.pop!(cards, Doppelgang.Dungeon.name())
-  @rooms Map.new(rooms, fn %{when: {:room, room}} = trigger -> {room, trigger} end)
-
-  @tokens tokens
+  # The Ring's abilities are read from their text like a card's.
   @ring Doppelgang.Oracle.ring()
 
   @doc "309.4c: the triggered ability of a room of `Doppelgang.Dungeon`."
-  def room_ability(room), do: Map.fetch!(@rooms, room)
+  defdelegate room_ability(room), to: Store
 
   @doc "The triggered abilities of the Ring's emblem, in the order it gains them (701.54c)."
   def ring, do: @ring
-
-  # Built into structs here rather than on every `get/1`: the engine looks cards up a lot
-  # (every guessed library in the agents' checks), and struct!/2 costs more than the lookup.
-  defaults =
-    @fields
-    |> Enum.map(fn
-      {k, v} -> {k, v}
-      k -> {k, nil}
-    end)
-    |> Map.new()
-    |> Map.put(:__struct__, __MODULE__)
-
-  build = fn attrs ->
-    case Map.keys(attrs) -- Map.keys(defaults) do
-      # A card as it is in a deck, hand or graveyard: `off_battlefield/1`.
-      [] ->
-        card = Map.merge(defaults, attrs)
-
-        case card.elsewhere do
-          nil ->
-            card
-
-          there ->
-            %{
-              card
-              | types: card.types ++ there.types,
-                subtypes: card.subtypes ++ there.subtypes,
-                power: there.power,
-                toughness: there.toughness,
-                is_elsewhere: true
-            }
-        end
-
-      keys ->
-        raise ArgumentError, "unknown card fields #{inspect(keys)}"
-    end
-  end
-
-  @built Map.new(cards, fn {name, attrs} -> {name, build.(attrs)} end)
-
-  @faces Map.new(faces, fn {name, attrs} -> {name, build.(attrs)} end)
 
   # 305.6: the colour of mana each basic land type gives.
   @basic_land_mana %{plains: :W, island: :U, swamp: :B, mountain: :R, forest: :G}
 
   @doc "Tokens effects can create, by name."
-  def tokens, do: Map.keys(@tokens)
+  defdelegate tokens, to: Store
 
   @doc "A token's characteristics."
-  def token(name), do: struct!(__MODULE__, Map.put(Map.fetch!(@tokens, name), :name, name))
+  def token(name),
+    do: Store.token(name) || raise(ArgumentError, "there is no token called #{inspect(name)}")
+
+  @doc "Whether a name is a token's."
+  defdelegate token?(name), to: Store
 
   # 702.140a: "target non-Human creature with the same owner as this spell".
   @mutate_target {:creature, [{:not_subtype, :human}, {:owner, :you}]}
@@ -966,15 +897,9 @@ defmodule Doppelgang.Card do
   @doc "The rules for the card with this name."
   @spec get(String.t()) :: t
   def get(name) do
-    case @built do
-      %{^name => card} ->
-        card
-
-      _ ->
-        case @faces do
-          %{^name => card} -> card
-          _ -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
-        end
+    case Store.card(name) do
+      nil -> raise ArgumentError, "the engine has no rules for #{inspect(name)} yet"
+      card -> card
     end
   end
 
@@ -995,17 +920,23 @@ defmodule Doppelgang.Card do
   defp turned(card), do: whole(card)
 
   @doc "Names of every card the engine can play."
-  def known, do: Map.keys(@built)
+  def known, do: Store.cards()
+
+  @doc """
+  Names of the cards that a cube or a set brought in, without the thousands that are only there to be
+  played: what to draw from when a card or a creature type may be any (`known/0` costs a while to go over).
+  """
+  def core, do: Enum.filter(known(), &Store.core?/1)
 
   @doc "Whether a name is a card's, a face's or a token's (`get_any/1` gives it)."
   def known?(name),
-    do: Map.has_key?(@built, name) or Map.has_key?(@faces, name) or Map.has_key?(@tokens, name)
+    do: Store.card?(name) or Store.face?(name) or Store.token?(name)
 
   @doc "Whether a name is one face of a card with several (its spell face, back face)."
-  def face?(name), do: Map.has_key?(@faces, name)
+  defdelegate face?(name), to: Store
 
   @doc "Whether a name is a card's (tokens aren't cards, 111.1)."
-  def card?(name), do: Map.has_key?(@built, name)
+  defdelegate card?(name), to: Store
 
   @doc "205.2a: how many card types there are among these objects' cards."
   def types_among(objects),
@@ -1064,7 +995,7 @@ defmodule Doppelgang.Card do
   @doc "A name's card, or token or emblem if it's one's (for objects known only by name)."
   def get_any(name) do
     cond do
-      Map.has_key?(@tokens, name) -> token(name)
+      Store.token?(name) -> token(name)
       # 114.3: an emblem has no characteristics but its abilities; it's a colourless source.
       String.ends_with?(name, " emblem") -> %__MODULE__{name: name, colours: []}
       true -> get(name)
@@ -1073,7 +1004,7 @@ defmodule Doppelgang.Card do
 
   @doc "What `get_any/1` knows a card by: its name, or itself if it's no card or token (an emblem)."
   def reference(%__MODULE__{name: name} = card),
-    do: if(Map.has_key?(@tokens, name) or Map.has_key?(@built, name), do: name, else: card)
+    do: if(Store.token?(name) or Store.card?(name), do: name, else: card)
 
   @doc "The target requirements of a spell, if it has any."
   # 303.4a: an Aura spell targets what it will enchant.

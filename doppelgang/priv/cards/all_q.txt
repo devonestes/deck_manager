@@ -1,0 +1,270 @@
+Q, Your Illustrious Host {W}{U}{B}{R}{G}
+Legendary Creature — Q 5/5
+Tap three untapped Faeries you control: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost.
+
+Qala, Ajani's Pridemate {3}{W}
+Legendary Creature — Cat Warrior 3/3
+Whenever Qala attacks, other attacking creatures you control get +X/+0 until end of turn, where X is the number of counters on Qala.
+Whenever you gain life, put a +1/+1 counter on Qala.
+{3}{W}: You gain 1 life.
+
+Qarsi High Priest {B}
+Creature — Human Cleric 0/2
+{1}{B}, {T}, Sacrifice another creature: Manifest the top card of your library. (Put that card onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+
+Qarsi Sadist {1}{B}
+Creature — Human Cleric 1/3
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, target opponent loses 2 life and you gain 2 life.
+
+Qasali Pridemage {G}{W}
+Creature — Cat Wizard 2/2
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+{1}, Sacrifice this creature: Destroy target artifact or enchantment.
+
+Qasali Slingers {4}{G}
+Creature — Cat Warrior 3/5
+Reach
+Whenever this creature or another Cat you control enters, you may destroy target artifact or enchantment.
+
+Qilin's Blessing {W}
+Instant
+Target creature gets +2/+2 until end of turn.
+
+Quag Sickness {2}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -1/-1 for each Swamp you control.
+
+Quag Vampires {B}
+Creature — Vampire Rogue 1/1
+Multikicker {1}{B} (You may pay an additional {1}{B} any number of times as you cast this spell.)
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+This creature enters with a +1/+1 counter on it for each time it was kicked.
+
+Quagmire Druid {2}{B}
+Creature — Zombie Druid 2/2
+{G}, {T}, Sacrifice a creature: Destroy target enchantment.
+
+Quagmire Lamprey {2}{B}
+Creature — Fish 1/1
+Whenever this creature becomes blocked by a creature, put a -1/-1 counter on that creature.
+
+Quakefoot Cyclops {4}{R}
+Creature — Cyclops 4/4
+When this creature enters, up to two target creatures can't block this turn.
+Cycling {1}{R} ({1}{R}, Discard this card: Draw a card.)
+When you cycle this card, target creature can't block this turn.
+
+Quandrix Command {1}{G}{U}
+Instant
+Choose two —
+• Return target creature or planeswalker to its owner's hand.
+• Counter target artifact or enchantment spell.
+• Put two +1/+1 counters on target creature.
+• Target player shuffles up to three target cards from their graveyard into their library.
+
+Quandrix Cultivator {1}{G}{G/U}{U}
+Creature — Turtle Druid 3/4
+When this creature enters, you may search your library for a basic Forest or Island card, put it onto the battlefield, then shuffle.
+
+Quandrix Pledgemage {1}{G/U}{G/U}
+Creature — Merfolk Druid 2/2
+Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on this creature.
+
+Quantum Entanglement {1}{W}
+Enchantment
+Flash
+When this enchantment enters and at the beginning of your end step, you may pay {1}{W}. When you do, exile target creature you control, then return that card to the battlefield under its owner's control.
+
+Quantum Misalignment {4}{U}
+Sorcery
+Create a token that's a copy of target creature you control, except it isn't legendary.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Quarrel's End {2}{R}
+Sorcery
+As an additional cost to cast this spell, discard a card.
+Draw two cards and create a 1/1 white Human Soldier creature token.
+
+Quarry Beetle {4}{G}
+Creature — Insect 4/5
+When this creature enters, you may return target land card from your graveyard to the battlefield.
+
+Quarry Colossus {5}{W}{W}
+Creature — Giant 5/6
+When this creature enters, put target creature into its owner's library just beneath the top X cards of that library, where X is the number of Plains you control.
+
+Quarry Hauler {3}{G}
+Creature — Camel 4/3
+When this creature enters, for each kind of counter on target permanent, put another counter of that kind on it or remove one from it.
+
+Quasiduplicate {1}{U}{U}
+Sorcery
+Create a token that's a copy of target creature you control.
+Jump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)
+
+Queen of Ice {2}{U}
+Creature — Human Noble Wizard 2/3
+Whenever this creature deals combat damage to a creature, tap that creature. It doesn't untap during its controller's next untap step.
+//
+Rage of Winter {1}{U}
+Sorcery — Adventure
+Tap target creature. It doesn't untap during its controller's next untap step. (Then exile this card. You may cast the creature later from exile.)
+
+Queen's Agent {5}{B}
+Creature — Vampire Scout 3/3
+Lifelink
+When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+
+Queen's Bay Paladin {3}{B}{B}
+Creature — Vampire Knight 5/4
+Whenever this creature enters or attacks, return up to one target Vampire card from your graveyard to the battlefield with a finality counter on it. You lose life equal to its mana value. (If a creature with a finality counter on it would die, exile it instead.)
+
+Queen's Bay Soldier {1}{B}
+Creature — Vampire Soldier 2/2
+
+Queen's Commission {2}{W}
+Sorcery
+Create two 1/1 white Vampire creature tokens with lifelink.
+
+Quench {1}{U}
+Instant
+Counter target spell unless its controller pays {2}.
+
+Quest for the Goblin Lord {R}
+Enchantment
+Whenever a Goblin you control enters, you may put a quest counter on this enchantment.
+As long as this enchantment has five or more quest counters on it, creatures you control get +2/+0.
+
+Questing Druid {1}{G}
+Creature — Human Druid 1/1
+Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.
+//
+Seek the Beast {1}{R}
+Instant — Adventure
+Exile the top two cards of your library. Until your next end step, you may play those cards.
+
+Queza, Augur of Agonies {1}{W}{U}{B}
+Legendary Creature — Octopus Advisor 3/4
+Whenever you draw a card, target opponent loses 1 life and you gain 1 life.
+
+Quick-Draw Dagger {3}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Quickbeam, Upstart Ent {4}{G}{G}
+Legendary Creature — Treefolk 5/6
+Whenever Quickbeam or another Treefolk you control enters, up to two target creatures each get +2/+2 and gain trample until end of turn.
+
+Quicksand Whirlpool {5}{W}
+Instant
+This spell costs {3} less to cast if it targets a tapped creature.
+Exile target creature.
+
+Quicksilver Amulet {4}
+Artifact
+{4}, {T}: You may put a creature card from your hand onto the battlefield.
+
+Quicksilver Fisher {3}{U}{U}
+Creature — Phyrexian Drake 4/3
+Flying
+When this creature enters, draw a card, then discard a card.
+
+Quicksilver Gargantuan {5}{U}{U}
+Creature — Shapeshifter 7/7
+You may have this creature enter as a copy of any creature on the battlefield, except it's 7/7.
+
+Quicksilver Geyser {4}{U}
+Instant
+Return up to two target nonland permanents to their owners' hands.
+
+Quicksilver, Pietro Maximoff {2}{R}
+Legendary Creature — Mutant Hero 3/2
+Haste (This creature can attack and {T} as soon as he comes under your control.)
+
+Quicksilver, Speedster {3}{U}{R}
+Legendary Creature — Mutant Hero 3/4
+Flash
+Double strike, haste
+As long as Quicksilver is tapped, you may cast spells as though they had flash.
+
+Quicksmith Genius {2}{R}
+Creature — Human Artificer 3/2
+Whenever an artifact you control enters, you may discard a card. If you do, draw a card.
+
+Quiet Disrepair {1}{G}
+Enchantment — Aura
+Enchant artifact or enchantment
+At the beginning of your upkeep, choose one —
+• Destroy enchanted permanent.
+• You gain 2 life.
+
+Quiet Purity {W}
+Instant — Arcane
+Destroy target enchantment.
+
+Quietus Spike {3}
+Artifact — Equipment
+Equipped creature has deathtouch.
+Whenever equipped creature deals combat damage to a player, that player loses half their life, rounded up.
+Equip {3}
+
+Quilled Charger {3}{R}
+Creature — Porcupine Mount 4/3
+Whenever this creature attacks while saddled, it gets +1/+2 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Quilled Slagwurm {4}{G}{G}{G}
+Creature — Phyrexian Wurm 8/8
+
+Quilled Wolf {1}{G}
+Creature — Wolf 2/2
+{5}{G}: This creature gets +4/+4 until end of turn.
+
+Quillmane Baku {4}{U}
+Creature — Spirit 3/3
+Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature.
+{1}, {T}, Remove X ki counters from this creature: Return target creature with mana value X or less to its owner's hand.
+
+Quillspike {2}{B/G}
+Creature — Beast 1/1
+{B/G}, Remove a -1/-1 counter from a creature you control: This creature gets +3/+3 until end of turn.
+
+Quintorius, Field Historian {3}{R}{W}
+Legendary Creature — Elephant Cleric 2/4
+Spirits you control get +1/+0.
+Whenever one or more cards leave your graveyard, create a 3/2 red and white Spirit creature token.
+
+Quintorius, History Chaser {2}{R}{W}
+Legendary Planeswalker — Quintorius 5
+Whenever one or more cards leave your graveyard, create a 3/2 red and white Spirit creature token.
+[+1]: You may discard a card. If you do, draw two cards, then mill a card.
+[−4]: Spirits you control gain double strike and vigilance until end of turn.
+Quintorius, History Chaser can be your commander.
+
+Quirion Druid {2}{G}
+Creature — Elf Druid 1/2
+{G}, {T}: Target land becomes a 2/2 green creature that's still a land. (This effect lasts indefinitely.)
+
+Quirion Elves {1}{G}
+Creature — Elf Druid 1/1
+As this creature enters, choose a color.
+{T}: Add {G}.
+{T}: Add one mana of the chosen color.
+
+Quirion Sentinel {1}{G}
+Creature — Elf Druid 2/1
+When this creature enters, add one mana of any color.
+
+Quirion Trailblazer {3}{G}
+Creature — Elf Scout 1/2
+When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+Qumulox {6}{U}{U}
+Creature — Beast 5/4
+Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
+Flying
