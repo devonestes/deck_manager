@@ -491,8 +491,9 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :exile_from_hand, _except), do: true
   defp payable?(_s, _p, _o, {:discard_x}, _except), do: true
   # (X may be 0; "one or more", `x_min`, is seen to as X is chosen.)
-  defp payable?(_s, _p, _o, {kind, _}, _except) when kind in [:tap_x, :sacrifice_many, :sacrifice_x, :exile_x],
-    do: true
+  defp payable?(_s, _p, _o, {kind, _}, _except)
+       when kind in [:tap_x, :sacrifice_many, :sacrifice_x, :exile_x],
+       do: true
 
   # 119.4: X may be 0.
   defp payable?(_s, _p, _o, {:life_x}, _except), do: true
