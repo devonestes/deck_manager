@@ -215,6 +215,13 @@ defmodule Doppelgang.Target do
     do: candidates(game, {:spell, []}, caster, casting, card)
 
   def candidates(game, {:spell, filters}, caster, casting, _card) do
+    # "Counter target spell with the chosen name."
+    filters =
+      Enum.map(
+        filters,
+        &if(&1 == :chosen, do: chosen_filter(game, source(game, casting)), else: &1)
+      )
+
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,

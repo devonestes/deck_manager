@@ -5177,6 +5177,12 @@ defmodule Doppelgang.Oracle do
         events = if other?, do: each_blocked(events), else: events
         overrides = trigger_overrides(events)
         overrides = if other?, do: other_creature(overrides, events), else: overrides
+
+        # Heroic: "whenever you cast a spell that targets ~, put a +1/+1 counter on it", not on the spell.
+        about_source? =
+          about_source? or
+            (text =~ ~r/counters? on it\b/ and match?([{:cast, _, %{targets: :self}}], events))
+
         overrides = if about_source?, do: Map.delete(overrides, :it), else: overrides
 
         overrides =

@@ -858,6 +858,9 @@ defmodule Doppelgang.Card do
   def token(name),
     do: Store.token(name) || raise(ArgumentError, "there is no token called #{inspect(name)}")
 
+  @doc "The tokens the `core/0` cards make, by name."
+  defdelegate core_tokens, to: Store
+
   @doc "Whether a name is a token's."
   defdelegate token?(name), to: Store
 

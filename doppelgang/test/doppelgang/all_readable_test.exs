@@ -364,6 +364,33 @@ defmodule Doppelgang.AllReadableTest do
       assert life(s, me) == 25
     end
 
+    test "Declaration of Naught: a spell with the chosen name" do
+      {s, them, me} = table()
+      s = s |> rich(them) |> rich(me)
+      {naught, s} = put(s, me, "Declaration of Naught", chosen_type: {:named, "Serra Angel"})
+      {lions, s} = give(s, them, "Savannah Lions")
+      {angel, s} = give(s, them, "Serra Angel")
+      counters? = &match?({:activate, ^naught, _}, &1)
+
+      first = s |> cast(lions) |> act!(:pass)
+      refute Enum.any?(options(first), counters?)
+
+      s = s |> cast(angel) |> act!(:pass)
+      s = s |> activate(naught, 0, [{:target, {:spell, hd(s.stack).id}}]) |> finish()
+      assert "Serra Angel" in graveyard(s, them)
+    end
+
+    test "Fabled Hero: the counter is its own, not the spell's" do
+      {s, me, _you} = table()
+      {hero, s} = put(s, me, "Fabled Hero")
+      s = rich(s, me)
+      {id, s} = give(s, me, "Gravitic Punch")
+      s = act!(s, {:cast, id})
+      s = act!(s, {:target, {:permanent, hero}})
+      s = s |> act!(hd(options(s))) |> pay() |> finish()
+      assert counters(s, hero, :p1p1) == 1
+    end
+
     test "Lurebound Scarecrow: only while a permanent has the chosen color" do
       {s, me, _you} = table()
       {crow, s} = put(s, me, "Lurebound Scarecrow", colour: :W)
