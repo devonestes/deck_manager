@@ -644,6 +644,12 @@ defmodule Doppelgang.Condition do
     end
   end
 
+  # "One or more of them entered from exile or was cast from exile".
+  def holds?(game, {:subjects_from, zone}, _player, %{ability: ability}) do
+    ids = [Map.get(ability, :subject) | Map.get(ability, :subjects) || []]
+    Enum.any?(game.battlefield, &(&1.id in ids and zone in [&1.cast_from, &1.moved_from]))
+  end
+
   # "It entered from your graveyard or you cast it from your graveyard".
   def holds?(
         game,
@@ -786,7 +792,22 @@ defmodule Doppelgang.Condition do
   def holds?(_game, {:source_is, :tapped}, _player, %Doppelgang.Object{} = o), do: o.tapped
   def holds?(_game, {:source_is, :untapped}, _player, %Doppelgang.Object{} = o), do: not o.tapped
   def holds?(_game, {:source_is, :saddled}, _player, %Doppelgang.Object{} = o), do: o.saddled
+  # "You own a card in exile that has an Adventure."
+  def holds?(game, {:owns_in_exile, filters}, player, _object) do
+    Enum.any?(
+      game.players[player].exile,
+      &(&1.seers == nil and Enum.all?(filters, fn f -> Target.card_holds?(&1.card, f) end))
+    )
+  end
+
+  # "Three or more sources you controlled dealt damage this turn."
+  def holds?(game, {:sources_dealt_at_least, n}, player, _object) do
+    sources = for {:source_dealt, ^player, id} <- this_turn(game), uniq: true, do: id
+    length(sources) >= n
+  end
+
   def holds?(_game, {:source_is, :solved}, _player, %Doppelgang.Object{} = o), do: o.solved
+  def holds?(_game, {:source_is, :suspected}, _player, %Doppelgang.Object{} = o), do: o.suspected
 
   # 702.179: how a player's speed compares, none being less than 1.
   def holds?(game, :opponent_is_faster, player, _object) do

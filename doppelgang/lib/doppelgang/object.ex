@@ -157,6 +157,10 @@ defmodule Doppelgang.Object do
     monstrous: false,
     # 702.169b: a Case that's solved.
     solved: false,
+    # 701.60: whether it's suspected.
+    suspected: false,
+    # Whether only its controller knows its `chosen_type`.
+    secret: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,

@@ -206,6 +206,10 @@ defmodule Doppelgang.Casting do
                  Doppelgang.Target.spell?(object, filters, p),
                do: {extra, permanent.id}
 
+          {filters, extra, :once_each_turn} ->
+            if :top not in used(s, permanent) and Doppelgang.Target.spell?(object, filters, p),
+              do: {extra, permanent.id}
+
           # What's cast this way gains something ("that creature enters with ...").
           {filters, extra, {:gains, gains}} ->
             if Doppelgang.Target.spell?(object, filters, p), do: {extra, {:gains, gains}}
@@ -250,7 +254,8 @@ defmodule Doppelgang.Casting do
     alternative =
       for object <- State.hand(s, p),
           kind <- alternative_ways(s, p, object.card) ++ granted_ways(s, p, object),
-          not Card.land?(object.card),
+          # (702.37c: face down, a land card is a creature spell.)
+          kind == :morph or not Card.land?(object.card),
           timely_way?(s, p, object.card, kind),
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
@@ -579,6 +584,12 @@ defmodule Doppelgang.Casting do
   defp permanents_ways(s, p, %{card: card} = object) do
     for o <- Characteristics.saying(s, :cast_for),
         %{cost: cost, of: filters} = said <- o.card.cast_for,
+        # "With mana value X or less, where X is the number of time counters on ~".
+        filters =
+          if(kind = said[:counters],
+            do: [{:max_mana_value, Map.get(o.counters, kind, 0)} | filters],
+            else: filters
+          ),
         o.controller == p or said[:who] == :everyone,
         said[:during] != :your_turn or s.active == p,
         said[:during] != :first_of_their_turn or (s.active == p and none_cast?(s, p)),
@@ -1013,11 +1024,10 @@ defmodule Doppelgang.Casting do
       for o <- Characteristics.speakers(s),
           o.card.face_down,
           o.controller == p,
-          cost = face_up_cost(o),
-          cost != nil,
-          not Characteristics.has?(s, o, :cant_turn_face_up),
+          {action, cost} <- face_up_ways(s, o),
+          may_turn_face_up?(s, o),
           Mana.affordable?(Mana.special(s, o, :face_up), p, cost),
-          do: {:turn_face_up, o.id}
+          do: action
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
   end
@@ -1034,14 +1044,50 @@ defmodule Doppelgang.Casting do
         do: {:take_companion, o.id}
   end
 
-  # 702.37e: a card with morph is turned face up for its morph cost.
-  defp face_up_cost(%{card: %{face_down: true, original: %Card{morph: [_ | _] = cost}}}), do: cost
+  @doc """
+  Whether a face-down permanent can be turned face up at all ("can't be turned face up", itself or
+  as an opponent says on their own turn).
+  """
+  def may_turn_face_up?(s, o),
+    do:
+      not Characteristics.has?(s, o, :cant_turn_face_up) and
+        not (s.active != o.controller and
+               State.player_has?(s, s.active, :others_stay_face_down))
 
-  # 118.6: nil too for one with no mana cost.
-  defp face_up_cost(%{card: %{face_down: true, original: %Card{mana_cost: [_ | _]} = card}}),
-    do: if(Card.creature?(card), do: with_x(card.mana_cost, 0))
+  # The ways to turn a permanent face up, each with its cost: 702.37e, 702.168c: a card with morph or
+  # disguise for that cost, and a creature card put there face down by an effect for its mana cost
+  # too (701.40b, 701.58b). `{:turn_face_up, id, x}` with X in the cost.
+  defp face_up_ways(s, %{id: id, card: %{original: %Card{} = card}} = o) do
+    morph =
+      with [_ | _] = cost <- card.morph do
+        less = if card.morph_less, do: face_up_less(s, o, card.morph_less), else: 0
+        cost = Mana.reduce_generic(cost, less)
 
-  defp face_up_cost(_object), do: nil
+        if :X in cost,
+          do:
+            for(x <- 0..face_up_most(s, o, cost), do: {{:turn_face_up, id, x}, with_x(cost, x)}),
+          else: [{{:turn_face_up, id}, cost}]
+      else
+        _ -> []
+      end
+
+    # 118.6: none for one with no mana cost.
+    if morph == [] and card.mana_cost != [] and Card.creature?(card),
+      do: [{{:turn_face_up, id}, with_x(card.mana_cost, 0)}],
+      else: morph
+  end
+
+  defp face_up_ways(_s, _object), do: []
+
+  defp face_up_less(s, o, {:amount, amount}),
+    do: Doppelgang.Resolution.amount_for(s, o.controller, o, amount)
+
+  # The largest X its controller could pay.
+  defp face_up_most(s, o, cost) do
+    s = Mana.special(s, o, :face_up)
+
+    Enum.find(30..0//-1, 0, &Mana.affordable?(s, o.controller, with_x(cost, &1)))
+  end
 
   defp foretell_options_on_turn(%State{} = s, p) do
     if s.active == p do
@@ -1274,8 +1320,22 @@ defmodule Doppelgang.Casting do
       :any_type -> {Mana.any_type(mana), costs}
       :any_colour -> {Mana.any_colour(mana), costs}
       :colourless_as_any -> {Mana.colourless_as_any(mana), costs}
-      _ -> {mana, costs}
+      _ -> {if(any_colour_for?(s, p, object), do: Mana.any_colour(mana), else: mana), costs}
     end
+  end
+
+  # "You may spend mana as though it were mana of any color to cast Case spells" (609.4b).
+  defp any_colour_for?(s, p, object) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      o.controller == p and
+        Enum.any?(o.card.player_has, fn
+          {:any_colour_for_spells, filters} ->
+            Target.spell?(%{object | controller: p}, filters, p)
+
+          _ ->
+            false
+        end)
+    end)
   end
 
   # What casting it by this basis costs besides the cost it's cast for, or `:life_instead` of
@@ -1564,6 +1624,16 @@ defmodule Doppelgang.Casting do
         reduce: 0 do
       n -> n + Characteristics.power(s, o)
     end
+    |> max(0)
+  end
+
+  def reduction(s, p, {:total_toughness, requirement}) do
+    for(
+      o <- s.battlefield,
+      Target.matches?(s, o, requirement, p),
+      do: Characteristics.toughness(s, o)
+    )
+    |> Enum.sum()
     |> max(0)
   end
 
@@ -1919,6 +1989,7 @@ defmodule Doppelgang.Casting do
   # Whether paying the additional cost kicks it: whichever it is, or only the one of the ways
   # (`{:way, i}`, "if the modified creature was sacrificed").
   defp kicks?({:way, way}, i, _paid), do: i == way
+  defp kicks?({:bargain, _way}, _i, _paid), do: false
   defp kicks?(kicks, _i, paid), do: kicks != false and paid == 1
 
   # 702.33d: the card with the targets and the choice of modes it has if its additional cost,
@@ -2093,8 +2164,14 @@ defmodule Doppelgang.Casting do
     %{s | pending: {:foretelling, p, id, card.plot, :plot}}
   end
 
-  def start_foretell(%State{priority: p} = s, id, :face_up) do
-    cost = face_up_cost(State.permanent(s, id))
+  def start_foretell(%State{priority: p} = s, id, {:face_up, x}) do
+    {_, cost} =
+      s
+      |> face_up_ways(State.permanent(s, id))
+      |> Enum.find(&(elem(&1, 0) in [{:turn_face_up, id}, {:turn_face_up, id, x}]))
+
+    # (X is kept as the permanent's, for what it does as it's turned face up, 107.3.)
+    s = if x, do: State.update_permanent(s, id, &%{&1 | x: x}), else: s
     pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
   end
 
@@ -3319,6 +3396,8 @@ defmodule Doppelgang.Casting do
   defp enough?(s, p, {:cost, :teamwork, power}, _n, _source, _self, mana),
     do: team(s, p, power, mana) != []
 
+  defp enough?(_s, _p, {:cost, :evidence, :targets}, _n, _source, _self, _mana), do: true
+
   defp enough?(s, p, {:cost, :evidence, total}, 1, _source, self, _mana) do
     others = Enum.reject(State.player(s, p).graveyard, &(&1.id == self))
     Enum.sum(Enum.map(others, &Card.mana_value(&1.card))) >= total
@@ -3844,8 +3923,12 @@ defmodule Doppelgang.Casting do
     spell = if way in @faces, do: %{spell | card: card}, else: spell
 
     then_exile? =
-      match?({:then_exile, _, _}, object.pay) and
-        (elem(object.pay, 1) == :any or Enum.any?(elem(object.pay, 1), &(&1 in spell.card.types)))
+      case object.pay do
+        {:then_exile, {:bottom, :any}, _} -> :library_bottom
+        {:then_exile, :any, _} -> true
+        {:then_exile, types, _} -> Enum.any?(types, &(&1 in spell.card.types))
+        _ -> false
+      end
 
     spell = %{spell | controller: p, then_exile: then_exile?, max_mana_value: max}
 
@@ -4234,6 +4317,11 @@ defmodule Doppelgang.Casting do
           s =
             if kicks?(card.additional_kicks, i, paid),
               do: State.update_spell(s, id, &%{&1 | kicked: true}),
+              else: s
+
+          s =
+            if match?({:bargain, ^i}, card.additional_kicks),
+              do: State.update_spell(s, id, &%{&1 | bargained: true}),
               else: s
 
           s =
@@ -4632,9 +4720,20 @@ defmodule Doppelgang.Casting do
     left = n - Card.mana_value(card.card)
     rest = if left > 0, do: [{:cost, :evidence, left} | rest], else: rest
 
-    s
-    |> State.event({:exile_from_graveyard, p, card.card.name})
-    |> continue(p, id, rest, cost)
+    s = State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+    # 607.2a: exiled with the permanent whose ability it pays for.
+    s =
+      case Enum.find(s.stack, &(&1.id == id)) do
+        %{ability: %{source: source}} when source != nil ->
+          State.link_exile(s, source, p, card.id, false)
+
+        _ ->
+          s
+      end
+
+    s = if left > 0, do: s, else: State.event(s, {:collects_evidence, p})
+    continue(s, p, id, rest, cost)
   end
 
   def apply(
@@ -4877,12 +4976,40 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], Mana.reduce_generic(cost, 1))
   end
 
+  # "Collect evidence X, where X is the total mana value of the permanents ~ targets": no more than
+  # there's evidence for.
+  defp evident(options, s, p, id, later) do
+    if {:cost, :evidence, :targets} in later do
+      most = evidence(s, p, id)
+      targets = spell(s, id).targets
+
+      Enum.filter(options, fn
+        {:target, t} -> targets_value(s, [t | targets]) <= most
+        _ -> true
+      end)
+    else
+      options
+    end
+  end
+
+  defp evidence(s, p, id),
+    do: Enum.sum(for o <- State.player(s, p).graveyard, o.id != id, do: Card.mana_value(o.card))
+
+  defp targets_value(s, targets) do
+    Enum.sum(
+      for {:permanent, id} <- targets, o = State.permanent(s, id), do: Target.mana_value(s, o)
+    )
+  end
+
   # 601.2f-h: a spell that costs more or less for its targets can't be given one that leaves
   # its cost unpayable, whatever's chosen for those asked for after it (`later`).
   defp payable_targets(options, s, p, id, cost, asked, later) do
+    options = evident(options, s, p, id, later)
+
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
-        if TargetCost.none?(s, p) and not Enum.any?(card.cost_reductions, &if_targets?/1) do
+        if TargetCost.none?(s, p) and card.strive == [] and
+             not Enum.any?(card.cost_reductions, &if_targets?/1) do
           options
         else
           s = Mana.spending(s, spell)
@@ -4945,7 +5072,7 @@ defmodule Doppelgang.Casting do
     case Enum.find(s.stack, &(&1.id == id)) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
         less = target_reduction(s, p, card, spell.targets)
-        cost = TargetCost.with_targets(s, p, cost, spell.targets)
+        cost = TargetCost.with_targets(s, p, card, cost, spell.targets)
         s = State.update_spell(s, id, &%{&1 | target_reduced: true})
 
         s =
@@ -5071,6 +5198,13 @@ defmodule Doppelgang.Casting do
 
   # The targets are chosen: the mana is what it is with them, for the costs that must leave it
   # payable.
+  def continue(s, p, id, [{:cost, :evidence, :targets} | costs], cost) do
+    case targets_value(s, spell(s, id).targets) do
+      0 -> s |> State.event({:collects_evidence, p}) |> continue(p, id, costs, cost)
+      n -> continue(s, p, id, [{:cost, :evidence, n} | costs], cost)
+    end
+  end
+
   def continue(s, p, id, [{:cost, _, _} | _] = costs, cost) do
     {s, cost} = reduce_for_targets(s, p, id, cost)
     pay_cost(s, p, id, costs, cost)

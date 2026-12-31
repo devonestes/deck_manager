@@ -1020,13 +1020,15 @@ defmodule Doppelgang.Triggers do
   defp subject?(_s, kind, :becomes_target, %{info: %{spell: true}}, _l) when is_atom(kind),
     do: false
 
-  # "Whenever you cast a spell of the chosen type": the type its source chose as it entered.
+  # "Whenever you cast a spell of the chosen type": the type its source chose as it entered. (Or "with
+  # mana value, power, or toughness equal to the chosen number".)
   defp subject?(_s, {:spell, filters}, event, %{object: %Object{} = spell}, l)
        when event in [:cast, :cast_or_copy, :becomes_target] do
     filters =
       Enum.map(filters, fn
         :chosen_type -> {:subtypes, List.wrap(l.chosen_type)}
         :chosen -> l.chosen_type || {:any_of, []}
+        :has_chosen_number -> chosen_number(l.chosen_type)
         filter -> filter
       end)
 
@@ -1157,6 +1159,9 @@ defmodule Doppelgang.Triggers do
       o != nil and Target.matches?(s, o, requirement, l.controller, l.id)
     end)
   end
+
+  defp chosen_number({:mana_value, n}), do: {:any_number, n}
+  defp chosen_number(_), do: {:any_of, []}
 
   defp blocker?(_s, nil, _info, _l), do: true
 
@@ -1682,6 +1687,16 @@ defmodule Doppelgang.Triggers do
 
   # Damage to a permanent, by its controller then ("to a permanent you control"); a source
   # dealing damage to several of them at once triggers once (`once`).
+  # 603.2: a permanent destroyed by a spell or ability (701.8), and whose that was.
+  defp occurrences(s, {:destroyed_by, p, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        o.controller != p,
+        do: occurrence([:destroyed_by_opponent], o, %{})
+  end
+
+  defp occurrences(s, {:spell_damage, p, amount}) when s != nil,
+    do: [%{occurrence([:spell_damages_lone_target], nil, %{amount: amount}) | player: p}]
+
   defp occurrences(s, {:damage_to_permanent, p, id, target, controller, amount}) do
     damaged = permanent_or_known(s, target)
 
@@ -1897,8 +1912,14 @@ defmodule Doppelgang.Triggers do
     do: [%{occurrence([:expend], nil, %{}) | player: p}]
 
   # 701.57, 702.174.
-  defp occurrences(_s, {kind, p}) when kind in [:forages, :gives_gift],
+  defp occurrences(_s, {kind, p}) when kind in [:forages, :gives_gift, :collects_evidence],
     do: [%{occurrence([kind], nil, %{}) | player: p}]
+
+  # 719.3b: a Case solved, by its controller.
+  defp occurrences(s, {:solved, id}) do
+    for %{} = o <- [permanent_or_known(s, id)],
+        do: %{occurrence([:solves], nil, %{}) | player: o.controller}
+  end
 
   # 709.5: a door of a Room unlocked.
   # (`fully_unlocks`: the other one was unlocked already.)
@@ -2270,7 +2291,7 @@ defmodule Doppelgang.Triggers do
   # (Of several at once, one that did is enough.)
   def condition_holds?(s, %{condition: condition} = ability)
       when condition in [:subject_from_graveyard, :underpaid, :nothing_spent_on] or
-             condition == {:subject_from_graveyard, :yours} do
+             condition in [{:subject_from_graveyard, :yours}, {:subjects_from, :exile}] do
     ids = List.wrap(Map.get(ability, :subject)) ++ Map.get(ability, :subjects, [])
 
     Enum.any?(
@@ -2407,7 +2428,11 @@ defmodule Doppelgang.Triggers do
       owner: t.controller,
       controller: t.controller,
       # 107.3m: X in an enters ability is the X its permanent was cast with.
-      x: if(match?({:enters, :self, _}, t.trigger.when), do: source && source.x),
+      # (Or, turned face up for a cost with X in it, that X.)
+      x:
+        if(match?({e, :self, _} when e in [:enters, :turned_face_up], t.trigger.when),
+          do: source && source.x
+        ),
       ability: %{
         source: t.source,
         effects: t.trigger.effects,

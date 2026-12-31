@@ -215,7 +215,8 @@ defmodule Doppelgang.CardSetTest do
           {:tla, "Avatar: The Last Airbender"},
           {:spm, "Marvel's Spider-Man"},
           {:tmt, "Teenage Mutant Ninja Turtles"},
-          {:ecl, "Lorwyn Eclipsed"}
+          {:ecl, "Lorwyn Eclipsed"},
+          {:mkm, "Murders at Karlov Manor"}
         ] do
       parsed = "priv/sets/#{code}.txt" |> File.read!() |> CardSet.parse()
       assert parsed.booster == "play"
@@ -229,11 +230,21 @@ defmodule Doppelgang.CardSetTest do
   test "every card of every set is in the engine, so none is left out of the packs" do
     for id <-
           [:dft, :blb, :dsk, :mh3, :eoe, :tdm, :tla, :spm, :tmt, :ecl] ++
-            [:trk, :hob, :msh, :sos, :fra, :fin, :neo, :fdn] do
+            [:trk, :hob, :msh, :sos, :fra, :fin, :neo, :fdn, :mkm, :woe] do
       assert {id, missing(id)} == {id, []}
       {ready, all} = Environment.ready(id)
       assert ready == all
     end
+  end
+
+  test "Wilds of Eldraine is a Draft Booster with a card of its bonus sheet" do
+    parsed = "priv/sets/woe.txt" |> File.read!() |> CardSet.parse()
+    assert parsed.booster == "draft"
+    assert Enum.all?(parsed.variants, fn {_, n} -> n["enchantingTales"] == 1 end)
+    assert Environment.title(:woe) == "Wilds of Eldraine"
+    {pack, _} = CardSet.pack(Environment.set(:woe), :rand.seed_s(:exsss, 6))
+    # (Its basic land besides.)
+    assert length(pack) in 14..15
   end
 
   test "Marvel Super Heroes and Secrets of Strixhaven" do
@@ -341,6 +352,7 @@ defmodule Doppelgang.CardSetTest do
                :fra,
                :hob,
                :mh3,
+               :mkm,
                :msh,
                :neo,
                :sos,
@@ -348,7 +360,8 @@ defmodule Doppelgang.CardSetTest do
                :tdm,
                :tla,
                :tmt,
-               :trk
+               :trk,
+               :woe
              ]
 
     assert Environment.kind(:fdn) == :set

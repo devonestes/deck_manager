@@ -25,6 +25,10 @@ defmodule Doppelgang.Environment do
       title: "Modern Horizons 3",
       file: Path.expand("../../priv/sets/mh3.txt", __DIR__)
     },
+    mkm: %{
+      title: "Murders at Karlov Manor",
+      file: Path.expand("../../priv/sets/mkm.txt", __DIR__)
+    },
     neo: %{
       title: "Kamigawa: Neon Dynasty",
       file: Path.expand("../../priv/sets/neo.txt", __DIR__)
@@ -61,7 +65,11 @@ defmodule Doppelgang.Environment do
       title: "Teenage Mutant Ninja Turtles",
       file: Path.expand("../../priv/sets/tmt.txt", __DIR__)
     },
-    trk: %{title: "Star Trek", file: Path.expand("../../priv/sets/trk.txt", __DIR__)}
+    trk: %{title: "Star Trek", file: Path.expand("../../priv/sets/trk.txt", __DIR__)},
+    woe: %{
+      title: "Wilds of Eldraine",
+      file: Path.expand("../../priv/sets/woe.txt", __DIR__)
+    }
   }
 
   for {_, %{file: file}} <- @sets, do: @external_resource(file)

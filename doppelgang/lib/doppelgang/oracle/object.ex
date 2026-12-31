@@ -68,7 +68,7 @@ defmodule Doppelgang.Oracle.Object do
   @type_atoms Map.values(@types)
   @players_named [:target_player, :target_opponent, :that_player]
   @states Map.new(
-            ~w(tapped untapped attacking blocking modified equipped)a,
+            ~w(tapped untapped attacking blocking modified equipped enchanted suspected)a,
             &{Atom.to_string(&1), &1}
           )
           # 708.2.

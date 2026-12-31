@@ -58,6 +58,7 @@ defmodule Doppelgang.Oracle.Conditions do
     "untapped" => :untapped,
     "saddled" => :saddled,
     "solved" => :solved,
+    "suspected" => :suspected,
     "attacking" => :attacking,
     "modified" => :modified,
     "prepared" => :prepared
@@ -188,6 +189,8 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you cast it", :cast},
            # 601.2a, 603.6a: of what the ability triggered on.
            {"they entered or were cast from a graveyard", :subject_from_graveyard},
+           {"one or more of them entered from exile or was cast from exile",
+            {:subjects_from, :exile}},
            {"no mana was spent to cast it", :nothing_spent_on},
            {"{C} was spent to cast it", {:colour_spent_on, :C}},
            {"{C} wasn't spent to cast it", {:not, {:colour_spent_on, :C}}},
@@ -411,6 +414,7 @@ defmodule Doppelgang.Oracle.Conditions do
         [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
         [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
         [{:word, "equipped"} | rest] -> {{:fits, [:equipped]}, rest}
+        [{:word, "suspected"} | rest] -> {:suspected, rest}
         _ -> {nil, tokens}
       end
 
@@ -1092,6 +1096,64 @@ defmodule Doppelgang.Oracle.Conditions do
   # "as long as it's untapped": "it" is the permanent with the ability.
   defp clause_of([{:word, "it's"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
+
+  # "Three or more sources you controlled dealt damage this turn."
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :source}},
+         {:word, "you"},
+         {:word, "controlled"},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:sources_dealt_at_least, n}, rest}
+
+  # "Three or more creature cards were put into graveyards from anywhere this turn."
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:type, type},
+         {:plural, {:noun, :card}},
+         {:word, "were"},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "graveyards"},
+         {:word, "from"},
+         {:word, "anywhere"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:happened, [{:to_graveyard, {:cards, [type]}, %{whose: :any}}], n}, rest}
+
+  # "You've cast four or more instant and/or sorcery spells this turn."
+  defp clause_of([
+         {:word, "you've"},
+         {:word, "cast"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:type, a},
+         {:word, "or"},
+         {:type, b},
+         {:plural, {:noun, :spell}},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do:
+         {:ok, {:happened, [{:cast, {:spell, [{:types, [a, b]}, {:controller, :you}]}, %{}}], n},
+          rest}
+
+  # "~ attacked this combat."
+  defp clause_of([:self, {:word, "attacked"}, {:word, "this"}, {:word, "combat"} | rest]),
+    do: {:ok, {:source_is, :attacked}, rest}
 
   # 702.171b: "whenever this creature attacks while saddled": the source is.
   defp clause_of([{:word, "saddled"} | rest]), do: {:ok, {:source_is, :saddled}, rest}

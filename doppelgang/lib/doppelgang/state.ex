@@ -470,6 +470,18 @@ defmodule Doppelgang.State do
   def life_gained(s, player),
     do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
 
+  @doc "The life `player` lost this turn: from damage, paying it or losing it."
+  def life_lost(s, player) do
+    for event <- this_turn(s), reduce: 0 do
+      total ->
+        case event do
+          {kind, ^player, n} when kind in [:lose_life, :pay_life] -> total + n
+          {kind, _, {:player, ^player}, n} when kind in [:damage, :combat_damage] -> total + n
+          _ -> total
+        end
+    end
+  end
+
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
 
@@ -601,14 +613,26 @@ defmodule Doppelgang.State do
           id -> with %{controller: p} <- permanent(s, id), do: p
         end
 
+      # Only while something holds.
       true ->
-        nil
+        Enum.find_value(o.card.player_has, fn
+          {:if, condition, ^flag} ->
+            if Doppelgang.Condition.holds?(s, condition, o.controller, o), do: o.controller
+
+          _ ->
+            nil
+        end)
     end
   end
 
   @doc "119.4, 119.8: whether `p` can pay `n` life: they have it, and their life total can change."
   def can_pay_life?(_s, _p, n) when n <= 0, do: true
-  def can_pay_life?(s, p, n), do: player(s, p).life >= n and not player_has?(s, p, :life_locked)
+
+  def can_pay_life?(s, p, n) do
+    # (Or that many cards from the library, as `Doppelgang.Events` pays it then.)
+    (player(s, p).life >= n and not player_has?(s, p, :life_locked)) or
+      (player_has?(s, p, :pays_life_with_library) and length(player(s, p).library) >= n)
+  end
 
   @doc "The players `p` may attack: the other players in the game."
   def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
@@ -1005,6 +1029,8 @@ defmodule Doppelgang.State do
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
         solved: false,
+        suspected: false,
+        secret: false,
         put_by: nil,
         spliced: [],
         choose_host: false,
@@ -1334,9 +1360,42 @@ defmodule Doppelgang.State do
     do: s |> update_player(p, &%{&1 | energy: &1.energy - n}) |> event({:energy, p, -n})
 
   @doc "708.8: `p` turns the face-down permanent `id` face up: it has its card's characteristics again."
-  def turn_face_up(s, p, id) do
+  def turn_face_up(s, p, id, x \\ nil) do
     card = permanent(s, id).card.original
-    s |> update_permanent(id, &%{&1 | card: card}) |> event({:turn_face_up, p, card.name, id})
+    s = update_permanent(s, id, &%{&1 | card: card, x: x || &1.x})
+    o = permanent(s, id)
+
+    # 614.1e: "as it's turned face up, put a counter on it".
+    s =
+      for {kind, n} <- x_counters(card.turned_up_with, o, s, o.controller), reduce: s do
+        s -> add_counters(s, id, kind, n, o.controller)
+      end
+
+    event(s, {:turn_face_up, p, card.name, id})
+  end
+
+  @doc """
+  701.60: the permanent `id` becomes suspected, with menace and unable to block for as long as it
+  is (once: one that's suspected already, or can't be, stays as it is), or no longer is.
+  """
+  def suspect(s, id) do
+    o = permanent(s, id)
+
+    if o.suspected or Characteristics.has?(s, o, :cant_be_suspected),
+      do: s,
+      else:
+        s
+        |> update_permanent(id, &%{&1 | suspected: true})
+        |> add_effect(id, %{
+          keywords: [:menace, :cant_block],
+          until: :indefinite,
+          suspected: true
+        })
+  end
+
+  def unsuspect(s, id) do
+    s = update_permanent(s, id, &%{&1 | suspected: false})
+    %{s | effects: Enum.reject(s.effects, &(&1.object == id and is_map_key(&1, :suspected)))}
   end
 
   @doc "402.2: `p`'s maximum hand size: seven, or what the latest permanent of theirs says."

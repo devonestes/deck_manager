@@ -796,6 +796,10 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w} | rest]) when w in ["forage", "forages"],
     do: {:ok, {:acts, [:forages], %{}}, rest}
 
+  # 701.59.
+  defp verb([{:word, w}, {:word, "evidence"} | rest]) when w in ["collect", "collects"],
+    do: {:ok, {:acts, [:collects_evidence], %{}}, rest}
+
   defp verb([{:word, w}, {:word, "a"}, {:word, "gift"} | rest]) when w in ["give", "gives"],
     do: {:ok, {:acts, [:gives_gift], %{}}, rest}
 
@@ -1293,6 +1297,13 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w}, {:word, "returned"}, {:word, "to"}, {:word, "hand"} | rest])
        when w in ["is", "are"],
        do: {:ok, :returned_to_hand, rest}
+
+  # "Is dealt 3 or more damage".
+  defp verb([{:word, w}, {:word, "dealt"}, {:number, n}, {:word, "or"}, {:word, "more"} | rest])
+       when w in ["is", "are"] and is_integer(n) do
+    with {:ok, {:dealt_damage, kind}, rest} <- verb([{:word, w}, {:word, "dealt"} | rest]),
+         do: {:ok, {:dealt_damage, {kind, n}}, rest}
+  end
 
   defp verb([{:word, w}, {:word, "dealt"} | rest]) when w in ["is", "are"] do
     case damage(rest) do
