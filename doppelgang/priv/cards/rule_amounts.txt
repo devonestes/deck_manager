@@ -1,0 +1,254 @@
+# Amounts wherever a number may stand (Doppelgang.Oracle.Amount): a few cards of every kind.
+Severed Strands {1}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+You gain life equal to the sacrificed creature's toughness. Destroy target creature an opponent controls.
+
+Soul's Grace {1}{W}
+Instant
+You gain life equal to target creature's power.
+
+Predator's Rapport {2}{G}
+Instant
+Choose target creature you control. You gain life equal to that creature's power plus its toughness.
+
+Eldritch Pact {6}{B}
+Sorcery
+Target player draws X cards and loses X life, where X is the number of cards in their graveyard.
+
+Heed the Mists {3}{U}{U}
+Sorcery — Arcane
+Mill a card, then draw cards equal to the milled card's mana value.
+
+Maro {2}{G}{G}
+Creature — Elemental */*
+Maro's power and toughness are each equal to the number of cards in your hand.
+
+Lord of Extinction {3}{B}{G}
+Creature — Elemental */*
+Lord of Extinction's power and toughness are each equal to the number of cards in all graveyards.
+
+Beast of Burden {6}
+Artifact Creature — Golem */*
+Beast of Burden's power and toughness are each equal to the number of creatures on the battlefield.
+
+Kor Spiritdancer {1}{W}
+Creature — Kor Wizard 0/2
+This creature gets +2/+2 for each Aura attached to it.
+Whenever you cast an Aura spell, you may draw a card.
+
+Academy Elite {3}{U}
+Creature — Human Wizard 0/0
+This creature enters with X +1/+1 counters on it, where X is the number of instant and sorcery cards in all graveyards.
+{2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card.
+
+Malakir Blood-Priest {1}{B}
+Creature — Vampire Cleric 2/1
+When this creature enters, each opponent loses X life and you gain X life, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
+
+Spoils of Adventure {4}{W}{U}
+Instant
+This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
+You gain 3 life and draw three cards.
+
+Canoptek Scarab Swarm {4}
+Artifact Creature — Insect 1/1
+Flying
+Feeder Mandibles — When this creature enters, exile target player's graveyard. For each artifact or land card exiled this way, create a 1/1 colorless Insect artifact creature token with flying.
+
+Phthisis {3}{B}{B}{B}{B}
+Sorcery
+Destroy target creature. Its controller loses life equal to its power plus its toughness.
+Suspend 5—{1}{B} (Rather than cast this card from your hand, you may pay {1}{B} and exile it with five time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+
+Lay Down Arms {W}
+Sorcery
+Exile target creature with mana value less than or equal to the number of Plains you control. Its controller gains 3 life.
+
+Storm Entity {1}{R}
+Creature — Elemental 1/1
+Haste
+This creature enters with a +1/+1 counter on it for each other spell cast this turn.
+
+Wound Reflection {5}{B}
+Enchantment
+At the beginning of each end step, each opponent loses life equal to the life they lost this turn. (Damage causes loss of life.)
+
+Tip the Scales {2}{B}
+Sorcery
+Sacrifice a creature. When you do, all creatures get -X/-X until end of turn, where X is the sacrificed creature's toughness.
+
+Rite of Consumption {1}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Rite of Consumption deals damage equal to the sacrificed creature's power to target player or planeswalker. You gain life equal to the damage dealt this way.
+
+Growth Cycle {1}{G}
+Instant
+Target creature gets +3/+3 until end of turn. It gets an additional +2/+2 until end of turn for each card named Growth Cycle in your graveyard.
+
+Gerrard Capashen {3}{W}{W}
+Legendary Creature — Human Soldier 3/4
+At the beginning of your upkeep, you gain 1 life for each card in target opponent's hand.
+{3}{W}: Tap target creature. Activate only if Gerrard Capashen is attacking.
+
+Rackling {4}
+Artifact Creature — Phyrexian Construct 2/2
+At the beginning of each opponent's upkeep, this creature deals X damage to that player, where X is 3 minus the number of cards in their hand.
+
+Joven and Chandler {2}{R}{R}{R}
+Legendary Creature — Human Rogue 3/3
+Whenever an artifact is put into a graveyard from the battlefield, put a number of +1/+1 counters equal to that artifact's mana value on Joven and Chandler.
+{R}{R}{R}, {T}: Gain control of target artifact until end of turn. Untap it. It gains haste until end of turn.
+
+Borrowing 100,000 Arrows {2}{U}
+Sorcery
+Draw a card for each tapped creature target opponent controls.
+
+Rampage of the Clans {3}{G}
+Instant
+Destroy all artifacts and enchantments. For each permanent destroyed this way, its controller creates a 3/3 green Centaur creature token.
+
+Price of Progress {1}{R}
+Instant
+Price of Progress deals damage to each player equal to twice the number of nonbasic lands that player controls.
+
+Marshaling the Troops {1}{G}
+Sorcery
+Tap any number of untapped creatures you control. You gain 4 life for each creature tapped this way.
+
+Engulf the Shore {3}{U}
+Instant
+Return to their owners' hands all creatures with toughness less than or equal to the number of Islands you control.
+
+Monstrous Onslaught {3}{G}{G}
+Sorcery
+Monstrous Onslaught deals X damage divided as you choose among any number of target creatures, where X is the greatest power among creatures you control as you cast this spell.
+
+Bighorner Rancher {4}{G}
+Creature — Human Ranger 2/5
+Vigilance
+{T}: Add an amount of {G} equal to the greatest power among creatures you control.
+Sacrifice this creature: You gain life equal to the greatest toughness among other creatures you control.
+
+Pure Reflection {2}{W}
+Enchantment
+Whenever a player casts a creature spell, destroy all Reflections. Then that player creates an X/X white Reflection creature token, where X is the mana value of that spell.
+
+Eumidian Hatchery
+Land
+{T}, Pay 1 life: Add {B}. Put a hatchling counter on this land.
+When this land is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1/1 black Insect creature token with flying.
+
+Karma {2}{W}{W}
+Enchantment
+At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.
+
+Geralf, Visionary Stitcher {2}{U}
+Legendary Creature — Human Wizard 1/4
+Zombies you control have flying.
+{U}, {T}, Sacrifice another nontoken creature: Create an X/X blue Zombie creature token, where X is the sacrificed creature's toughness.
+
+Ruthless Technomancer {3}{B}
+Creature — Human Wizard 2/4
+When this creature enters, you may sacrifice another creature you control. If you do, create a number of Treasure tokens equal to that creature's power.
+{2}{B}, Sacrifice X artifacts: Return target creature card with power X or less from your graveyard to the battlefield. X can't be 0.
+
+Access Denied {3}{U}{U}
+Instant
+Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.
+
+Mind Sludge {4}{B}
+Sorcery
+Target player discards a card for each Swamp you control.
+
+Information Dealer {1}{U}
+Creature — Human Wizard 1/1
+{T}: Look at the top X cards of your library, where X is the number of Wizards on the battlefield, then put them back in any order.
+
+Hellhole Rats {2}{B}{R}
+Creature — Rat 2/2
+Haste
+When this creature enters, target player discards a card. This creature deals damage to that player equal to that card's mana value.
+
+Flame Burst {1}{R}
+Instant
+Flame Burst deals X damage to any target, where X is 2 plus the number of cards named Flame Burst in all graveyards.
+
+Fettergeist {2}{U}
+Creature — Spirit 3/4
+Flying
+At the beginning of your upkeep, sacrifice this creature unless you pay {1} for each other creature you control.
+
+Flunk {1}{B}
+Instant
+Target creature gets -X/-X until end of turn, where X is 7 minus the number of cards in that creature's controller's hand.
+
+Kaya's Wrath {W}{W}{B}{B}
+Sorcery
+Destroy all creatures. You gain life equal to the number of creatures you controlled that were destroyed this way.
+
+Song of Blood {1}{R}
+Sorcery
+Mill four cards. Whenever a creature attacks this turn, it gets +1/+0 until end of turn for each creature card put into your graveyard this way.
+
+Death's Approach {B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets -X/-X, where X is the number of creature cards in its controller's graveyard.
+
+Kavu Lair {2}{G}
+Enchantment
+Whenever a creature with power 4 or greater enters, its controller draws a card.
+
+Poisonbelly Ogre {4}{B}
+Creature — Ogre Warrior 3/3
+Whenever another creature enters, its controller loses 1 life.
+
+Bellowing Fiend {4}{B}
+Creature — Spirit 3/3
+Flying
+Whenever this creature deals damage to a creature, this creature deals 3 damage to that creature's controller and 3 damage to you.
+
+Essence Backlash {2}{U}{R}
+Instant
+Counter target creature spell. Essence Backlash deals damage equal to that spell's power to its controller.
+
+Sliver Legion {W}{U}{B}{R}{G}
+Legendary Creature — Sliver 7/7
+All Sliver creatures get +1/+1 for each other Sliver on the battlefield.
+
+Plated Sliver {W}
+Creature — Sliver 1/1
+All Sliver creatures get +0/+1.
+
+Blessing of the Nephilim {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 for each of its colors.
+
+Builder's Bane {X}{X}{R}
+Sorcery
+Destroy X target artifacts. Builder's Bane deals damage to each player equal to the number of artifacts they controlled that were put into a graveyard this way.
+
+Humility {2}{W}{W}
+Enchantment
+All creatures lose all abilities and have base power and toughness 1/1.
+
+Victual Sliver {G}{W}
+Creature — Sliver 2/2
+All Slivers have "{2}, Sacrifice this permanent: You gain 4 life."
+
+Mana Cannons {2}{R}
+Enchantment
+Whenever you cast a multicolored spell, this enchantment deals X damage to any target, where X is the number of colors that spell is.
+
+Karn's Touch {U}{U}
+Instant
+Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn. (It retains its abilities.)
+
+Battle at the Helvault {4}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — For each player, exile up to one target non-Saga, nonland permanent that player controls until this Saga leaves the battlefield.
+III — Create Avacyn, a legendary 8/8 white Angel creature token with flying, vigilance, and indestructible.

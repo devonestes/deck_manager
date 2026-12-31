@@ -2161,6 +2161,9 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:plus, n, more}}, object, s, p),
     do: n + entering_amount({:amount, more}, object, s, p)
 
+  defp entering_amount({:amount, {:times, n, more}}, object, s, p),
+    do: n * entering_amount({:amount, more}, object, s, p)
+
   defp entering_amount({:amount, :greatest_exiled_mana_value}, _object, s, _p) do
     for {_, player} <- s.players, o <- player.exile, reduce: 0 do
       most -> max(most, Doppelgang.Card.mana_value(o.card))
@@ -2198,6 +2201,10 @@ defmodule Doppelgang.State do
       &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
     )
   end
+
+  # Any other amount, of the game as it is before it enters.
+  defp entering_amount({:amount, amount}, object, s, p),
+    do: Doppelgang.Resolution.amount_for(s, p, object, amount)
 
   defp entering_amount(n, _object, _s, _p), do: n
 

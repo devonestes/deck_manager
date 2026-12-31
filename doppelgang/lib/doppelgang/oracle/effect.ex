@@ -1800,6 +1800,13 @@ defmodule Doppelgang.Oracle.Effect do
        when whose in ["permanent's", "creature's"],
        do: {:ok, {:ref, :its_controller}, rest}
 
+  defp recipient([{:word, "its"}, {:word, "controller"} | rest]),
+    do: {:ok, {:ref, :its_controller}, rest}
+
+  defp recipient([{:word, "the"}, {:word, whose}, {:word, "controller"} | rest])
+       when whose in ["permanent's", "creature's", "artifact's", "land's"],
+       do: {:ok, {:ref, :its_controller}, rest}
+
   # 506.3: the player or planeswalker the creature attacks: the subject of the trigger
   # ("that creature is attacking") or the source ("it's attacking").
   defp recipient([

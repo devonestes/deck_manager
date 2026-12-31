@@ -150,6 +150,9 @@ defmodule Doppelgang.Characteristics do
     {amount.(:power, power), amount.(:toughness, toughness)}
   end
 
+  defp cda_amount(game, o, {:tally, amount}),
+    do: Doppelgang.Tally.count(only(game, &changes_types?/1), o, amount)
+
   defp cda_amount(game, o, {:plus, n, amount}), do: n + cda_amount(game, o, amount)
 
   defp cda_amount(game, o, {:card_types_among, :graveyard}),
@@ -351,12 +354,25 @@ defmodule Doppelgang.Characteristics do
   defp base(game, o, effects, printed) do
     Enum.reduce(effects, printed, fn
       # "~'s base power is equal to the number of cards in your hand", as it is at any time.
-      %{base_power: amount}, {_, t} -> {cda_amount(game, o, amount), t}
+      %{base_power: amount}, {_, t} ->
+        {cda_amount(game, o, amount), t}
+
       # ("Base toughness 1": the other as it was.)
-      %{base: {nil, t}}, {p, _} -> {p, t}
-      %{base: {p, nil}}, {_, t} -> {p, t}
-      %{base: base}, _ -> base
-      _, acc -> acc
+      %{base: {nil, t}}, {p, _} ->
+        {p, t}
+
+      %{base: {p, nil}}, {_, t} ->
+        {p, t}
+
+      # 202.3: "each equal to its mana value".
+      %{base: {:mana_value, :mana_value}}, _ ->
+        List.to_tuple(List.duplicate(Doppelgang.Target.mana_value(game, o), 2))
+
+      %{base: base}, _ ->
+        base
+
+      _, acc ->
+        acc
     end)
   end
 
@@ -564,12 +580,11 @@ defmodule Doppelgang.Characteristics do
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
-    # ..."), by printed type or subtype.
+    # ..."), or take them away ("all creatures lose all abilities").
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
-          %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype, :all_type, :your_creatures, :matching],
-          Map.has_key?(static, :abilities),
+          %{affects: {_kind, _} = affects} = static <- statics,
+          Map.has_key?(static, :abilities) or Map.has_key?(static, :loses_abilities),
           o <- battlefield,
           affects?(game, a, affects, o),
           do: o.id
@@ -1114,6 +1129,11 @@ defmodule Doppelgang.Characteristics do
   # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
   # controller's permanents that are one now (`layer4/2`).
+  defp per_card(%{per_card: {:tally, amount}} = static, game, a) do
+    n = Doppelgang.Tally.count(only(game, &changes_types?/1), a, amount)
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
     n =
       for {_, player} <- game.players,
@@ -1287,6 +1307,22 @@ defmodule Doppelgang.Characteristics do
 
   # "Gets +1/+1 for each Aura and Equipment attached to it": times what's attached to the
   # permanent it gets it.
+  # 105.2: "for each of its colors" (613: layer 5 is before this one).
+  defp per_attached(%{per_attached: :colours} = static, game, o) do
+    n = length(colours(only(game, &sets_colours?/1), o))
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each +1/+1 counter on it."
+  defp per_attached(%{per_attached: {:counters, kind}} = static, _game, o) do
+    n =
+      if kind == :any,
+        do: o.counters |> Map.values() |> Enum.sum(),
+        else: Map.get(o.counters, kind, 0)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_attached(%{per_attached: subtypes} = static, game, o) do
     n =
       Enum.count(

@@ -125,6 +125,10 @@ defmodule Doppelgang.Oracle.Description do
     end
   end
 
+  @own_mana_value for word <-
+                        ~w(power and toughness each equal to its mana value),
+                      do: {:word, word}
+
   defp quality(d, [
          {:word, "base"},
          {:word, "power"},
@@ -134,6 +138,16 @@ defmodule Doppelgang.Oracle.Description do
        ])
        when is_integer(p) and is_integer(t),
        do: {:ok, %{d | base: {p, t}}, rest}
+
+  # 202.3: "with (base) power and toughness each equal to its mana value", whatever that is.
+  defp quality(d, [{:word, stat} | _] = tokens) when stat in ["base", "power"] do
+    tokens = Enum.reject(Enum.take(tokens, 5), &(&1 == {:word, "base"})) ++ Enum.drop(tokens, 5)
+
+    if List.starts_with?(tokens, @own_mana_value),
+      do:
+        {:ok, %{d | base: {:mana_value, :mana_value}}, Enum.drop(tokens, length(@own_mana_value))},
+      else: :error
+  end
 
   defp quality(d, [{:keyword, k} | rest]), do: {:ok, keyword(d, k), rest}
 

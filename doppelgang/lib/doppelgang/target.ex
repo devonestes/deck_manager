@@ -114,6 +114,17 @@ defmodule Doppelgang.Target do
     p != game.active and count.(p) > count.(game.active)
   end
 
+  # Filters on a number of it.
+  @sizes [
+    :max_power,
+    :min_power,
+    :max_toughness,
+    :min_toughness,
+    :max_mana_value,
+    :min_mana_value,
+    :mana_value
+  ]
+
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
   spell or ability on the stack the target is for, if it's there yet: 115.5,
@@ -623,6 +634,16 @@ defmodule Doppelgang.Target do
     end)
   end
 
+  # "With power less than or equal to the number of Islands you control".
+  defp amount(game, amount, source, caster) do
+    source =
+      source &&
+        (State.permanent(game, source) || get_in(game.last_known, [source, :object]) ||
+           Enum.find(game.stack, &(&1.id == source)))
+
+    Doppelgang.Resolution.amount_for(game, caster, source, amount)
+  end
+
   # "With mana value less than or equal to ~'s power": the source's power now, or as it last
   # existed on the battlefield (608.2h).
   defp resolved_filters(game, filters, source, caster) do
@@ -676,6 +697,10 @@ defmodule Doppelgang.Target do
           end)
 
         {:max_mana_value, there}
+
+      # Any other amount.
+      {kind, {:amount, amount}} when kind in @sizes ->
+        {kind, amount(game, amount, source, caster)}
 
       {:mana_value, {:source_counters, kind}} ->
         {:mana_value, source_counters(game, source, kind)}
@@ -1163,7 +1188,15 @@ defmodule Doppelgang.Target do
   def with_x(requirement, _n), do: requirement
 
   defp filter_with_x({kind, :x}, n)
-       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness] or
+       when kind in [
+              :mana_value,
+              :max_mana_value,
+              :min_mana_value,
+              :max_toughness,
+              :min_toughness,
+              :max_power,
+              :min_power
+            ] or
               kind == :total_mana_value,
        do: {kind, n}
 
@@ -1174,6 +1207,18 @@ defmodule Doppelgang.Target do
   defp filter_with_x(filter, _n), do: filter
 
   # "Creatures and nonbasic lands": the filters of one of the kinds hold.
+  defp holds?(game, o, {kind, {:amount, amount}}, caster, source) when kind in @sizes,
+    do: holds?(game, o, {kind, amount(game, amount, source, caster)}, caster, source)
+
+  # (Those `resolved_filters/4` knows.)
+  defp holds?(game, o, {:max_mana_value, amount}, caster, source)
+       when amount == :life_gained or (is_tuple(amount) and elem(amount, 0) == :count) do
+    [{:max_mana_value, n}] =
+      resolved_filters(game, [{:max_mana_value, amount}], source, caster)
+
+    mana_value(game, o) <= n
+  end
+
   defp holds?(game, o, {:any_of, groups}, caster, source),
     do:
       Enum.any?(groups, fn filters -> Enum.all?(filters, &holds?(game, o, &1, caster, source)) end)

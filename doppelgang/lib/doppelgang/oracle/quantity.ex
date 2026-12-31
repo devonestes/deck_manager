@@ -105,7 +105,7 @@ defmodule Doppelgang.Oracle.Quantity do
   things.
   """
 
-  alias Doppelgang.Oracle.{Lexer, Object, Trigger, Words}
+  alias Doppelgang.Oracle.{Amount, Lexer, Object, Trigger, Words}
 
   # Optional additional costs that may be paid any number of times (`Object.paid`).
   @paid_costs %{"squad" => :squad}
@@ -114,6 +114,88 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # 110.4b: a permanent card (the engine has no battles).
   @permanent_types [:artifact, :creature, :enchantment, :land, :planeswalker]
+
+  # Amounts said in fixed words.
+  @phrases [
+    # (903: there are no commanders here.)
+    {"the greatest mana value of a commander you own on the battlefield or in the command zone",
+     0},
+    {"the mana value of a commander you own on the battlefield or in the command zone", 0},
+    {"the greatest mana value among your commanders", 0},
+    {"the excess damage dealt this way", :excess_damage},
+    {"the amount of excess damage dealt this way", :excess_damage},
+    {"the amount of {E} you have", :energy},
+    {"the total number of cards in all players' hands",
+     {:sum, {:hand_cards, :any}, {:as_player, :opponent, {:hand_cards, :any}}}},
+    {"the number of cards in the hand of the opponent with the most cards in hand",
+     {:as_player, :opponent, {:hand_cards, :any}}},
+    {"the highest life total among all players",
+     {:max, :life_total, {:as_player, :opponent, :life_total}}},
+    {"the damage dealt this way", {:total_this_way, :damage}},
+    {"the amount of damage dealt this way", {:total_this_way, :damage}},
+    {"the life gained this way", {:total_this_way, :life_gained}},
+    {"the amount of life gained this way", {:total_this_way, :life_gained}},
+    {"the greatest number of cards a player discarded this way", {:most_this_way, :discard}},
+    {"the damage dealt to you this turn", :damage_taken},
+    {"the amount of damage dealt to you this turn", :damage_taken},
+    {"the life you've lost this turn", :life_lost},
+    {"the life you lost this turn", :life_lost},
+    {"the amount of life you've lost this turn", :life_lost},
+    {"the amount of life you lost this turn", :life_lost},
+    {"the amount of life you've gained this turn", :life_gained},
+    {"the amount of mana spent to cast it", {:mana_spent, :subject}}
+  ]
+
+  # What's counted in fixed words. (102.2: with two players, one opponent.)
+  @counted [
+    {"time you've cast a commander from the command zone this game", 0},
+    {"times you've cast a commander from the command zone this game", 0},
+    {"times you've cast your commander from the command zone this game", 0},
+    {"cards exiled with it", :exiled_with},
+    {"card exiled with it", :exiled_with},
+    {"cards exiled with ~", :exiled_with},
+    {"card exiled with ~", :exiled_with},
+    {"tokens you created this turn", :tokens_created},
+    {"token you created this turn", :tokens_created},
+    {"1 life you gained this turn", :life_gained},
+    {"1 life you've gained this turn", :life_gained},
+    {"1 life you lost this turn", :life_lost},
+    {"1 life you've lost this turn", :life_lost},
+    {"poison counter your opponents have", :opponents_poison},
+    {"poison counters your opponents have", :opponents_poison},
+    {"opponents you have", 1},
+    {"opponent you have", 1},
+    # 700.5: what devotion counts.
+    {"white mana symbol in the mana costs of permanents you control", {:devotion, :W}},
+    {"white mana symbols in the mana costs of permanents you control", {:devotion, :W}},
+    {"blue mana symbol in the mana costs of permanents you control", {:devotion, :U}},
+    {"blue mana symbols in the mana costs of permanents you control", {:devotion, :U}},
+    {"black mana symbol in the mana costs of permanents you control", {:devotion, :B}},
+    {"black mana symbols in the mana costs of permanents you control", {:devotion, :B}},
+    {"red mana symbol in the mana costs of permanents you control", {:devotion, :R}},
+    {"red mana symbols in the mana costs of permanents you control", {:devotion, :R}},
+    {"green mana symbol in the mana costs of permanents you control", {:devotion, :G}},
+    {"green mana symbols in the mana costs of permanents you control", {:devotion, :G}},
+    {"cards in all graveyards with the same name as ~", :namesakes_in_graveyards},
+    {"cards named ~ in all graveyards", :namesakes_in_graveyards},
+    {"card named ~ in all graveyards", :namesakes_in_graveyards},
+    {"card named ~ in each graveyard", :namesakes_in_graveyards},
+    {"cards named ~ in your graveyard", :namesakes_in_graveyard},
+    {"card named ~ in your graveyard", :namesakes_in_graveyard}
+  ]
+
+  # 700.8.
+  @party for creature <- ["creature", "creatures"],
+             do: {Lexer.lex("#{creature} in your party"), {:party, :you}}
+
+  @phrase_tokens for {text, term} <- @phrases, do: {Lexer.lex(text), term}
+  @counted_tokens for {text, term} <- @counted, do: {Lexer.lex(text), term}
+
+  defp phrase(tokens, phrases) do
+    Enum.find_value(phrases, :error, fn {said, term} ->
+      if List.starts_with?(tokens, said), do: {:ok, term, Enum.drop(tokens, length(said))}
+    end)
+  end
 
   @doc "The amount at the start of `tokens`, and the tokens after it."
   @spec parse([Lexer.token()]) :: {:ok, term(), [Lexer.token()]} | :error
@@ -247,6 +329,14 @@ defmodule Doppelgang.Oracle.Quantity do
 
   def parse([{:word, "your"}, {:word, "devotion"}, {:word, "to"}, {:colour, c} | rest]),
     do: {:ok, {:devotion, c}, rest}
+
+  # What an amount is of, left open (`Doppelgang.Oracle.Amount`).
+  def parse([{:said, {:term, term}} | rest]), do: {:ok, term, rest}
+
+  def parse([{:said, who} | rest]) do
+    with {:ok, measure, rest} <- Amount.measure(rest),
+         do: {:ok, {:measure, measure, {:said, who}}, rest}
+  end
 
   def parse([:self, {:word, "'s"}, {:word, "power"} | rest]), do: {:ok, :source_power, rest}
 
@@ -629,7 +719,33 @@ defmodule Doppelgang.Oracle.Quantity do
   def parse([{:word, "the"}, {:word, "total"}, {:word, "number"}, {:word, "of"} | rest]),
     do: count(rest)
 
-  def parse(_tokens), do: :error
+  # "Three times ~'s power", "4 minus the number of cards in their hand" (107.1b).
+  def parse([{:number, n}, {:word, "times"} | rest]) when is_integer(n) do
+    with {:ok, q, rest} <- parse(rest), do: {:ok, {:times, n, q}, rest}
+  end
+
+  def parse([{:number, n}, {:word, "minus"} | rest]) when is_integer(n) do
+    with {:ok, q, rest} <- parse(rest), do: {:ok, {:plus, n, {:times, -1, q}}, rest}
+  end
+
+  # 208.1: "the total toughness of creatures you control".
+  def parse([{:word, "the"}, {:word, "total"}, {:word, "toughness"}, {:word, "of"} | rest]),
+    do: greatest(:total_toughness, rest)
+
+  # "The total power of the creatures sacrificed this way", "the greatest mana value among cards
+  # discarded this way".
+  def parse([{:word, "the"}, {:word, most} | rest]) when most in ["total", "greatest"] do
+    with {:ok, measure, [{:word, of} | rest]} when of in ["of", "among"] <- Amount.measure(rest),
+         rest = with([{:word, "the"} | rest] <- rest, do: rest),
+         {:ok, {:done_this_way, _, _} = done, rest} <- happened_so(rest) do
+      {:ok, {:measured_this_way, if(most == "total", do: :total, else: :most), measure, done},
+       rest}
+    else
+      _ -> :error
+    end
+  end
+
+  def parse(tokens), do: phrase(tokens, @phrase_tokens)
 
   @doc "The amount `text` (or tokens) is, all of it, or :error."
   @spec read(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
@@ -649,6 +765,13 @@ defmodule Doppelgang.Oracle.Quantity do
   def read(tokens), do: read_whole(tokens)
 
   defp read_whole(tokens) do
+    case phrase(tokens, @phrase_tokens) do
+      {:ok, q, []} -> {:ok, q}
+      _ -> read_parsed(tokens)
+    end
+  end
+
+  defp read_parsed(tokens) do
     case parse(tokens) do
       {:ok, q, []} ->
         {:ok, q}
@@ -1268,16 +1391,16 @@ defmodule Doppelgang.Oracle.Quantity do
 
   # "Card discarded this way": the events of that kind since the spell or ability began to
   # resolve.
-  defp count_more([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+  defp count_more([card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest] = tokens)
        when card in [{:noun, :card}, {:plural, {:noun, :card}}] do
     with {:ok, events, false, 1} <-
            Trigger.happened([{:word, "you"}, {:word, verb}, {:word, "a"}, {:noun, :card}]),
          do: {:ok, {:this_way, events}, rest},
-         else: (_ -> :error)
+         else: (_ -> happened_so(tokens))
   end
 
   # "Nonland card discarded this way".
-  defp count_more([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest])
+  defp count_more([kind, card, {:word, verb}, {:word, "this"}, {:word, "way"} | rest] = tokens)
        when card in [{:noun, :card}, {:plural, {:noun, :card}}] and elem(kind, 0) in [:type, :non] do
     with {:ok, events, false, 1} <-
            Trigger.happened([
@@ -1288,7 +1411,7 @@ defmodule Doppelgang.Oracle.Quantity do
              {:noun, :card}
            ]),
          do: {:ok, {:this_way, events}, rest},
-         else: (_ -> :error)
+         else: (_ -> happened_so(tokens))
   end
 
   # With two players, the opponent if you attacked them, not only a planeswalker of theirs, this
@@ -1315,10 +1438,225 @@ defmodule Doppelgang.Oracle.Quantity do
        do: {:ok, {:if, happened("an opponent lost life"), 1}, rest}
 
   defp count_more(tokens) do
+    with :error <- phrase(tokens, @party),
+         :error <- objects_or_done(tokens),
+         :error <- phrase(tokens, @counted_tokens),
+         :error <- had_enter(tokens) do
+      case tokens do
+        # 208.1: "each different power among creatures you control".
+        [{:word, "different"}, {:word, power}, {:word, "among"} | rest]
+        when power in ["power", "powers"] ->
+          greatest(:different_powers, rest)
+
+        [{:word, "different"}, {:word, "mana"}, {:word, value}, {:word, "among"} | rest]
+        when value in ["value", "values"] ->
+          different_values(rest)
+
+        _ ->
+          happened_so(tokens)
+      end
+    end
+  end
+
+  # ("Creatures tapped this way" are more than "creatures".)
+  defp objects_or_done(tokens) do
+    with {:ok, _, [_ | _]} = said <- objects(tokens),
+         :error <- happened_so(tokens),
+         do: said
+  end
+
+  # "Land you had enter the battlefield under your control this turn".
+  defp had_enter(tokens) do
+    had = Lexer.lex("you had enter the battlefield under your control this turn")
+    {what, rest} = Enum.split_while(tokens, &(&1 != {:word, "you"}))
+
+    with true <- List.starts_with?(rest, had),
+         entered = Lexer.lex("entered the battlefield under your control"),
+         {:ok, events, false, 1} <-
+           Trigger.happened([{:word, "a"} | one_of(what)] ++ entered),
+         do: {:ok, {:happened_count, events}, Enum.drop(rest, length(had))},
+         else: (_ -> :error)
+  end
+
+  defp objects(tokens) do
     case Object.parse(tokens) do
-      {:ok, %Object{determiner: nil} = object, rest} -> counted(object, rest)
+      {:ok, %Object{determiner: nil} = object, rest} ->
+        # (Who "they" are is `Doppelgang.Oracle.Amount`'s to say.)
+        if theirs?(Enum.take(tokens, length(tokens) - length(rest))),
+          do: :error,
+          else: counted(object, rest)
+
+      _ ->
+        :error
+    end
+  end
+
+  defp theirs?([{:word, "they"}, {:word, "control"} | _]), do: true
+  defp theirs?([_ | rest]), do: theirs?(rest)
+  defp theirs?([]), do: false
+
+  @doc "What `text` says was done to things of a kind (`{:done_this_way, what, filters}`), or :error."
+  def done(text) do
+    case happened_so(Lexer.lex(text)) do
+      {:ok, {:done_this_way, _, _} = done, []} -> {:ok, done}
       _ -> :error
     end
+  end
+
+  # What's counted is what something was done to: "spells you've cast this turn", "creatures
+  # that died this turn", "artifact cards discarded this way".
+  defp happened_so(tokens) do
+    {said, rest} = Enum.split_while(tokens, &(&1 != {:word, "this"}))
+
+    case {Enum.reverse(said), rest} do
+      {[verb | what], [_, {:word, "turn"} | rest]} ->
+        happened_this_turn(Enum.reverse(what), [verb], rest)
+
+      {[{:word, verb} | what], [_, {:word, "way"} | rest]} ->
+        done_this_way(Enum.reverse(what), verb, rest)
+
+      _ ->
+        :error
+    end
+  end
+
+  # (An "other" spell than the one this is said of or by, which was cast this turn too.)
+  defp happened_this_turn([{:word, "other"} | what], [{:word, "cast"}] = verb, rest) do
+    with {:ok, q, rest} <- happened_this_turn(what, verb, rest), do: {:ok, {:plus, -1, q}, rest}
+  end
+
+  defp happened_this_turn(what, verb, rest) do
+    {what, who} =
+      case Enum.split(what, -1) do
+        {what, [{:word, you}]} when you in ["you've", "you"] -> {what, :you}
+        {what, [{:word, that}]} when that in ["that", "that've"] -> {what, :that}
+        _ -> split_opponents(what)
+      end
+
+    # ("Creatures that died under your control this turn".)
+    said =
+      case {who, one_of(what)} do
+        {_, []} ->
+          []
+
+        {:you, one} ->
+          [{:word, "you've"} | verb] ++ [{:word, "a"} | one]
+
+        {:opponent, one} ->
+          [{:word, "an"}, {:noun, :opponent} | verb] ++ [{:word, "a"} | one]
+
+        {:that, one} ->
+          [{:word, "a"} | one] ++ verb
+
+        {nil, one}
+        when verb in [[{:word, "cast"}], [{:word, "sacrificed"}], [{:word, "discarded"}]] ->
+          [{:word, "a"}, {:noun, :player} | verb] ++ [{:word, "a"} | one]
+
+        _ ->
+          []
+      end
+
+    with [_ | _] <- said,
+         {:ok, events, false, 1} <- Trigger.happened(said),
+         do: {:ok, {:happened_count, events}, rest},
+         else: (_ -> :error)
+  end
+
+  defp split_opponents(what) do
+    case Enum.split(what, -3) do
+      {what, [{:word, "your"}, {:plural, {:noun, :opponent}}, {:word, "have"}]} ->
+        {what, :opponent}
+
+      _ ->
+        {what, nil}
+    end
+  end
+
+  defp one_of(tokens), do: Enum.map(tokens, &with({:plural, one} <- &1, do: one))
+
+  @done %{
+    "sacrificed" => :sacrificed,
+    "destroyed" => :destroyed,
+    "tapped" => :tapped,
+    "milled" => :milled,
+    "discarded" => :discarded,
+    "exiled" => :exiled
+  }
+  @card_filters ~w(types not_type subtype subtypes supertype not_supertype)a
+
+  # "Creatures tapped this way", "each land card milled this way": `{:done_this_way, what,
+  # filters}`, of what the spell or ability did it to so far.
+  # ("Creatures you controlled that were destroyed this way.")
+  defp done_this_way(what, verb, rest) when is_map_key(@done, verb) do
+    case Enum.split(what, -4) do
+      {what, [{:word, "you"}, {:word, "controlled"}, {:word, "that"}, {:word, was}]}
+      when was in ["was", "were"] ->
+        with {:ok, {:done_this_way, done, filters}, rest} <- done_this_way(what, verb, rest),
+             do: {:ok, {:done_this_way, done, [:theirs | filters]}, rest}
+
+      _ ->
+        done_to_all(what, verb, rest)
+    end
+  end
+
+  # ("Creatures that died this way.")
+  defp done_this_way(what, "died", rest) do
+    case Enum.split(what, -1) do
+      {what, [{:word, "that"}]} -> done_this_way(what, "destroyed", rest)
+      _ -> :error
+    end
+  end
+
+  # "Creature cards put into your graveyard this way."
+  defp done_this_way(what, "graveyard", rest) do
+    {what, put} = Enum.split(what, -3)
+
+    case put do
+      [{:word, "put"}, {:word, "into"}, {:word, whose}] when whose in ["your", "a", "their"] ->
+        card? = Enum.any?(what, &(&1 in [{:noun, :card}, {:plural, {:noun, :card}}]))
+        done_this_way(what, if(card?, do: "milled", else: "destroyed"), rest)
+
+      _ ->
+        :error
+    end
+  end
+
+  defp done_this_way(_what, _verb, _rest), do: :error
+
+  defp done_to_all(what, verb, rest) do
+    with {:ok, %Object{determiner: nil, other: false} = object, []} <- Object.parse(what),
+         {:ok, filters} <- done_to(object) do
+      # (Permanents, as they last existed, not cards in exile.)
+      card? = Enum.any?(object.nouns, &({:noun, :card} in &1))
+      done = if verb == "exiled" and not card?, do: :exiled_from_play, else: @done[verb]
+      {:ok, {:done_this_way, done, filters}, rest}
+    else
+      _ -> :error
+    end
+  end
+
+  defp done_to(object) do
+    case object.adjectives == [] and object.qualifiers == [] and card_types(object.nouns) do
+      {:ok, :any} ->
+        {:ok, []}
+
+      {:ok, types} ->
+        {:ok, [{:types, types}]}
+
+      _ ->
+        case Object.requirement(object) do
+          {:ok, :creature} -> {:ok, [{:types, [:creature]}]}
+          {:ok, {:creature, filters}} -> only_card([{:types, [:creature]} | filters])
+          {:ok, {:permanent, filters}} -> only_card(filters)
+          _ -> :error
+        end
+    end
+  end
+
+  defp only_card(filters) do
+    if Enum.all?(filters, &(&1 == :nontoken or (is_tuple(&1) and elem(&1, 0) in @card_filters))),
+      do: {:ok, filters},
+      else: :error
   end
 
   defp all_graveyards(object, rest) do
@@ -1328,10 +1666,24 @@ defmodule Doppelgang.Oracle.Quantity do
          else: (_ -> :error)
   end
 
+  defp on_self({:source_counters, kind}, [{:word, "on"}, {:said, who} | rest]),
+    do: {:ok, {:measure, {:counters, kind}, {:said, who}}, rest}
+
   defp on_self(q, [{:word, "on"}, :self | rest]), do: {:ok, q, rest}
 
   # "Charge counters on it": of the object last mentioned (`{:counters_on, :it, kind}`).
   # "+1/+1 counters on lands you control".
+  defp on_self({:source_counters, _} = q, [{:word, "among"} | rest]),
+    do: on_self(q, [{:word, "on"} | rest])
+
+  defp on_self({:source_counters, _} = q, [{:word, "on"}, {:word, "other"} | rest]) do
+    with {:ok, {:counters_among, kind, requirement}, rest} <-
+           on_self(q, [{:word, "on"} | rest]),
+         {of, filters} <- if(requirement == :creature, do: {:creature, []}, else: requirement),
+         do: {:ok, {:counters_among, kind, {of, [:another | filters]}}, rest},
+         else: (_ -> :error)
+  end
+
   defp on_self({:source_counters, kind}, [{:word, "on"} | [{:plural, _} | _] = rest]) do
     with {:ok, %Object{determiner: nil} = object, rest} <- Object.parse(rest),
          {:ok, requirement} <- Object.requirement(object),
@@ -1535,6 +1887,15 @@ defmodule Doppelgang.Oracle.Quantity do
       _ ->
         :error
     end
+  end
+
+  # 202.3: "different mana values among instant and sorcery cards in your graveyard".
+  defp different_values(tokens) do
+    with {:ok, %Object{determiner: nil, adjectives: [], qualifiers: []} = object,
+          [{:word, "in"}, {:word, "your"}, {:word, "graveyard"} | rest]} <- Object.parse(tokens),
+         {:ok, types} <- card_types(object.nouns),
+         do: {:ok, {:different_card_values, types}, rest},
+         else: (_ -> :error)
   end
 
   # "Cards", "creature cards", "instant and sorcery cards", "artifact and/or creature
