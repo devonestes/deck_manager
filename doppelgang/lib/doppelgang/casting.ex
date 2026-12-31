@@ -1703,6 +1703,10 @@ defmodule Doppelgang.Casting do
     do: Condition.different_names(s, requirement, p)
 
   # Domain: the basic land types among the lands they control.
+  # 700.5.
+  def reduction(s, p, {:devotion, _} = devotion),
+    do: Doppelgang.Resolution.amount_for(s, p, nil, devotion)
+
   def reduction(s, p, {:basic_land_types, :you}), do: Characteristics.domain(s, p)
 
   def reduction(s, p, {:count, requirement}),

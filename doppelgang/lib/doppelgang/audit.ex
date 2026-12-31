@@ -386,7 +386,9 @@ defmodule Doppelgang.Audit do
           o <-
             if(q == p,
               do: Enum.drop(player.library, top(s, p)),
-              else: Enum.drop(player.library, revealed(s, q)) ++ player.hand ++ player.sideboard
+              else:
+                Enum.drop(player.library, revealed(s, q)) ++
+                  if(State.hand_revealed?(s, q), do: [], else: player.hand) ++ player.sideboard
             ),
           into: MapSet.new(),
           do: o.id
@@ -428,7 +430,11 @@ defmodule Doppelgang.Audit do
 
   # 401.5: a card on top of a library played with it revealed is seen by all.
   defp revealed(s, p),
-    do: Enum.count(s.battlefield, &(&1.controller == p and &1.card.top_revealed)) |> min(1)
+    do: Enum.count(s.battlefield, &top_shown?(&1, p)) |> min(1)
+
+  # (`:everyone`: "players play with the top card of their libraries revealed".)
+  defp top_shown?(%{card: %{top_revealed: :everyone}}, _p), do: true
+  defp top_shown?(o, p), do: o.controller == p and o.card.top_revealed
 
   defp top(s, p) do
     known = State.player(s, p).known_top
@@ -436,7 +442,7 @@ defmodule Doppelgang.Audit do
     looks? =
       Enum.any?(
         s.battlefield,
-        &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
+        &(top_shown?(&1, p) or (&1.controller == p and &1.card.looks_at_top))
       ) or Doppelgang.Casting.plays_top(s, p) != nil
 
     if looks?, do: max(known, 1), else: known

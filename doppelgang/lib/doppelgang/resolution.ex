@@ -7956,6 +7956,7 @@ defmodule Doppelgang.Resolution do
   # choose: n, chosen: to, rest: to}`.
   defp apply_effect(s, {:offer, offer}, spell, nil) do
     p = spell.controller
+    offer = %{offer | of: search_x(offer.of, spell.x)}
     s = if :library in offer.zones, do: State.event(s, {:searches, p}), else: s
     {:then, [{:offer_more, p, offer, []}], s}
   end
@@ -14539,8 +14540,15 @@ defmodule Doppelgang.Resolution do
   # The cards that may be found for an offer besides those `found`: each of another name (201.2).
   defp offerable(s, p, offer, found) do
     cards = for zone <- offer.zones, o <- Map.fetch!(State.player(s, p), zone), do: o
-    names = for o <- cards, o.id in found, do: o.card.name
-    for o <- cards, o.card.name not in names, search_match?(o.card, offer.of), do: o
+    # (`differ`: what no two of them may have alike, their names unless it's said.)
+    said =
+      case Map.get(offer, :differ, :name) do
+        nil -> & &1.id
+        field -> &Map.fetch!(&1.card, field)
+      end
+
+    known = for o <- cards, o.id in found, do: said.(o)
+    for o <- cards, said.(o) not in known, search_match?(o.card, offer.of), do: o
   end
 
   defp of_colour(s, p, ids, colour),
@@ -14561,6 +14569,11 @@ defmodule Doppelgang.Resolution do
     {o, s} = State.move(s, p, zone || :sideboard, id, to)
     event = if to == :hand, do: :search_to_hand, else: :search_to_graveyard
     State.event(s, {event, p, o.card.name})
+  end
+
+  defp offered_to(s, p, id, :battlefield) do
+    {_, zone} = State.locate(s, id)
+    s |> State.put_onto_battlefield(p, zone, id, []) |> elem(1)
   end
 
   defp offered_to(s, p, id, :battlefield_tapped),

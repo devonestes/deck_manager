@@ -27590,10 +27590,19 @@ defmodule Doppelgang.Oracle do
   # 610.3: exiled until the source leaves the battlefield.
   defp verb_effect(%Effect{verb: :exile, duration: :source_leaves, object: object}, text, ctx) do
     case acted_on(object, ctx, text) do
-      {:ok, what, ctx} -> emit(ctx, {:exile_until, what})
+      {:ok, what, ctx} ->
+        emit(ctx, {:exile_until, what})
+
+      # (610.3: cards of a graveyard would go back there, which nothing here does.)
+      {:all, {kind, _, _}, _} when kind in [:card_in_your_graveyard, :card_in_a_graveyard] ->
+        throw({:unsupported, text})
+
       # "Exile all artifacts and creatures ... until ~ leaves the battlefield."
-      {:all, requirement, ctx} -> each(ctx, requirement, [{:exile_until, :each}])
-      _ -> nil
+      {:all, requirement, ctx} ->
+        each(ctx, requirement, [{:exile_until, :each}])
+
+      _ ->
+        nil
     end
   end
 
@@ -31193,6 +31202,27 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # Another player's copy: "that player copies it and may choose new targets for the copy", "each other
+  # player may copy that spell and may choose new targets for the copy they control".
+  defp zone_sentences([sentence | rest] = all, ctx)
+       when binary_part(sentence, 0, 5) in ["that ", "then ", "each ", "the c"] do
+    m =
+      Regex.run(
+        ~r/^(?:then )?(that player|that \w+'s controller|each other player|each opponent|the controller of (target .+? spell)) (copies|may copy) (it|that spell|~)(?:,? and may choose (?:new targets|a new target) for (?:the|that|their) copy(?: they control)?)?$/,
+        sentence
+      )
+
+    with [_, who, target, does, _] <- m,
+         {:ok, who, which, rest, ctx} <- zone_copier(who, target, sentence, rest, ctx) do
+      copy = {:copy_spell, which, 1}
+      copy = {:by, who, copy}
+      copy = if does == "copies", do: copy, else: {:may, who, [copy], [], []}
+      sentences(rest, emit(ctx, copy))
+    else
+      _ -> zone_casting(all, ctx)
+    end
+  end
+
   # What wasn't cast of the cards exiled: "put the rest on the bottom of your library in a random order",
   # "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on
   # ..." (`{:rest_exiled, kind, to}`).
@@ -31309,6 +31339,25 @@ defmodule Doppelgang.Oracle do
 
   ## Searches (701.23)
 
+  @zone_dests %{
+    "into your hand" => :hand,
+    "into their hand" => :hand,
+    "into your graveyard" => :graveyard,
+    "into their graveyard" => :graveyard,
+    "into that player's graveyard" => :graveyard,
+    "onto the battlefield" => :battlefield,
+    "onto the battlefield tapped" => :battlefield_tapped,
+    "onto the battlefield tapped and attacking" => :battlefield_attacking,
+    "onto the battlefield under your control" => {:yours, :battlefield},
+    "onto the battlefield tapped under your control" => {:yours, :battlefield_tapped},
+    "on the bottom of your library" => :bottom,
+    "on the bottom of their library" => :bottom,
+    "on the bottom of your library in any order" => :bottom,
+    "on the bottom of their library in any order" => :bottom,
+    "on the bottom of your library in a random order" => :bottom_random,
+    "on the bottom of their library in a random order" => :bottom_random
+  }
+
   # A search however its sentences run: whose zones are searched, for what, where what's found goes, and
   # the shuffle, up to the sentence that says it; only what nothing else reads. Nil if it's no search.
   defp zone_search([sentence, search | rest] = all, ctx)
@@ -31330,6 +31379,18 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # 101.4: cards found that an opponent chooses among: "search your library for up to four cards with
+  # different names and reveal them. An opponent chooses two of those cards. Put the chosen cards into your
+  # graveyard and the rest into your hand. Then shuffle." (`{:offer, offer}`).
+  defp zone_search([search, chooses, puts | rest] = all, ctx)
+       when binary_part(search, 0, 7) == "search " and
+              binary_part(chooses, 0, 6) in ["an opp", "target"] do
+    case zone_try(fn -> sentences_otherwise(all, ctx) end) do
+      nil -> zone_try(fn -> zone_offer(search, chooses, puts, rest, ctx) end)
+      read -> read
+    end
+  end
+
   # "Destroy all creatures, then search target opponent's library ...".
   defp zone_search([sentence | rest] = all, ctx) do
     parts =
@@ -31344,6 +31405,62 @@ defmodule Doppelgang.Oracle do
 
       true ->
         zone_search_only(all, ctx)
+    end
+  end
+
+  defp zone_offer(search, chooses, puts, rest, ctx) do
+    with [_, zones, most, what, differ, value] <-
+           Regex.run(
+             ~r/^search your (library|library and graveyard) for ((?:up to )?\w+) (.*?cards?)( with different (?:names|powers))?( that each have mana value \w+ or less)?,? and reveal them$/,
+             search <> ""
+           )
+           |> zone_padded(6),
+         [_, who, k] <-
+           Regex.run(
+             ~r/^(an|target) opponent chooses (\w+)(?: of (?:those cards|them))?$/,
+             chooses
+           ),
+         [_, chosen, _, other] <-
+           Regex.run(
+             ~r/^(?:puts? |(shuffle ))?(?:the chosen cards?|that card) into your (?:hand|graveyard|library) and (?:put )?the (?:rest|other) (.+)$/,
+             puts
+           )
+           |> then(
+             &(&1 &&
+                 [hd(&1), hd(Regex.run(~r/into your (?:hand|graveyard|library)/, puts)) | tl(&1)])
+           ) do
+      {least, n} =
+        case most do
+          "up to " <> n -> {0, number(n)}
+          n -> {number(n), number(n)}
+        end
+
+      other = String.replace(other, ~r/, then shuffle$/, "")
+      places = Map.put(@zone_dests, "into your library", :library)
+      value = String.replace(value, "that each have", "with")
+      kind = String.replace(what, ~r/cards?$/, "card")
+
+      offer = %{
+        zones: if(zones == "library", do: [:library], else: [:library, :graveyard]),
+        of: card_kinds("a " <> kind <> value),
+        count: {least, n},
+        choose: number(k),
+        chosen: places[chosen] || throw({:unsupported, puts}),
+        rest: places[other] || throw({:unsupported, puts})
+      }
+
+      offer =
+        case differ do
+          " with different names" -> offer
+          " with different powers" -> Map.put(offer, :differ, :power)
+          "" -> Map.put(offer, :differ, nil)
+        end
+
+      ctx = if who == "target", do: %{ctx | targets: ctx.targets ++ [:opponent]}, else: ctx
+      rest = with ["then shuffle" | rest] <- rest, do: rest
+      sentences(rest, emit(ctx, {:offer, offer}))
+    else
+      _ -> throw({:unsupported, search})
     end
   end
 
@@ -31425,7 +31542,9 @@ defmodule Doppelgang.Oracle do
     {who, ctx} = if who == "each player", do: {:each_player, ctx}, else: player(who, ctx)
     inner = zone_found("", zones, what, %{how | puts: puts}, [], %{ctx | effects: []})
     if inner.targets != ctx.targets, do: throw({:unsupported, what})
-    effects = for effect <- inner.effects, do: {:by, who, effect}
+    # (With two players, each player is the controller and the other.)
+    whose = if who == :each_player, do: [:you, :each_opponent], else: [who]
+    effects = for who <- whose, effect <- inner.effects, do: {:by, who, effect}
     sentences(rest, %{ctx | effects: ctx.effects ++ effects})
   end
 
@@ -31746,6 +31865,13 @@ defmodule Doppelgang.Oracle do
 
   defp zone_revealer(who, ctx), do: player(who, ctx)
 
+  defp zone_one(kind, ctx) do
+    case zone_cards(kind, ctx) do
+      {1, filters} -> filters
+      _ -> throw({:unsupported, kind})
+    end
+  end
+
   # `{how many, filters}` of "a nonland card", "two land cards", "a creature card with power 2 or less".
   defp zone_cards("a noncreature, nonland card", _ctx),
     do: {1, [{:not_type, :creature}, {:not_type, :land}]}
@@ -31797,23 +31923,26 @@ defmodule Doppelgang.Oracle do
     Enum.split_while(
       rest,
       &(&1 =~
-          ~r/\brevealed\b|\bthat card\b|\bthose cards\b|\bthe rest\b|\bthe other cards\b|\bif it's an? |\bX\b|\bput it\b|\bputs it\b|^otherwise, |^if you don't|\bshuffles?\b|\bthat card's\b|\bthe \w+ card\b/)
+          ~r/\brevealed\b|\bthat card\b|\bthose cards\b|\bthe rest\b|\bthe other cards\b|\bif it's an? |\bX\b|\bput it\b|\bputs it\b|^otherwise, |^if you don't|\byou may cast it\b|\bshuffles?\b|\bthat card's\b|\bthe \w+ card\b/)
     )
   end
 
   defp zone_acts([], _how, ctx), do: ctx
 
   # "If it's a creature card, ... Otherwise, ...", "if a creature card is revealed this way, ...".
+  defp zone_acts(["if you don't cast " <> _ | _] = all, how, ctx),
+    do: zone_acts_more(all, how, ctx)
+
   defp zone_acts(["if " <> said = sentence | rest], how, ctx) do
     with [_, a, kind, b, then] <-
            Regex.run(
-             ~r/^(?:(it's|that card is|it is) (an? .+?)|(an? .+? card) is revealed this way), (.+)$/,
+             ~r/^(?:(it's|that card is|it is) (an? [\w, -]+? card(?: with [^,]+)?|an? \w+)|(an? .+? card) is revealed this way), (.+)$/,
              said
            ),
          kind = a && kind <> b,
          {:top, 1} <- how do
       kind = if kind =~ ~r/ card\b/, do: kind, else: kind <> " card"
-      {1, filters} = zone_cards(kind, ctx)
+      filters = zone_one(kind, ctx)
       yes = zone_act(then, %{ctx | effects: []})
 
       {no, rest} =
@@ -31840,10 +31969,33 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less."
+  defp zone_acts(["you may " <> said = sentence | rest], how, ctx) do
+    case Regex.run(~r/^((?:put|cast) .+?) if it's (an? .+? card(?: with [^,]+)?)$/, said) do
+      [_, act, kind] -> zone_acts(["if it's #{kind}, you may #{act}" | rest], how, ctx)
+      nil -> zone_acts_more([sentence | rest], how, ctx)
+    end
+  end
+
+  defp zone_acts(all, how, ctx), do: zone_acts_more(all, how, ctx)
+
+  # "If you don't cast it, put it into your hand."
+  defp zone_acts_more(["if you don't cast " <> other = sentence | rest], how, ctx) do
+    case Regex.run(~r/^(?:it|that card)(?: this way)?, (.+)$/, other) do
+      [_, other] ->
+        no = zone_act(other, %{ctx | effects: []})
+        none = {:if, {:event_now, :cast}, [], no.effects}
+        zone_acts(rest, how, %{no | it: ctx.it, effects: ctx.effects ++ [none]})
+
+      nil ->
+        throw({:unsupported, sentence})
+    end
+  end
+
   # "For each nonland card revealed this way, you create ...": one after another.
-  defp zone_acts(["for each " <> said = sentence | rest], how, ctx) do
+  defp zone_acts_more(["for each " <> said = sentence | rest], how, ctx) do
     with [_, kind, then] <- Regex.run(~r/^(.+? card) revealed this way, (.+)$/, said),
-         {1, filters} = zone_cards("a " <> kind, ctx),
+         filters = zone_one("a " <> kind, ctx),
          %{effects: [effect]} = inner <- sentences([then], %{ctx | effects: [], it: nil}) do
       each = {:repeated, {:amount, {:revealed_this_way, filters}}, effect}
       zone_acts(rest, how, %{inner | it: ctx.it, effects: ctx.effects ++ [each]})
@@ -31852,32 +32004,14 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp zone_acts(["you may put " <> what, "if you don't, " <> other | rest], how, ctx) do
+  defp zone_acts_more(["you may put " <> what, "if you don't, " <> other | rest], how, ctx) do
     yes = zone_act("put " <> what, %{ctx | effects: []})
     no = zone_act(other, %{ctx | effects: []})
     zone_acts(rest, how, emit(ctx, {:may, :you, yes.effects, [], no.effects}))
   end
 
-  defp zone_acts([sentence | rest], how, ctx), do: zone_acts(rest, how, zone_act(sentence, ctx))
-
-  @zone_dests %{
-    "into your hand" => :hand,
-    "into their hand" => :hand,
-    "into your graveyard" => :graveyard,
-    "into their graveyard" => :graveyard,
-    "into that player's graveyard" => :graveyard,
-    "onto the battlefield" => :battlefield,
-    "onto the battlefield tapped" => :battlefield_tapped,
-    "onto the battlefield tapped and attacking" => :battlefield_attacking,
-    "onto the battlefield under your control" => {:yours, :battlefield},
-    "onto the battlefield tapped under your control" => {:yours, :battlefield_tapped},
-    "on the bottom of your library" => :bottom,
-    "on the bottom of their library" => :bottom,
-    "on the bottom of your library in any order" => :bottom,
-    "on the bottom of their library in any order" => :bottom,
-    "on the bottom of your library in a random order" => :bottom_random,
-    "on the bottom of their library in a random order" => :bottom_random
-  }
+  defp zone_acts_more([sentence | rest], how, ctx),
+    do: zone_acts(rest, how, zone_act(sentence, ctx))
 
   # A sentence about the cards revealed: a clause at a time what's put where; others as they're read,
   # with "that card" the one found.
@@ -31922,7 +32056,7 @@ defmodule Doppelgang.Oracle do
       m = Regex.run(~r/^exiles? (.+)$/, clause) ->
         emit(ctx, {:revealed_put, zone_which(Enum.at(m, 1)), :exile})
 
-      m = Regex.run(~r/^(?:puts? )?(.+?) ((?:into|onto|on the bottom of) .+)$/, clause) ->
+      m = Regex.run(~r/^(?:puts? )?(.+) ((?:into|onto|on the bottom of) .+)$/, clause) ->
         [_, what, to] = m
         to = @zone_dests[to] || throw({:unsupported, clause})
         ctx = emit(ctx, {:revealed_put, zone_which(what), to})
@@ -31948,7 +32082,8 @@ defmodule Doppelgang.Oracle do
           ~r/^(?:the rest|(?:all |the )?other (?:revealed )?cards(?: revealed this way| they revealed this way)?|the rest of the revealed cards)$/ ->
         :rest
 
-      what =~ ~r/^(?:all cards revealed this way|the revealed cards?|all revealed cards)$/ ->
+      what =~
+          ~r/^(?:all cards revealed this way|the revealed cards?|all revealed cards|(?:all |the )?(?:other )?(?:revealed cards|cards revealed this way) (?:not cast this way|that weren't (?:cast this way|put onto the battlefield)))$/ ->
         :all
 
       what =~ ~r/^(?:all|the) non[\w-]+ cards(?: revealed this way)?$/ ->
@@ -32061,6 +32196,44 @@ defmodule Doppelgang.Oracle do
   end
 
   defp zone_permanent?(_), do: false
+
+  # `{:ok, who copies, what, the sentences after what's said of the copy's targets, context}`.
+  defp zone_copier(who, target, sentence, rest, ctx) do
+    {said?, rest} =
+      case rest do
+        [next | after_it] ->
+          if next =~
+               ~r/^(?:that player|each of those players|they) may choose new targets for (?:the|their|that) copy$/,
+             do: {true, after_it},
+             else: {sentence =~ "may choose", rest}
+
+        [] ->
+          {sentence =~ "may choose", rest}
+      end
+
+    cond do
+      not said? ->
+        nil
+
+      target != "" ->
+        i = length(ctx.targets)
+        ctx = %{ctx | targets: ctx.targets ++ [requirement(target)]}
+        {:ok, {:controller_of, i}, {:target, i}, rest, ctx}
+
+      # (With two players, the one there is besides its caster.)
+      who == "each other player" and ctx.it == :subject and not (sentence =~ "~") ->
+        {:ok, :event_players_opponent, :subject, rest, ctx}
+
+      who == "that player" and ctx.it == :subject and not (sentence =~ "~") ->
+        {:ok, ctx.player || :event_player, :subject, rest, ctx}
+
+      sentence =~ ~r/'s controller .+ ~/ and is_integer(ctx.it) ->
+        {:ok, {:controller_of, ctx.it}, :this, rest, ctx}
+
+      true ->
+        nil
+    end
+  end
 
   defp zone_except("", _ctx), do: {:ok, []}
 

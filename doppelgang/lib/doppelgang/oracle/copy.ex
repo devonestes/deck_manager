@@ -267,6 +267,9 @@ defmodule Doppelgang.Oracle.Copy do
   defp one([{:word, "it"}, {:word, "has"}, {:word, "changeling"} | rest]),
     do: {:ok, {:add_subtypes, Words.creature_types()}, rest}
 
+  # 702.116a: myriad does nothing with two players.
+  defp one([{:word, "it"}, {:word, "has"}, {:word, "myriad"} | rest]), do: {:ok, [], rest}
+
   defp one([{:word, who}, {:word, has} | rest])
        when who in ["it", "they"] and has in ["has", "have"] do
     case keywords(rest, []) do

@@ -62,6 +62,39 @@ defmodule Doppelgang.RuleZonesCardsTest do
       assert life(s, second) == before - 6
     end
 
+    test "made by another player: the caster's opponent, a spell's controller, a permanent's" do
+      {s, first, second} = table()
+      {_, s} = put(s, first, "Hive Mind")
+      {bolt, s} = give(s, first, "Lightning Bolt")
+      s = s |> rich(first) |> cast(bolt, [{:player, second}])
+
+      s =
+        finish(s, fn d ->
+          if d.player == second and {:target, {:player, first}} in d.options,
+            do: {:target, {:player, first}},
+            else: hd(d.options)
+        end)
+
+      assert {life(s, first), life(s, second)} == {17, 17}
+
+      {s, first, second} = table()
+      {theirs, s} = put(s, second, "Sol Ring")
+      {mine, s} = put(s, first, "Sol Ring")
+      {chain, s} = give(s, first, "Chain of Acid")
+      s = s |> rich(first) |> cast(chain, [{:permanent, theirs}])
+
+      s =
+        finish(s, fn d ->
+          Enum.find(
+            d.options,
+            yes(d),
+            &(&1 == {:target, {:permanent, mine}} and d.player == second)
+          )
+        end)
+
+      refute on_battlefield?(s, theirs) or on_battlefield?(s, mine)
+    end
+
     test "of a card, three times" do
       {s, first, second} = table()
       {bolt, s} = in_graveyard(s, second, "Lightning Bolt")
@@ -220,6 +253,50 @@ defmodule Doppelgang.RuleZonesCardsTest do
     end
   end
 
+  describe "cards an opponent chooses among" do
+    test "of three found, alike or not: the one chosen to the hand, the others to the graveyard" do
+      {s, first, second} = table()
+      {_, s} = on_top(s, first, "Serra Angel")
+      {_, s} = on_top(s, first, "Serra Angel")
+      {_, s} = on_top(s, first, "Grizzly Bears")
+      {spell, s} = give(s, first, "Intuition")
+      s = s |> rich(first) |> cast(spell, [{:player, second}])
+
+      s =
+        finish(s, fn d ->
+          names =
+            for o <- Map.get(d.context || %{}, :found, []), into: %{}, do: {o.id, o.card.name}
+
+          Enum.find(d.options, hd(d.options), fn
+            {:search, id} -> names[id] in ["Serra Angel", "Grizzly Bears"]
+            _ -> false
+          end)
+        end)
+
+      found = Enum.filter(hand(s, first), &(&1 in ["Serra Angel", "Grizzly Bears"]))
+      gone = graveyard(s, first) -- ["Intuition"]
+      assert length(found) == 1
+      assert Enum.sort(found ++ gone) == ["Grizzly Bears", "Serra Angel", "Serra Angel"]
+    end
+
+    test "of four with different names" do
+      {s, first, second} = table()
+      {_, s} = on_top(s, first, "Serra Angel")
+      {_, s} = on_top(s, first, "Serra Angel")
+      {spell, s} = give(s, first, "Gifts Ungiven")
+      s = s |> rich(first) |> cast(spell, [{:player, second}]) |> to_search_offer()
+      %{options: options, context: context} = decision(s)
+      one = Enum.find(context.found, &(&1.card.name == "Serra Angel"))
+      assert {:search, one.id} in options
+      s = act!(s, {:search, one.id})
+      refute Enum.any?(decision(s).context.found, &(&1.card.name == "Serra Angel"))
+    end
+  end
+
+  defp to_search_offer(s) do
+    if s.pending == nil, do: s |> act!(:pass) |> to_search_offer(), else: s
+  end
+
   describe "cards revealed" do
     test "until there's a creature card, put onto the battlefield, the rest shuffled in" do
       {s, first, second} = table()
@@ -254,6 +331,19 @@ defmodule Doppelgang.RuleZonesCardsTest do
         if where == :battlefield,
           do: assert([_] = mine(s, first, name)),
           else: assert(graveyard(s, first) == [name])
+      end
+    end
+
+    test "the top one, onto the battlefield if it's cheap, else to the hand" do
+      for {name, where} <- [{"Grizzly Bears", :battlefield}, {"Serra Angel", :hand}] do
+        {s, first, _} = table()
+        {reshaper, s} = put(s, first, "Matter Reshaper")
+        {_, s} = on_top(s, first, name)
+        s = s |> State.destroy(State.permanent(s, reshaper)) |> act!(:pass) |> finish(&yes/1)
+
+        if where == :battlefield,
+          do: assert([_] = mine(s, first, name)),
+          else: assert(name in hand(s, first))
       end
     end
 

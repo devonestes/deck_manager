@@ -228,3 +228,36 @@ Whenever a Dragon you control enters, you may have Sarkhan become a copy of it u
 Selvala's Charge {4}{G}
 Sorcery
 Parley — Each player reveals the top card of their library. For each nonland card revealed this way, you create a 3/3 green Elephant creature token. Then each player draws a card.
+
+Gifts Ungiven {3}{U}
+Instant
+Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
+
+Intuition {2}{U}
+Instant
+Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle.
+
+Matter Reshaper {2}{C}
+Creature — Eldrazi 3/2
+({C} represents colorless mana.)
+When this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand.
+
+Druidic Satchel {3}
+Artifact
+{2}, {T}: Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefield under your control. If it's a noncreature, nonland card, you gain 2 life.
+
+Neera, Wild Mage {4}{U}{R}
+Legendary Creature — Human Elf Shaman 2/7
+Whenever you cast a spell, you may put it on the bottom of its owner's library. If you do, reveal cards from the top of your library until you reveal a nonland card. You may cast that card without paying its mana cost. Then put all revealed cards not cast this way on the bottom of your library in a random order. This ability triggers only once each turn.
+
+Hive Mind {5}{U}
+Enchantment
+Whenever a player casts an instant or sorcery spell, each other player copies that spell. Each of those players may choose new targets for their copy.
+
+Chain of Acid {3}{G}
+Sorcery
+Destroy target noncreature permanent. Then that permanent's controller may copy this spell and may choose a new target for that copy.
+
+Meletis Charlatan {2}{U}
+Creature — Human Wizard 2/3
+{2}{U}, {T}: The controller of target instant or sorcery spell copies it. That player may choose new targets for the copy.
