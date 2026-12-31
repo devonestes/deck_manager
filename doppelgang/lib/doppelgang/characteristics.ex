@@ -1208,7 +1208,7 @@ defmodule Doppelgang.Characteristics do
   end
 
   # "For each Aura and Equipment attached to ~", of what others get.
-  defp per_card(%{per_permanent: {:attached_to_it, subtypes}} = static, game, a) do
+  defp per_card(%{per_permanent: {:attached_to_source, subtypes}} = static, game, a) do
     n =
       Enum.count(
         game.battlefield,

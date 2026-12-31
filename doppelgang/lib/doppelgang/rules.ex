@@ -1152,7 +1152,7 @@ defmodule Doppelgang.Rules do
     case :persistent_term.get({__MODULE__, :creature_types}, nil) do
       nil ->
         types =
-          for name <- Card.known(),
+          for name <- Card.core(),
               card = Card.get(name),
               Card.creature?(card),
               t <- card.subtypes,

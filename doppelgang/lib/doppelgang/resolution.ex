@@ -4705,6 +4705,10 @@ defmodule Doppelgang.Resolution do
 
   # A delayed triggered ability's amounts are worked out when it resolves, but for those
   # said of what made it ("that spell's mana value").
+  # (Of what has just been exiled, that's the subject: nothing it was before.)
+  defp amounts(s, spell, {:delayed, trigger, :exiled}),
+    do: {:delayed, as_made(s, spell, trigger), :exiled}
+
   defp amounts(s, spell, {:delayed, trigger, what}),
     do: {:delayed, s |> as_made(spell, trigger) |> card_now(s, spell), what}
 
@@ -4922,9 +4926,10 @@ defmodule Doppelgang.Resolution do
     do: Characteristics.domain(s, spell.controller)
 
   defp amount(s, spell, {:times_paid, kind}) do
-    id = spell.ability.source
+    # (702.33d: of a spell that says it itself, how often it was kicked.)
+    id = spell.ability && spell.ability.source
 
-    case State.permanent(s, id) || get_in(s.last_known, [id, :object]) do
+    case if(id, do: State.permanent(s, id) || get_in(s.last_known, [id, :object]), else: spell) do
       %Object{paid: paid} -> Map.get(paid, kind, 0)
       nil -> 0
     end
@@ -5175,6 +5180,17 @@ defmodule Doppelgang.Resolution do
       Enum.count(
         State.player(s, spell.controller).graveyard,
         &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+      )
+
+  defp amount(s, _spell, {:all_graveyard_cards, types}),
+    do:
+      Enum.sum(
+        for p <- s.order,
+            do:
+              Enum.count(
+                State.player(s, p).graveyard,
+                &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
+              )
       )
 
   defp amount(s, spell, {:card_types_among, :graveyard}),
@@ -5789,11 +5805,28 @@ defmodule Doppelgang.Resolution do
   end
 
   # "The mana value of that card", the one it returned from a graveyard.
+  # 303.4d, 301.5a: the Auras and Equipment on what the ability triggered on.
+  defp amount(s, spell, {:attached_to_subject, requirement}) do
+    Enum.count(
+      s.battlefield,
+      &(&1.attached_to == spell.ability.subject and
+          Target.matches?(s, &1, requirement, spell.controller))
+    )
+  end
+
+  # (To a hand, or to the battlefield.)
   defp amount(s, spell, :returned_mana_value) do
-    Enum.find_value(events_of(s, spell), 0, fn
-      {:return_from_graveyard, _owner, name} -> Card.mana_value(Card.get_any(name))
-      _ -> nil
-    end)
+    to_hand =
+      Enum.find_value(events_of(s, spell), fn
+        {:return_from_graveyard, _owner, name} -> Card.mana_value(Card.get_any(name))
+        _ -> nil
+      end)
+
+    case to_hand || entered(s, spell) do
+      n when is_integer(n) -> n
+      %{card: card} -> Card.mana_value(card)
+      nil -> 0
+    end
   end
 
   defp amount(s, spell, :put_into_graveyard_this_way) do
@@ -6520,6 +6553,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  # What died deals it, as it last existed (608.2h).
+  defp effect(s, {:bite, :subject_card, j, excess}, spell),
+    do: effect(s, {:bite, :subject, j, excess}, spell)
+
   defp effect(s, {:bite, i, j, excess}, spell) do
     biter =
       with id when id != nil <- not_targeted(spell, i),
@@ -6639,6 +6676,13 @@ defmodule Doppelgang.Resolution do
 
       :event_player ->
         effect(s, {:take_control, what}, %{spell | controller: spell.ability.player})
+
+      # "Exile target artifact. If you do, its controller gains control of ~": as it last existed.
+      {:controller_of, i} ->
+        case with({_, id} <- Enum.at(spell.targets, i), do: controller_of(s, id)) do
+          nil -> s
+          p -> effect(s, {:take_control, what}, %{spell | controller: p})
+        end
 
       # "Target opponent gains control of ~", of what isn't a target.
       i when is_integer(i) and not is_integer(what) ->
@@ -9067,6 +9111,10 @@ defmodule Doppelgang.Resolution do
   # "... for each Dog and/or Wolf you control": those its controller has as it enters.
   defp apply_effect(s, {:enters_with_counters, kind, {:entering, q}, _}, spell, {:spell, id}),
     do: State.add_effect(s, id, %{enters_with: %{kind => {{:amount, q}, spell.controller}}})
+
+  # Said of what the same effect has just put onto the battlefield: it had them as it entered.
+  defp apply_effect(s, {:enters_with_counters, kind, n, i}, spell, {:permanent, id}),
+    do: apply_effect(s, {:put_counters, kind, n, i}, spell, {:permanent, id})
 
   defp apply_effect(s, {:enters_with_counters, kind, n, _}, _spell, {:spell, id}),
     do: if(n > 0, do: State.add_effect(s, id, %{enters_with: %{kind => n}}), else: s)
@@ -13628,7 +13676,9 @@ defmodule Doppelgang.Resolution do
   # The first permanent sacrificed to pay for the ability.
   defp sacrificed_for(s, spell) do
     s.events
-    |> Enum.take_while(&(not match?({:activate, _, _, id} when id == spell.id, &1)))
+    |> Enum.take_while(
+      &(not match?({made, _, _, id} when made in [:activate, :cast] and id == spell.id, &1))
+    )
     |> Enum.reverse()
     |> Enum.find_value(fn
       {:sacrifice, _, _, id} -> if is_map_key(s.last_known, id), do: id
@@ -14396,6 +14446,9 @@ defmodule Doppelgang.Resolution do
     Enum.map(filters, fn
       {who, {:target, i}} when who in [:controller, :owner, :attached_to] ->
         {who, Enum.at(spell.targets, i)}
+
+      {:attached_to, :subject} ->
+        {:attached_to, {:permanent, spell.ability && spell.ability.subject}}
 
       {:not_ids, [{:target, i}]} ->
         {:not_ids, for({:permanent, id} <- [Enum.at(spell.targets, i)], do: id)}

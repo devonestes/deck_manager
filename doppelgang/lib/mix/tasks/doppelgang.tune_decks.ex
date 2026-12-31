@@ -140,7 +140,7 @@ defmodule Mix.Tasks.Doppelgang.TuneDecks do
     colours = Decks.colours(name)
 
     pool =
-      for card <- Card.known(),
+      for card <- Card.core(),
           c = Card.get(card),
           not Card.land?(c),
           Card.castable_with?(c, colours),

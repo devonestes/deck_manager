@@ -226,6 +226,13 @@ defmodule Doppelgang.Target do
     do: candidates(game, {:spell, []}, caster, casting, card)
 
   def candidates(game, {:spell, filters}, caster, casting, _card) do
+    # "Counter target spell with the chosen name."
+    filters =
+      Enum.map(
+        filters,
+        &if(&1 == :chosen, do: chosen_filter(game, source(game, casting)), else: &1)
+      )
+
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
@@ -1664,6 +1671,14 @@ defmodule Doppelgang.Target do
 
       _ ->
         false
+    end
+  end
+
+  # "Permanents of the chosen color": the one its source chose.
+  defp holds?(game, o, :chosen_colour, _caster, source) do
+    case Enum.find(game.battlefield, &(&1.id == source)) do
+      %{colour: colour} when colour != nil -> colour in Card.colours(o.card)
+      _ -> false
     end
   end
 

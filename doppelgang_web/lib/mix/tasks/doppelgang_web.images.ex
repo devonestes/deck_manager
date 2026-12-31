@@ -122,7 +122,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
         |> then(&if face["name"], do: Map.put_new(&1, face["name"], url), else: &1)
       end)
 
-    names = Doppelgang.Card.known() -- only_in_sets(dir)
+    names = Doppelgang.Card.core() -- only_in_sets(dir)
     missing = Enum.reject(names, &File.exists?(Path.join(dir, Cards.image(&1))))
     Mix.shell().info("#{length(names)} cards, #{length(missing)} to download")
 
@@ -176,7 +176,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
   # The tokens these cards (and their other faces) make, by name.
   defp made_by(cards) do
-    tokens = MapSet.new(Doppelgang.Card.tokens())
+    tokens = MapSet.new(Doppelgang.Card.core_tokens())
 
     cards
     |> Enum.flat_map(&[&1 | other_faces(&1)])
@@ -205,7 +205,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   defp tokens do
     scryfall = @tokens |> File.read!() |> Jason.decode!() |> Map.fetch!("tokens")
 
-    for name <- Doppelgang.Card.tokens() do
+    for name <- Doppelgang.Card.core_tokens() do
       t = Doppelgang.Card.token(name)
       base = base_name(name)
 

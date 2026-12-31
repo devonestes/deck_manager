@@ -391,7 +391,7 @@ defmodule Doppelgang.CompanionTest do
     # Two-mana red creatures and spells enough for a deck, and dearer cards rated `dear`.
     defp pool(companion, dear) do
       cards =
-        for name <- Card.known(),
+        for name <- Card.core(),
             c = Card.get(name),
             Card.colours(c) == [:W],
             not Card.land?(c),
@@ -484,7 +484,7 @@ defmodule Doppelgang.CompanionTest do
       dear = Card.get("Serra Angel")
 
       white =
-        for name <- Card.known(),
+        for name <- Card.core(),
             c = Card.get(name),
             Card.colours(c) == [:W],
             Card.mana_value(c) <= 2,

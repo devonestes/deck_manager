@@ -230,9 +230,11 @@ defmodule Doppelgang.Oracle do
 
           # (The same token again, from another card, is the one already renamed.)
           renamed =
-            Enum.find([sized, with_keywords], fn candidate ->
-              acc[candidate] in [nil, token]
-            end) || raise(ArgumentError, "two different #{sized} tokens")
+            Enum.find(
+              [sized, with_keywords | tl(token_names(name, token))],
+              "#{name} #{:erlang.phash2(token)}",
+              &(acc[&1] in [nil, token])
+            )
 
           {rename_token(card, name, renamed), Map.put(acc, renamed, token)}
 
@@ -281,11 +283,87 @@ defmodule Doppelgang.Oracle do
   tokens}`, or `{:error, name, text}` with the text it couldn't read.
   """
   def parse(text) do
-    case String.split(text, ~r/\n\/\/\n/) do
-      [front, other] -> parse_faces(front, other)
-      [_] -> parse_face(text)
+    read =
+      case String.split(text, ~r/\n\/\/\n/) do
+        [front, other] -> parse_faces(front, other)
+        [_] -> parse_face(text)
+      end
+
+    with {:ok, card, tokens} <- read do
+      if unresolved?(card) or acts_on_itself?(card),
+        do: {:error, card.name, "what \"it\" or \"that card\" is"},
+        else: {:ok, card |> dead_as_card() |> spells_controller(), tokens}
     end
   end
+
+  # A spell is no permanent: "it gains haste" is of something else than the spell that says it.
+  defp acts_on_itself?(card) do
+    spells = for face <- [card | Map.get(card, :faces, [])], %{spell: %{} = s} <- [face], do: s
+    Enum.any?(spells, fn spell -> itself?(Map.get(spell, :effects, [])) end)
+  end
+
+  defp itself?(effects) when is_list(effects), do: Enum.any?(effects, &itself?/1)
+  defp itself?({kind, :source}) when kind in [:tap, :untap, :regenerate], do: true
+  defp itself?({:fight, :source, _}), do: true
+  defp itself?({:grant, _, :source}), do: true
+  defp itself?({:pump, _, _, :source}), do: true
+  defp itself?({:if, _, then, otherwise}), do: itself?(then) or itself?(otherwise)
+  defp itself?({:may, _, action, then, other}), do: Enum.any?([action, then, other], &itself?/1)
+  defp itself?({:must, action, then}), do: itself?(action) or itself?(then)
+  defp itself?({:reflexive, %{effects: effects}}), do: itself?(effects)
+  defp itself?(_), do: false
+
+  # "Counter target spell. ~ deals 2 damage to that spell's controller": of the target, there's no event.
+  defp spells_controller(%{spell: %{targets: [target | _], effects: effects} = spell} = card)
+       when target == :spell or elem(target, 0) == :spell do
+    effects =
+      Enum.map(effects, fn
+        {kind, n, :event_player} -> {kind, n, {:controller_of, 0}}
+        effect -> effect
+      end)
+
+    %{card | spell: %{spell | effects: effects}}
+  end
+
+  defp spells_controller(card), do: card
+
+  # 603.10a, 400.7: "When ~ dies, return this card to your hand": the card it is by then, not the permanent.
+  defp dead_as_card(card) do
+    faces = for face <- Map.get(card, :faces, []), do: dead_as_card(face)
+    card = if faces == [], do: card, else: Map.put(card, :faces, faces)
+
+    case card do
+      %{triggers: triggers} -> %{card | triggers: Enum.map(triggers, &dead_trigger/1)}
+      _ -> card
+    end
+  end
+
+  defp dead_trigger(%{when: {:dies, :self, _}, effects: effects} = trigger),
+    do: %{trigger | effects: of_card(effects)}
+
+  defp dead_trigger(trigger), do: trigger
+
+  defp of_card({moved, :source}) when moved in [:exile, :return_to_hand],
+    do: {moved, :source_card}
+
+  defp of_card({:may, who, action, then, otherwise}),
+    do: {:may, who, of_card(action), of_card(then), of_card(otherwise)}
+
+  defp of_card(effects) when is_list(effects), do: Enum.map(effects, &of_card/1)
+  defp of_card(effect), do: effect
+
+  # What only the grammar knows, and has to be told by what it's said of: "attached to it", "with the same name
+  # as it". Left in a card's rules it would mean nothing to the engine.
+  defp unresolved?(:attached_to_it), do: true
+  defp unresolved?({:same_name, :it}), do: true
+  defp unresolved?({:mana_value, :that_card}), do: true
+  defp unresolved?([first | rest]), do: unresolved?(first) or unresolved?(rest)
+  defp unresolved?(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> unresolved?()
+
+  defp unresolved?(map) when is_map(map) and not is_struct(map),
+    do: Enum.any?(map, fn {_, value} -> unresolved?(value) end)
+
+  defp unresolved?(_), do: false
 
   # Two faces, written one after the other with a line "//" between them: the card is its
   # first face (715.4, 712.8a: its characteristics outside the stack, or front face up), and
@@ -1261,6 +1339,10 @@ defmodule Doppelgang.Oracle do
   ## Mana costs and type lines
 
   defp mana_cost(cost) do
+    # ("{G} for each Elf": not all of it is mana.)
+    if String.starts_with?(cost, "{") and not (cost =~ ~r/^(?:\{[^{}]+\}(?:[ ,.\/]|or|and)*)+$/),
+      do: throw({:unsupported, cost})
+
     for [_, symbol] <- Regex.scan(~r/\{([^}]+)\}/, cost) do
       case {Integer.parse(symbol), String.split(symbol, "/")} do
         {{n, ""}, _} ->
@@ -5208,7 +5290,16 @@ defmodule Doppelgang.Oracle do
               {text, nil}
           end
 
+        other? = text =~ ~r/that (?:creature|permanent)/
+        events = if other?, do: each_blocked(events), else: events
         overrides = trigger_overrides(events)
+        overrides = if other?, do: other_creature(overrides, events), else: overrides
+
+        # Heroic: "whenever you cast a spell that targets ~, put a +1/+1 counter on it", not on the spell.
+        about_source? =
+          about_source? or
+            (text =~ ~r/counters? on it\b/ and match?([{:cast, _, %{targets: :self}}], events))
+
         overrides = if about_source?, do: Map.delete(overrides, :it), else: overrides
 
         overrides =
@@ -6220,7 +6311,8 @@ defmodule Doppelgang.Oracle do
         add(
           card,
           :statics,
-          for {type, symbol} <- @land_mana do
+          # (In an order that no compilation changes.)
+          for type <- [:forest, :plains, :island, :swamp, :mountain], symbol = @land_mana[type] do
             %{
               affects: {:your_type, :land},
               condition: nil,
@@ -7122,7 +7214,7 @@ defmodule Doppelgang.Oracle do
           keywords: [],
           affects: {:your_creatures, [:another]},
           condition: nil,
-          per_permanent: {:attached_to_it, [:aura, :equipment]}
+          per_permanent: {:attached_to_source, [:aura, :equipment]}
         }
 
         {add(card, :statics, [static]), spell_text, tokens}
@@ -15545,8 +15637,20 @@ defmodule Doppelgang.Oracle do
     case Conditions.read(text) do
       {:ok, {:it_is, state}} -> about_it(it, {:source_is, state})
       {:ok, {:not, {:it_is, state}}} -> about_it(it, {:not, {:source_is, state}})
+      {:ok, {:counters_at_least, _, _} = read} -> has_counters(text, it, read)
+      {:ok, {:not, {:counters_at_least, _, _} = read}} -> has_counters(text, it, read, :not)
       read -> read
     end
+  end
+
+  # "Put a +1/+1 counter on it. Then if it has three or more": what the ability triggered on, not its source.
+  defp has_counters(text, it, {_, kind, n} = read, sign \\ nil) do
+    condition =
+      if it == :subject and String.starts_with?(text, ["it has ", "that creature has "]),
+        do: {:subject_counters_at_least, kind, n},
+        else: read
+
+    {:ok, if(sign == :not, do: {:not, condition}, else: condition)}
   end
 
   defp about_it(it, condition) when it in [nil, :source, :source_card], do: {:ok, condition}
@@ -16004,6 +16108,25 @@ defmodule Doppelgang.Oracle do
     else
       _ -> nil
     end
+  end
+
+  # 509.3c-d: "whenever ~ blocks or becomes blocked by a creature, ... that creature": once for each, whether it
+  # blocks it or is blocked by it.
+  defp each_blocked([{:blocks, who, opts}, {:blocked_by, who, %{blocker: _} = by} = blocked])
+       when opts == %{} and who in [:self, :attached],
+       do: [{:blocks_one, who, by}, blocked]
+
+  defp each_blocked(events), do: events
+
+  # "That creature" is then the other one of the pair (`Doppelgang.Triggers` makes it the subject).
+  defp other_creature(overrides, events) do
+    pair? =
+      Enum.all?(
+        events,
+        &(elem(&1, 0) in [:blocks_one, :blocked_by] and elem(&1, 1) in [:self, :attached])
+      )
+
+    if pair?, do: Map.put(overrides, :it, :subject), else: overrides
   end
 
   # What the words of a triggered ability's effect refer to, from its event (or the
@@ -17501,9 +17624,16 @@ defmodule Doppelgang.Oracle do
 
               # "Put X counters on it, where X is its power": the creature that triggered it.
               text == "its power" and
-                  (ctx.it == :subject or
+                  (ctx.it in [:subject, :subject_card] or
+                     (ctx.it == :token and
+                        Map.get(overrides, :it) in [:subject, :subject_card]) or
                      Enum.any?(ctx.effects, &match?({:put_counters, _, _, :subject}, &1))) ->
                 {:power, :subject}
+
+              # (Of a target, "its": not of the spell that says it.)
+              text == "its mana value" and where == :source_mana_value and ctx.targets != [] and
+                  ctx.it != :source ->
+                {:mana_value, if(is_integer(ctx.it), do: ctx.it, else: 0)}
 
               text == "the mana value of that card" and ctx.it == :returned ->
                 :returned_mana_value
@@ -17515,6 +17645,9 @@ defmodule Doppelgang.Oracle do
 
               where == :that_mana_value ->
                 throw({:unsupported, "X is " <> text})
+
+              where == {:mana_value, :that_card} ->
+                that_card_mana_value(ctx) || throw({:unsupported, "X is " <> text})
 
               # 202.3: the spell targeted (as it last was, once countered: `{:now, _}` works
               # it out for a delayed ability as it's made), or the one that triggered the ability.
@@ -18533,6 +18666,11 @@ defmodule Doppelgang.Oracle do
   defp x_filters(term, _amount), do: term
 
   defp replace_x({:amount, :x}, amount), do: {:amount, amount}
+  defp replace_x({:amount, {:plus, n, :x}}, amount), do: {:amount, {:plus, n, amount}}
+
+  # 118.12: "unless its controller pays {X}, where X is ...".
+  defp replace_x({:counter_unless_pays, [:X], i}, amount),
+    do: {:counter_unless_pays, {:for_each, [1], {:amount, amount}}, i}
 
   # "Unless you pay {X}, where X is ...": so much generic mana.
   defp replace_x({:pay_mana, [:X]}, amount), do: {:pay_mana, {:for_each, [1], amount}}
@@ -28024,6 +28162,8 @@ defmodule Doppelgang.Oracle do
     # A creature: "{1}" is its mana cost.
     "Gingerbrute" =>
       "Gingerbrute {1}\nArtifact Creature — Food Golem 1/1\nHaste\n{1}: This token can't be blocked this turn except by creatures with haste.\n{2}, {T}, Sacrifice this token: You gain 3 life.",
+    "Junk" =>
+      "Junk\nArtifact — Junk\n{T}, Sacrifice this artifact: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.",
     "Map" =>
       "Map\nArtifact — Map\n{1}, {T}, Sacrifice this artifact: Target creature you control explores. Activate only as a sorcery.",
     # 701.53a, 111.10i: a transforming double-faced token.
@@ -28065,7 +28205,24 @@ defmodule Doppelgang.Oracle do
 
   # An effect on several targets ("each of up to two target creatures", `{:each, [index]}`)
   # is one effect for each. (`{:each, index}`, X targets with the one requirement, stays.)
-  defp emit(ctx, effect) do
+  # What only a permanent can do: "it" after "target player mills" isn't the player.
+  defp emit(ctx, {kind, _, i} = effect)
+       when is_integer(i) and kind in [:become, :grant, :grant_abilities] do
+    if Enum.at(ctx.targets, i) in [:player, :opponent],
+      do: throw({:unsupported, "what #{kind} is of"}),
+      else: emitted(ctx, effect)
+  end
+
+  defp emit(ctx, effect), do: emitted(ctx, effect)
+
+  # "Goad up to two target creatures": the same for each, however long it lasts.
+  defp emitted(ctx, {:until_your_next_turn, {_, _, {:each, [_ | _] = indices}} = inner}) do
+    Enum.reduce(indices, %{ctx | those: {:targets, indices}}, fn i, ctx ->
+      emitted(ctx, {:until_your_next_turn, put_elem(inner, 2, i)})
+    end)
+  end
+
+  defp emitted(ctx, effect) do
     case Enum.find(Tuple.to_list(effect), &match?({:each, [_ | _]}, &1)) do
       nil ->
         %{ctx | effects: ctx.effects ++ [effect]}
@@ -28602,6 +28759,13 @@ defmodule Doppelgang.Oracle do
       &if(with_how.(&1) == &1, do: &1, else: throw({:unsupported, text}))
 
     case {to, acted_on(object, ctx, text)} do
+      # (Each player choosing one of their own isn't read.)
+      {_, {kind, _}} when kind == :chosen and subject == {:ref, :each_player} ->
+        nil
+
+      {_, {:count, _, _, _}} when subject == {:ref, :each_player} ->
+        nil
+
       {:hand, {:ok, what, ctx}} ->
         emit(ctx, {:return_to_hand, what})
 
@@ -29128,8 +29292,15 @@ defmodule Doppelgang.Oracle do
 
   # 701.14a: fight.
   defp verb_effect(%Effect{verb: :fight, subject: subject, object: object}, text, ctx) do
+    # "Target creature you control fights that creature": the one mentioned before.
+    before = ctx.it
+
     with {:ok, a, ctx} <- acted_on(subject, ctx, text),
-         {:ok, b, ctx} <- acted_on(object, ctx, text) do
+         {:ok, b, ctx} <-
+           if(match?({:ref, _}, object) and is_integer(before) and is_integer(a) and a != before,
+             do: {:ok, before, ctx},
+             else: acted_on(object, ctx, text)
+           ) do
       emit(ctx, {:fight, a, b})
     else
       _ -> nil
@@ -29170,7 +29341,16 @@ defmodule Doppelgang.Oracle do
           chosen_amount(n, ctx)
 
         {:quantity, {:toughness, :it}} ->
-          of = if ctx.it == :subject_card, do: :subject, else: ctx.it || :source
+          of =
+            case ctx.it do
+              :subject_card -> :subject
+              # What died is its source, as it last existed.
+              :source_card -> :source
+              # "You gain life equal to its toughness", of what was sacrificed to cast the spell.
+              nil when ctx.effects != [] -> if sacrificed_said?(ctx), do: :it, else: :source
+              it -> it || :source
+            end
+
           {:amount, {:toughness, of}}
 
         # "Whenever a Mutant you control dies, you draw cards equal to its power": of the
@@ -29192,11 +29372,18 @@ defmodule Doppelgang.Oracle do
 
         # "Destroy target creature. You gain life equal to its mana value", "... its power": the
         # target's, as it last existed (608.2h).
+        # "Return target creature card from your graveyard to the battlefield. You gain life equal to its mana value."
+        {:quantity, :source_mana_value} when ctx.it == :entered ->
+          {:amount, :returned_mana_value}
+
         {:quantity, :source_mana_value} when is_integer(ctx.it) ->
           {:amount, {:mana_value, ctx.it}}
 
         {:quantity, :source_power} when is_integer(ctx.it) ->
           {:amount, {:power, ctx.it}}
+
+        {:quantity, {:mana_value, :that_card}} ->
+          that_card_mana_value(ctx) && {:amount, that_card_mana_value(ctx)}
 
         n ->
           effect_amount(n)
@@ -29242,7 +29429,7 @@ defmodule Doppelgang.Oracle do
     with [{n, first}, {n, second}] when n != :that_much <- damage,
          {:all, a, ctx} <- acted_on(first, ctx, text),
          {:all, b, ctx} <- acted_on(second, ctx, text) do
-      each(ctx, {:any_of, [a, b]}, [{:damage, sure_amount(n, text), :each}])
+      each(ctx, {:any_of, [a, b]}, [{:damage, damage_amount(n, ctx), :each}])
     else
       _ -> damage_each_of(damage, text, ctx)
     end
@@ -29394,7 +29581,7 @@ defmodule Doppelgang.Oracle do
         if amount = effect_amount(n), do: emit(ctx, {:damage, amount, to})
 
       {n, {:all, requirement, ctx}} ->
-        each(ctx, requirement, [{:damage, sure_amount(n, text), :each}])
+        each(ctx, requirement, [{:damage, damage_amount(n, ctx), :each}])
 
       _ ->
         nil
@@ -29500,9 +29687,21 @@ defmodule Doppelgang.Oracle do
        when determiner in [:each, :all, :the_top, nil] do
     # "With the same name as that spell", with no target before it: the spell the ability
     # triggered for.
+    named_it? = {:same_name, :it} in object.qualifiers
+
     qualifiers =
-      for q <- object.qualifiers,
-          do: if(q == {:same_name, :it} and ctx.targets == [], do: {:named, :subject}, else: q)
+      for q <- object.qualifiers do
+        case {q, ctx.it} do
+          {{:same_name, :it}, _} when ctx.targets == [] -> {:named, :subject}
+          # "Target creature and each other creature with the same name as that creature."
+          {{:same_name, :it}, i} when is_integer(i) -> {:named, {:target, i}}
+          {:another, i} when named_it? and is_integer(i) -> {:not_ids, [{:target, i}]}
+          # "Destroy all Equipment attached to that creature."
+          {:attached_to_it, i} when is_integer(i) -> {:attached_to, {:target, i}}
+          {:attached_to_it, :subject} -> {:attached_to, :subject}
+          _ -> q
+        end
+      end
 
     object = %{object | qualifiers: qualifiers}
 
@@ -29620,6 +29819,13 @@ defmodule Doppelgang.Oracle do
   defp each(_ctx, {:from_among, _}, _actions),
     do: throw({:unsupported, "each card from among them"})
 
+  # "Each other creature with the same name as that creature": other than that one.
+  defp each(_ctx, {_kind, filters}, _actions)
+       when is_list(filters) and filters != [] and
+              (hd(filters) == {:same_name, :it} or
+                 (tl(filters) != [] and hd(tl(filters)) == {:same_name, :it})),
+       do: nil
+
   defp each(ctx, requirement, actions),
     do: emit(%{ctx | those: requirement}, {:each, other_token(ctx, requirement), actions})
 
@@ -29666,8 +29872,27 @@ defmodule Doppelgang.Oracle do
   defp entering_amount({:quantity, {:count, _} = q}), do: {:entering, q}
   defp entering_amount(n), do: effect_amount(n)
 
-  # (One the grammar here has no term for may still be read with X for it, `one_sentence/2`.)
-  defp sure_amount(n, text), do: effect_amount(n) || throw({:unsupported, text})
+  defp sacrificed_said?(ctx),
+    do: inspect(ctx.effects, limit: :infinity) =~ ":cost_sacrificed_"
+
+  # "Return target creature card from your graveyard to your hand. You gain life equal to that card's mana
+  # value", "reveal the top card of your library and put it into your hand".
+  defp that_card_mana_value(%{it: :revealed}), do: :revealed_mana_value
+
+  defp that_card_mana_value(ctx) do
+    if Enum.any?(ctx.effects, &(elem(&1, 0) in [:return_to_hand, :return_to_battlefield])),
+      do: :returned_mana_value
+  end
+
+  # How much damage is dealt to each: something known, or the sentence isn't read.
+  defp damage_amount({:quantity, {:mana_value, :that_card}}, ctx) do
+    if mana_value = that_card_mana_value(ctx),
+      do: {:amount, mana_value},
+      else: throw({:unsupported, "that card's mana value"})
+  end
+
+  defp damage_amount(n, _ctx),
+    do: effect_amount(n) || throw({:unsupported, "damage equal to #{inspect(n)}"})
 
   defp effect_amount(n) when is_integer(n) or n == :all, do: n
   defp effect_amount(:x), do: {:amount, :x}
@@ -29678,6 +29903,7 @@ defmodule Doppelgang.Oracle do
   end
 
   defp effect_amount({:quantity, :that_mana_value}), do: nil
+  defp effect_amount({:quantity, {:mana_value, :that_card}}), do: nil
 
   defp effect_amount({:quantity, q}) do
     if resolves?(q), do: {:amount, q}

@@ -293,7 +293,7 @@ defmodule Doppelgang.Stalemate do
   defp token?(rest) do
     case Enum.find(rest, &is_binary/1) do
       nil -> true
-      name -> name in Card.tokens() and answer?(Card.token(name), :to_come)
+      name -> Card.token?(name) and answer?(Card.token(name), :to_come)
     end
   end
 end

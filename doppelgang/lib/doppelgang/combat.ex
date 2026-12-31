@@ -448,6 +448,7 @@ defmodule Doppelgang.Combat do
       not outpowered?(game, attacker, blocker, attacking) and
       not ring_evades?(game, attacker, blocker) and
       not too_weak?(game, attacker, blocker, attacking) and
+      not intimidated?(game, attacker, blocker, attacking) and
       Enum.all?(blocking, &blocks?(&1, attacking))
   end
 
@@ -496,6 +497,10 @@ defmodule Doppelgang.Combat do
         :B in Characteristics.colours(game, blocker)
 
   # (702.118b, skulk: `outpowered?/4`.)
+
+  # 702.31b: horsemanship, blocked only by creatures with horsemanship.
+  defp evaded?(_game, :horsemanship, _blocker, blocking), do: :horsemanship in blocking
+
   # "Can't be blocked by creatures with power 2 or greater" (or less).
   defp evaded?(game, {:cant_be_blocked_by_power, :at_least, n}, blocker, _blocking),
     do: Characteristics.power(game, blocker) < n
@@ -516,6 +521,15 @@ defmodule Doppelgang.Combat do
     do:
       :skulk in attacking and
         Characteristics.power(game, blocker) > Characteristics.power(game, attacker)
+
+  # 702.13b: intimidate, blocked only by artifact creatures and creatures that share a colour with it.
+  defp intimidated?(game, attacker, blocker, attacking) do
+    :intimidate in attacking and :artifact not in Characteristics.types(game, blocker) and
+      Enum.all?(
+        Characteristics.colours(game, attacker),
+        &(&1 not in Characteristics.colours(game, blocker))
+      )
+  end
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
   # creature each combat".

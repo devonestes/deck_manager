@@ -27,7 +27,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Casting, Characteristics, Condition, Mana, Object, State, Target}
+  alias Doppelgang.{Card, Casting, Characteristics, Condition, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -528,6 +528,12 @@ defmodule Doppelgang.Activation do
 
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
     do: Casting.can_sacrifice?(s, p, [cost], o.id)
+
+  # 701.59a: collecting evidence.
+  defp payable?(s, p, o, {:evidence, n}, _except) do
+    others = Enum.reject(State.player(s, p).graveyard, &(&1.id == o.id))
+    others |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum() >= n
+  end
 
   # 702.122a: crew N, untapped creatures with total power N or more, besides itself.
   defp payable?(s, p, o, {:crew, n}, _except),

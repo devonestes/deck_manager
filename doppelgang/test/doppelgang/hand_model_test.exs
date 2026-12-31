@@ -68,7 +68,16 @@ defmodule Doppelgang.HandModelTest do
     end
 
     test "take cards and decks of every kind without raising" do
-      for names <- Enum.chunk_every(Doppelgang.Card.known(), 40) do
+      without_raising(Doppelgang.Card.core())
+    end
+
+    @tag :slow
+    test "take every other card without raising" do
+      without_raising(Doppelgang.Card.known() -- Doppelgang.Card.core())
+    end
+
+    defp without_raising(cards) do
+      for names <- Enum.chunk_every(cards, 40) do
         deck = HandModel.deck(names)
         for hand <- Enum.chunk_every(names, 7), do: HandModel.features(deck, hand, true)
       end

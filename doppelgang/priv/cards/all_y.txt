@@ -1,0 +1,275 @@
+Yanling's Harbinger {3}{U}{U}
+Creature — Bird 2/4
+Flying
+When this creature enters, you may search your library and/or graveyard for a card named Mu Yanling, Celestial Wind, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Yargle and Multani {3}{B}{B}{G}
+Legendary Creature — Frog Spirit Elemental 18/6
+
+Yarok's Fenlurker {B}{B}
+Creature — Horror 1/1
+When this creature enters, each opponent exiles a card from their hand.
+{2}{B}: This creature gets +1/+1 until end of turn.
+
+Yarok's Wavecrasher {3}{U}
+Creature — Elemental 4/4
+When this creature enters, return another creature you control to its owner's hand.
+
+Yarok, the Desecrated {2}{B}{G}{U}
+Legendary Creature — Elemental Horror 3/5
+Deathtouch, lifelink
+If a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+
+Yavimaya Ancients {3}{G}{G}
+Creature — Treefolk 2/7
+{G}: This creature gets +1/-2 until end of turn.
+
+Yavimaya Ants {2}{G}{G}
+Creature — Insect 5/1
+Trample, haste
+Cumulative upkeep {G}{G} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+
+Yavimaya Barbarian {R}{G}
+Creature — Elf Barbarian 2/2
+Protection from blue
+
+Yavimaya Bloomsage {2}{G}
+Creature — Dryad Druid 2/2
+At the beginning of your end step, put a +1/+1 counter on target creature you control. Then if that creature has power 7 or greater, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
+//
+Channel {G}{G}
+Sorcery
+Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.
+
+Yavimaya Elder {1}{G}{G}
+Creature — Human Druid 2/1
+When this creature dies, you may search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle.
+{2}, Sacrifice this creature: Draw a card.
+
+Yavimaya Gnats {2}{G}
+Creature — Insect 0/1
+Flying
+{G}: Regenerate this creature.
+
+Yavimaya Granger {2}{G}
+Creature — Elf 2/2
+Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+Yavimaya Iconoclast {1}{G}
+Creature — Elf 3/2
+Kicker {R} (You may pay an additional {R} as you cast this spell.)
+Trample
+When this creature enters, if it was kicked, it gets +1/+1 and gains haste until end of turn.
+
+Yavimaya Sapherd {2}{G}
+Creature — Fungus 2/2
+When this creature enters, create a 1/1 green Saproling creature token.
+
+Yavimaya Scion {4}{G}
+Creature — Treefolk 4/4
+Protection from artifacts
+
+Yavimaya Sojourner {7}{G}
+Creature — Treefolk 4/6
+Domain — This spell costs {1} less to cast for each basic land type among lands you control.
+
+Yavimaya Wurm {4}{G}{G}
+Creature — Wurm 6/4
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Yavimaya's Embrace {5}{G}{U}{U}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+Enchanted creature gets +2/+2 and has trample.
+
+Yawgmoth Demon {4}{B}{B}
+Creature — Phyrexian Demon 6/6
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+First strike (This creature deals combat damage before creatures without first strike.)
+At the beginning of your upkeep, you may sacrifice an artifact. If you don't, tap this creature and it deals 2 damage to you.
+
+Yawgmoth's Edict {1}{B}
+Enchantment
+Whenever an opponent casts a white spell, that player loses 1 life and you gain 1 life.
+
+Yawgmoth's Vile Offering {4}{B}
+Legendary Sorcery
+(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)
+Put up to one target creature or planeswalker card from a graveyard onto the battlefield under your control. Destroy up to one target creature or planeswalker. Exile Yawgmoth's Vile Offering.
+
+Yawning Fissure {4}{R}
+Sorcery
+Each opponent sacrifices a land of their choice.
+
+Yellow Scarves Cavalry {1}{R}
+Creature — Human Soldier 1/1
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+This creature can't block.
+
+Yellow Scarves General {3}{R}
+Creature — Human Soldier 2/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+This creature can't block.
+
+Yellow Scarves Troops {1}{R}
+Creature — Human Soldier 2/2
+This creature can't block.
+
+Yeva's Forcemage {2}{G}
+Creature — Elf Shaman 2/2
+When this creature enters, target creature gets +2/+2 until end of turn.
+
+Yew Spirit {4}{G}
+Creature — Spirit Treefolk 3/3
+{2}{G}{G}: This creature gets +X/+X until end of turn, where X is its power.
+
+Yggdrasil, Rebirth Engine {3}
+Legendary Artifact
+When Yggdrasil enters, exile all creature cards from your graveyard.
+{T}: Exile the top three cards of your library.
+{4}, {T}: Put a creature card exiled with Yggdrasil onto the battlefield under your control. It gains haste until end of turn. Activate only as a sorcery.
+
+Yoke of the Damned {1}{B}
+Enchantment — Aura
+Enchant creature
+When a creature dies, destroy enchanted creature.
+
+Yoked Ox {W}
+Creature — Ox 0/4
+
+Yoked Plowbeast {5}{W}{W}
+Creature — Beast 5/5
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Yomiji, Who Bars the Way {5}{W}{W}
+Legendary Creature — Spirit 4/4
+Whenever a legendary permanent other than Yomiji is put into a graveyard from the battlefield, return that card to its owner's hand.
+
+Yore-Tiller Nephilim {W}{U}{B}{R}
+Creature — Nephilim 2/2
+Whenever this creature attacks, return target creature card from your graveyard to the battlefield tapped and attacking.
+
+Yoshimaru, Ever Faithful {W}
+Legendary Creature — Dog 1/1
+Whenever another legendary permanent you control enters, put a +1/+1 counter on Yoshimaru.
+Partner (You can have two commanders if both have partner.)
+
+Yotian Dissident {G}{W}
+Creature — Human Artificer 1/1
+Whenever an artifact you control enters, put a +1/+1 counter on target creature you control.
+
+Yotian Frontliner {1}
+Artifact Creature — Soldier 1/1
+Whenever this creature attacks, another target creature you control gets +1/+1 until end of turn.
+Unearth {W} ({W}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Yotian Medic {2}{W}
+Creature — Human Cleric Soldier 1/4
+Lifelink
+
+Yotian Soldier {3}
+Artifact Creature — Soldier 1/4
+Vigilance
+
+Yotian Tactician {2}{W}{U}
+Creature — Human Soldier 3/4
+Other Soldiers you control get +1/+1.
+
+You Come to a River {1}{U}
+Instant
+Choose one —
+• Fight the Current — Return target nonland permanent to its owner's hand.
+• Find a Crossing — Target creature gets +1/+0 until end of turn and can't be blocked this turn.
+
+You Come to the Gnoll Camp {1}{R}
+Instant
+Choose one —
+• Intimidate Them — Up to two target creatures can't block this turn.
+• Fend Them Off — Target creature gets +3/+1 until end of turn.
+
+You Find Some Prisoners {1}{R}
+Instant
+Choose one —
+• Break Their Chains — Destroy target artifact.
+• Interrogate Them — Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as though it were mana of any color to cast it.
+
+You Find the Villains' Lair {1}{U}{U}
+Instant
+Choose one —
+• Foil Their Scheme — Counter target spell.
+• Learn Their Secrets — Draw two cards, then discard two cards.
+
+You Happen On a Glade {2}{G}
+Instant
+Choose one —
+• Journey On — Search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle.
+• Make Camp — Return target permanent card from your graveyard to your hand.
+
+You Hear Something on Watch {1}{W}
+Instant
+Choose one —
+• Rouse the Party — Creatures you control get +1/+1 until end of turn.
+• Set Off Traps — This spell deals 5 damage to target attacking creature.
+
+You See a Guard Approach {U}
+Instant
+Choose one —
+• Distract the Guard — Tap target creature.
+• Hide — Target creature you control gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+You See a Pair of Goblins {2}{R}
+Instant
+Choose one —
+• Charge Them — Creatures you control get +2/+0 until end of turn.
+• Befriend Them — Create two 1/1 red Goblin creature tokens.
+
+You're Ambushed on the Road {W}
+Instant
+Choose one —
+• Make a Retreat — Return target creature you control to its owner's hand.
+• Stand and Fight — Target creature gets +1/+3 until end of turn.
+
+Young Necromancer {4}{B}
+Creature — Human Warlock 2/3
+When this creature enters, you may exile two cards from your graveyard. When you do, return target creature card from your graveyard to the battlefield.
+
+Young Red Dragon {3}{R}
+Creature — Dragon 3/2
+Flying
+This creature can't block.
+//
+Bathe in Gold {1}{R}
+Instant — Adventure
+Create a Treasure token. (Then exile this card. You may cast the creature later from exile.)
+
+Young Wei Recruits {1}{B}
+Creature — Human Soldier 2/2
+This creature can't block.
+
+Your Temple Is Under Attack {2}{W}
+Instant
+Choose one —
+• Pray for Protection — Creatures you control gain indestructible until end of turn.
+• Strike a Deal — You and target opponent each draw two cards.
+
+Youthful Scholar {3}{U}
+Creature — Human Wizard 2/2
+When this creature dies, draw two cards.
+
+Yuan Shao, the Indecisive {4}{R}
+Legendary Creature — Human Soldier 2/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Each creature you control can't be blocked by more than one creature.
+
+Yuki-Onna {3}{R}
+Creature — Spirit 3/1
+When this creature enters, destroy target artifact.
+Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
+
+Yuna's Decision {3}{G}
+Sorcery
+Choose one —
+• Continue the Pilgrimage — Sacrifice a creature. If you do, draw a card, then you may put a creature card and/or a land card from your hand onto the battlefield.
+• Find Another Way — Return one or two target permanent cards from your graveyard to your hand.
