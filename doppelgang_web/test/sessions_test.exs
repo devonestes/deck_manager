@@ -40,7 +40,10 @@ defmodule DoppelgangWeb.SessionsTest do
 
   test "the new cubes and sets are drafted, and a game of one plays with every option labelled" do
     drafts =
-      for env <- [:peasant, :temur, :fra, :fin], into: %{} do
+      for env <-
+            [:peasant, :temur, :fra, :fin, :peasant_december, :vintage_august] ++
+              [:final_fantasy_remastered, :duskmourn_remastered],
+          into: %{} do
         d = draft(2, env)
         assert DraftSession.done?(d)
         packs = if Doppelgang.Environment.kind(env) == :set, do: 14, else: 15

@@ -177,7 +177,11 @@ defmodule Doppelgang.State do
             # permanents whose abilities aren't offered (`Doppelgang.Casting.continue/5`).
             impossible: [],
             # Where the spell is cast from for which it's being worked out what it would cost.
-            casting_from: nil
+            casting_from: nil,
+            # 727 (`Doppelgang.Restart`): the turns before the game was last restarted, and, until its
+            # first turn begins, the ability that did it with what it still has to do.
+            began: 0,
+            restarted: nil
 
   @type t :: %__MODULE__{}
 
@@ -468,6 +472,12 @@ defmodule Doppelgang.State do
 
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
+
+  @doc "The events of the current game, newest first: those since it was last restarted (727), if it was."
+  def this_game(%{began: began, events: events}) when began > 0,
+    do: Enum.take_while(events, &(not match?({:restart, _}, &1)))
+
+  def this_game(%{events: events}), do: events
 
   @doc """
   701.9a: `p` discards card `id` from their hand: to their graveyard, or
@@ -1569,7 +1579,7 @@ defmodule Doppelgang.State do
         # which triggers "you may cast it for its miracle cost".
         s = update_card(s, drawn.id, &%{&1 | drawn: s.turn})
 
-        if s.turn > 0 and Doppelgang.Casting.miracle_cost(s, p, drawn.card) != nil and
+        if s.step != nil and Doppelgang.Casting.miracle_cost(s, p, drawn.card) != nil and
              Enum.count(this_turn(s), &(&1 == {:draw, p})) == 1,
            do: %{s | miracle: {p, drawn.id}},
            else: s
@@ -2113,6 +2123,7 @@ defmodule Doppelgang.State do
               {kind, {amount, p}} -> {kind, entering_amount(amount, permanent(s, id), s, p)}
               counter -> counter
             end)
+            |> Map.reject(fn {_, n} -> n == 0 end)
 
           {%{e | object: id}, Map.merge(extra, with, fn _, a, b -> a + b end)}
 

@@ -48,7 +48,7 @@ defmodule Doppelgang.DayNight do
   def turn(%State{} = s) do
     cast =
       with [{:turn, _, _} | before] <-
-             Enum.drop_while(s.events, &(not match?({:turn, _, _}, &1))),
+             Enum.drop_while(State.this_game(s), &(not match?({:turn, _, _}, &1))),
            {events, [{:turn, _, p} | _]} <-
              Enum.split_while(before, &(not match?({:turn, _, _}, &1))) do
         Enum.count(events, &match?({:cast, ^p, _, _}, &1))

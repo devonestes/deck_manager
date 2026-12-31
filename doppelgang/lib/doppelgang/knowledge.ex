@@ -69,6 +69,9 @@ defmodule Doppelgang.Knowledge do
       {:mulligan, ^p}, _ ->
         []
 
+      {:restart, _}, _ ->
+        []
+
       {:cast, ^p, name, _}, known ->
         List.delete(known, name)
 

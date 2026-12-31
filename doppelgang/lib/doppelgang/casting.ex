@@ -2303,7 +2303,8 @@ defmodule Doppelgang.Casting do
         do:
           Enum.filter(
             ids,
-            &(payable_after?(left, p, cost, [&1 | own_cost(s, id)], others -- [&1], again) or
+            &(no_mana_lost?(left, p, kind, &1, ids -- [&1], again) or
+                payable_after?(left, p, cost, [&1 | own_cost(s, id)], others -- [&1], again) or
                 (again == 0 and kind != :tap and spared?(s, p, spell(s, id).card, cost, &1)))
           ),
         else: ids
@@ -3338,6 +3339,16 @@ defmodule Doppelgang.Casting do
     do: length(choosable(s, p, choice, source, self, mana)) >= n
 
   defp graveyard_without(player, id), do: Enum.reject(player.graveyard, &(&1.id == id))
+
+  # Cards exiled from anywhere but the battlefield take no mana along, however the rest is paid (a creature
+  # spell with convoke), if there are `more` others like that for the choices after this one.
+  defp no_mana_lost?(s, p, :exile, id, others, more) do
+    makers = for unit <- Mana.units(s, p), into: MapSet.new(), do: elem(unit, 0)
+    idle? = &(State.permanent(s, &1) == nil and not MapSet.member?(makers, &1))
+    idle?.(id) and Enum.count(others, idle?) >= more
+  end
+
+  defp no_mana_lost?(_s, _p, _kind, _id, _others, _more), do: false
 
   # Whether `cost` can still be paid once `taken` are used up and `more` others of `others`
   # are too, the ones that make no mana first.

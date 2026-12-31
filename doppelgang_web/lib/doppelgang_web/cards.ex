@@ -18,7 +18,18 @@ defmodule DoppelgangWeb.Cards do
   where its images were downloaded (`mix doppelgang_web.images <set>`, in a folder of its own),
   and never another set's. A cube's cards have one image each, whatever set it's from.
   """
-  def show_env(env), do: Process.put({__MODULE__, :folder}, folder(env))
+  def show_env(env) do
+    Process.put({__MODULE__, :printed}, Doppelgang.Cube.printed(env))
+    Process.put({__MODULE__, :folder}, folder(env))
+  end
+
+  @doc "A card's name on this page: with the one it was printed under, where the cube's list has it by that."
+  def name(name) do
+    case Process.get({__MODULE__, :printed}, %{}) do
+      %{^name => printed} -> "#{name} (#{printed})"
+      _ -> name
+    end
+  end
 
   @doc "The folder of an environment's images, under the images (`\"\"`: that folder itself)."
   def folder(env) do
@@ -82,12 +93,12 @@ defmodule DoppelgangWeb.Cards do
       data-zoom={@src}
       phx-click={@click}
       phx-value-id={@value}
-      title={@card.name}
+      title={name(@card.name)}
       {@rest}
     >
       <img :if={@src} src={@src} alt={@card.name} loading="lazy" />
       <div :if={!@src} class="frame">
-        <b>{@card.name}</b>
+        <b>{name(@card.name)}</b>
         <span>{cost(@card)}</span>
         <span>{type_line(@card)}</span>
         <span :if={@card.power}>{@card.power}/{@card.toughness}</span>

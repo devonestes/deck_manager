@@ -14,7 +14,13 @@ defmodule Doppelgang.CubeListsTest do
   end
 
   # The cubes whose every card is in the engine.
-  @finished [:pauper, :on_a_stick, :ornithopters, :vintage, :peasant]
+  @finished [:pauper, :on_a_stick, :ornithopters, :vintage, :peasant, :temur] ++
+              [
+                :vintage_august,
+                :peasant_december,
+                :final_fantasy_remastered,
+                :duskmourn_remastered
+              ]
 
   test "every card of a finished cube is playable" do
     for cube <- @finished, do: assert(Enum.map(Cube.cards(cube), & &1.name) == Cube.names(cube))
@@ -35,26 +41,27 @@ defmodule Doppelgang.CubeListsTest do
     assert {:ok, :temur} = Cube.parse("temur")
   end
 
-  # Left out of its drafts until the engine plays it: a planeswalker that restarts the game.
-  test "the Temur Cube is drafted without the card the engine can't play yet" do
-    playable = MapSet.new(Cube.cards(:temur), & &1.name)
+  test "two versions of a cube are environments of their own, side by side" do
+    for {a, b, different} <- [
+          {:vintage, :vintage_august, 136},
+          {:peasant, :peasant_december, 242}
+        ] do
+      assert Environment.other_versions(a) == [b]
+      assert Environment.other_versions(b) == [a]
+      assert length(Cube.names(b)) == 540
+      assert length(Cube.names(b) -- Cube.names(a)) == different
+      assert Environment.title(a) != Environment.title(b)
+    end
 
-    assert Enum.reject(Cube.names(:temur), &(&1 in playable)) ==
-             ["Karn Liberated"]
-
-    assert Environment.ready(:temur) == {449, 450}
-    assert Environment.kind(:temur) == :cube
-    assert length(Environment.source(:temur)) == 449
+    assert Environment.other_versions(:temur) == []
+    assert Environment.other_versions(:fdn) == []
   end
 
-  test "a cube still being added has its playable cards, as many as listed, before any repeat" do
-    for cube <- Cube.cubes() -- @finished do
-      cards = Cube.cards(cube)
-      listed = Enum.frequencies(Cube.names(cube))
-      for {name, n} <- Enum.frequencies_by(cards, & &1.name), do: assert(n == listed[name])
-      assert Enum.take(Cube.pool(cube), length(cards)) == cards
-      assert length(Cube.pool(cube)) >= 360
-    end
+  test "the remastered sets are cubes with as many copies of a card as their lists" do
+    assert length(Cube.names(:final_fantasy_remastered)) == 802
+    assert length(Cube.names(:duskmourn_remastered)) == 756
+    # On two lines of the list, one of each printing.
+    assert Enum.count(Cube.names(:duskmourn_remastered), &(&1 == "Withering Torment")) == 3
   end
 
   test "a table's draft of a cube has as many copies of a card as its list" do

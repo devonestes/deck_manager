@@ -554,7 +554,7 @@ defmodule Doppelgang.Triggers do
   # Paradigm: "at the beginning of each of your first main phases", for each such spell its
   # controller has resolved.
   defp triggered(s, {:step, :main1}) do
-    for {:paradigm, p, name} <- Enum.uniq(s.events), p == s.active do
+    for {:paradigm, p, name} <- Enum.uniq(State.this_game(s)), p == s.active do
       card = Card.get(name)
       source = Enum.find_value(State.player(s, p).exile, 0, &(&1.card.name == name && &1.id))
       ability(p, source, card, %{when: :paradigm, targets: [], effects: [{:cast_paradigm, name}]})

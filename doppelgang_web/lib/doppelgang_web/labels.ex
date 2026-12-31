@@ -1139,6 +1139,9 @@ defmodule DoppelgangWeb.Labels do
         {:turn, t, p} ->
           {"— Turn #{t}: #{if p == @me, do: "yours", else: "the bot's"} —", p == @me}
 
+        {:restart, p} ->
+          {"— #{you.(p)} restarted the game —", p == @me}
+
         {:play_land, p, name, _} ->
           {"#{you.(p)} played #{name}", p == @me}
 
