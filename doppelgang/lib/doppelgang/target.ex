@@ -1438,6 +1438,9 @@ defmodule Doppelgang.Target do
   # 709.5: a Room with a door still locked.
   defp holds?(_game, o, :locked_door, _caster, _source), do: Card.locked_doors(o.card) != []
   defp holds?(_game, o, :face_down, _caster, _source), do: o.card.face_down
+  # (A face-down one has no abilities, 708.2a.)
+  defp holds?(_game, o, :with_morph, _caster, _source),
+    do: not o.card.face_down and o.card.morph not in [nil, []]
 
   defp holds?(game, o, :within_controllers_graveyard, _caster, _source),
     do: mana_value(game, o) <= yard(game, o.controller)
@@ -1481,6 +1484,12 @@ defmodule Doppelgang.Target do
   # 509.1h: a creature blocking, or one that's blocked.
   defp holds?(game, o, :blocking_or_blocked, _caster, _source),
     do: Enum.any?(game.blocks, fn {blocker, attacker} -> o.id in [blocker, attacker] end)
+
+  # (The other way round: the one the source is attached to.)
+  defp holds?(game, o, :host_of_source, _caster, source) do
+    aura = source && Enum.find(game.battlefield, &(&1.id == source))
+    aura != nil and aura.attached_to == o.id
+  end
 
   defp holds?(_game, o, :attached_to_source, _caster, source),
     do: source != nil and o.attached_to == source
@@ -1611,6 +1620,12 @@ defmodule Doppelgang.Target do
   # 702.122c: tapped this turn for the crew cost of the source.
   defp holds?(game, o, :crewed_source, _caster, source),
     do: {:crewed, o.id, source} in Doppelgang.State.this_turn(game)
+
+  # 509.1h: once blockers are declared.
+  defp holds?(game, o, :unblocked, _caster, _source) do
+    o.id in game.attackers and not Enum.any?(game.blocks, fn {_, a} -> a == o.id end) and
+      game.step in [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat]
+  end
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)

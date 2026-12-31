@@ -21,7 +21,10 @@ defmodule Doppelgang.RuleDownShieldTest do
 
   defp plays(s, p, name, wanted) do
     {id, s} = give(s, p, name)
-    s |> cast(id, for({kind, _} = w when kind != :choose <- wanted, do: w)) |> finish(choose(wanted))
+
+    s
+    |> cast(id, for({kind, _} = w when kind != :choose <- wanted, do: w))
+    |> finish(choose(wanted))
   end
 
   test "megamorph: turned face up for its cost it has a counter, by an effect it hasn't" do
@@ -40,7 +43,12 @@ defmodule Doppelgang.RuleDownShieldTest do
       {s, first, second} = two()
       {[healer, bear], s} = put_all(s, first, ["Samite Healer", "Grizzly Bears"])
       {giant, s} = put(s, second, "Hill Giant")
-      s = s |> activate(healer, 0, [{:target, {:permanent, bear}}]) |> finish(choose([{:permanent, bear}]))
+
+      s =
+        s
+        |> activate(healer, 0, [{:target, {:permanent, bear}}])
+        |> finish(choose([{:permanent, bear}]))
+
       s = deal(s, giant, {:permanent, bear}, 1)
       assert State.permanent(s, bear).damage == 0
       s = deal(s, giant, {:permanent, bear}, 1)
@@ -88,7 +96,12 @@ defmodule Doppelgang.RuleDownShieldTest do
       {s, first, second} = two()
       {[nomads, bear], s} = put_all(s, first, ["Nomads en-Kor", "Grizzly Bears"])
       {giant, s} = put(s, second, "Hill Giant")
-      s = s |> activate(nomads, 0, [{:target, {:permanent, bear}}]) |> finish(choose([{:permanent, bear}]))
+
+      s =
+        s
+        |> activate(nomads, 0, [{:target, {:permanent, bear}}])
+        |> finish(choose([{:permanent, bear}]))
+
       s = deal(s, giant, {:permanent, nomads}, 1)
       assert State.permanent(s, nomads).damage == 0
       assert State.permanent(s, bear).damage == 1
@@ -186,6 +199,18 @@ defmodule Doppelgang.RuleDownShieldTest do
       refute can?.(s, flier, bear)
     end
 
+    test "what's enchanted, not any other enchanted creature" do
+      {s, first, second} = table()
+      {[bear, lion], s} = put_all(s, second, ["Grizzly Bears", "Savannah Lions"])
+      {_, s} = put(s, first, "Vow of Flight", attached_to: bear)
+      {_, s} = put(s, first, "Defang", attached_to: lion)
+      s = pass_until(s, &(&1.turn == 2 and &1.step == :declare_attackers))
+      assert options(s) -- [:done] == [{:attack, lion}]
+      before = life(s, first)
+      s = s |> deal(lion, {:player, first}, 2) |> deal(bear, {:player, first}, 2)
+      assert life(s, first) == before - 2
+    end
+
     test "a creature has to block it" do
       {s, first, second} = table()
       s = rich(s, first, 4)
@@ -207,5 +232,121 @@ defmodule Doppelgang.RuleDownShieldTest do
       s = s |> block([{b, a}]) |> resolve()
       assert length(hand(s, second)) == n - 1
     end
+  end
+
+  test "the next X damage, and so much for each creature" do
+    {s, first, second} = two()
+
+    {[censer, bear, lion], s} =
+      put_all(s, first, ["Samite Censer-Bearer", "Grizzly Bears", "Savannah Lions"])
+
+    {giant, s} = put(s, second, "Hill Giant")
+    before = life(s, first)
+    {id, s} = give(s, first, "Festival of the Guildpact")
+    s = s |> cast_choosing(id, [{:x, 2}]) |> finish()
+    assert s |> deal(giant, {:player, first}, 3) |> life(first) == before - 1
+
+    s = s |> activate(censer, 0) |> finish()
+    s = deal(s, giant, [{:permanent, bear}, {:permanent, lion}], 1)
+    assert {State.permanent(s, bear).damage, State.permanent(s, lion).damage} == {0, 0}
+    # A creature that regenerates has a shield of another kind (701.15).
+    assert %{} =
+             State.add_effect(s, bear, %{shield: :regenerate})
+             |> deal(giant, {:permanent, bear}, 1)
+  end
+
+  describe "abilities others may activate" do
+    test "any player, or only the opponents of its controller" do
+      {s, first, second} = two()
+      {hydra, s} = put(s, second, "Feral Hydra", counters: %{p1p1: 1})
+      {bear, s} = put(s, second, "Grizzly Bears")
+      {vortex, s} = put(s, second, "Detention Vortex", attached_to: bear)
+      assert {:activate, hydra, 0} in options(s)
+      assert {:activate, vortex, 0} in options(s)
+      s = s |> activate(hydra, 0) |> finish()
+      assert counters(s, hydra, :p1p1) == 2
+      s = s |> activate(vortex, 0) |> finish()
+      refute on_battlefield?(s, vortex)
+
+      {vortex, s} = put(s, first, "Detention Vortex", attached_to: bear)
+      refute {:activate, vortex, 0} in options(s)
+    end
+  end
+
+  test "cast only during combat before blockers are declared" do
+    {s, first, _} = two()
+    {_, s} = put(s, first, "Grizzly Bears")
+
+    casts? = fn s ->
+      {id, s} = give(s, first, "Panic")
+      Enum.any?(options(s), &(is_tuple(&1) and elem(&1, 1) == id))
+    end
+
+    for {step, can?} <- [main1: false, beginning_of_combat: true, main2: false] do
+      s = pass_until(s, &(&1.turn == 3 and &1.step == step and &1.priority == first))
+      assert casts?.(s) == can?
+    end
+  end
+
+  describe "in combat" do
+    test "unblocked, it draws a card and assigns no damage; blocked, nothing" do
+      {s, first, second} = table()
+      {snake, s} = put(s, first, "Ophidian")
+      {bear, s} = put(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([snake])
+      {before, cards} = {life(s, second), length(hand(s, first))}
+      open = s |> block([]) |> finish_all()
+      assert {life(open, second), length(hand(open, first))} == {before, cards + 1}
+      shut = s |> block([{bear, snake}]) |> finish_all()
+      assert length(hand(shut, first)) == cards
+    end
+
+    test "damage as though it weren't blocked, if they like" do
+      {s, first, second} = table()
+      {elemental, s} = put(s, first, "Thorn Elemental")
+      {bear, s} = put(s, second, "Grizzly Bears")
+      s = s |> to_attacks() |> attack([elemental]) |> block([{bear, elemental}])
+      splits = Doppelgang.Combat.assignments(s, State.permanent(s, elemental))
+      assert [[{{:player, second}, 7}], [{bear, 7}]] == splits
+    end
+
+    test "every creature able to blocks the enchanted one, once; one blocks several" do
+      {s, first, second} = table()
+      {[lured, other], s} = put_all(s, first, ["Grizzly Bears", "Hill Giant"])
+      {_, s} = put(s, first, "Lure", attached_to: lured)
+      {crusher, s} = put(s, second, "Ironfist Crusher")
+      s = s |> to_attacks() |> attack([lured, other])
+      assert options(s) == [{:block, crusher, lured}]
+      s = act!(s, {:block, crusher, lured})
+      assert {:block, crusher, other} in options(s)
+    end
+
+    test "landwalk of a kind of land, and of a token" do
+      {s, first, second} = table()
+      {_, s} = put(s, first, "Coral Barrier")
+      {[dryad, assassin], s} = put_all(s, first, ["Dryad Sophisticate", "Merfolk Assassin"])
+      {giant, s} = put(s, second, "Hill Giant")
+
+      blocks? =
+        &Doppelgang.Combat.can_block?(&1, State.permanent(&1, giant), State.permanent(&1, dryad))
+
+      {_, s} = put(s, second, "Forest")
+      assert blocks?.(s)
+      {_, s} = put(s, second, "Maze of Ith")
+      refute blocks?.(s)
+      refute Enum.any?(options(s), &match?({:activate, ^assassin, _}, &1))
+
+      {barrier, s} = give(rich(s, first), first, "Coral Barrier")
+      s = s |> cast(barrier) |> finish()
+      [squid] = for o <- s.battlefield, o.card.name == "Squid", do: o.id
+      assert has?(s, squid, {:landwalk, :island})
+      assert {:activate, assassin, 0} in options(s)
+    end
+  end
+
+  # To the end of combat.
+  defp finish_all(s) do
+    s = pass_until(s, &(&1.step in [:end_of_combat, :main2] or :yes in options(&1)))
+    if :yes in options(s), do: s |> act!(:yes) |> finish_all(), else: s
   end
 end

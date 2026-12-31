@@ -546,6 +546,13 @@ defmodule Doppelgang.Combat do
   defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking),
     do: Enum.any?(List.wrap(keyword), &(&1 in blocking))
 
+  defp evaded?(game, {:landwalk_of, lands}, blocker, _blocking) do
+    not Enum.any?(
+      game.battlefield,
+      &(&1.controller == blocker.controller and Target.matches?(game, &1, lands, nil, nil))
+    )
+  end
+
   defp evaded?(game, {:landwalk, type}, blocker, _blocking) do
     not Enum.any?(game.battlefield, fn o ->
       o.controller == blocker.controller and Card.land?(o.card) and
@@ -605,7 +612,7 @@ defmodule Doppelgang.Combat do
   # creature each combat".
   defp blocks_left?(s, o, blocks) do
     n = Enum.count(blocks, &(elem(&1, 0) == o.id))
-    n == 0 or (n == 1 and has?(s, o, :extra_block))
+    n == 0 or (n == 1 and has?(s, o, :extra_block)) or has?(s, o, :blocks_any_number)
   end
 
   # Blocks a provoked creature still has to make (702.39a): one if it can block the
@@ -644,6 +651,7 @@ defmodule Doppelgang.Combat do
         not enough_blockers?(s, a, blocks),
         menace_satisfiable?(s, a, blocks, free),
         b <- free,
+        {b.id, a.id} not in blocks,
         can_block?(s, b, a),
         do: {:block, b.id, a.id}
   end
@@ -796,6 +804,9 @@ defmodule Doppelgang.Combat do
   # Loot, the Anomaly: a negative power as though it were positive.
   defp damage_amount(game, o) do
     cond do
+      has?(game, o, :assigns_none) ->
+        0
+
       has?(game, o, :assigns_toughness) ->
         Characteristics.toughness(game, o)
 
@@ -836,6 +847,27 @@ defmodule Doppelgang.Combat do
     blockers = for {b, a} <- game.blocks, a == attacker.id, live?(game, b), do: b
     trample? = has?(game, attacker, :trample)
 
+    # 510.1c: as though it weren't blocked, if its controller wants.
+    whole =
+      if blocked? and defender != nil and has?(game, attacker, :assigns_unblocked),
+        do: [[{defender, amount}]],
+        else: []
+
+    whole ++
+      blocked_assignments(
+        game,
+        attacker,
+        {defender, amount, blocked?, blockers, trample?},
+        assigned
+      )
+  end
+
+  defp blocked_assignments(
+         game,
+         attacker,
+         {defender, amount, blocked?, blockers, trample?},
+         assigned
+       ) do
     cond do
       # 506.4: the planeswalker it attacks is gone, so an unblocked attacker deals no damage.
       defender == nil and (not blocked? or (blockers == [] and trample?)) ->

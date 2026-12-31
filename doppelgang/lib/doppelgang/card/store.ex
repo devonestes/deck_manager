@@ -21,7 +21,7 @@ defmodule Doppelgang.Card.Store do
     # (`set_foundations` was there before them.)
     name = String.replace_prefix(name, "set_foundations", "foundations")
     later = Enum.find_index(["neo_", "next_", "set_", "all_"], &String.starts_with?(name, &1))
-    {if(later, do: later + 1, else: 0), name == "all_later.txt", file}
+    {if(later, do: later + 1, else: 0), String.starts_with?(name, "all_later"), file}
   end
 
   card_files = [

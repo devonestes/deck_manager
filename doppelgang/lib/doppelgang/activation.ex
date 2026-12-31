@@ -43,13 +43,14 @@ defmodule Doppelgang.Activation do
 
     on_battlefield =
       for o <- s.battlefield,
-          o.controller == p,
+          o.controller == p or o.card.others_activate,
           abilities =
             if(changed != [] and o.id in changed,
               do: Characteristics.abilities(s, o),
               else: o.card.abilities
             ),
           {%{kind: :activated} = ability, i} <- Enum.with_index(abilities),
+          by?(ability, o.controller == p),
           not restricted?(s, o),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
@@ -75,6 +76,15 @@ defmodule Doppelgang.Activation do
           do: {:activate_in_exile, o.id, i}
 
     on_battlefield ++ in_hand ++ in_graveyard ++ in_exile
+  end
+
+  # 602.2: its controller's to activate, unless it says "any player may" or "only your opponents may".
+  defp by?(ability, controls?) do
+    case Map.get(ability, :activated_by) do
+      nil -> controls?
+      :anyone -> true
+      :opponents -> not controls?
+    end
   end
 
   # 602.5: "Activated abilities of sources with the chosen name can't be activated unless they're

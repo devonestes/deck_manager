@@ -1549,7 +1549,13 @@ defmodule Doppelgang.Triggers do
           o != nil,
           do: occurrence([:unblocked], o, %{player: o.controller})
 
-    once ++ each ++ blocking ++ unblocked
+    whomever =
+      for id <- s.attackers -- blocked,
+          o = permanent_or_known(s, id),
+          o != nil,
+          do: occurrence([:unblocked_attack], o, %{})
+
+    once ++ each ++ blocking ++ unblocked ++ whomever
   end
 
   defp occurrences(s, {:teamwork, _p, id}) do

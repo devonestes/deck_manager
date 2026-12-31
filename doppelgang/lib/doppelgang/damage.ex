@@ -150,7 +150,7 @@ defmodule Doppelgang.Damage do
   # card's `prevents`) leave of what's dealt at once: each stops some or all of it once, or has it dealt to
   # something else, whose own shields count then.
   defp shielded(deals, s, kind) do
-    if Enum.any?(s.effects, &is_map_key(&1, :shield)) or
+    if Enum.any?(s.effects, &is_map_key(&1, :damage_shield)) or
          Characteristics.saying(s, :prevents) != [] do
       Enum.flat_map_reduce(deals, s, &shield_deal(&2, &1, kind, []))
     else
@@ -232,7 +232,7 @@ defmodule Doppelgang.Damage do
 
   # Those that stop everything come first, so that the others aren't used up for nothing (616.1).
   defp shields(s) do
-    turn = for %{shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
+    turn = for %{damage_shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
 
     lasting =
       for o <- Characteristics.saying(s, :prevents),
@@ -276,14 +276,14 @@ defmodule Doppelgang.Damage do
   defp shield_side(side, _o), do: side
 
   # 615.7: "the next 3 damage" is less by what it stopped, "the next time" is over.
-  defp shield_used(s, %{shield: _} = effect, shield, stopped) do
+  defp shield_used(s, %{damage_shield: _} = effect, shield, stopped) do
     left = if is_integer(shield.amount), do: shield.amount - stopped, else: shield.amount
     at = Enum.find_index(s.effects, &(&1 == effect))
 
     effects =
       if shield.once or left == 0,
         do: List.delete_at(s.effects, at),
-        else: List.replace_at(s.effects, at, %{effect | shield: %{shield | amount: left}})
+        else: List.replace_at(s.effects, at, %{effect | damage_shield: %{shield | amount: left}})
 
     %{s | effects: effects}
   end

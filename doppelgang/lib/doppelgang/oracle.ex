@@ -3692,11 +3692,18 @@ defmodule Doppelgang.Oracle do
 
       # 601.3: "Cast this spell only before the combat damage step", "... during the declare
       # blockers step".
-      match = Regex.run(~r/^Cast ~ only (before|during) the (.+) step\.$/, line) ->
+      match = Regex.run(~r/^Cast ~ only (before|during) the ([a-z ]+) step\.$/, line) ->
         [_, when_, step] = match
         step = known(@cast_steps, step, "step")
         when_ = if when_ == "before", do: :before, else: :during
         {Map.put(card, :cast_only, {when_, step}), spell_text, tokens}
+
+      # 601.3: "Cast ~ only during combat before blockers are declared."
+      match =
+          line != "Cast ~ only during combat on your turn." &&
+            Regex.run(~r/^Cast ~ only (.+)\.$/, line) ->
+        condition = bar_times(Enum.at(match, 1)) || throw({:unsupported, line})
+        {Map.put(card, :cast_only, {:if, condition}), spell_text, tokens}
 
       # 601.3e: "You may cast ~ as though it had flash if you control a Human."
       match =
@@ -6628,6 +6635,9 @@ defmodule Doppelgang.Oracle do
 
   # The permanents a statement is about ("artifacts and creatures", "lands you control", "all
   # green and/or blue creatures you control"), as a requirement.
+  # (The one the permanent is attached to, not any that is enchanted.)
+  defp subjects("Enchanted creature", _line), do: {:creature, [:host_of_source]}
+
   defp subjects(phrase, line) do
     with {:ok, %{determiner: determiner} = object} when determiner in [nil, :all] <-
            Object.read(lower_first(phrase)),
@@ -15542,6 +15552,9 @@ defmodule Doppelgang.Oracle do
       "can block an additional creature each combat" ->
         [:extra_block]
 
+      "can block any number of creatures" ->
+        [:blocks_any_number]
+
       "can't attack or block, and its activated abilities can't be activated" ->
         [:cant_attack, :cant_block, :cant_activate]
 
@@ -15659,10 +15672,29 @@ defmodule Doppelgang.Oracle do
   end
 
   # What the defending or attacking player has is what an opponent has, of the one who attacks or blocks.
-  defp bar_condition(text, it) do
+  defp bar_condition("you control more " <> rest = text, it) do
+    case Regex.run(~r/^(\w+) than (?:defending|attacking) player$/, rest) do
+      [_, what] -> {:ok, {:controls_more, requirement(what, [nil])}}
+      nil -> bar_opponent(text, it)
+    end
+  end
+
+  defp bar_condition(text, it), do: bar_opponent(text, it)
+
+  defp bar_opponent(text, it) do
     case Regex.replace(~r/\b(?:defending|attacking) player\b/, text, "an opponent") do
-      ^text -> :error
-      said -> read_condition(said, it)
+      ^text ->
+        :error
+
+      said ->
+        # (One of several: "an enchantment or an enchanted permanent".)
+        case read_condition(said, it) do
+          {:ok, any} when is_list(any) ->
+            {:ok, {:any_of, for(one <- any, do: {:opponent_controls, one})}}
+
+          read ->
+            read
+        end
     end
   end
 
@@ -16993,7 +17025,13 @@ defmodule Doppelgang.Oracle do
   # 506.1: during the combat phase, whichever of its steps it is.
   defp activation_limit("during combat", _text), do: %{step: :combat}
   defp activation_limit("if " <> condition, _text), do: %{condition: condition(condition)}
-  defp activation_limit(other, _text), do: throw({:unsupported, "Activate only " <> other})
+
+  defp activation_limit(other, _text) do
+    case bar_time(other) do
+      nil -> throw({:unsupported, "Activate only " <> other})
+      condition -> %{condition: condition}
+    end
+  end
 
   # 106.1, 605.1a: what a mana ability adds. A choice of colours ("{R} or {G}", "one mana
   # of any color") is an ability for each, as with a dual land's two land types (305.6).
@@ -34033,6 +34071,7 @@ defmodule Doppelgang.Oracle do
   # `:combat`, `:noncombat`), what it would be dealt `to` and `by` (lists of what they are, nil for
   # anything), how much of it is stopped (`amount`: `:all`, a number, `{:all_but, n}`), whether only the
   # next time (`once`), where it's dealt `instead` (nil: it's prevented), and what's done `then`.
+  @bar_attached ["enchanted creature", "enchanted permanent", "equipped creature"]
   @shield_kinds %{"" => :any, "combat " => :combat, "noncombat " => :noncombat}
 
   defp shield_followed([sentence, next | rest], ctx) do
@@ -34097,8 +34136,22 @@ defmodule Doppelgang.Oracle do
   defp shield_sentence(sentence, ctx) do
     if sentence =~ ~r/\bthis turn\b/ and sentence =~ ~r/^(?:prevent |the next |all )/ do
       case shield_said(String.replace(sentence, " this turn", "", global: false), ctx) do
-        nil -> nil
-        {shield, ctx} -> emit(ctx, {:shield, shield})
+        nil ->
+          nil
+
+        # (So much for each of them, not for all together.)
+        {%{to: [{:all, requirement}], amount: n} = shield, ctx}
+        when n != :all and shield.once == false ->
+          if sentence =~ ~r/ dealt to each /,
+            do: each(ctx, requirement, [{:shield, %{shield | to: [:each]}}]),
+            else: emit(ctx, {:shield, shield})
+
+        {%{to: [{each, _}], amount: n}, _ctx}
+        when each in [:each, :each_from] and n != :all ->
+          throw({:unsupported, sentence})
+
+        {shield, ctx} ->
+          emit(ctx, {:shield, shield})
       end
     end
   end
@@ -34304,6 +34357,9 @@ defmodule Doppelgang.Oracle do
 
   defp shield_side("players", ctx), do: {[:players], ctx}
 
+  # (The one it's attached to, not any that is enchanted.)
+  defp shield_side(said, ctx) when said in @bar_attached, do: {[:attached], ctx}
+
   defp shield_side(said, ctx) do
     {what, ctx} =
       with {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] <-
@@ -34360,7 +34416,7 @@ defmodule Doppelgang.Oracle do
     case Regex.run(~r/^As long as (.+?), ((?:prevent all|all|if) .+)$/, line) ||
            Regex.run(~r/^(If .+?) while (it has [^,]+ on it)(, .+)$/, line) do
       [_, during, rest] -> {condition(during), rest}
-      [_, before, during, rest] -> {condition(during), before <> rest}
+      [_, before, "it " <> during, rest] -> {condition("~ " <> during), before <> rest}
       nil -> {nil, line}
     end
   end
@@ -34546,6 +34602,94 @@ defmodule Doppelgang.Oracle do
 
         if not (said =~ "defending player"), do: one_sentence(said, ctx)
 
+      # 702.14: landwalk is given, and tokens have it, as they do another keyword: read as that one.
+      (walk = Regex.run(~r/\b(?:#{Enum.join(Map.keys(@landwalks), "|")})\b/, sentence)) &&
+          not (sentence =~ ~r/\bflying\b|\bwith \w+walk\b(?! *$)/) ->
+        [walk] = walk
+        read = one_sentence(String.replace(sentence, walk, "flying"), ctx)
+        new = Enum.drop(read.effects, length(ctx.effects))
+        tokens = Map.reject(read.tokens, fn {name, token} -> ctx.tokens[name] == token end)
+        swap = &bar_swap(&1, :flying, @landwalks[walk])
+
+        %{
+          read
+          | effects: ctx.effects ++ swap.(new),
+            targets: ctx.targets ++ swap.(Enum.drop(read.targets, length(ctx.targets))),
+            tokens: Map.merge(ctx.tokens, swap.(tokens))
+        }
+
+      # 509.1c: "All creatures able to block it this turn do so."
+      match =
+          Regex.run(
+            ~r/^(?:(.+?),? and )?all creatures able to block (it|~|that creature) this turn do so$/,
+            sentence
+          ) ||
+            Regex.run(
+              ~r/^(?:(.+?),? and )?all creatures able to block (it|~|that creature) do so this turn$/,
+              sentence
+            ) ->
+        [_, before, whom] = match
+        ctx = if before == "", do: ctx, else: sentences([before], ctx)
+        {what, ctx} = object(whom, ctx)
+        emit(ctx, {:grant, [:lure], what})
+
+      # 701.40e, 708.2: "Manifest the top two cards of your library", "turn ~ face down".
+      match = Regex.run(~r/^manifest the top (\w+) cards of your library$/, sentence) ->
+        ctx
+        |> face_down()
+        |> emit({:times, number(Enum.at(match, 1)), [{:manifest_top, :manifest}]})
+
+      match =
+          Regex.run(~r/^turn (~|it|target creature with a morph ability) face down$/, sentence) ->
+        case Enum.at(match, 1) do
+          "target" <> _ ->
+            i = length(ctx.targets)
+            ctx = %{face_down(ctx) | targets: ctx.targets ++ [{:creature, [:with_morph]}], it: i}
+            emit(ctx, {:turn_face_down, i})
+
+          what ->
+            {what, ctx} = object(what, ctx)
+            ctx |> face_down() |> emit({:turn_face_down, what})
+        end
+
+      match =
+          Regex.run(~r/^(?:have )?(\S+) assigns? no combat damage this turn( and .+)?$/, sentence) ->
+        {what, ctx} = object(Enum.at(match, 1), ctx)
+        ctx = emit(ctx, {:grant, [:assigns_none], what})
+
+        case match do
+          [_, _, " and " <> then] -> sentences([then], ctx)
+          _ -> ctx
+        end
+
+      # 509.1a, 510.1: what's so for the turn of a creature in combat.
+      match =
+          Regex.run(
+            ~r/^(.+?) (?:and )?(can block an additional creature|can block any number of creatures|assigns no combat damage|assigns combat damage equal to its toughness rather than its power) (?:this turn|until end of turn)$/,
+            sentence
+          ) ->
+        [_, who, what] = match
+
+        keyword =
+          case what do
+            "can block an" <> _ when what == "can block an additional creature" -> :extra_block
+            "can block any" <> _ -> :blocks_any_number
+            "assigns no" <> _ -> :assigns_none
+            _ -> :assigns_toughness
+          end
+
+        {what, ctx} =
+          case Regex.run(~r/^(.+) (gets? \S+ until end of turn)$/, who) do
+            [_, _, _] ->
+              ctx = sentences([who], ctx)
+              {ctx.it || :source, ctx}
+
+            nil ->
+              object(who, ctx)
+          end
+
+        emit(ctx, {:grant, [keyword], what})
+
       # 509.1c: "Target creature blocks ~ this turn if able."
       match =
           Regex.run(
@@ -34554,6 +34698,7 @@ defmodule Doppelgang.Oracle do
           ) ->
         [_, who, whom] = match
         {whom, _} = object(whom, ctx)
+        ctx = if is_integer(whom), do: Map.put(ctx, :other_than, whom), else: ctx
         {i, ctx} = object(who, ctx)
         emit(ctx, {:must_block, i, whom})
 
@@ -34562,7 +34707,7 @@ defmodule Doppelgang.Oracle do
         [_, who, what] = match
         keywords = bar_keywords(what <> " each combat if able")
 
-        case Object.read(who) do
+        case bar_read(who) do
           {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
             with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
                  do: each(ctx, requirement, [{:grant, keywords, :each}]),
@@ -34577,7 +34722,7 @@ defmodule Doppelgang.Oracle do
         [_, who, whom] = match
         {whom, ctx} = object(whom, ctx)
 
-        case Object.read(who) do
+        case bar_read(who) do
           {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
             with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
                  do: each(ctx, requirement, [{:cant_block_it, :each, whom}]),
@@ -34594,7 +34739,7 @@ defmodule Doppelgang.Oracle do
         [_, who, by] = match
         keywords = bar_keywords("can't be blocked " <> by)
 
-        case Object.read(who) do
+        case bar_read(who) do
           {:ok, %Object{determiner: d} = object} when d in [nil, :each, :all] ->
             with {:all, requirement, ctx} <- acted_on(object, ctx, sentence),
                  do: each(ctx, requirement, [{:grant, keywords, :each}]),
@@ -34610,8 +34755,106 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  defp bar_swap(term, from, to) do
+    case term do
+      ^from -> to
+      %{} -> Map.new(term, fn {k, v} -> {k, bar_swap(v, from, to)} end)
+      [_ | _] -> Enum.map(term, &bar_swap(&1, from, to))
+      _ when is_tuple(term) -> term |> Tuple.to_list() |> bar_swap(from, to) |> List.to_tuple()
+      _ -> term
+    end
+  end
+
+  defp bar_read(who) when who in @bar_attached, do: :attached
+  defp bar_read(who), do: Object.read(who)
+
+  # 601.3, 602.5b: when a spell may be cast or an ability activated, as a condition (`Doppelgang.Condition`);
+  # one after the other all have to hold. nil: not a time.
+  defp bar_times(said) do
+    said
+    |> String.split(~r/,? and only |, only /)
+    |> Enum.map(fn
+      # (It isn't one of them yet.)
+      "if you've cast another spell this turn" -> condition("you've cast a spell this turn")
+      "if " <> condition -> condition(condition)
+      time -> bar_time(time) || throw({:unsupported, time})
+    end)
+    |> case do
+      [one] -> one
+      all -> {:all_of, all}
+    end
+  end
+
+  @bar_before_attackers [:untap, :upkeep, :draw, :main1, :beginning_of_combat]
+  @bar_before_blockers @bar_before_attackers ++ [:declare_attackers]
+  @bar_after_blockers [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat]
+
+  defp bar_time("if you've been attacked this step"),
+    do: {:all_of, [{:not, :your_turn}, {:in_steps, [:declare_attackers]}, :attackers_declared]}
+
+  defp bar_time("during combat"), do: :in_combat
+  defp bar_time("as a sorcery"), do: nil
+
+  defp bar_time("during combat before blockers are declared"),
+    do: {:in_steps, [:beginning_of_combat, :declare_attackers]}
+
+  defp bar_time("during combat after blockers are declared"), do: {:in_steps, @bar_after_blockers}
+
+  defp bar_time(said)
+       when said in [
+              "before blockers are declared",
+              "before combat or during combat before blockers are declared"
+            ],
+       do: {:in_steps, @bar_before_blockers}
+
+  defp bar_time("before attackers are declared"), do: {:in_steps, @bar_before_attackers}
+
+  defp bar_time("before the combat damage step"),
+    do: {:in_steps, @bar_before_blockers ++ [:declare_blockers]}
+
+  defp bar_time("before the end of combat step"),
+    do: {:in_steps, @bar_before_blockers ++ (@bar_after_blockers -- [:end_of_combat])}
+
+  defp bar_time("after combat"), do: {:in_steps, [:main2, :end, :cleanup]}
+  # (The turn of whoever activates it.)
+  defp bar_time("during their " <> time), do: bar_time("during your " <> time)
+  defp bar_time("during your turn"), do: :your_turn
+  defp bar_time("during an opponent's turn"), do: {:not, :your_turn}
+
+  defp bar_time("during an opponent's turn, before attackers are declared"),
+    do: {:all_of, [{:not, :your_turn}, {:in_steps, @bar_before_attackers}]}
+
+  defp bar_time("during an opponent's turn after their upkeep step"),
+    do: {:all_of, [{:not, :your_turn}, {:not, {:in_steps, [:untap, :upkeep]}}]}
+
+  defp bar_time(said) do
+    case Regex.run(
+           ~r/^during (the|any|your|an opponent's) ([a-z ]+?)(?: step)?( on an opponent's turn| on your turn)?$/,
+           said
+         ) do
+      [_, whose, step | turn] when is_map_key(@cast_steps, step) ->
+        step = Map.fetch!(@cast_steps, step)
+
+        steps =
+          if step == :combat_damage, do: [:first_strike_damage, :combat_damage], else: [step]
+
+        case {whose, turn} do
+          {whose, []} when whose in ["the", "any"] -> {:in_steps, steps}
+          {"your", []} -> {:all_of, [:your_turn, {:in_steps, steps}]}
+          {"the", [" on your turn"]} -> {:all_of, [:your_turn, {:in_steps, steps}]}
+          {_, _} -> {:all_of, [{:not, :your_turn}, {:in_steps, steps}]}
+        end
+
+      _ ->
+        nil
+    end
+  end
+
   # What a creature can't be blocked by or can't block: any one of what's said, as the player who controls
   # it sees it.
+  defp bar_keywords("assigns combat damage equal to its toughness rather than its power"),
+    do: [:assigns_toughness]
+
   defp bar_keywords("can't be blocked except by " <> what),
     do: [{:blocked_only_by, bar_what(what)}]
 
@@ -34642,7 +34885,9 @@ defmodule Doppelgang.Oracle do
 
     said
     |> String.replace(~r/ or (?=reach\b|islandwalk\b)/, " and/or creatures with ")
-    |> String.split(~r/,? and\/or | and (?=[a-z]+ creatures)|(?<=s) or (?=[A-Z])/)
+    |> String.split(
+      ~r/(?<=creatures) or (?=\w+ creatures)|,? and\/or | and (?=[a-z]+ creatures)|(?<=s) or (?=[A-Z])/
+    )
     |> Enum.map(fn what ->
       case requirement(what, [nil]) do
         :creature -> throw({:unsupported, said})
@@ -34655,6 +34900,73 @@ defmodule Doppelgang.Oracle do
   # one creature ("has haste and can't be blocked by Humans") are read one after the other.
   defp bar_line(line, {card, spell_text, tokens} = acc) do
     cond do
+      # 602.2: "Any player may activate this ability but only as a sorcery."
+      match =
+          Regex.run(
+            ~r/^(.+[.")]) (Any player|Only your opponents) may activate this ability(?: (?:but|and) only ([^.]+))?\.$/,
+            line
+          ) ->
+        [_, ability, who | limit] = match
+        ability = if limit == [], do: ability, else: "#{ability} Activate only #{hd(limit)}."
+        before = Map.get(card, :abilities, [])
+        {card, spell_text, tokens} = line(ability, false, acc)
+        {^before, [%{kind: :activated} = new]} = Enum.split(card.abilities, length(before))
+        who = if who == "Any player", do: :anyone, else: :opponents
+        card = %{card | abilities: before ++ [Map.put(new, :activated_by, who)]}
+        {Map.put(card, :others_activate, true), spell_text, tokens}
+
+      # 509.1c: "All creatures able to block ~ do so."
+      match =
+          Regex.run(
+            ~r/^All creatures able to block (~|enchanted creature|equipped creature) do so\.$/,
+            line
+          ) ->
+        case Enum.at(match, 1) do
+          "~" ->
+            {add(card, :keywords, [:lure]), spell_text, tokens}
+
+          _ ->
+            static = %{
+              power: 0,
+              toughness: 0,
+              keywords: [:lure],
+              affects: :attached,
+              condition: nil
+            }
+
+            {add(card, :statics, [static]), spell_text, tokens}
+        end
+
+      # 510.1c: "You may have ~ assign its combat damage as though it weren't blocked."
+      line =~
+          ~r/^You may have ~ assign (?:its|~'s) combat damage as though (?:it|~) weren't blocked\.$/ ->
+        {add(card, :keywords, [:assigns_unblocked]), spell_text, tokens}
+
+      # 702.14: "Nonbasic landwalk", "First strike; legendary landwalk".
+      match = Regex.run(~r/^(?:(.+)[;,] )?(\w+) landwalk$/i, line) ->
+        [_, before, kind] = match
+        acc = if before == "", do: acc, else: line(before, false, acc)
+        {card, spell_text, tokens} = acc
+        lands = requirement("a " <> String.downcase(kind) <> " land", [:a])
+        {add(card, :keywords, [{:landwalk_of, lands}]), spell_text, tokens}
+
+      # 510.1: "Each creature assigns combat damage equal to its toughness rather than its power."
+      match =
+          Regex.run(
+            ~r/^(?:Each |All )?((?!.* and assigns?\b).+?) assigns? (combat damage equal to (?:its|their) toughness rather than (?:its|their) power)\.$/,
+            line
+          ) ->
+        who = Enum.at(match, 1)
+        who = if who == "creature", do: "Creatures", else: upper_first(who)
+
+        bar_plain(
+          "",
+          who,
+          "assigns combat damage equal to its toughness rather than its power",
+          [],
+          acc
+        )
+
       both = bar_both(line, acc) ->
         both
 
@@ -34686,7 +34998,7 @@ defmodule Doppelgang.Oracle do
         during = if word == "if", do: said, else: {:not, said}
 
         with {%{} = static, spell_text, tokens} <- bar_static("#{who} #{what}.", acc) do
-          {add(card, :statics, [%{static | condition: during}]), spell_text, tokens}
+          {add(card, :statics, [Map.put(static, :condition, during)]), spell_text, tokens}
         end
 
       match =
@@ -34707,6 +35019,9 @@ defmodule Doppelgang.Oracle do
   end
 
   defp bar_plain(before, who, what, during, {card, spell_text, tokens}) do
+    # ("It" is then what the condition was about.)
+    if who == "it" and before =~ ~r/ed creature /, do: throw({:unsupported, before})
+
     during =
       case {before, during} do
         {"", []} -> nil
@@ -34720,7 +35035,8 @@ defmodule Doppelgang.Oracle do
     if who == "~" and during == nil do
       {add(card, :keywords, keywords), spell_text, tokens}
     else
-      affects = static_subject(if who == "it", do: "~", else: lower_first(who))
+      who = if who == "it", do: "~", else: lower_first(who)
+      affects = if who in @bar_attached, do: :attached, else: static_subject(who)
       if affects == nil, do: throw({:unsupported, who})
 
       static = %{power: 0, toughness: 0, keywords: keywords, affects: affects, condition: during}
@@ -34728,21 +35044,23 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  # The one static ability a line gives.
+  # The one static ability a line gives, and nothing else.
   defp bar_static(line, {card, spell_text, tokens}) do
-    case plain_line(line, false, {%{card | statics: [], keywords: []}, spell_text, tokens}) do
-      {%{statics: [%{condition: nil} = static], keywords: []} = read, spell_text, tokens} ->
-        if %{read | statics: card.statics, keywords: card.keywords} == card,
-          do: {static, spell_text, tokens}
+    bare = Map.drop(card, [:statics, :keywords])
+    {read, spell_text, tokens} = plain_line(line, false, {bare, spell_text, tokens})
 
-      {%{statics: [], keywords: [_ | _] = keywords} = read, spell_text, tokens} ->
-        static = %{power: 0, toughness: 0, keywords: keywords, affects: :self, condition: nil}
+    if Map.drop(read, [:statics, :keywords]) == bare do
+      case {Map.get(read, :statics, []), Map.get(read, :keywords, [])} do
+        {[%{} = static], []} when not is_map_key(static, :condition) or static.condition == nil ->
+          {static, spell_text, tokens}
 
-        if %{read | statics: card.statics, keywords: card.keywords} == card,
-          do: {static, spell_text, tokens}
+        {[], [_ | _] = keywords} ->
+          static = %{power: 0, toughness: 0, keywords: keywords, affects: :self, condition: nil}
+          {static, spell_text, tokens}
 
-      _ ->
-        nil
+        _ ->
+          nil
+      end
     end
   end
 
@@ -34755,12 +35073,15 @@ defmodule Doppelgang.Oracle do
   defp bar_two(line, acc) do
     with [_, before, who, one, other | during] <-
            Regex.run(
-             ~r/^(As long as [^,]+, )?(~|Enchanted creature|Equipped creature|enchanted creature|equipped creature|it|[A-Z][\w ]*? you control|All creatures) ([^".«]+?),? and ((?:it )?(?:its activated abilities can't|can't|attacks|attack|gets|has|is|isn't) [^".«]+?)( as long as [^".]+)?\.$/,
+             ~r/^(As long as [^,]+, )?(~|Enchanted creature|Equipped creature|enchanted creature|equipped creature|it|[A-Z][\w ]*? you control|All creatures) ([^".«]+?),? and ((?:it )?(?:its activated abilities can't|can't|can block|assigns|attacks|attack|gets|has|is|isn't) [^".«]+?)( as long as [^".]+)?\.$/,
              line
            ) do
       during = Enum.at(during, 0, "")
       other = String.replace_prefix(other, "it ", "")
-      if one =~ " as long as ", do: throw({:unsupported, line})
+
+      if one =~ " as long as ",
+        do: throw({:unsupported, line})
+
       acc = line("#{before}#{who} #{one}#{during}.", false, acc)
 
       if String.starts_with?(other, "its "),

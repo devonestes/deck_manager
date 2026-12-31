@@ -746,6 +746,11 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   # Set aside by `subject/1`.
+  # 509.3g: "Whenever ~ attacks and isn't blocked", whomever it attacks.
+  defp verb([{:word, w}, {:word, "and"}, {:word, negative}, {:word, "blocked"} | rest])
+       when w in ["attacks", "attack"] and negative in ["isn't", "aren't"],
+       do: {:ok, :unblocked_attack, rest}
+
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_reach, _, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
@@ -1830,6 +1835,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
       :unblocked ->
         {:ok, :unblocked, %{}}
+
+      :unblocked_attack ->
+        {:ok, :unblocked_attack, %{}}
 
       {:dealt_damage, kind} ->
         {:ok, :dealt_damage, damage(kind, %{})}

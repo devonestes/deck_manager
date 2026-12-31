@@ -1458,8 +1458,11 @@ defmodule Doppelgang.Resolution do
 
     effect =
       case then do
-        {:shield, shield} -> %{shield: %{shield | by: [{:permanent, o}]}, player: p, by: spell}
-        _ -> %{guard_from: o, player: p, by: spell, then: then}
+        {:shield, shield} ->
+          %{damage_shield: %{shield | by: [{:permanent, o}]}, player: p, by: spell}
+
+        _ ->
+          %{guard_from: o, player: p, by: spell, then: then}
       end
 
     %{s | pending: nil}
@@ -7275,6 +7278,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:source_chooses, _name}), do: nil
   defp target_index({:next_spell_free, _filters}), do: nil
   defp target_index({:shield, _shield}), do: nil
+  defp target_index({:turn_face_down, what}), do: what
   defp target_index({:unpreventable_by_this}), do: nil
   defp target_index({:cant_block_it, who, _whom}), do: who
   defp target_index({:shield_from_chosen, _then}), do: nil
@@ -8877,6 +8881,18 @@ defmodule Doppelgang.Resolution do
       else: {:choice, {:choose_source, spell.controller, then}}
   end
 
+  defp apply_effect(s, {:shield, %{to: [:each]} = shield}, spell, {_, _} = object),
+    do: apply_effect(s, {:shield, %{shield | to: [object]}}, spell, nil)
+
+  # 708.2, 708.5: a 2/2 creature without a name, or already one. (A token of no card stays as it is.)
+  defp apply_effect(s, {:turn_face_down, _}, _spell, {:permanent, id}) do
+    o = State.permanent(s, id)
+
+    if o.card.face_down,
+      do: s,
+      else: State.update_permanent(s, id, &%{&1 | card: Card.face_down(&1.card)})
+  end
+
   # 615.12: what this spell or ability deals from now on can't be prevented.
   defp apply_effect(s, {:unpreventable_by_this}, spell, nil) do
     id = if spell.ability, do: spell.ability.source, else: spell.id
@@ -8897,7 +8913,8 @@ defmodule Doppelgang.Resolution do
       case shield.amount do
         :all -> :all
         {:all_but, n} -> {:all_but, amount(s, spell, n)}
-        n -> amount(s, spell, n)
+        {:amount, n} -> amount(s, spell, n)
+        n -> n
       end
 
     then =
@@ -8926,7 +8943,7 @@ defmodule Doppelgang.Resolution do
           else: {:choice, {:choose_source, p, {:shield, ready}}}
 
       true ->
-        State.add_effect(s, nil, %{shield: ready, player: spell.controller, by: spell})
+        State.add_effect(s, nil, %{damage_shield: ready, player: spell.controller, by: spell})
     end
   end
 

@@ -87,3 +87,74 @@ Whenever this creature becomes blocked, defending player discards a card at rand
 Bower Passage {1}{G}
 Enchantment
 Creatures with flying can't block creatures you control.
+
+Vow of Flight {2}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2, has flying, and can't attack you or planeswalkers you control.
+
+Defang {1}{W}
+Enchantment — Aura
+Enchant creature
+Prevent all damage that would be dealt by enchanted creature.
+
+Lure {1}{G}{G}
+Enchantment — Aura
+Enchant creature
+All creatures able to block enchanted creature do so.
+
+Thorn Elemental {5}{G}{G}
+Creature — Elemental 7/7
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Ophidian {2}{U}
+Creature — Snake 1/3
+Whenever this creature attacks and isn't blocked, you may draw a card. If you do, this creature assigns no combat damage this turn.
+
+Feral Hydra {X}{G}
+Creature — Hydra Beast 0/0
+This creature enters with X +1/+1 counters on it.
+{3}: Put a +1/+1 counter on this creature. Any player may activate this ability.
+
+Ironfist Crusher {4}{W}
+Creature — Human Soldier 2/4
+This creature can block any number of creatures.
+Morph {3}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Panic {R}
+Instant
+Cast this spell only during combat before blockers are declared.
+Target creature can't block this turn.
+Draw a card at the beginning of the next turn's upkeep.
+
+Dryad Sophisticate {1}{G}
+Creature — Dryad 2/1
+Nonbasic landwalk (This creature can't be blocked as long as defending player controls a nonbasic land.)
+
+Coral Barrier {2}{U}
+Creature — Wall 1/3
+Defender (This creature can't attack.)
+When this creature enters, create a 1/1 blue Squid creature token with islandwalk. (It can't be blocked as long as defending player controls an Island.)
+
+Merfolk Assassin {U}{U}
+Creature — Merfolk Assassin 1/2
+{T}: Destroy target creature with islandwalk.
+
+Detention Vortex {W}
+Enchantment — Aura
+Enchant nonland permanent
+Enchanted permanent can't attack or block, and its activated abilities can't be activated.
+{3}: Destroy this Aura. Only your opponents may activate this ability and only as a sorcery.
+
+Samite Censer-Bearer {W}
+Creature — Human Rebel Cleric 1/1
+{W}, Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you control this turn.
+
+Festival of the Guildpact {X}{W}
+Instant
+Prevent the next X damage that would be dealt to you this turn.
+Draw a card.
+
+Doran, the Siege Tower {W}{B}{G}
+Legendary Creature — Treefolk Shaman 0/5
+Each creature assigns combat damage equal to its toughness rather than its power.

@@ -330,6 +330,9 @@ defmodule Doppelgang.Condition do
     do: object != nil and subtype in Characteristics.subtypes(game, object)
 
   # "Before attackers are declared" (this turn: in its first combat phase, if there are more).
+  def holds?(game, {:in_steps, steps}, _player, _object), do: game.step in steps
+  def holds?(game, :attackers_declared, _player, _object), do: game.attackers != []
+
   def holds?(game, :before_attackers, _player, _object),
     do:
       game.step in [:untap, :upkeep, :draw, :main1, :beginning_of_combat] and
@@ -426,6 +429,11 @@ defmodule Doppelgang.Condition do
         &(&1.controller != player and
             Target.matches?(game, &1, requirement, player, source(object)))
       ) >= n
+
+  def holds?(game, {:controls_more, requirement}, player, object) do
+    other = Enum.find(game.order, &(&1 != player))
+    holds?(game, {:opponent_controls_more, requirement}, other, object)
+  end
 
   def holds?(game, {:opponent_controls_more, requirement}, player, object) do
     fits =

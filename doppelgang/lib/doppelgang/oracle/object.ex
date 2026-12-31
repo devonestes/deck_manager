@@ -623,6 +623,7 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "unblocked"} | rest]), do: {:unblocked, rest}
   defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
 
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
