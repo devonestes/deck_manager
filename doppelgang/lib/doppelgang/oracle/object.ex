@@ -335,8 +335,23 @@ defmodule Doppelgang.Oracle.Object do
       else: :error
   end
 
+  # 301.5, 303.4: "enchanted artifact", "equipped creature", one and of nobody in particular: what the
+  # permanent that says so is attached to, not any that's enchanted or equipped.
+  def requirement(
+        %__MODULE__{determiner: nil, plural: false, other: false, qualifiers: []} = object
+      ) do
+    said = fn
+      attached when attached in [:enchanted, :equipped] -> :host_of_source
+      adjective -> adjective
+    end
+
+    requirement_read(%{object | adjectives: Enum.map(object.adjectives, said)})
+  end
+
+  def requirement(%__MODULE__{} = object), do: requirement_read(object)
+
   # "Creatures target player controls": the effect reading it says which target.
-  def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
+  defp requirement_read(%__MODULE__{qualifiers: qualifiers} = object) do
     cond do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
       Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error

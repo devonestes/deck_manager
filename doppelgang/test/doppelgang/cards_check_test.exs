@@ -5,7 +5,7 @@ defmodule Doppelgang.CardsCheckTest do
   import Doppelgang.Scenario
   import Doppelgang.Table
 
-  alias Doppelgang.State
+  alias Doppelgang.{Characteristics, State}
 
   describe "an Aura on an opponent's creature asks from the Aura's own controller (109.5)" do
     test "\"spells or abilities your opponents control\" (Canopy Cover)" do
@@ -50,6 +50,33 @@ defmodule Doppelgang.CardsCheckTest do
       s = act!(s, {:attack, attacker}) |> act!(:done)
       s = pass_until(s, &(&1.turn == 3 and &1.step in [:declare_blockers, :end_step, :end]))
       refute Enum.any?(options(s), &match?({:block, ^bears, _}, &1))
+    end
+  end
+
+  describe "\"enchanted artifact\", \"enchanted land\" is what the Aura is attached to, not all that are enchanted" do
+    test "Stasis Cocoon, Ensoul Artifact" do
+      {s, a, _} = table()
+      {one, s} = put(s, a, "Mind Stone")
+      {other, s} = put(s, a, "Mind Stone")
+      {_, s} = put(s, a, "Ensoul Artifact", attached_to: one)
+      {_, s} = put(s, a, "Relic Ward", attached_to: other)
+      assert size(s, one) == {5, 5}
+      assert Characteristics.creature?(s, State.permanent(s, one))
+      refute Characteristics.creature?(s, State.permanent(s, other))
+      refute has?(s, one, :shroud)
+      assert has?(s, other, :shroud)
+    end
+
+    test "Pooling Venom destroys its own land only" do
+      {s, a, b} = table()
+      s = rich(s, a)
+      {one, s} = put(s, b, "Forest")
+      {other, s} = put(s, b, "Forest")
+      {venom, s} = put(s, a, "Pooling Venom", attached_to: one)
+      {_, s} = put(s, a, "Pooling Venom", attached_to: other)
+      s = s |> activate(venom, 0) |> resolve()
+      refute on_battlefield?(s, one)
+      assert on_battlefield?(s, other)
     end
   end
 

@@ -1993,6 +1993,7 @@ defmodule Doppelgang.Characteristics do
       {:not_supertype, supertype} -> supertype not in o.card.supertypes
       :nontoken -> not o.token
       :another -> a.id != o.id
+      :host_of_source -> a.attached_to == o.id
       _ -> false
     end)
   end
