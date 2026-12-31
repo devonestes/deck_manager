@@ -111,6 +111,7 @@ defmodule Doppelgang.Damage do
               |> mark(source, target, amount, kind)
               |> State.event(damage_event(s, source, target, amount, kind))
               |> excess_event(source, target, excess)
+              |> lone_target(source, target, amount)
               |> to_player(source, target, amount, kind)
 
             # "If damage would be dealt to this creature, prevent that damage": it can't be,
@@ -138,6 +139,7 @@ defmodule Doppelgang.Damage do
       |> lifelink(source, total)
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
+      |> State.event({:source_dealt, source.controller, id})
     end)
   end
 
@@ -150,6 +152,13 @@ defmodule Doppelgang.Damage do
           (target == {:player, p} or
              (permanent != nil and permanent.controller == p and
                 :planeswalker in Characteristics.types(s, permanent)))
+
+      # "Prevent all damage that would be dealt to you and creatures you control this turn by creatures."
+      %{guard_from: :creatures, player: p} ->
+        source.ability == nil and Characteristics.creature?(s, source) and
+          (target == {:player, p} or
+             (permanent != nil and permanent.controller == p and
+                Characteristics.creature?(s, permanent)))
 
       %{guard_from: id, player: p} ->
         target == {:player, p} and source_id(source) == id
@@ -171,6 +180,8 @@ defmodule Doppelgang.Damage do
 
     %{s | dealt_back: s.dealt_back ++ [{by, to, amount}]}
   end
+
+  defp guarded(s, %{guard_from: :creatures}, _source, _amount), do: s
 
   defp guarded(s, %{by: by, then: then} = guard, source, amount) do
     s = %{s | effects: List.delete(s.effects, guard)}
@@ -463,14 +474,35 @@ defmodule Doppelgang.Damage do
 
   # 702.90b: damage from a source with infect gives a player that many poison counters rather
   # than making them lose life, so its event isn't life lost.
-  defp damage_event(s, source, {:player, _} = target, amount, kind) do
-    if Characteristics.has?(s, source, :infect),
+  defp damage_event(s, source, {:player, p} = target, amount, kind) do
+    if infects?(s, source, p),
       do: {:infect_damage, source.card.name, target, amount, kind},
       else: {kind, source.card.name, target, amount}
   end
 
   defp damage_event(_s, source, target, amount, kind),
     do: {kind, source.card.name, target, amount}
+
+  # An instant or sorcery spell that targets a single creature dealing damage to it.
+  defp lone_target(
+         s,
+         %{ability: nil, targets: targets, card: %{types: types}} = source,
+         target,
+         n
+       ) do
+    lone? =
+      match?({:permanent, _}, target) and Enum.reject(targets || [], &is_nil/1) == [target] and
+        Enum.any?(types, &(&1 in [:instant, :sorcery])) and
+        Characteristics.creature?(s, State.permanent(s, elem(target, 1)))
+
+    if lone?, do: State.event(s, {:spell_damage, source.controller, n}), else: s
+  end
+
+  defp lone_target(s, _source, _target, _n), do: s
+
+  # 702.90b, or as though it had infect.
+  defp infects?(s, source, p),
+    do: Characteristics.has?(s, source, :infect) or State.player_has?(s, p, :damaged_as_infect)
 
   defp mark(s, source, {:player, p}, amount, kind) do
     # 702.164c: combat damage from a source with toxic also gives the player poison counters, its
@@ -482,7 +514,7 @@ defmodule Doppelgang.Damage do
 
     s = if toxic > 0, do: State.poison(s, p, toxic, source.controller), else: s
 
-    if Characteristics.has?(s, source, :infect),
+    if infects?(s, source, p),
       do: State.poison(s, p, amount, source.controller),
       else: Doppelgang.Events.apply(s, {:damage_life, p, amount})
   end

@@ -706,6 +706,14 @@ defmodule Doppelgang.Card do
     may_exert: false,
     # 702.37: its morph cost, mana.
     morph: nil,
+    # 601.2f: what it costs more for each target beyond the first, mana.
+    strive: [],
+    # 702.168: whether that's disguise (face down, it has ward {2}).
+    disguise: false,
+    # "This cost is reduced by {1} for each ...": that amount.
+    morph_less: nil,
+    # 614.1e: the counters it gets as it's turned face up, as `enters_with`.
+    turned_up_with: %{},
     echo: nil,
     # 209.1: a planeswalker's printed loyalty (it enters with that many loyalty counters,
     # `enters_with`, 306.5b).
@@ -1476,6 +1484,8 @@ defmodule Doppelgang.Card do
   def cast_as(card, :prototype), do: prototyped(card)
   def cast_as(card, :mutate), do: %{card | mutating: true}
   # 702.37c: cast face down, a 2/2 creature spell with nothing else to it.
+  # (702.168a: one with disguise has ward {2}.)
+  def cast_as(%{disguise: true} = card, :morph), do: %{face_down(card) | ward: [2]}
   def cast_as(card, :morph), do: face_down(card)
 
   def cast_as(%{text_changed: changed} = card, kind) when is_map_key(changed, kind),

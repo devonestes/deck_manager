@@ -46,9 +46,24 @@ defmodule Doppelgang.Events do
 
   # 119.7-8: a life total that can't change isn't lost from, nor by damage.
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
-    if State.player_has?(s, p, :life_locked),
-      do: s,
-      else: lose(s, kind, p, replace(s, :lose_life, p, n))
+    library = State.player(s, p).library
+
+    cond do
+      # 614.1a: "exile that many cards from the top of your library instead".
+      kind == :pay_life and n > 0 and length(library) >= n and
+          State.player_has?(s, p, :pays_life_with_library) ->
+        for %{id: id} <- Enum.take(library, n), reduce: s do
+          s ->
+            {exiled, s} = State.move(s, p, :library, id, :exile)
+            State.event(s, {:exile_top, p, exiled.card.name})
+        end
+
+      State.player_has?(s, p, :life_locked) ->
+        s
+
+      true ->
+        lose(s, kind, p, replace(s, :lose_life, p, n))
+    end
   end
 
   def apply(s, {:damage_life, p, n}) do

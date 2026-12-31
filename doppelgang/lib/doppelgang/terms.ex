@@ -41,7 +41,7 @@ defmodule Doppelgang.Terms do
          graveyard_retrace graveyard_dredge graveyard_scavenge graveyard_beam cast_from_exile may_play_milled paradigm)a,
     # A second one of a spell or a permanent.
     copies:
-      ~w(become_source_copy_of copy_each_subject copy_attached copy_all_yours grant_embalm copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared
+      ~w(becomes_card copy_attached copy_all_yours grant_embalm copy_for_each_other copy_except halves_of copy_spell_gaining card_copies cast_copies copy_spell cast_copy become_copy chain_copy create_copies enters_as_copy replicate prepare enters_prepared become_source_copy_of copy_each_subject
          unprepare sacrifice_copies abilities_of keywords_of others_activated_abilities)a,
     # More turns, combats or steps than a turn has.
     extra_turns:
@@ -50,14 +50,14 @@ defmodule Doppelgang.Terms do
     poisons: ~w(get_poison toxic infect)a,
     # Creatures made to attack or to block.
     forces_combat:
-      ~w(everyone_attacks must_attack attacks_each_combat provoke must_be_blocked flagbearer)a,
+      ~w(must_block blocks_each_combat everyone_attacks must_attack attacks_each_combat provoke must_be_blocked flagbearer)a,
     # It goes through stages: chapters (714), class levels (716), level up, doors (709.5), speed, stations.
     staged:
       ~w(take_initiative become_solved turn_door chapter set_class_level class_level_between becomes_level unlocks_door station
          start_your_engines max_speed counters_between tempt ascend)a,
     # It turns into its other face, or face up.
     transforms:
-      ~w(turn_face_up transform exile_return_transformed enter_transformed return_transformed daybound meld
+      ~w(disguise morph_less turned_up_with cloak_pile manifest_top_of turn_face_up transform exile_return_transformed enter_transformed return_transformed daybound meld
          turned_face_up morph back_castable)a,
     # It changes what a permanent is: a land or an artifact becomes a creature, a creature another one.
     changes_type:
@@ -142,15 +142,16 @@ defmodule Doppelgang.Terms do
       ~w(treasures_for_discovered create_card_token life_rounds create_tokens create_tapped_tokens create_attacking_tokens create_copies amass populate
          create_role empower incubate manifest_dread manifest_top mobilize offspring squad)a,
     grows:
-      ~w(more_loyalty gains_other_abilities counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
+      ~w(put_counters_divided more_loyalty gains_other_abilities counters_of_keywords put_counters move_one_counter double_counters bolster adapt proliferate put_source_counters move_counter move_counters move_x_counters another_counter_of_each
          move_all_counters distribute earthbend empower station get_experience change_counters
          next_enter_with others_enter_with enters_with_if escapes_with chosen_type_counters evolve
          another_counter)a,
     # Off the battlefield, to its owner's hand or library.
-    bounces: ~w(return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
+    bounces:
+      ~w(exiled_target_to return_to_hand put_on_library top_or_bottom shuffle_into_library)a,
     # A creature made to leave by its controller's or the card's own doing; `Card.does/1` has the rest.
     removes:
-      ~w(damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
+      ~w(bites_together exile_linked damage_creature_or_player remove_a_counter exile_spell_suspended each_player_chooses sacrifice_unlike keep_total_power sacrifice_each exile_until down_to_fewest keep_one_of_each sacrifice_pile)a,
     # Kept from untapping or from doing anything.
     taps: ~w(remove_from_combat skip_combats detain skip_untap cant_untap deals_no_damage)a,
     searches: ~w(offer search_land search_card search_zones search_keep exiled_to_hand)a,
@@ -165,7 +166,7 @@ defmodule Doppelgang.Terms do
          grant_while_source no_abilities_from)a,
     # Cards come back from a graveyard.
     digs:
-      ~w(exchange_graveyards enchant_put return_as_aura return_to_battlefield_attached graveyard_take
+      ~w(put_exiled_this_way enchant_put return_as_aura return_to_battlefield_attached graveyard_take exchange_graveyards
          may_cast_from_graveyard may_play_from_graveyard graveyard_adventure grant_harmonize
          return_then_discard lands_from_graveyard graveyard_casting collect_evidence evidence forage forages foraged
          vote_return graveyard_retrace graveyard_scavenge trade
@@ -179,7 +180,7 @@ defmodule Doppelgang.Terms do
          begins_on_battlefield compleated)a,
     trick: ~w(share_keywords pump grant regenerate double set_base_power match_power_toughness)a,
     evasive:
-      ~w(flying not_blocked_by_weaker menace unblockable shadow fear intimidate skulk only_blocked_by min_blockers
+      ~w(suspect skulk flying not_blocked_by_weaker menace unblockable shadow fear intimidate skulk only_blocked_by min_blockers
          cant_be_blocked_by cant_be_blocked_by_power landwalk horsemanship)a
   }
 
@@ -194,7 +195,7 @@ defmodule Doppelgang.Terms do
   @silent %{
     # How an effect is carried out or put together; what is done is in the effects inside or beside it.
     wrappers:
-      ~w(kept as_owner_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way
+      ~w(as_each_with_most as_enchanted_player each_card_now reflexive_of copy_gains only gains_text exiled_gains reflexive_about exile_source_card gives_gift they_choose as_exiled_owner repeated as_controller_of as_each as_others_than_controller_of at_once controllers_this_way kept as_owner_of
          delayed_about each_card each_token ids if_target in_exile instead must one_of
          one_of_targets only_once repeat repeat_may put_all_wanted times until_your_next_turn zones process hybrid
          target_fits target_is shares_card_type has_this_turn remember_chosen
@@ -215,7 +216,7 @@ defmodule Doppelgang.Terms do
       ~w(attacker_takes restart_game before_attackers sacrifice_by_controller owners_control tempted as_cast while defense crime search state bent airbend)a,
     # (A power-up ability that works again, damage that heals what was there, every creature type.)
     single_rules:
-      ~w(reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
+      ~w(loses_printed unsuspect cant_be_suspected give_control strive choose_secretly shield_from_creatures within_controllers_graveyard reveal_all uncopyable may_stay_tapped no_counters power_up_again exhaust_again heals_other_damage all_creature_types)a,
     # A power that is negative, and events of combat and of permanents that only start triggers.
     combat_rules:
       ~w(next_combat_only cant_be_sacrificed sacrifice_at stations_toughness blocks_one assigns_greater_toughness wither assigns_negative_power becomes_unattached blocked_by player_attacked tapped_by exerted
@@ -225,7 +226,7 @@ defmodule Doppelgang.Terms do
     # What must hold for an effect or an ability; it is read whether or not the condition is, and the
     # `conditional` trait says that there is one.
     conditions:
-      ~w(others_and_in_graveyard graveyard_permanent_types_at_least sources_dealt_at_least subjects_unpaid initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold
+      ~w(adventure owns_in_exile sources_dealt_at_least subjects_from suspected enchanted face_down made_fits exiled_this_way_at_most initiative completed_dungeon kicked_with treasure_mana_spent colour_spent_on nothing_spent_on energy_paid_at_least coloured first_cast_of opponent_hand_at_most gifted unlocked_doors_at_least exiled_with_at_least control_prime discarded_to_cast colours_among_at_least from_graveyard_if not_their_turn attacking_each exile_at_least your_main_phase counter_kinds_at_least opponent_controls_more first_counters_this_turn total_toughness_at_least end_step lands_could_produce graveyard_has some_graveyard_at_least unspent_mana_at_least subject_from_graveyard underpaid attacking_power_at_least attacking_you_at_least begun_extra_turn can_behold others_and_in_graveyard graveyard_permanent_types_at_least subjects_unpaid
          cast_from counters_among_at_least
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least

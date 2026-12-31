@@ -45,6 +45,17 @@ defmodule Doppelgang.View do
     end)
   end
 
+  # What was chosen in secret.
+  defp secrets(objects, p) do
+    Enum.map(objects, fn
+      %{secret: true, controller: q} = o when q != p ->
+        %{o | chosen_type: nil}
+
+      o ->
+        o
+    end)
+  end
+
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
   # your library any time".
   defp known_top(s, p, me) do
@@ -93,7 +104,7 @@ defmodule Doppelgang.View do
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
-      battlefield: seen(s, p),
+      battlefield: s |> seen(p) |> secrets(p),
       phased_out: s.phased_out,
       layered: s.layered,
       abilities_taken: s.abilities_taken,

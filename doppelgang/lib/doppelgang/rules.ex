@@ -921,7 +921,10 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
-  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
+  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, {:face_up, nil})
+
+  def apply(%State{} = s, {:turn_face_up, id, x}),
+    do: Casting.start_foretell(s, id, {:face_up, x})
 
   def apply(%State{} = s, {:unlock_door, id, name}),
     do: Casting.start_foretell(s, id, {:unlock_door, name})

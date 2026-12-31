@@ -212,7 +212,10 @@ defmodule Doppelgang.Combat do
     options =
       case {half_blocked_menace(s, attackers, blocks),
             if(each == 0,
-              do: provoked(s, free, attackers, blocks) ++ must_block(s, free, attackers, blocks),
+              do:
+                provoked(s, free, attackers, blocks) ++
+                  blocks_if_able(s, free, attackers, blocks) ++
+                  must_block(s, free, attackers, blocks),
               else: []
             )} do
         # 509.1b: a menace attacker with one blocker needs another before blocks are done.
@@ -442,6 +445,7 @@ defmodule Doppelgang.Combat do
         &Target.matches?(game, attacker, &1, blocker.controller, blocker.id)
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
+      not outpowered?(game, attacker, blocker, attacking) and
       not ring_evades?(game, attacker, blocker) and
       not too_weak?(game, attacker, blocker, attacking) and
       Enum.all?(blocking, &blocks?(&1, attacking))
@@ -491,6 +495,7 @@ defmodule Doppelgang.Combat do
       :artifact in Characteristics.types(game, blocker) or
         :B in Characteristics.colours(game, blocker)
 
+  # (702.118b, skulk: `outpowered?/4`.)
   # "Can't be blocked by creatures with power 2 or greater" (or less).
   defp evaded?(game, {:cant_be_blocked_by_power, :at_least, n}, blocker, _blocking),
     do: Characteristics.power(game, blocker) < n
@@ -505,6 +510,12 @@ defmodule Doppelgang.Combat do
     do:
       :not_blocked_by_weaker in attacking and
         Characteristics.power(game, blocker) < Characteristics.power(game, attacker)
+
+  # 702.118b: skulk, not blocked by creatures with greater power.
+  defp outpowered?(game, attacker, blocker, attacking),
+    do:
+      :skulk in attacking and
+        Characteristics.power(game, blocker) > Characteristics.power(game, attacker)
 
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
   # creature each combat".
@@ -525,6 +536,18 @@ defmodule Doppelgang.Combat do
         can_block?(s, blocker, attacker),
         menace_satisfiable?(s, attacker, blocks, free),
         do: {:block, b, a}
+  end
+
+  # 509.1c: a creature that "blocks if able" and isn't blocking yet: any attacker it can.
+  defp blocks_if_able(s, free, attackers, blocks) do
+    for b <- free,
+        has?(s, b, :blocks_each_combat),
+        not Enum.any?(blocks, &(elem(&1, 0) == b.id)),
+        a <- attackers,
+        not enough_blockers?(s, a, blocks),
+        can_block?(s, b, a),
+        menace_satisfiable?(s, a, blocks, free),
+        do: {:block, b.id, a.id}
   end
 
   # 509.1c: "must be blocked if able": while no creature blocks it, a block of it, if any

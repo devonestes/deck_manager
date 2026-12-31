@@ -264,6 +264,21 @@ defmodule Doppelgang.Characteristics do
     do: count_kind(game, {:subtype, subtype}, &(&1.controller == o.controller))
 
   # (A player's view has only the size of an opponent's hand.)
+  defp cda_amount(game, _o, {:all_graveyard_cards, types}) do
+    game.order
+    |> Enum.flat_map(&game.players[&1].graveyard)
+    |> Enum.count(fn c -> Enum.any?(types, &(&1 in c.card.types)) end)
+  end
+
+  defp cda_amount(game, o, {:count, {:permanent, [{:not_type, type}, {:controller, :you}]}}) do
+    changes = type_changes(game)
+
+    Enum.count(
+      game.battlefield,
+      &(&1.controller == o.controller and type not in elem(layer4(changes, &1), 0))
+    )
+  end
+
   defp cda_amount(game, o, {:hand_cards, :any}) do
     case game.players[o.controller].hand do
       n when is_integer(n) -> n
@@ -843,6 +858,8 @@ defmodule Doppelgang.Characteristics do
 
   # "Can't be blocked by tokens."
   def has_quality?(_game, %Object{token: token?}, :tokens), do: token?
+  # 201.2, 708.2a: only a face-down one has no name here.
+  def has_quality?(_game, %Object{} = o, :nameless), do: o.card.face_down
 
   # "Can't be blocked by creatures with defender."
   def has_quality?(game, %Object{} = source, {:keyword, keyword}), do: has?(game, source, keyword)
@@ -872,6 +889,7 @@ defmodule Doppelgang.Characteristics do
   # 702.11e: "hexproof from each color": anything that's one or more of them.
   defp quality?(:coloured, colours, _types), do: colours != []
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:multicoloured, colours, _types), do: length(colours) > 1
   defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
   # `Doppelgang.Target` know whether the source is a spell.
@@ -1165,6 +1183,17 @@ defmodule Doppelgang.Characteristics do
           Doppelgang.Target.matches?(game, o, requirement, a.controller, a.id),
           reduce: 0,
           do: (most -> max(most, Doppelgang.Target.mana_value(game, o)))
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each Aura and Equipment attached to ~", of what others get.
+  defp per_card(%{per_permanent: {:attached_to_it, subtypes}} = static, game, a) do
+    n =
+      Enum.count(
+        game.battlefield,
+        &(&1.attached_to == a.id and Enum.any?(subtypes, fn t -> t in &1.card.subtypes end))
+      )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
@@ -1822,6 +1851,18 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
   defp creature_filter?(game, _a, :equipped, o), do: equipped?(game, o)
+
+  # 303.4: with an Aura on it, or one of the source's controller's.
+  defp creature_filter?(game, _a, :enchanted, o),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and :aura in &1.card.subtypes))
+
+  defp creature_filter?(game, a, {:enchanted_by, :you}, o) do
+    Enum.any?(
+      game.battlefield,
+      &(&1.attached_to == o.id and &1.controller == a.controller and :aura in &1.card.subtypes)
+    )
+  end
+
   defp creature_filter?(game, _a, :modified, o), do: modified?(game, o)
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token

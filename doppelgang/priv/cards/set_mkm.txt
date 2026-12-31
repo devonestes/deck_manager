@@ -1,0 +1,1386 @@
+# Murders at Karlov Manor (MKM), with The List and its special guests: the cards other files don't have already.
+
+A Killer Among Us {4}{G}
+Enchantment
+When this enchantment enters, create a 1/1 white Human creature token, a 1/1 blue Merfolk creature token, and a 1/1 red Goblin creature token. Then secretly choose Human, Merfolk, or Goblin.
+Sacrifice this enchantment, Reveal the creature type you chose: If target attacking creature token is the chosen type, put three +1/+1 counters on it and it gains deathtouch until end of turn.
+
+Absolving Lammasu {4}{W}
+Creature — Lammasu 4/3
+Flying
+When this creature enters, all suspected creatures are no longer suspected.
+When this creature dies, you gain 3 life and suspect up to one target creature an opponent controls. (A suspected creature has menace and can't block.)
+
+Agency Coroner {4}{B}
+Creature — Ogre Cleric 3/6
+{2}{B}, Sacrifice another creature: Draw a card. If the sacrificed creature was suspected, draw two cards instead.
+
+Agency Outfitter {4}{U}{U}
+Creature — Sphinx Detective 4/3
+Flying
+When this creature enters, you may search your graveyard, hand and/or library for a card named Magnifying Glass and/or a card named Thinking Cap and put them onto the battlefield. If you search your library this way, shuffle.
+
+Agrus Kos, Spirit of Justice {2}{R}{W}
+Legendary Creature — Spirit Detective 2/4
+Double strike, vigilance
+Whenever Agrus Kos enters or attacks, choose up to one target creature. If it's suspected, exile it. Otherwise, suspect it. (A suspected creature has menace and can't block.)
+
+Airtight Alibi {2}{G}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, untap enchanted creature. It gains hexproof until end of turn. If it's suspected, it's no longer suspected.
+Enchanted creature gets +2/+2 and can't become suspected.
+
+Alley Assailant {2}{B}
+Creature — Vampire Rogue 3/3
+This creature enters tapped.
+Disguise {4}{B}{B} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, target opponent loses 3 life and you gain 3 life.
+
+Alquist Proft, Master Sleuth {1}{W}{U}
+Legendary Creature — Human Detective 3/3
+Vigilance
+When Alquist Proft enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{X}{W}{U}{U}, {T}, Sacrifice a Clue: You draw X cards and gain X life.
+
+Analyze the Pollen {G}
+Sorcery
+As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)
+Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.
+
+Anzrag's Rampage {3}{R}{R}
+Sorcery
+Destroy all artifacts you don't control, then exile the top X cards of your library, where X is the number of artifacts that were put into graveyards from the battlefield this turn. You may put a creature card exiled this way onto the battlefield. It gains haste. Return it to your hand at the beginning of the next end step.
+
+Anzrag, the Quake-Mole {2}{R}{G}
+Legendary Creature — Mole God 8/4
+Whenever Anzrag becomes blocked, untap each creature you control. After this phase, there is an additional combat phase.
+{3}{R}{R}{G}{G}: Anzrag must be blocked each combat this turn if able.
+
+Archdruid's Charm {G}{G}{G}
+Instant
+Choose one —
+• Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.
+• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.
+• Exile target artifact or enchantment.
+
+Assassin's Trophy {B}{G}
+Instant
+Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
+
+Assemble the Players {1}{W}
+Enchantment
+You may look at the top card of your library any time.
+Once each turn, you may cast a creature spell with power 2 or less from the top of your library.
+
+Audience with Trostani {2}{G}
+Sorcery
+Create a 0/1 green Plant creature token, then draw cards equal to the number of differently named creature tokens you control.
+
+Aurelia's Vindicator {2}{W}{W}
+Creature — Angel 4/2
+Flying, lifelink, ward {2}
+Disguise {X}{3}{W}
+When this creature is turned face up, exile up to X other target creatures from the battlefield and/or creature cards from graveyards.
+When this creature leaves the battlefield, return the exiled cards to their owners' hands.
+
+Aurelia, the Law Above {3}{R}{W}
+Legendary Creature — Angel 4/4
+Flying, vigilance, haste
+Whenever a player attacks with three or more creatures, you draw a card.
+Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
+
+Auspicious Arrival {1}{W}
+Instant
+Target creature gets +2/+2 until end of turn. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Axebane Ferox {2}{G}{G}
+Creature — Beast 4/4
+Deathtouch, haste
+Ward—Collect evidence 4. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player exiles cards with total mana value 4 or greater from their graveyard.)
+
+Barbed Servitor {3}{B}
+Artifact Creature — Construct 1/1
+Indestructible
+When this creature enters, suspect it. (It has menace and can't block.)
+Whenever this creature deals combat damage to a player, you draw a card and you lose 1 life.
+Whenever this creature is dealt damage, target opponent loses that much life.
+
+Basilica Stalker {5}{B}
+Creature — Vampire Detective 3/4
+Flying
+Whenever this creature deals combat damage to a player, you gain 1 life and surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+Disguise {4}{B} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Behind the Mask {U}
+Instant
+As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
+Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If evidence was collected, it has base power and toughness 1/1 until end of turn instead.
+
+Benthic Criminologists {4}{U}
+Creature — Merfolk Wizard 4/5
+Whenever this creature enters or attacks, you may sacrifice an artifact. If you do, draw a card.
+
+Bishop of the Bloodstained {3}{B}{B}
+Creature — Vampire Cleric 3/3
+When this creature enters, target opponent loses 1 life for each Vampire you control.
+
+Bite Down on Crime {3}{G}
+Sorcery
+As an additional cost to cast this spell, you may collect evidence 6. This spell costs {2} less to cast if evidence was collected. (To collect evidence 6, exile cards with total mana value 6 or greater from your graveyard.)
+Target creature you control gets +2/+0 until end of turn. It deals damage equal to its power to target creature you don't control.
+
+Blood Spatter Analysis {B}{R}
+Enchantment
+When this enchantment enters, it deals 3 damage to target creature an opponent controls.
+Whenever one or more creatures die, mill a card and put a bloodstain counter on this enchantment. Then sacrifice it if it has five or more bloodstain counters on it. When you do, return target creature card from your graveyard to your hand.
+
+Bolrac-Clan Basher {4}{R}{R}
+Creature — Cyclops Warrior 3/2
+Double strike, trample
+Disguise {3}{R}{R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Branch of Vitu-Ghazi
+Land
+{T}: Add {C}.
+Disguise {3} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this land is turned face up, add two mana of any one color. Until end of turn, you don't lose this mana as steps and phases end.
+
+Break Out {R}{G}
+Sorcery
+Look at the top six cards of your library. You may reveal a creature card from among them. If that card has mana value 2 or less, you may put it onto the battlefield and it gains haste until end of turn. If you didn't put the revealed card onto the battlefield this way, put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Bubble Smuggler {1}{U}
+Creature — Octopus Fish 2/1
+Disguise {5}{U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+As this creature is turned face up, put four +1/+1 counters on it.
+
+Burden of Guilt {W}
+Enchantment — Aura
+Enchant creature
+{1}: Tap enchanted creature.
+
+Burden of Proof {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +2/+2 as long as it's a Detective you control. Otherwise, it has base power and toughness 1/1 and can't block Detectives.
+
+Buried in the Garden {2}{G}{W}
+Enchantment — Aura
+Enchant land
+When this Aura enters, exile target nonland permanent you don't control until this Aura leaves the battlefield.
+Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
+
+Call a Surprise Witness {1}{W}
+Sorcery
+Return target creature card with mana value 3 or less from your graveyard to the battlefield. Put a flying counter on it. It's a Spirit in addition to its other types.
+
+Candlestick {U}
+Artifact — Clue Equipment
+Equipped creature gets +1/+1 and has "Whenever this creature attacks, surveil 2." (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+{2}, Sacrifice this Equipment: Draw a card.
+Equip {2}
+
+Case File Auditor {2}{W}
+Creature — Human Detective 1/4
+When this creature enters and whenever you solve a Case, look at the top six cards of your library. You may reveal an enchantment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+You may spend mana as though it were mana of any color to cast Case spells.
+
+Case of the Burning Masks {1}{R}{R}
+Enchantment — Case
+When this Case enters, it deals 3 damage to target creature an opponent controls.
+To solve — Three or more sources you controlled dealt damage this turn. (If unsolved, solve at the beginning of your end step.)
+Solved — Sacrifice this Case: Exile the top three cards of your library. Choose one of them. You may play that card this turn.
+
+Case of the Crimson Pulse {2}{R}
+Enchantment — Case
+When this Case enters, discard a card, then draw two cards.
+To solve — You have no cards in hand. (If unsolved, solve at the beginning of your end step.)
+Solved — At the beginning of your upkeep, discard your hand, then draw two cards.
+
+Case of the Filched Falcon {U}
+Enchantment — Case
+When this Case enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+To solve — You control three or more artifacts. (If unsolved, solve at the beginning of your end step.)
+Solved — {2}{U}, Sacrifice this Case: Put four +1/+1 counters on target noncreature artifact. It becomes a 0/0 Bird creature with flying in addition to its other types.
+
+Case of the Gorgon's Kiss {B}
+Enchantment — Case
+When this Case enters, destroy up to one target creature that was dealt damage this turn.
+To solve — Three or more creature cards were put into graveyards from anywhere this turn. (If unsolved, solve at the beginning of your end step.)
+Solved — This Case is a 4/4 Gorgon creature with deathtouch and lifelink in addition to its other types.
+
+Case of the Locked Hothouse {3}{G}
+Enchantment — Case
+You may play an additional land on each of your turns.
+To solve — You control seven or more lands. (If unsolved, solve at the beginning of your end step.)
+Solved — You may look at the top card of your library any time, and you may play lands and cast creature and enchantment spells from the top of your library.
+
+Case of the Pilfered Proof {1}{W}
+Enchantment — Case
+Whenever a Detective you control enters or is turned face up, put a +1/+1 counter on it.
+To solve — You control three or more Detectives. (If unsolved, solve at the beginning of your end step.)
+Solved — If one or more tokens would be created under your control, those tokens plus a Clue token are created instead. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Case of the Ransacked Lab {2}{U}
+Enchantment — Case
+Instant and sorcery spells you cast cost {1} less to cast.
+To solve — You've cast four or more instant and sorcery spells this turn. (If unsolved, solve at the beginning of your end step.)
+Solved — Whenever you cast an instant or sorcery spell, draw a card.
+
+Case of the Shattered Pact {2}
+Enchantment — Case
+When this Case enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+To solve — There are five colors among permanents you control. (If unsolved, solve at the beginning of your end step.)
+Solved — At the beginning of combat on your turn, target creature you control gains flying, double strike, and vigilance until end of turn.
+
+Case of the Stashed Skeleton {1}{B}
+Enchantment — Case
+When this Case enters, create a 2/1 black Skeleton creature token and suspect it. (It has menace and can't block.)
+To solve — You control no suspected Skeletons. (If unsolved, solve at the beginning of your end step.)
+Solved — {1}{B}, Sacrifice this Case: Search your library for a card, put it into your hand, then shuffle. Activate only as a sorcery.
+
+Case of the Trampled Garden {2}{G}
+Enchantment — Case
+When this Case enters, distribute two +1/+1 counters among one or two target creatures you control.
+To solve — Creatures you control have total power 8 or greater. (If unsolved, solve at the beginning of your end step.)
+Solved — Whenever you attack, put a +1/+1 counter on target attacking creature. It gains trample until end of turn.
+
+Case of the Uneaten Feast {W}
+Enchantment — Case
+Whenever a creature you control enters, you gain 1 life.
+To solve — You've gained 5 or more life this turn. (If unsolved, solve at the beginning of your end step.)
+Solved — Sacrifice this Case: Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.
+
+Caught Red-Handed {4}{R}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. Suspect it. (It has menace and can't block.)
+
+Cavalier of Thorns {2}{G}{G}{G}
+Creature — Elemental Knight 5/6
+Reach
+When this creature enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield and the rest into your graveyard.
+When this creature dies, you may exile it. If you do, put another target card from your graveyard on top of your library.
+
+Cease {1}{B/G}
+Instant
+Exile up to two target cards from a single graveyard. Target player gains 2 life and draws a card.
+//
+Desist {4}{G/W}{G/W}
+Sorcery
+Destroy all artifacts and enchantments.
+
+Cerebral Confiscation {2}{B}
+Sorcery
+Choose one —
+• Target opponent discards two cards.
+• Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+
+Chalk Outline {3}{G}
+Enchantment
+Whenever one or more creature cards leave your graveyard, create a 2/2 white and blue Detective creature token, then investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Clandestine Meddler {2}{B}
+Creature — Vampire Rogue 3/2
+When this creature enters, suspect up to one other target creature you control. (A suspected creature has menace and can't block.)
+Whenever one or more suspected creatures you control attack, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Coerced to Kill {3}{U}{B}
+Enchantment — Aura
+Enchant creature
+You control enchanted creature.
+Enchanted creature has base power and toughness 1/1, has deathtouch, and is an Assassin in addition to its other types.
+
+Cold Case Cracker {3}{U}
+Creature — Spirit Detective 3/3
+Flying
+When this creature dies, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Combine Chrysalis {G}{U}
+Artifact
+Creature tokens you control have flying.
+{2}{G}{U}, {T}, Sacrifice a token: Create a 4/4 green Beast creature token. Activate only as a sorcery.
+
+Concealed Weapon {1}{R}
+Artifact — Equipment
+Equipped creature gets +3/+0.
+Disguise {2}{R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this Equipment is turned face up, attach it to target creature you control.
+Equip {1}{R}
+
+Consign {1}{U}
+Instant
+Return target nonland permanent to its owner's hand.
+//
+Oblivion {4}{B}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Target opponent discards two cards.
+
+Conspiracy Unraveler {5}{U}{U}
+Creature — Sphinx Detective 6/6
+Flying
+You may collect evidence 10 rather than pay the mana cost for spells you cast. (To collect evidence 10, exile cards with total mana value 10 or greater from your graveyard.)
+
+Convenient Target {R}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, suspect enchanted creature. (It has menace and can't block.)
+Enchanted creature gets +1/+1.
+{2}{R}: Return this card from your graveyard to your hand.
+
+Cornered Crook {4}{R}
+Creature — Lizard Warrior 5/4
+When this creature enters, you may sacrifice an artifact. When you do, this creature deals 3 damage to any target.
+
+Coveted Falcon {1}{U}{U}
+Artifact Creature — Bird 1/4
+Flying
+Whenever this creature attacks, gain control of target permanent you own but don't control.
+Disguise {1}{U}
+When this creature is turned face up, target opponent gains control of any number of target permanents you control. Draw a card for each one they gained control of this way.
+
+Crashing Footfalls
+Sorcery
+Color indicator: {G}
+Suspend 4—{G} (Rather than cast this card from your hand, pay {G} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+Create two 4/4 green Rhino creature tokens with trample.
+
+Crime Novelist {2}{R}
+Creature — Goblin Bard 1/3
+Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and add {R}.
+
+Crimestopper Sprite {2}{U}
+Creature — Faerie Detective 2/2
+As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
+Flying
+When this creature enters, tap target creature. If evidence was collected, put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Crowd-Control Warden {3}{G}{W}
+Creature — Centaur Soldier 4/4
+As this creature enters or is turned face up, put X +1/+1 counters on it, where X is the number of other creatures you control.
+Disguise {3}{G/W}{G/W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Cryptex {2}
+Artifact
+{T}, Collect evidence 3: Add one mana of any color. Put an unlock counter on this artifact. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)
+Sacrifice this artifact: Surveil 3, then draw three cards. Activate only if this artifact has five or more unlock counters on it.
+
+Culvert Ambusher {3}{G}{G}
+Creature — Wurm Horror 4/5
+When this creature enters or is turned face up, target creature blocks this turn if able.
+Disguise {4}{G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Curious Cadaver {2}{U}{B}
+Creature — Zombie Detective 3/1
+Flying
+When you sacrifice a Clue, return this card from your graveyard to your hand.
+
+Curious Inquiry {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has "Whenever this creature deals combat damage to a player, investigate." (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Deadly Complication {1}{B}{R}
+Sorcery
+Choose one or both —
+• Destroy target creature.
+• Put a +1/+1 counter on target suspected creature you control. You may have it become no longer suspected.
+
+Deadly Cover-Up {3}{B}{B}
+Sorcery
+As an additional cost to cast this spell, you may collect evidence 6.
+Destroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.
+
+Death Cloud {X}{B}{B}{B}
+Sorcery
+Each player loses X life, discards X cards, sacrifices X creatures of their choice, then sacrifices X lands of their choice.
+
+Defenestrated Phantom {4}{W}{W}
+Creature — Spirit 4/3
+Flying
+Disguise {4}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Delney, Streetwise Lookout {2}{W}
+Legendary Creature — Human Scout 2/2
+Creatures you control with power 2 or less can't be blocked by creatures with power 3 or greater.
+If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.
+
+Demand Answers {1}{R}
+Instant
+As an additional cost to cast this spell, sacrifice an artifact or discard a card.
+Draw two cards.
+
+Detective's Satchel {2}{U}{R}
+Artifact
+When this artifact enters, investigate twice. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{T}: Create a 1/1 colorless Thopter artifact creature token with flying. Activate only if you've sacrificed an artifact this turn.
+
+Dog Walker {R}{W}
+Creature — Human Citizen 3/1
+Vigilance
+Disguise {R/W}{R/W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, create two tapped 1/1 white Dog creature tokens.
+
+Doorkeeper Thrull {1}{W}
+Creature — Thrull 1/2
+Flash
+Flying
+Artifacts and creatures entering don't cause abilities to trigger.
+
+Drag the Canal {U}{B}
+Instant
+Create a 2/2 white and blue Detective creature token. If a creature died this turn, you gain 2 life, surveil 2, then investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Dramatic Accusation {2}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+{U}{U}: Shuffle enchanted creature into its owner's library.
+
+Drown in the Loch {U}{B}
+Instant
+Choose one —
+• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.
+• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.
+
+Due Diligence {2}{W}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, target creature you control other than enchanted creature gets +2/+2 and gains vigilance until end of turn.
+Enchanted creature gets +2/+2 and has vigilance.
+
+Duskmantle, House of Shadow
+Land
+{T}: Add {C}.
+{U}{B}, {T}: Target player mills a card.
+
+Eliminate the Impossible {1}{U}
+Instant
+Investigate. Creatures your opponents control get -2/-0 until end of turn. If any of them are suspected, they're no longer suspected. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Enlisted Wurm {4}{G}{W}
+Creature — Wurm 5/5
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Essence of Antiquity {3}{W}{W}
+Artifact Creature — Golem 1/10
+Disguise {2}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, creatures you control gain hexproof until end of turn. Untap them.
+
+Etrata, Deadly Fugitive {1}{U}{B}
+Legendary Creature — Vampire Assassin 1/4
+Deathtouch
+Face-down creatures you control have "{2}{U}{B}: Turn this creature face up. If you can't, exile it, then you may cast the exiled card without paying its mana cost."
+Whenever an Assassin you control deals combat damage to an opponent, cloak the top card of that player's library.
+
+Evidence Examiner {G}{U}
+Creature — Merfolk Detective 2/2
+At the beginning of combat on your turn, you may collect evidence 4. (Exile cards with total mana value 4 or greater from your graveyard.)
+Whenever you collect evidence, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Exit Specialist {1}{U}
+Creature — Human Detective 2/1
+This creature can't be blocked by creatures with power 3 or greater.
+Disguise {1}{U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, return another target creature to its owner's hand.
+
+Expedited Inheritance {R}{R}
+Enchantment
+Whenever a creature is dealt damage, its controller may exile that many cards from the top of their library. They may play those cards until the end of their next turn.
+
+Expose the Culprit {1}{R}
+Instant
+Choose one or both —
+• Turn target face-down creature face up.
+• Exile any number of face-up creatures you control with disguise in a face-down pile, shuffle that pile, then cloak them. (To cloak a card, put it onto the battlefield face down as a 2/2 creature with ward {2}. Turn it face up any time for its mana cost if it's a creature card.)
+
+Extract a Confession {1}{B}
+Sorcery
+As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
+Each opponent sacrifices a creature of their choice. If evidence was collected, instead each opponent sacrifices a creature with the greatest power among creatures they control.
+
+Ezrim, Agency Chief {1}{W}{W}{U}{U}
+Legendary Creature — Archon Detective 5/5
+Flying
+When Ezrim enters, investigate twice. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+{1}, Sacrifice an artifact: Ezrim gains your choice of vigilance, lifelink, or hexproof until end of turn.
+
+Fabricate {2}{U}
+Sorcery
+Search your library for an artifact card, reveal it, put it into your hand, then shuffle.
+
+Fae Flight {1}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, enchanted creature gains hexproof until end of turn.
+Enchanted creature gets +1/+0 and has flying.
+
+Faerie Snoop {1}{U}{B}
+Creature — Faerie Detective 1/4
+Flying
+Disguise {1}{U/B}{U/B} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, look at the top two cards of your library. Put one into your hand and the other into your graveyard.
+
+Fanatical Strength {1}{G}
+Instant
+Target creature gets +3/+3 and gains trample until end of turn.
+
+Felonious Rage {R}
+Instant
+Target creature you control gets +2/+0 and gains haste until end of turn. When that creature dies this turn, create a 2/2 white and blue Detective creature token.
+
+Festerleech {B}
+Creature — Zombie Leech 1/1
+Whenever this creature deals combat damage to a player, you mill two cards.
+{1}{B}: This creature gets +2/+2 until end of turn. Activate only once each turn.
+
+Flotsam {1}{G/U}
+Instant
+Mill three cards. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+//
+Jetsam {4}{U/B}{U/B}
+Sorcery
+Each opponent mills three cards, then you may cast a spell from each opponent's graveyard without paying its mana cost. If a spell cast this way would be put into a graveyard, exile it instead.
+
+Flourishing Bloom-Kin {1}{G}
+Creature — Plant Elemental 0/0
+This creature gets +1/+1 for each Forest you control.
+Disguise {4}{G}
+When this creature is turned face up, search your library for up to two Forest cards and reveal them. Put one of them onto the battlefield tapped and the other into your hand, then shuffle.
+
+Forensic Researcher {2}{U}
+Creature — Merfolk Detective 1/3
+{T}: Untap another target permanent you control.
+{T}, Collect evidence 3: Tap target creature you don't control. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)
+
+Forum Familiar {W}
+Creature — Cat 1/1
+Disguise {1}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, return another target permanent you control to its owner's hand and put a +1/+1 counter on this creature.
+
+Frantic Scapegoat {R}
+Creature — Goat 1/1
+Haste
+When this creature enters, suspect it. (It has menace and can't block.)
+Whenever one or more other creatures you control enter, if this creature is suspected, you may suspect one of the other creatures. If you do, this creature is no longer suspected.
+
+Fugitive Codebreaker {1}{R}
+Creature — Goblin Rogue 2/1
+Prowess, haste
+Disguise {5}{R}. This cost is reduced by {1} for each instant and sorcery card in your graveyard. (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, discard your hand, then draw three cards.
+
+Furtive Courier {2}{U}
+Creature — Merfolk Advisor 3/2
+This creature can't be blocked as long as you've sacrificed an artifact this turn.
+Whenever this creature attacks, draw a card, then discard a card.
+
+Gadget Technician {2}{U}{R}
+Creature — Goblin Artificer 3/2
+When this creature enters or is turned face up, create a 1/1 colorless Thopter artifact creature token with flying.
+Disguise {U/R}{U/R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Galvanize {1}{R}
+Instant
+Galvanize deals 3 damage to target creature. If you've drawn two or more cards this turn, Galvanize deals 5 damage to that creature instead.
+
+Gamble {R}
+Sorcery
+Search your library for a card, put that card into your hand, discard a card at random, then shuffle.
+
+Gearbane Orangutan {2}{R}
+Creature — Ape 2/2
+Reach
+When this creature enters, choose one —
+• Destroy up to one target artifact.
+• Sacrifice an artifact. If you do, put two +1/+1 counters on this creature.
+
+Get a Leg Up {G}
+Instant
+Until end of turn, target creature gets +1/+1 for each creature you control and gains reach.
+
+Ghostly Prison {2}{W}
+Enchantment
+Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
+
+Gleaming Geardrake {U}{R}
+Artifact Creature — Drake 1/1
+Flying
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice an artifact, put a +1/+1 counter on this creature.
+
+Glint Weaver {5}{G}{G}
+Creature — Spider 3/3
+Reach
+When this creature enters, distribute three +1/+1 counters among one, two, or three target creatures, then you gain life equal to the greatest toughness among creatures you control.
+
+Gnaw to the Bone {2}{G}
+Instant
+You gain 2 life for each creature card in your graveyard.
+Flashback {2}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Goblin Maskmaker {R}
+Creature — Goblin Citizen 1/2
+Whenever this creature attacks, face-down spells you cast this turn cost {1} less to cast.
+
+Goblin Warchief {1}{R}{R}
+Creature — Goblin Warrior 2/2
+Goblin spells you cast cost {1} less to cast.
+Goblins you control have haste.
+
+Granite Witness {2}{W}{U}
+Artifact Creature — Gargoyle Detective 3/2
+Flying, vigilance
+Disguise {W/U}{W/U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, you may tap or untap target creature.
+
+Gravestone Strider {2}
+Artifact Creature — Golem 1/3
+{1}: Add one mana of any color. Activate only once each turn.
+{2}, Exile this card from your graveyard: Exile target card from a graveyard.
+
+Greenbelt Radical {3}{G}
+Creature — Centaur Citizen 4/4
+Disguise {5}{G}{G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, put a +1/+1 counter on each creature you control. Creatures you control gain trample until end of turn.
+
+Griffnaut Tracker {3}{W}
+Creature — Human Detective 3/2
+Flying
+When this creature enters, exile up to two target cards from a single graveyard.
+
+Haazda Vigilante {4}{W}
+Creature — Giant Soldier 4/4
+Whenever this creature enters or attacks, put a +1/+1 counter on target creature you control with power 2 or less.
+
+Harried Dronesmith {3}{R}
+Creature — Human Artificer 2/3
+At the beginning of combat on your turn, create a 1/1 colorless Thopter artifact creature token with flying. It gains haste until end of turn. Sacrifice it at the beginning of your next end step.
+
+Hedge Whisperer {G}
+Creature — Elf Druid Detective 0/3
+You may choose not to untap this creature during your untap step.
+{3}{G}, {T}, Collect evidence 4: Target land you control becomes a 5/5 green Plant Boar creature with haste for as long as this creature remains tapped. It's still a land. Activate only as a sorcery. (To collect evidence 4, exile cards with total mana value 4 or greater from your graveyard.)
+
+Hide in Plain Sight {3}{G}
+Sorcery
+Look at the top five cards of your library, cloak two of them, and put the rest on the bottom of your library in a random order. (To cloak a card, put it onto the battlefield face down as a 2/2 creature with ward {2}. Turn it face up any time for its mana cost if it's a creature card.)
+
+High Alert {1}{W}{U}
+Enchantment
+Each creature you control assigns combat damage equal to its toughness rather than its power.
+Creatures you control can attack as though they didn't have defender.
+{2}{W}{U}: Untap target creature.
+
+Homicide Investigator {1}{B}
+Creature — Human Detective 2/2
+Whenever one or more nontoken creatures you control die, investigate. This ability triggers only once each turn. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Hotshot Investigators {5}{U}
+Creature — Vedalken Detective 4/4
+When this creature enters, return up to one other target creature to its owner's hand. If you controlled it, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Hunted Bonebrute {2}{B}
+Creature — Skeleton Beast 6/2
+Menace
+When this creature enters, target opponent creates two 1/1 white Dog creature tokens.
+When this creature dies, each opponent loses 3 life.
+Disguise {1}{B}
+
+Hustle {U/R}
+Instant
+Target creature attacks or blocks this turn if able.
+//
+Bustle {4}{R/G}{R/G}
+Sorcery
+Creatures you control get +2/+2 and gain trample until end of turn. You may turn a creature you control face up.
+
+Illicit Masquerade {3}{B}
+Enchantment
+Flash
+When this enchantment enters, put an impostor counter on each creature you control.
+Whenever a creature you control with an impostor counter on it dies, exile it. Return up to one other target creature card from your graveyard to the battlefield.
+
+Incinerator of the Guilty {4}{R}{R}
+Creature — Dragon 6/6
+Flying, trample
+Whenever this creature deals combat damage to a player, you may collect evidence X. When you do, this creature deals X damage to each creature and planeswalker that player controls. (To collect evidence X, exile cards with total mana value X or greater from your graveyard.)
+
+Innocent Bystander {1}{R}
+Creature — Goblin Citizen 2/1
+Whenever this creature is dealt 3 or more damage, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Inside Source {2}{W}
+Creature — Human Citizen 1/1
+When this creature enters, create a 2/2 white and blue Detective creature token.
+{3}, {T}: Target Detective you control gets +2/+0 and gains vigilance until end of turn. Activate only as a sorcery.
+
+It Doesn't Add Up {3}{B}{B}
+Instant
+Return target creature card from your graveyard to the battlefield. Suspect it. (It has menace and can't block.)
+
+Ixidor, Reality Sculptor {3}{U}{U}
+Legendary Creature — Human Wizard 3/4
+Face-down creatures get +1/+1.
+{2}{U}: Turn target face-down creature face up.
+
+Jaded Analyst {1}{U}
+Creature — Human Detective 3/2
+Defender
+Whenever you draw your second card each turn, this creature loses defender and gains vigilance until end of turn.
+
+Judith, Carnage Connoisseur {3}{B}{R}
+Legendary Creature — Human Shaman 3/4
+Whenever you cast an instant or sorcery spell, choose one —
+• That spell gains deathtouch and lifelink.
+• Create a 2/2 red Imp creature token with "When this token dies, it deals 2 damage to each opponent."
+
+Karlov Watchdog {3}{W}
+Creature — Dog 3/2
+Vigilance
+Permanents your opponents control can't be turned face up during your turn.
+Whenever you attack with three or more creatures, creatures you control get +1/+1 until end of turn.
+
+Kaya, Spirits' Justice {2}{W}{B}
+Legendary Planeswalker — Kaya 3
+Whenever one or more creatures you control and/or creature cards in your graveyard are put into exile, you may choose a creature card from among them. Until end of turn, target token you control becomes a copy of it, except it has flying.
+[+2]: Surveil 2, then exile a card from a graveyard.
+[+1]: Create a 1/1 white and black Spirit creature token with flying.
+[−2]: Exile target creature you control. For each other player, exile up to one target creature that player controls.
+
+Kellan, Inquisitive Prodigy {2}{G}{U}
+Legendary Creature — Human Faerie Detective 3/4
+Flying, vigilance
+Whenever Kellan attacks, destroy up to one target artifact. If you controlled that permanent, draw a card.
+//
+Tail the Suspect {G}{U}
+Sorcery — Adventure
+Investigate. You may play an additional land this turn. (Then exile this card. You may cast the creature later from exile.)
+
+Knife {R}
+Artifact — Clue Equipment
+During your turn, equipped creature gets +1/+0 and has first strike.
+{2}, Sacrifice this Equipment: Draw a card.
+Equip {2}
+
+Kraul Whipcracker {B}{G}
+Creature — Insect Assassin 3/2
+Reach
+When this creature enters, destroy target token an opponent controls.
+
+Krenko's Buzzcrusher {2}{R}{R}
+Artifact Creature — Insect Thopter 4/4
+Flying, trample
+When this creature enters, for each player, destroy up to one nonbasic land that player controls. For each land destroyed this way, its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Krenko, Baron of Tin Street {2}{R}
+Legendary Creature — Goblin 3/3
+Haste
+{T}, Sacrifice an artifact: Put a +1/+1 counter on each Goblin you control.
+Whenever an artifact is put into a graveyard from the battlefield, you may pay {R}. If you do, create a 1/1 red Goblin creature token. It gains haste until end of turn.
+
+Krovod Haunch {W}
+Artifact — Food Equipment
+Equipped creature gets +2/+0.
+{2}, {T}, Sacrifice this Equipment: You gain 3 life.
+When this Equipment is put into a graveyard from the battlefield, you may pay {1}{W}. If you do, create two 1/1 white Dog creature tokens.
+Equip {2}
+
+Kuldotha Rebirth {R}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact.
+Create three 1/1 red Goblin creature tokens.
+
+Kylox's Voltstrider {1}{U}{R}
+Artifact — Vehicle 4/4
+Collect evidence 6: This Vehicle becomes an artifact creature until end of turn.
+Whenever this Vehicle attacks, you may cast an instant or sorcery spell from among cards exiled with it. If that spell would be put into a graveyard, put it on the bottom of its owner's library instead.
+Crew 2
+
+Kylox, Visionary Inventor {5}{U}{R}
+Legendary Creature — Lizard Artificer 4/4
+Menace, ward {2}, haste
+Whenever Kylox attacks, sacrifice any number of other creatures, then exile the top X cards of your library, where X is their total power. You may cast any number of instant and/or sorcery spells from among the exiled cards without paying their mana costs.
+
+Laid to Rest {3}{G}
+Enchantment
+Whenever a Human you control dies, draw a card.
+Whenever a creature you control with a +1/+1 counter on it dies, you gain 2 life.
+
+Lamplight Phoenix {1}{R}{R}
+Creature — Phoenix 3/3
+Flying
+When this creature dies, you may exile it and collect evidence 4. If you do, return this card to the battlefield tapped. (To collect evidence 4, exile cards with total mana value 4 or greater from your graveyard.)
+
+Lazav, Wearer of Faces {U}{B}
+Legendary Creature — Shapeshifter Detective 2/3
+Whenever Lazav attacks, exile target card from a graveyard, then investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice a Clue, you may have Lazav become a copy of a creature card exiled with it until end of turn.
+
+Lead Pipe {B}
+Artifact — Clue Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature dies, each opponent loses 1 life.
+{2}, Sacrifice this Equipment: Draw a card.
+Equip {2}
+
+Leering Onlooker {1}{B}
+Creature — Vampire 1/3
+Flying
+{2}{B}{B}, Exile this card from your graveyard: Create two tapped 1/1 black Bat creature tokens with flying.
+
+Leonin Relic-Warder {W}{W}
+Creature — Cat Cleric 2/2
+When this creature enters, you may exile target artifact or enchantment.
+When this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+
+Leyline of the Guildpact {G/W}{G/U}{B/G}{R/G}
+Enchantment
+If this card is in your opening hand, you may begin the game with it on the battlefield.
+Each nonland permanent you control is all colors.
+Lands you control are every basic land type in addition to their other types.
+
+Lightning Helix {R}{W}
+Instant
+Lightning Helix deals 3 damage to any target and you gain 3 life.
+
+Living Conundrum {4}{U}
+Creature — Elemental 2/5
+Hexproof
+If you would draw a card while your library has no cards in it, skip that draw instead.
+As long as there are no cards in your library, this creature has base power and toughness 10/10 and has flying and vigilance.
+
+Long Goodbye {1}{B}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Destroy target creature or planeswalker with mana value 3 or less.
+
+Lost in the Maze {X}{U}{U}
+Enchantment
+Flash
+When this enchantment enters, tap X target creatures. Put a stun counter on each of those creatures you don't control. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+Tapped creatures you control have hexproof.
+
+Loxodon Eavesdropper {3}{G}
+Creature — Elephant Detective 3/3
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you draw your second card each turn, this creature gets +1/+1 and gains vigilance until end of turn.
+
+Lumbering Laundry {5}
+Artifact Creature — Golem 4/5
+{2}: Until end of turn, you may look at face-down creatures you don't control any time.
+Disguise {5} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Macabre Reconstruction {3}{B}
+Sorcery
+This spell costs {2} less to cast if a creature card was put into your graveyard from anywhere this turn.
+Return up to two target creature cards from your graveyard to your hand.
+
+Magmaw {3}{R}{R}
+Creature — Elemental 4/4
+{1}, Sacrifice a nonland permanent: This creature deals 1 damage to any target.
+
+Magnetic Snuffler {5}
+Artifact Creature — Construct 4/4
+When this creature enters, return target Equipment card from your graveyard to the battlefield attached to this creature.
+Whenever you sacrifice an artifact, put a +1/+1 counter on this creature.
+
+Magnifying Glass {3}
+Artifact
+{T}: Add {C}.
+{4}, {T}: Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Makeshift Binding {2}{W}
+Enchantment
+When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
+
+Marketwatch Phantom {1}{W}
+Creature — Spirit Detective 2/2
+Whenever another creature you control with power 2 or less enters, this creature gains flying until end of turn.
+
+Mass Hysteria {R}
+Enchantment
+All creatures have haste.
+
+Massacre Girl, Known Killer {2}{B}{B}
+Legendary Creature — Human Assassin 4/4
+Menace
+Creatures you control have wither. (They deal damage to creatures in the form of -1/-1 counters.)
+Whenever a creature an opponent controls dies, if its toughness was less than 1, draw a card.
+
+Maverick Thopterist {3}{U}{R}
+Creature — Human Artificer 2/2
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.
+
+Meddling Youths {3}{R}{W}
+Creature — Human Detective 4/5
+Haste
+Whenever you attack with three or more creatures, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Metalspinner's Puzzleknot {2}
+Artifact
+When this artifact enters, you draw a card and you lose 1 life.
+{2}{B}, Sacrifice this artifact: You draw a card and you lose 1 life.
+
+Millstone {2}
+Artifact
+{2}, {T}: Target player mills two cards.
+
+Mistveil Plains
+Land — Plains
+({T}: Add {W}.)
+This land enters tapped.
+{W}, {T}: Put target card from your graveyard on the bottom of your library. Activate only if you control two or more white permanents.
+
+Mistway Spy {U}
+Creature — Merfolk Detective 1/1
+Flying
+Disguise {1}{U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, until end of turn, whenever a creature you control deals combat damage to a player, investigate.
+
+Molten Psyche {1}{R}{R}
+Sorcery
+Each player shuffles the cards from their hand into their library, then draws that many cards.
+Metalcraft — If you control three or more artifacts, Molten Psyche deals damage to each opponent equal to the number of cards that player has drawn this turn.
+
+Monologue Tax {2}{W}
+Enchantment
+Whenever an opponent casts their second spell each turn, you create a Treasure token.
+
+Museum Nightwatch {3}{W}
+Creature — Centaur Soldier 3/2
+When this creature dies, create a 2/2 white and blue Detective creature token.
+Disguise {1}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Mystery Key {1}{U}
+Artifact — Equipment
+When equipped creature deals combat damage to a player, sacrifice this Equipment. If you do, draw three cards.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Nervous Gardener {1}{G}
+Creature — Dryad 2/2
+Disguise {G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, search your library for a land card with a basic land type, reveal it, put it into your hand, then shuffle.
+
+Nightdrinker Moroii {3}{B}
+Creature — Vampire 4/2
+Flying
+When this creature enters, you lose 3 life.
+Disguise {B}{B} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Niv-Mizzet, Guildpact {W}{U}{B}{R}{G}
+Legendary Creature — Dragon Avatar 6/6
+Flying, hexproof from multicolored
+Whenever Niv-Mizzet deals combat damage to a player, it deals X damage to any target, target player draws X cards, and you gain X life, where X is the number of different color pairs among permanents you control that are exactly two colors.
+
+No Witnesses {2}{W}{W}
+Sorcery
+Each player who controls the most creatures investigates. Then destroy all creatures. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Not on My Watch {1}{W}
+Instant
+Exile target attacking creature.
+
+Nyx Weaver {1}{B}{G}
+Enchantment Creature — Spider 2/3
+Reach
+At the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)
+{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand.
+
+Offender at Large {4}{R}
+Creature — Giant Rogue 5/4
+Disguise {4}{R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature enters or is turned face up, up to one target creature gets +2/+0 until end of turn.
+
+Officious Interrogation {W}{U}
+Instant
+This spell costs {W}{U} more to cast for each target beyond the first.
+Choose any number of target players. Investigate X times, where X is the total number of creatures those players control.
+
+On the Job {2}{W}{W}
+Instant
+Creatures you control get +2/+1 until end of turn. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Out Cold {3}{U}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Tap up to two target creatures and put a stun counter on each of them. Investigate. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Outrageous Robbery {X}{B}{B}
+Instant
+Target opponent exiles the top X cards of their library face down. You may look at and play those cards for as long as they remain exiled. If you cast a spell this way, you may spend mana as though it were mana of any type to cast it.
+
+Perimeter Enforcer {1}{W}
+Creature — Human Detective 1/1
+Flying, lifelink
+Whenever another Detective you control enters and whenever a Detective you control is turned face up, this creature gets +1/+1 until end of turn.
+
+Person of Interest {3}{R}
+Creature — Human Rogue 2/2
+When this creature enters, suspect it. Create a 2/2 white and blue Detective creature token. (A suspected creature has menace and can't block.)
+
+Persuasive Interrogators {4}{B}{B}
+Creature — Gorgon Detective 5/6
+When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice a Clue, target opponent gets two poison counters. (A player with ten or more poison counters loses the game.)
+
+Polygraph Orb {4}{B}
+Artifact
+When this artifact enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life.
+{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)
+
+Pompous Gadabout {2}{G}
+Creature — Human Citizen 4/2
+During your turn, this creature has hexproof.
+This creature can't be blocked by creatures that don't have a name.
+
+Presumed Dead {1}{B}
+Instant
+Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to the battlefield under its owner's control and suspect it." (A suspected creature has menace and can't block.)
+
+Private Eye {1}{W}{U}
+Creature — Homunculus Detective 3/3
+Other Detectives you control get +1/+1.
+Whenever you draw your second card each turn, target Detective can't be blocked this turn.
+
+Projektor Inspector {2}{U}
+Creature — Human Detective 3/2
+Whenever this creature or another Detective you control enters and whenever a Detective you control is turned face up, you may draw a card. If you do, discard a card.
+
+Public Thoroughfare
+Land
+This land enters tapped.
+When this land enters, sacrifice it unless you tap an untapped artifact or land you control.
+{T}: Add one mana of any color.
+
+Putrid Warrior {W}{B}
+Creature — Zombie Soldier Warrior 2/2
+Whenever this creature deals damage, choose one —
+• Each player loses 1 life.
+• Each player gains 1 life.
+
+Pyrotechnic Performer {1}{R}
+Creature — Lizard Assassin 3/2
+Disguise {R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+Whenever this creature or another creature you control is turned face up, that creature deals damage equal to its power to each opponent.
+
+Quintorius, Field Historian {3}{R}{W}
+Legendary Creature — Elephant Cleric 2/4
+Spirits you control get +1/+0.
+Whenever one or more cards leave your graveyard, create a 3/2 red and white Spirit creature token.
+
+Rakdos, Patron of Chaos {4}{B}{R}
+Legendary Creature — Demon 6/6
+Flying, trample
+At the beginning of your end step, target opponent may sacrifice two nonland, nontoken permanents of their choice. If they don't, you draw two cards.
+
+Rakish Scoundrel {2}{B}{G}
+Creature — Elf Rogue 3/3
+Deathtouch
+When this creature enters or is turned face up, target creature gains indestructible until end of turn.
+Disguise {4}{B/G}{B/G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Reasonable Doubt {1}{U}
+Instant
+Counter target spell unless its controller pays {2}.
+Suspect up to one target creature. (A suspected creature has menace and can't block.)
+
+Reckless Detective {1}{R}
+Creature — Devil Detective 0/3
+Whenever this creature attacks, you may sacrifice an artifact or discard a card. If you do, draw a card and this creature gets +2/+0 until end of turn.
+
+Red Herring {1}{R}
+Artifact Creature — Clue Fish 2/2
+Haste
+This creature attacks each combat if able.
+{2}, Sacrifice this creature: Draw a card.
+
+Reenact the Crime {1}{U}{U}{U}
+Instant
+Exile target nonland card in a graveyard that was put there from anywhere this turn. Copy it. You may cast the copy without paying its mana cost.
+
+Relive the Past {5}{G}{W}
+Sorcery
+Return up to one target artifact card, up to one target land card, and up to one target non-Aura enchantment card from your graveyard to the battlefield. They are 5/5 Elemental creatures in addition to their other types.
+
+Repeat Offender {1}{B}
+Creature — Human Assassin 2/1
+{2}{B}: If this creature is suspected, put a +1/+1 counter on it. Otherwise, suspect it. (A suspected creature has menace and can't block.)
+
+Riftburst Hellion {5}{R}{G}
+Creature — Hellion 6/7
+Reach
+Disguise {4}{R/G}{R/G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Rope {G}
+Artifact — Clue Equipment
+Equipped creature gets +1/+2, has reach, and can't be blocked by more than one creature.
+{2}, Sacrifice this Equipment: Draw a card.
+Equip {3}
+
+Rot Farm Mortipede {3}{B}
+Creature — Insect 3/4
+Whenever one or more creature cards leave your graveyard, this creature gets +1/+0 and gains menace and lifelink until end of turn.
+
+Rubblebelt Braggart {4}{R}
+Creature — Lizard Warrior 5/5
+Whenever this creature attacks, if it's not suspected, you may suspect it. (A suspected creature has menace and can't block.)
+
+Rune-Brand Juggler {B}{R}
+Creature — Human Shaman 2/2
+When this creature enters, suspect up to one target creature you control. (A suspected creature has menace and can't block.)
+{3}{B}{R}, Sacrifice a suspected creature: Target creature gets -5/-5 until end of turn.
+
+Sample Collector {2}{G}
+Creature — Troll Detective 2/3
+Whenever this creature attacks, you may collect evidence 3. When you do, put a +1/+1 counter on target creature you control. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)
+
+Sanctuary Wall {1}{W}
+Artifact Creature — Wall 0/4
+Defender
+{2}{W}, {T}: Tap target creature. You may put a stun counter on it. If you do, put a stun counter on this creature. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Sanguine Savior {1}{W}{B}
+Creature — Vampire Cleric 2/1
+Flying, lifelink
+Disguise {W/B}{W/B} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, another target creature you control gains lifelink until end of turn.
+
+Sanitation Automaton {2}
+Artifact Creature — Construct 2/1
+When this creature enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Scene of the Crime
+Artifact Land — Clue
+This land enters tapped.
+{T}: Add {C}.
+{T}, Tap an untapped creature you control: Add one mana of any color.
+{2}, Sacrifice this land: Draw a card.
+
+Seasoned Consultant {1}{W}
+Creature — Human Detective 1/3
+Whenever you attack with three or more creatures, this creature gets +2/+0 until end of turn.
+
+Shady Informant {3}{B}{R}
+Creature — Ogre Rogue 4/2
+When this creature dies, it deals 2 damage to any target.
+Disguise {2}{B/R}{B/R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Shard of Broken Glass {1}
+Artifact — Equipment
+Equipped creature gets +1/+0.
+Whenever equipped creature attacks, you may mill two cards.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Sharp-Eyed Rookie {1}{G}
+Creature — Human Detective 2/2
+Vigilance
+Whenever a creature you control enters, if its power is greater than this creature's power or its toughness is greater than this creature's toughness, put a +1/+1 counter on this creature and investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Slice from the Shadows {X}{B}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Target creature gets -X/-X until end of turn.
+
+Slime Against Humanity {2}{G}
+Sorcery
+Create a 0/0 green Ooze creature token with trample. Put X +1/+1 counters on it, where X is two plus the total number of cards you own in exile and in your graveyard that are Oozes or are named Slime Against Humanity.
+A deck can have any number of cards named Slime Against Humanity.
+
+Slimy Dualleech {3}{B}
+Creature — Leech 2/4
+At the beginning of combat on your turn, target creature you control with power 2 or less gets +1/+0 and gains deathtouch until end of turn.
+
+Soul Enervation {3}{B}
+Enchantment
+Flash
+When this enchantment enters, target creature gets -4/-4 until end of turn.
+Whenever one or more creature cards leave your graveyard, each opponent loses 1 life and you gain 1 life.
+
+Soul Search {W}{B}
+Sorcery
+Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If the card's mana value is 1 or less, create a 1/1 white and black Spirit creature token with flying.
+
+Steamcore Scholar {2}{U}
+Creature — Weird Detective 2/2
+Flying, vigilance
+When this creature enters, draw two cards. Then discard two cards unless you discard an instant or sorcery card or a creature card with flying.
+
+Stromkirk Captain {1}{B}{R}
+Creature — Vampire Soldier 2/2
+First strike
+Other Vampire creatures you control get +1/+1 and have first strike.
+
+Sudden Setback {2}{U}{U}
+Instant
+The owner of target spell or nonland permanent puts it on their choice of the top or bottom of their library.
+
+Sumala Sentry {G}{W}
+Creature — Elf Archer 1/3
+Reach
+Whenever a face-down permanent you control is turned face up, put a +1/+1 counter on it and a +1/+1 counter on this creature.
+
+Surveillance Monitor {3}{U}
+Creature — Vedalken Detective 3/3
+When this creature enters, you may collect evidence 4. (Exile cards with total mana value 4 or greater from your graveyard.)
+Whenever you collect evidence, create a 1/1 colorless Thopter artifact creature token with flying.
+
+Suspicious Detonation {4}{R}
+Sorcery
+This spell costs {3} less to cast if you've sacrificed an artifact this turn.
+This spell can't be countered. (This includes by the ward ability.)
+Suspicious Detonation deals 4 damage to target creature.
+
+Tenth District Hero {1}{W}
+Creature — Human 2/3
+{1}{W}, Collect evidence 2: This creature becomes a Human Detective with base power and toughness 4/4 and gains vigilance.
+{2}{W}, Collect evidence 4: If this creature is a Detective, it becomes a legendary creature named Mileva, the Stalwart, it has base power and toughness 5/5, and it gains "Other creatures you control have indestructible."
+
+The Chase Is On {2}{R}
+Instant
+Target creature gets +3/+0 and gains first strike until end of turn. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+The Pride of Hull Clade {10}{G}
+Legendary Creature — Crocodile Elk Turtle 2/15
+This spell costs {X} less to cast, where X is the total toughness of creatures you control.
+Defender
+{2}{U}{U}: Until end of turn, target creature you control gets +1/+0, gains "Whenever this creature deals combat damage to a player, draw cards equal to its toughness," and can attack as though it didn't have defender.
+
+They Went This Way {2}{G}
+Sorcery
+Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Thinking Cap {1}
+Artifact — Equipment
+Equipped creature gets +1/+2.
+Equip Detective {1}
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Tin Street Gossip {2}{R}{G}
+Creature — Lizard Advisor 4/4
+Vigilance
+{T}: Add {R}{G}. Spend this mana only to cast face-down spells or to turn creatures face up.
+
+Tolsimir, Midnight's Light {2}{G}{W}{W}
+Legendary Creature — Elf Scout 3/2
+Lifelink
+When Tolsimir enters, create Voja Fenstalker, a legendary 5/5 green and white Wolf creature token with trample.
+Whenever a Wolf you control attacks, if Tolsimir attacked this combat, target creature an opponent controls blocks that Wolf this combat if able.
+
+Topiary Panther {4}{G}{G}
+Creature — Plant Cat 6/5
+Trample
+Basic landcycling {1}{G} ({1}{G}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Treacherous Greed {1}{W}{B}
+Instant
+As an additional cost to cast this spell, sacrifice a creature that dealt damage this turn.
+Draw three cards. Each opponent loses 3 life and you gain 3 life.
+
+Treacherous Terrain {6}{R}{G}
+Sorcery
+Treacherous Terrain deals damage to each opponent equal to the number of lands that player controls.
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+
+Trostani, Three Whispers {G}{G/W}{W}
+Legendary Creature — Dryad 4/4
+{1}{G}: Target creature gains deathtouch until end of turn.
+{G/W}: Target creature gains vigilance until end of turn.
+{2}{W}: Target creature gains double strike until end of turn.
+
+Tunnel Tipster {1}{G}
+Creature — Mole Scout 1/1
+At the beginning of your end step, if a face-down creature entered the battlefield under your control this turn, put a +1/+1 counter on this creature.
+{T}: Add {G}.
+
+Unauthorized Exit {1}{U}
+Instant
+Return target nonland permanent to its owner's hand. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Undercity Eliminator {3}{B}{B}
+Creature — Gorgon Assassin 3/3
+When this creature enters, you may sacrifice an artifact or creature. When you do, exile target creature an opponent controls.
+
+Undercover Crocodelf {4}{G}{U}
+Creature — Elf Crocodile Detective 5/5
+Whenever this creature deals combat damage to a player, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Disguise {3}{G/U}{G/U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+
+Undergrowth Recon {1}{G}{G}
+Enchantment
+At the beginning of your upkeep, return target land card from your graveyard to the battlefield tapped.
+
+Unscrupulous Agent {1}{B}
+Creature — Elf Detective 1/1
+When this creature enters, target opponent exiles a card from their hand.
+
+Unyielding Gatekeeper {1}{W}
+Creature — Elephant Cleric 3/2
+Disguise {1}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, exile another target nonland permanent. If you controlled it, return it to the battlefield tapped. Otherwise, its controller creates a 2/2 white and blue Detective creature token.
+
+Urgent Necropsy {2}{B}{G}
+Instant
+As an additional cost to cast this spell, collect evidence X, where X is the total mana value of the permanents this spell targets.
+Destroy up to one target artifact, up to one target creature, up to one target enchantment, and up to one target planeswalker.
+
+Vannifar, Evolved Enigma {2}{G}{U}
+Legendary Creature — Elf Ooze Wizard 3/4
+At the beginning of combat on your turn, choose one —
+• Cloak a card from your hand. (Put it onto the battlefield face down as a 2/2 creature with ward {2}. Turn it face up any time for its mana cost if it's a creature card.)
+• Put a +1/+1 counter on each colorless creature you control.
+
+Vein Ripper {3}{B}{B}{B}
+Creature — Vampire Assassin 6/5
+Flying
+Ward—Sacrifice a creature.
+Whenever a creature dies, target opponent loses 2 life and you gain 2 life.
+
+Vengeful Creeper {4}{G}
+Creature — Plant Elemental 5/5
+Disguise {5}{G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, destroy target artifact or enchantment an opponent controls.
+
+Vengeful Tracker {1}{R}
+Creature — Human Detective 2/2
+Whenever an opponent sacrifices an artifact, this creature deals 2 damage to them.
+
+Vitu-Ghazi Inspector {1}{G}
+Creature — Elf Detective 1/3
+As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
+Reach
+When this creature enters, if evidence was collected, put a +1/+1 counter on target creature and you gain 2 life.
+
+Wispdrinker Vampire {2}{W}{B}
+Creature — Vampire Rogue 2/4
+Flying
+Whenever another creature you control with power 2 or less enters, each opponent loses 1 life and you gain 1 life.
+{5}{W}{B}: Creatures you control with power 2 or less gain deathtouch and lifelink until end of turn.
+
+Wojek Investigator {2}{W}
+Creature — Angel Detective 2/4
+Flying, vigilance
+At the beginning of your upkeep, investigate once for each opponent who has more cards in hand than you. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Worldsoul's Rage {X}{R}{G}
+Sorcery
+Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped.
+
+Wrench {W}
+Artifact — Clue Equipment
+Equipped creature gets +1/+1 and has vigilance and "{3}, {T}: Tap target creature."
+{2}, Sacrifice this Equipment: Draw a card.
+Equip {2}
+
+Yarus, Roar of the Old Gods {2}{R}{G}
+Legendary Creature — Centaur Druid 4/4
+Other creatures you control have haste.
+Whenever one or more face-down creatures you control deal combat damage to a player, draw a card.
+Whenever a face-down creature you control dies, return it to the battlefield face down under its owner's control if it's a permanent card, then turn it face up.

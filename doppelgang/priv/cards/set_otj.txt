@@ -197,12 +197,6 @@ Land — Desert
 {T}: Add one mana of any color. Spend this mana only to cast a Mount spell.
 {3}, {T}: Look at the top card of your library. If it's a Mount card, you may reveal it and put it into your hand. If you don't put it into your hand, you may put it on the bottom of your library.
 
-Buried in the Garden {2}{G}{W}
-Enchantment — Aura
-Enchant land
-When this Aura enters, exile target nonland permanent you don't control until this Aura leaves the battlefield.
-Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
-
 Cactarantula {4}{G}{G}
 Creature — Plant Spider 6/5
 This spell costs {1} less to cast if you control a Desert.

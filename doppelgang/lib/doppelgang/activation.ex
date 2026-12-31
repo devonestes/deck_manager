@@ -375,6 +375,12 @@ defmodule Doppelgang.Activation do
       for q <- changers,
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
+          # "Where X is ~'s power".
+          reduction =
+            if(reduction.n == :source_power,
+              do: %{reduction | n: max(Characteristics.power(s, q), 0)},
+              else: reduction
+            ),
           mana? or ability.kind != :mana,
           not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
@@ -479,6 +485,11 @@ defmodule Doppelgang.Activation do
 
   defp payable?(s, _p, o, :sacrifice, _except),
     do: not Characteristics.has?(s, o, :cant_be_sacrificed)
+
+  # 701.59a: enough in their graveyard.
+  defp payable?(s, p, _o, {:evidence, n}, _except),
+    do:
+      Enum.sum(for o <- State.player(s, p).graveyard, do: Doppelgang.Card.mana_value(o.card)) >= n
 
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true

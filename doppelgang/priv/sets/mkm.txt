@@ -1,0 +1,876 @@
+booster|play
+variant|28|basic=1,commonWithShowcase=7,foil=1,rareMythicWithShowcase=1,uncommonWithShowcase=3,wildcard=1
+variant|4|basic=1,commonWithShowcase=6,foil=1,rareMythicWithShowcase=1,theList=1,uncommonWithShowcase=3,wildcard=1
+variant|7|commonWithShowcase=7,foil=1,foilBasic=1,rareMythicWithShowcase=1,uncommonWithShowcase=3,wildcard=1
+variant|1|commonWithShowcase=6,foil=1,foilBasic=1,rareMythicWithShowcase=1,theList=1,uncommonWithShowcase=3,wildcard=1
+sheet|basic|plain|false
+card|Forest|3
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|commonWithShowcase|plain|false
+card|Agency Coroner|3
+card|Airtight Alibi|3
+card|Alley Assailant|3
+card|Auspicious Arrival|3
+card|Basilica Stalker|3
+card|Behind the Mask|3
+card|Benthic Criminologists|3
+card|Bite Down on Crime|3
+card|Bubble Smuggler|3
+card|Cerebral Confiscation|3
+card|Cold Case Cracker|3
+card|Crimestopper Sprite|3
+card|Crowd-Control Warden|3
+card|Deduce|3
+card|Defenestrated Phantom|3
+card|Demand Answers|3
+card|Dog Walker|3
+card|Dramatic Accusation|3
+card|Due Diligence|3
+card|Escape Tunnel|3
+card|Extract a Confession|3
+card|Faerie Snoop|3
+card|Fanatical Strength|4
+card|Felonious Rage|3
+card|Gadget Technician|3
+card|Galvanize|3
+card|Gearbane Orangutan|3
+card|Goblin Maskmaker|3
+card|Granite Witness|3
+card|Gravestone Strider|3
+card|Griffnaut Tracker|3
+card|Haazda Vigilante|3
+card|Hotshot Investigators|3
+card|Innocent Bystander|3
+card|Inside Source|3
+card|Jaded Analyst|3
+card|Loxodon Eavesdropper|3
+card|Macabre Reconstruction|3
+card|Magnifying Glass|3
+card|Make Your Move|3
+card|Makeshift Binding|3
+card|Marketwatch Phantom|3
+card|Murder|3
+card|Museum Nightwatch|3
+card|Nervous Gardener|3
+card|Novice Inspector|3
+card|Offender at Large|3
+card|On the Job|3
+card|Out Cold|3
+card|Person of Interest|3
+card|Pick Your Poison|3
+card|Projektor Inspector|3
+card|Public Thoroughfare|3
+card|Rakish Scoundrel|3
+card|Reasonable Doubt|3
+card|Red Herring|3
+card|Repeat Offender|3
+card|Riftburst Hellion|3
+card|Rot Farm Mortipede|3
+card|Rubblebelt Braggart|3
+card|Rubblebelt Maverick|3
+card|Sanguine Savior|3
+card|Sanitation Automaton|3
+card|Seasoned Consultant|3
+card|Shady Informant|3
+card|Shock|3
+card|Slice from the Shadows|3
+card|Slime Against Humanity|3
+card|Snarling Gorehound|3
+card|Suspicious Detonation|3
+card|The Chase Is On|3
+card|They Went This Way|3
+card|Thinking Cap|3
+card|Topiary Panther|3
+card|Toxin Analysis|3
+card|Tunnel Tipster|3
+card|Unauthorized Exit|3
+card|Undercover Crocodelf|3
+card|Unscrupulous Agent|3
+card|Vengeful Creeper|3
+card|Vitu-Ghazi Inspector|3
+sheet|foil|foil|false
+card|A Killer Among Us|46848
+card|Absolving Lammasu|46848
+card|Aftermath Analyst|46848
+card|Agency Coroner|104400
+card|Agency Outfitter|46848
+card|Agrus Kos, Spirit of Justice|9150
+card|Airtight Alibi|104400
+card|Alley Assailant|104400
+card|Alquist Proft, Master Sleuth|9150
+card|Analyze the Pollen|18300
+card|Anzrag's Rampage|18300
+card|Anzrag, the Quake-Mole|9150
+card|Archdruid's Charm|18300
+card|Assassin's Trophy|18300
+card|Assemble the Players|18300
+card|Audience with Trostani|18300
+card|Aurelia's Vindicator|9150
+card|Aurelia, the Law Above|18300
+card|Auspicious Arrival|104400
+card|Axebane Ferox|18300
+card|Barbed Servitor|18300
+card|Basilica Stalker|104400
+card|Behind the Mask|104400
+card|Benthic Criminologists|104400
+card|Bite Down on Crime|104400
+card|Blood Spatter Analysis|18300
+card|Bolrac-Clan Basher|46848
+card|Branch of Vitu-Ghazi|46848
+card|Break Out|46848
+card|Bubble Smuggler|104400
+card|Burden of Proof|46848
+card|Buried in the Garden|46848
+card|Call a Surprise Witness|46848
+card|Candlestick|46848
+card|Case File Auditor|46848
+card|Case of the Burning Masks|46848
+card|Case of the Crimson Pulse|18300
+card|Case of the Filched Falcon|46848
+card|Case of the Gateway Express|46848
+card|Case of the Gorgon's Kiss|46848
+card|Case of the Locked Hothouse|18300
+card|Case of the Pilfered Proof|46848
+card|Case of the Ransacked Lab|18300
+card|Case of the Shattered Pact|46848
+card|Case of the Stashed Skeleton|18300
+card|Case of the Trampled Garden|46848
+card|Case of the Uneaten Feast|18300
+card|Caught Red-Handed|46848
+card|Cease|46848
+card|Cerebral Confiscation|104400
+card|Chalk Outline|46848
+card|Clandestine Meddler|46848
+card|Coerced to Kill|46848
+card|Cold Case Cracker|104400
+card|Commercial District|18300
+card|Concealed Weapon|46848
+card|Connecting the Dots|18300
+card|Conspiracy Unraveler|9150
+card|Convenient Target|46848
+card|Cornered Crook|46848
+card|Coveted Falcon|18300
+card|Crime Novelist|46848
+card|Crimestopper Sprite|104400
+card|Crowd-Control Warden|104400
+card|Cryptex|18300
+card|Cryptic Coat|18300
+card|Culvert Ambusher|46848
+card|Curious Cadaver|46848
+card|Curious Inquiry|46848
+card|Deadly Complication|46848
+card|Deadly Cover-Up|18300
+card|Deduce|104400
+card|Defenestrated Phantom|104400
+card|Delney, Streetwise Lookout|9150
+card|Demand Answers|104400
+card|Detective's Satchel|46848
+card|Dog Walker|104400
+card|Doorkeeper Thrull|18300
+card|Doppelgang|18300
+card|Drag the Canal|18300
+card|Dramatic Accusation|104400
+card|Due Diligence|104400
+card|Elegant Parlor|18300
+card|Eliminate the Impossible|46848
+card|Escape Tunnel|104400
+card|Essence of Antiquity|46848
+card|Etrata, Deadly Fugitive|9150
+card|Evidence Examiner|46848
+card|Exit Specialist|46848
+card|Expedited Inheritance|9150
+card|Expose the Culprit|46848
+card|Extract a Confession|104400
+card|Ezrim, Agency Chief|18300
+card|Fae Flight|46848
+card|Faerie Snoop|104400
+card|Fanatical Strength|139200
+card|Felonious Rage|104400
+card|Festerleech|46848
+card|Flotsam|46848
+card|Flourishing Bloom-Kin|46848
+card|Forensic Gadgeteer|18300
+card|Forensic Researcher|46848
+card|Forum Familiar|46848
+card|Frantic Scapegoat|46848
+card|Fugitive Codebreaker|18300
+card|Furtive Courier|46848
+card|Fuss|46848
+card|Gadget Technician|104400
+card|Galvanize|104400
+card|Gearbane Orangutan|104400
+card|Get a Leg Up|46848
+card|Gleaming Geardrake|46848
+card|Glint Weaver|46848
+card|Goblin Maskmaker|104400
+card|Granite Witness|104400
+card|Gravestone Strider|104400
+card|Greenbelt Radical|46848
+card|Griffnaut Tracker|104400
+card|Haazda Vigilante|104400
+card|Hard-Hitting Question|46848
+card|Harried Dronesmith|46848
+card|Hedge Maze|18300
+card|Hedge Whisperer|46848
+card|Hide in Plain Sight|18300
+card|Homicide Investigator|18300
+card|Hotshot Investigators|104400
+card|Hunted Bonebrute|18300
+card|Hustle|46848
+card|Ill-Timed Explosion|18300
+card|Illicit Masquerade|18300
+card|Incinerator of the Guilty|9150
+card|Innocent Bystander|104400
+card|Inside Source|104400
+card|Insidious Roots|46848
+card|Intrude on the Mind|9150
+card|It Doesn't Add Up|46848
+card|Izoni, Center of the Web|18300
+card|Jaded Analyst|104400
+card|Judith, Carnage Connoisseur|18300
+card|Karlov Watchdog|46848
+card|Kaya, Spirits' Justice|9150
+card|Kellan, Inquisitive Prodigy|18300
+card|Knife|46848
+card|Kraul Whipcracker|46848
+card|Krenko's Buzzcrusher|18300
+card|Krenko, Baron of Tin Street|18300
+card|Krovod Haunch|46848
+card|Kylox's Voltstrider|9150
+card|Kylox, Visionary Inventor|18300
+card|Lamplight Phoenix|18300
+card|Lazav, Wearer of Faces|18300
+card|Lead Pipe|46848
+card|Leering Onlooker|46848
+card|Leyline of the Guildpact|18300
+card|Lightning Helix|46848
+card|Living Conundrum|46848
+card|Long Goodbye|46848
+card|Lost in the Maze|18300
+card|Loxodon Eavesdropper|104400
+card|Lumbering Laundry|46848
+card|Lush Portico|18300
+card|Macabre Reconstruction|104400
+card|Magnetic Snuffler|46848
+card|Magnifying Glass|104400
+card|Make Your Move|104400
+card|Makeshift Binding|104400
+card|Marketwatch Phantom|104400
+card|Massacre Girl, Known Killer|9150
+card|Meddling Youths|46848
+card|Meticulous Archive|18300
+card|Mistway Spy|46848
+card|Murder|104400
+card|Museum Nightwatch|104400
+card|Neighborhood Guardian|46848
+card|Nervous Gardener|104400
+card|Nightdrinker Moroii|46848
+card|Niv-Mizzet, Guildpact|18300
+card|No More Lies|46848
+card|No Witnesses|18300
+card|Not on My Watch|46848
+card|Novice Inspector|104400
+card|Offender at Large|104400
+card|Officious Interrogation|18300
+card|On the Job|104400
+card|Out Cold|104400
+card|Outrageous Robbery|18300
+card|Perimeter Enforcer|46848
+card|Person of Interest|104400
+card|Persuasive Interrogators|46848
+card|Pick Your Poison|104400
+card|Polygraph Orb|46848
+card|Pompous Gadabout|46848
+card|Presumed Dead|46848
+card|Private Eye|46848
+card|Proft's Eidetic Memory|18300
+card|Projektor Inspector|104400
+card|Public Thoroughfare|104400
+card|Push|46848
+card|Pyrotechnic Performer|18300
+card|Rakdos, Patron of Chaos|9150
+card|Rakish Scoundrel|104400
+card|Raucous Theater|18300
+card|Reasonable Doubt|104400
+card|Reckless Detective|46848
+card|Red Herring|104400
+card|Reenact the Crime|18300
+card|Relive the Past|18300
+card|Repeat Offender|104400
+card|Repulsive Mutation|46848
+card|Riftburst Hellion|104400
+card|Rope|46848
+card|Rot Farm Mortipede|104400
+card|Rubblebelt Braggart|104400
+card|Rubblebelt Maverick|104400
+card|Rune-Brand Juggler|46848
+card|Sample Collector|46848
+card|Sanctuary Wall|46848
+card|Sanguine Savior|104400
+card|Sanitation Automaton|104400
+card|Scene of the Crime|46848
+card|Seasoned Consultant|104400
+card|Shadowy Backstreet|18300
+card|Shady Informant|104400
+card|Sharp-Eyed Rookie|18300
+card|Shock|104400
+card|Slice from the Shadows|104400
+card|Slime Against Humanity|104400
+card|Slimy Dualleech|46848
+card|Snarling Gorehound|104400
+card|Soul Enervation|46848
+card|Soul Search|46848
+card|Steamcore Scholar|18300
+card|Sudden Setback|46848
+card|Sumala Sentry|46848
+card|Surveillance Monitor|46848
+card|Suspicious Detonation|104400
+card|Tenth District Hero|18300
+card|Teysa, Opulent Oligarch|18300
+card|The Chase Is On|104400
+card|The Pride of Hull Clade|9150
+card|They Went This Way|104400
+card|Thinking Cap|104400
+card|Thundering Falls|18300
+card|Tin Street Gossip|46848
+card|Tolsimir, Midnight's Light|18300
+card|Topiary Panther|104400
+card|Torch the Witness|46848
+card|Toxin Analysis|104400
+card|Treacherous Greed|18300
+card|Trostani, Three Whispers|9150
+card|Tunnel Tipster|104400
+card|Unauthorized Exit|104400
+card|Undercity Eliminator|46848
+card|Undercity Sewers|18300
+card|Undercover Crocodelf|104400
+card|Underground Mortuary|18300
+card|Undergrowth Recon|9150
+card|Unscrupulous Agent|104400
+card|Unyielding Gatekeeper|18300
+card|Urgent Necropsy|9150
+card|Vannifar, Evolved Enigma|9150
+card|Vein Ripper|9150
+card|Vengeful Creeper|104400
+card|Vengeful Tracker|46848
+card|Vitu-Ghazi Inspector|104400
+card|Warleader's Call|18300
+card|Wispdrinker Vampire|46848
+card|Wojek Investigator|18300
+card|Worldsoul's Rage|18300
+card|Wrench|46848
+card|Yarus, Roar of the Old Gods|18300
+sheet|foilBasic|foil|false
+card|Forest|3
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|rareMythicWithShowcase|plain|false
+card|Agrus Kos, Spirit of Justice|6
+card|Alquist Proft, Master Sleuth|6
+card|Analyze the Pollen|12
+card|Anzrag's Rampage|12
+card|Anzrag, the Quake-Mole|6
+card|Archdruid's Charm|12
+card|Assassin's Trophy|12
+card|Assemble the Players|12
+card|Audience with Trostani|12
+card|Aurelia's Vindicator|6
+card|Aurelia, the Law Above|12
+card|Axebane Ferox|12
+card|Barbed Servitor|12
+card|Blood Spatter Analysis|12
+card|Case of the Crimson Pulse|12
+card|Case of the Locked Hothouse|12
+card|Case of the Ransacked Lab|12
+card|Case of the Stashed Skeleton|12
+card|Case of the Uneaten Feast|12
+card|Connecting the Dots|12
+card|Conspiracy Unraveler|6
+card|Coveted Falcon|12
+card|Cryptex|12
+card|Cryptic Coat|12
+card|Deadly Cover-Up|12
+card|Delney, Streetwise Lookout|6
+card|Doorkeeper Thrull|12
+card|Doppelgang|12
+card|Drag the Canal|12
+card|Etrata, Deadly Fugitive|6
+card|Expedited Inheritance|6
+card|Ezrim, Agency Chief|12
+card|Forensic Gadgeteer|12
+card|Fugitive Codebreaker|12
+card|Hide in Plain Sight|12
+card|Homicide Investigator|12
+card|Hunted Bonebrute|12
+card|Ill-Timed Explosion|12
+card|Illicit Masquerade|12
+card|Incinerator of the Guilty|6
+card|Intrude on the Mind|6
+card|Izoni, Center of the Web|12
+card|Judith, Carnage Connoisseur|12
+card|Kaya, Spirits' Justice|6
+card|Kellan, Inquisitive Prodigy|12
+card|Krenko's Buzzcrusher|12
+card|Krenko, Baron of Tin Street|12
+card|Kylox's Voltstrider|6
+card|Kylox, Visionary Inventor|12
+card|Lamplight Phoenix|12
+card|Lazav, Wearer of Faces|12
+card|Leyline of the Guildpact|12
+card|Lost in the Maze|12
+card|Massacre Girl, Known Killer|6
+card|Niv-Mizzet, Guildpact|12
+card|No Witnesses|12
+card|Officious Interrogation|12
+card|Outrageous Robbery|12
+card|Proft's Eidetic Memory|12
+card|Pyrotechnic Performer|12
+card|Rakdos, Patron of Chaos|6
+card|Reenact the Crime|12
+card|Relive the Past|12
+card|Sharp-Eyed Rookie|12
+card|Steamcore Scholar|12
+card|Tenth District Hero|12
+card|Teysa, Opulent Oligarch|12
+card|The Pride of Hull Clade|6
+card|Tolsimir, Midnight's Light|12
+card|Treacherous Greed|12
+card|Trostani, Three Whispers|6
+card|Undergrowth Recon|6
+card|Unyielding Gatekeeper|12
+card|Urgent Necropsy|6
+card|Vannifar, Evolved Enigma|6
+card|Vein Ripper|6
+card|Warleader's Call|12
+card|Wojek Investigator|12
+card|Worldsoul's Rage|12
+card|Yarus, Roar of the Old Gods|12
+sheet|theList|plain|false
+card|Baleful Mastery|1
+card|Bishop of the Bloodstained|2
+card|Burden of Guilt|2
+card|Cavalier of Thorns|1
+card|Combine Chrysalis|2
+card|Consign|2
+card|Crashing Footfalls|1
+card|Death Cloud|1
+card|Drown in the Loch|1
+card|Duskmantle, House of Shadow|2
+card|Enlisted Wurm|2
+card|Fabricate|1
+card|Field of the Dead|1
+card|Gamble|1
+card|Ghost Quarter|2
+card|Ghostly Prison|1
+card|Gnaw to the Bone|2
+card|Goblin Warchief|2
+card|Hard Evidence|2
+card|High Alert|2
+card|Ixidor, Reality Sculptor|1
+card|Jace, Wielder of Mysteries|1
+card|Krosan Tusker|2
+card|Kuldotha Rebirth|2
+card|Laid to Rest|2
+card|Leonin Relic-Warder|2
+card|Magmaw|2
+card|Mass Hysteria|1
+card|Maverick Thopterist|2
+card|Mentor of the Meek|2
+card|Metalspinner's Puzzleknot|2
+card|Millstone|2
+card|Mistveil Plains|2
+card|Molten Psyche|1
+card|Monologue Tax|1
+card|Mystery Key|2
+card|Nyx Weaver|2
+card|Putrid Warrior|2
+card|Quintorius, Field Historian|2
+card|Ranger-Captain of Eos|1
+card|Shard of Broken Glass|2
+card|Show and Tell|1
+card|Spell Snare|2
+card|Stromkirk Captain|2
+card|Syr Konrad, the Grim|2
+card|Tireless Tracker|1
+card|Tragic Slip|1
+card|Treacherous Terrain|2
+card|Victimize|1
+card|Worldspine Wurm|1
+sheet|uncommonWithShowcase|plain|false
+card|A Killer Among Us|3
+card|Absolving Lammasu|3
+card|Aftermath Analyst|3
+card|Agency Outfitter|3
+card|Bolrac-Clan Basher|3
+card|Branch of Vitu-Ghazi|3
+card|Break Out|3
+card|Burden of Proof|3
+card|Buried in the Garden|3
+card|Call a Surprise Witness|3
+card|Candlestick|3
+card|Case File Auditor|3
+card|Case of the Burning Masks|3
+card|Case of the Filched Falcon|3
+card|Case of the Gateway Express|3
+card|Case of the Gorgon's Kiss|3
+card|Case of the Pilfered Proof|3
+card|Case of the Shattered Pact|3
+card|Case of the Trampled Garden|3
+card|Caught Red-Handed|3
+card|Cease|3
+card|Chalk Outline|3
+card|Clandestine Meddler|3
+card|Coerced to Kill|3
+card|Concealed Weapon|3
+card|Convenient Target|3
+card|Cornered Crook|3
+card|Crime Novelist|3
+card|Culvert Ambusher|3
+card|Curious Cadaver|3
+card|Curious Inquiry|3
+card|Deadly Complication|3
+card|Detective's Satchel|3
+card|Eliminate the Impossible|3
+card|Essence of Antiquity|3
+card|Evidence Examiner|3
+card|Exit Specialist|3
+card|Expose the Culprit|3
+card|Fae Flight|3
+card|Festerleech|3
+card|Flotsam|3
+card|Flourishing Bloom-Kin|3
+card|Forensic Researcher|3
+card|Forum Familiar|3
+card|Frantic Scapegoat|3
+card|Furtive Courier|3
+card|Fuss|3
+card|Get a Leg Up|3
+card|Gleaming Geardrake|3
+card|Glint Weaver|3
+card|Greenbelt Radical|3
+card|Hard-Hitting Question|3
+card|Harried Dronesmith|3
+card|Hedge Whisperer|3
+card|Hustle|3
+card|Insidious Roots|3
+card|It Doesn't Add Up|3
+card|Karlov Watchdog|3
+card|Knife|3
+card|Kraul Whipcracker|3
+card|Krovod Haunch|3
+card|Lead Pipe|3
+card|Leering Onlooker|3
+card|Lightning Helix|3
+card|Living Conundrum|3
+card|Long Goodbye|3
+card|Lumbering Laundry|3
+card|Magnetic Snuffler|3
+card|Meddling Youths|3
+card|Mistway Spy|3
+card|Neighborhood Guardian|3
+card|Nightdrinker Moroii|3
+card|No More Lies|3
+card|Not on My Watch|3
+card|Perimeter Enforcer|3
+card|Persuasive Interrogators|3
+card|Polygraph Orb|3
+card|Pompous Gadabout|3
+card|Presumed Dead|3
+card|Private Eye|3
+card|Push|3
+card|Reckless Detective|3
+card|Repulsive Mutation|3
+card|Rope|3
+card|Rune-Brand Juggler|3
+card|Sample Collector|3
+card|Sanctuary Wall|3
+card|Scene of the Crime|3
+card|Slimy Dualleech|3
+card|Soul Enervation|3
+card|Soul Search|3
+card|Sudden Setback|3
+card|Sumala Sentry|3
+card|Surveillance Monitor|3
+card|Tin Street Gossip|3
+card|Torch the Witness|3
+card|Undercity Eliminator|3
+card|Vengeful Tracker|3
+card|Wispdrinker Vampire|3
+card|Wrench|3
+sheet|wildcard|plain|false
+card|A Killer Among Us|1578192
+card|Absolving Lammasu|1578192
+card|Aftermath Analyst|1578192
+card|Agency Coroner|639450
+card|Agency Outfitter|1578192
+card|Agrus Kos, Spirit of Justice|331230
+card|Airtight Alibi|639450
+card|Alley Assailant|639450
+card|Alquist Proft, Master Sleuth|331230
+card|Analyze the Pollen|662460
+card|Anzrag's Rampage|662460
+card|Anzrag, the Quake-Mole|331230
+card|Archdruid's Charm|662460
+card|Assassin's Trophy|662460
+card|Assemble the Players|662460
+card|Audience with Trostani|662460
+card|Aurelia's Vindicator|331230
+card|Aurelia, the Law Above|662460
+card|Auspicious Arrival|639450
+card|Axebane Ferox|662460
+card|Barbed Servitor|662460
+card|Basilica Stalker|639450
+card|Behind the Mask|639450
+card|Benthic Criminologists|639450
+card|Bite Down on Crime|639450
+card|Blood Spatter Analysis|662460
+card|Bolrac-Clan Basher|1578192
+card|Branch of Vitu-Ghazi|1578192
+card|Break Out|1578192
+card|Bubble Smuggler|639450
+card|Burden of Proof|1578192
+card|Buried in the Garden|1578192
+card|Call a Surprise Witness|1578192
+card|Candlestick|1578192
+card|Case File Auditor|1578192
+card|Case of the Burning Masks|1578192
+card|Case of the Crimson Pulse|662460
+card|Case of the Filched Falcon|1578192
+card|Case of the Gateway Express|1578192
+card|Case of the Gorgon's Kiss|1578192
+card|Case of the Locked Hothouse|662460
+card|Case of the Pilfered Proof|1578192
+card|Case of the Ransacked Lab|662460
+card|Case of the Shattered Pact|1578192
+card|Case of the Stashed Skeleton|662460
+card|Case of the Trampled Garden|1578192
+card|Case of the Uneaten Feast|662460
+card|Caught Red-Handed|1578192
+card|Cease|1578192
+card|Cerebral Confiscation|639450
+card|Chalk Outline|1578192
+card|Clandestine Meddler|1578192
+card|Coerced to Kill|1578192
+card|Cold Case Cracker|639450
+card|Commercial District|5124000
+card|Concealed Weapon|1578192
+card|Connecting the Dots|662460
+card|Conspiracy Unraveler|331230
+card|Convenient Target|1578192
+card|Cornered Crook|1578192
+card|Coveted Falcon|662460
+card|Crime Novelist|1578192
+card|Crimestopper Sprite|639450
+card|Crowd-Control Warden|639450
+card|Cryptex|662460
+card|Cryptic Coat|662460
+card|Culvert Ambusher|1578192
+card|Curious Cadaver|1578192
+card|Curious Inquiry|1578192
+card|Deadly Complication|1578192
+card|Deadly Cover-Up|662460
+card|Deduce|639450
+card|Defenestrated Phantom|639450
+card|Delney, Streetwise Lookout|331230
+card|Demand Answers|639450
+card|Detective's Satchel|1578192
+card|Dog Walker|639450
+card|Doorkeeper Thrull|662460
+card|Doppelgang|662460
+card|Drag the Canal|662460
+card|Dramatic Accusation|639450
+card|Due Diligence|639450
+card|Elegant Parlor|5124000
+card|Eliminate the Impossible|1578192
+card|Escape Tunnel|639450
+card|Essence of Antiquity|1578192
+card|Etrata, Deadly Fugitive|331230
+card|Evidence Examiner|1578192
+card|Exit Specialist|1578192
+card|Expedited Inheritance|331230
+card|Expose the Culprit|1578192
+card|Extract a Confession|639450
+card|Ezrim, Agency Chief|662460
+card|Fae Flight|1578192
+card|Faerie Snoop|639450
+card|Fanatical Strength|852600
+card|Felonious Rage|639450
+card|Festerleech|1578192
+card|Flotsam|1578192
+card|Flourishing Bloom-Kin|1578192
+card|Forensic Gadgeteer|662460
+card|Forensic Researcher|1578192
+card|Forum Familiar|1578192
+card|Frantic Scapegoat|1578192
+card|Fugitive Codebreaker|662460
+card|Furtive Courier|1578192
+card|Fuss|1578192
+card|Gadget Technician|639450
+card|Galvanize|639450
+card|Gearbane Orangutan|639450
+card|Get a Leg Up|1578192
+card|Gleaming Geardrake|1578192
+card|Glint Weaver|1578192
+card|Goblin Maskmaker|639450
+card|Granite Witness|639450
+card|Gravestone Strider|639450
+card|Greenbelt Radical|1578192
+card|Griffnaut Tracker|639450
+card|Haazda Vigilante|639450
+card|Hard-Hitting Question|1578192
+card|Harried Dronesmith|1578192
+card|Hedge Maze|5124000
+card|Hedge Whisperer|1578192
+card|Hide in Plain Sight|662460
+card|Homicide Investigator|662460
+card|Hotshot Investigators|639450
+card|Hunted Bonebrute|662460
+card|Hustle|1578192
+card|Ill-Timed Explosion|662460
+card|Illicit Masquerade|662460
+card|Incinerator of the Guilty|331230
+card|Innocent Bystander|639450
+card|Inside Source|639450
+card|Insidious Roots|1578192
+card|Intrude on the Mind|331230
+card|It Doesn't Add Up|1578192
+card|Izoni, Center of the Web|662460
+card|Jaded Analyst|639450
+card|Judith, Carnage Connoisseur|662460
+card|Karlov Watchdog|1578192
+card|Kaya, Spirits' Justice|331230
+card|Kellan, Inquisitive Prodigy|662460
+card|Knife|1578192
+card|Kraul Whipcracker|1578192
+card|Krenko's Buzzcrusher|662460
+card|Krenko, Baron of Tin Street|662460
+card|Krovod Haunch|1578192
+card|Kylox's Voltstrider|331230
+card|Kylox, Visionary Inventor|662460
+card|Lamplight Phoenix|662460
+card|Lazav, Wearer of Faces|662460
+card|Lead Pipe|1578192
+card|Leering Onlooker|1578192
+card|Leyline of the Guildpact|662460
+card|Lightning Helix|1578192
+card|Living Conundrum|1578192
+card|Long Goodbye|1578192
+card|Lost in the Maze|662460
+card|Loxodon Eavesdropper|639450
+card|Lumbering Laundry|1578192
+card|Lush Portico|5124000
+card|Macabre Reconstruction|639450
+card|Magnetic Snuffler|1578192
+card|Magnifying Glass|639450
+card|Make Your Move|639450
+card|Makeshift Binding|639450
+card|Marketwatch Phantom|639450
+card|Massacre Girl, Known Killer|331230
+card|Meddling Youths|1578192
+card|Meticulous Archive|5124000
+card|Mistway Spy|1578192
+card|Murder|639450
+card|Museum Nightwatch|639450
+card|Neighborhood Guardian|1578192
+card|Nervous Gardener|639450
+card|Nightdrinker Moroii|1578192
+card|Niv-Mizzet, Guildpact|662460
+card|No More Lies|1578192
+card|No Witnesses|662460
+card|Not on My Watch|1578192
+card|Novice Inspector|639450
+card|Offender at Large|639450
+card|Officious Interrogation|662460
+card|On the Job|639450
+card|Out Cold|639450
+card|Outrageous Robbery|662460
+card|Perimeter Enforcer|1578192
+card|Person of Interest|639450
+card|Persuasive Interrogators|1578192
+card|Pick Your Poison|639450
+card|Polygraph Orb|1578192
+card|Pompous Gadabout|1578192
+card|Presumed Dead|1578192
+card|Private Eye|1578192
+card|Proft's Eidetic Memory|662460
+card|Projektor Inspector|639450
+card|Public Thoroughfare|639450
+card|Push|1578192
+card|Pyrotechnic Performer|662460
+card|Rakdos, Patron of Chaos|331230
+card|Rakish Scoundrel|639450
+card|Raucous Theater|5124000
+card|Reasonable Doubt|639450
+card|Reckless Detective|1578192
+card|Red Herring|639450
+card|Reenact the Crime|662460
+card|Relive the Past|662460
+card|Repeat Offender|639450
+card|Repulsive Mutation|1578192
+card|Riftburst Hellion|639450
+card|Rope|1578192
+card|Rot Farm Mortipede|639450
+card|Rubblebelt Braggart|639450
+card|Rubblebelt Maverick|639450
+card|Rune-Brand Juggler|1578192
+card|Sample Collector|1578192
+card|Sanctuary Wall|1578192
+card|Sanguine Savior|639450
+card|Sanitation Automaton|639450
+card|Scene of the Crime|1578192
+card|Seasoned Consultant|639450
+card|Shadowy Backstreet|5124000
+card|Shady Informant|639450
+card|Sharp-Eyed Rookie|662460
+card|Shock|639450
+card|Slice from the Shadows|639450
+card|Slime Against Humanity|639450
+card|Slimy Dualleech|1578192
+card|Snarling Gorehound|639450
+card|Soul Enervation|1578192
+card|Soul Search|1578192
+card|Steamcore Scholar|662460
+card|Sudden Setback|1578192
+card|Sumala Sentry|1578192
+card|Surveillance Monitor|1578192
+card|Suspicious Detonation|639450
+card|Tenth District Hero|662460
+card|Teysa, Opulent Oligarch|662460
+card|The Chase Is On|639450
+card|The Pride of Hull Clade|331230
+card|They Went This Way|639450
+card|Thinking Cap|639450
+card|Thundering Falls|5124000
+card|Tin Street Gossip|1578192
+card|Tolsimir, Midnight's Light|662460
+card|Topiary Panther|639450
+card|Torch the Witness|1578192
+card|Toxin Analysis|639450
+card|Treacherous Greed|662460
+card|Trostani, Three Whispers|331230
+card|Tunnel Tipster|639450
+card|Unauthorized Exit|639450
+card|Undercity Eliminator|1578192
+card|Undercity Sewers|5124000
+card|Undercover Crocodelf|639450
+card|Underground Mortuary|5124000
+card|Undergrowth Recon|331230
+card|Unscrupulous Agent|639450
+card|Unyielding Gatekeeper|662460
+card|Urgent Necropsy|331230
+card|Vannifar, Evolved Enigma|331230
+card|Vein Ripper|331230
+card|Vengeful Creeper|639450
+card|Vengeful Tracker|1578192
+card|Vitu-Ghazi Inspector|639450
+card|Warleader's Call|662460
+card|Wispdrinker Vampire|1578192
+card|Wojek Investigator|662460
+card|Worldsoul's Rage|662460
+card|Wrench|1578192
+card|Yarus, Roar of the Old Gods|662460
