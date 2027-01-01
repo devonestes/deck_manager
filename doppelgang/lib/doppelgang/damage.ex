@@ -148,11 +148,26 @@ defmodule Doppelgang.Damage do
 
   # 615.1, 614.9: what the shields there are (`{:shield, _}` in `Doppelgang.Resolution`, `%{shield: _}` in a
   # card's `prevents`) leave of what's dealt at once: each stops some or all of it once, or has it dealt to
-  # something else, whose own shields count then.
+  # something else, whose own shields count then. ("The next time" it would deal damage is all of what it
+  # deals at once, to however many.)
   defp shielded(deals, s, kind) do
     if Enum.any?(s.effects, &is_map_key(&1, :damage_shield)) or
          Characteristics.saying(s, :prevents) != [] do
-      Enum.flat_map_reduce(deals, s, &shield_deal(&2, &1, kind, []))
+      {deals, {s, _}} =
+        Enum.flat_map_reduce(deals, {s, []}, fn {source, _, _} = deal, {before, over} ->
+          id = source_id(dealer(before, source))
+          again = for {^id, effect} <- over, do: effect
+          {left, s} = shield_deal(before, deal, kind, {[], again})
+
+          ended =
+            for %{damage_shield: %{once: true}} = e <- before.effects,
+                e not in s.effects,
+                do: {id, e}
+
+          {left, {s, ended ++ over}}
+        end)
+
+      {deals, s}
     else
       {deals, s}
     end
@@ -160,7 +175,7 @@ defmodule Doppelgang.Damage do
 
   defp shield_deal(s, {_source, _target, amount}, _kind, _used) when amount <= 0, do: {[], s}
 
-  defp shield_deal(s, {source, target, amount} = deal, kind, used) do
+  defp shield_deal(s, {source, target, amount} = deal, kind, {used, again}) do
     from = dealer(s, source)
 
     permanent =
@@ -174,7 +189,7 @@ defmodule Doppelgang.Damage do
       if not prevented?(s, from, target, permanent, kind) do
         preventable? = preventable?(s, from, kind)
 
-        Enum.find(shields(s), fn {key, shield, p, by} ->
+        Enum.find(shields(s, again), fn {key, shield, p, by} ->
           key not in used and
             (shield.instead != nil or is_map_key(shield, :change) or preventable?) and
             shield.damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
@@ -186,7 +201,7 @@ defmodule Doppelgang.Damage do
       nil ->
         {[deal], s}
 
-      {key, %{change: change}, _p, _by} ->
+      {key, %{change: change} = shield, _p, _by} ->
         changed =
           case change do
             {:times, n} -> amount * n
@@ -194,7 +209,8 @@ defmodule Doppelgang.Damage do
             :half -> div(amount, 2)
           end
 
-        shield_deal(s, {source, target, changed}, kind, [key | used])
+        s = if shield.once, do: shield_used(s, key, shield, changed), else: s
+        shield_deal(s, {source, target, changed}, kind, {[key | used], again})
 
       {key, shield, p, by} ->
         stopped =
@@ -206,7 +222,7 @@ defmodule Doppelgang.Damage do
             n -> min(n, amount)
           end
 
-        used = [key | used]
+        used = {[key | used], again}
         s = shield_used(s, key, shield, stopped)
 
         {moved, s} =
@@ -232,9 +248,11 @@ defmodule Doppelgang.Damage do
     end
   end
 
-  # Those that stop everything come first, so that the others aren't used up for nothing (616.1).
-  defp shields(s) do
-    turn = for %{damage_shield: shield} = e <- s.effects, do: {e, shield, e.player, e.by}
+  # Those that stop everything come first, so that the others aren't used up for nothing, and those that
+  # have more dealt last, when there's least left of it (616.1).
+  defp shields(s, again) do
+    turn =
+      for %{damage_shield: shield} = e <- again ++ s.effects, do: {e, shield, e.player, e.by}
 
     lasting =
       for o <- Characteristics.saying(s, :prevents),
@@ -243,9 +261,13 @@ defmodule Doppelgang.Damage do
           do: {{o.id, i}, shield_of(s, shield, o), o.controller, o}
 
     Enum.sort_by(turn ++ lasting, fn {_, shield, _, _} ->
-      {shield.amount != :all, shield.once, shield.instead != nil}
+      {more(shield), shield.amount != :all, shield.once, shield.instead != nil}
     end)
   end
+
+  defp more(%{change: {:plus, n}}) when n > 0, do: 2
+  defp more(%{change: {:times, _}}), do: 1
+  defp more(_shield), do: 0
 
   defp shield_amount(s, {:all_but, n}, o), do: {:all_but, shield_amount(s, n, o)}
 
@@ -312,9 +334,12 @@ defmodule Doppelgang.Damage do
     at = Enum.find_index(s.effects, &(&1 == effect))
 
     effects =
-      if shield.once or left == 0,
-        do: List.delete_at(s.effects, at),
-        else: List.replace_at(s.effects, at, %{effect | damage_shield: %{shield | amount: left}})
+      cond do
+        # (Over already, by what the same source deals at the same time.)
+        at == nil -> s.effects
+        shield.once or left == 0 -> List.delete_at(s.effects, at)
+        true -> List.replace_at(s.effects, at, put_in(effect.damage_shield.amount, left))
+      end
 
     %{s | effects: effects}
   end
@@ -361,7 +386,8 @@ defmodule Doppelgang.Damage do
           end)
 
       {:all, what} ->
-        source.ability == nil and State.permanent(s, source.id) != nil and
+        source.ability == nil and
+          (State.permanent(s, source.id) != nil or is_map_key(s.last_known, source.id)) and
           Target.matches?(s, source, what, p, shield_id(by))
 
       {kind, id} when kind in [:permanent, :spell] ->
