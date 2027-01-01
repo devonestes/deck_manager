@@ -283,16 +283,15 @@ defmodule Doppelgang.Agents.Rules do
     Tally.count(kind, fn -> length(options) end, choice, proposed)
   end
 
-  # The cards a choice shows (found in a library, looked at, revealed): the lookahead deals those very ones.
+  # The cards a choice shows (found in a library, looked at on top of one, a hand revealed): the lookahead deals those
+  # very ones (`Doppelgang.Determinize`).
   defp shown(view, %Decision{context: context}) when is_map(context) do
-    case for(
-           key <- [:found, :cards, :revealed],
-           %{id: _, card: _} = o <- List.wrap(context[key]),
-           do: o
-         ) do
-      [] -> view
-      cards -> Map.put(view, :shown, cards)
-    end
+    Enum.find_value([found: :library, cards: :top, revealed: :hand], view, fn {key, where} ->
+      case for(%{id: _, card: _} = o <- List.wrap(context[key]), do: o) do
+        [] -> nil
+        cards -> Map.merge(view, %{shown: cards, shown_as: where})
+      end
+    end)
   end
 
   defp shown(view, _decision), do: view

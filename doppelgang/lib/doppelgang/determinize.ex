@@ -111,29 +111,63 @@ defmodule Doppelgang.Determinize do
       most_turns: Map.get(view, :most_turns, 120)
     }
 
-    {known(state, view.player, Map.get(view, :shown, [])), rng}
+    {known(state, Map.get(view, :shown, []), Map.get(view, :shown_as, :library)), rng}
   end
 
-  # The cards a choice shows the deciding player (`shown`: found in the library, looked at) are really there, under
-  # their own ids, so that the choice can be made in the guess too.
-  defp known(state, _p, []), do: state
+  # The cards a choice shows the deciding player (`shown`) are really there, under their own ids, so that the choice can
+  # be made in the guess too: found somewhere in a library (`:library`), looked at on top of one (`:top`), or
+  # all of a revealed hand (`:hand`). Those in zones everybody sees are there anyway.
+  defp known(state, [], _where), do: state
 
-  defp known(state, p, shown) do
-    State.update_player(state, p, fn player ->
-      ids = MapSet.new(shown, & &1.id)
+  defp known(state, shown, where) do
+    there =
+      for {_, p} <- state.players, o <- p.hand ++ p.library ++ p.graveyard ++ p.exile, do: o.id
 
-      {library, _} =
-        Enum.map_reduce(player.library, shown, fn o, left ->
-          case Enum.find(left, &(&1.card.name == o.card.name and &1.owner == p)) do
-            nil -> {o, left}
-            it -> {%{o | id: it.id}, List.delete(left, it)}
-          end
-        end)
+    there = MapSet.new(there ++ Enum.map(state.battlefield, & &1.id))
 
-      if Enum.any?(player.library, &(&1.id in ids)),
-        do: player,
-        else: %{player | library: library}
+    shown
+    |> Enum.reject(&(&1.id in there))
+    |> Enum.group_by(& &1.owner)
+    |> Enum.reduce(state, fn {p, cards}, state ->
+      State.update_player(state, p, &dealt(&1, cards, where))
     end)
+  end
+
+  defp dealt(player, cards, :hand) when length(cards) == length(player.hand) do
+    names = Enum.frequencies_by(cards, & &1.card.name)
+    {_, rest} = taken(player.hand ++ player.library, names)
+    %{player | hand: cards, library: rest}
+  end
+
+  defp dealt(player, cards, :top) do
+    {found, rest} = taken(player.library, Enum.frequencies_by(cards, & &1.card.name))
+    if length(found) == length(cards), do: %{player | library: cards ++ rest}, else: player
+  end
+
+  defp dealt(player, cards, _somewhere) do
+    {library, _} =
+      Enum.map_reduce(player.library, cards, fn o, left ->
+        case Enum.find(left, &(&1.card.name == o.card.name)) do
+          nil -> {o, left}
+          it -> {%{o | id: it.id}, List.delete(left, it)}
+        end
+      end)
+
+    %{player | library: library}
+  end
+
+  # As many of `objects` as `names` counts, and the others.
+  defp taken(objects, names) do
+    {taken, rest, _} =
+      Enum.reduce(objects, {[], [], names}, fn o, {taken, rest, names} ->
+        name = o.card.name
+
+        if Map.get(names, name, 0) > 0,
+          do: {[o | taken], rest, Map.update!(names, name, &(&1 - 1))},
+          else: {taken, [o | rest], names}
+      end)
+
+    {Enum.reverse(taken), Enum.reverse(rest)}
   end
 
   defp player(view, p, deck, lands_in_hand, {next_id, rng}) do

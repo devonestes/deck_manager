@@ -27,6 +27,23 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
     for o <- found, o in s.players[0].library, do: assert({o.id, o.card.name} in ids)
   end
 
+  test "cards looked at on top of a library are on top of it in the guess, and a revealed hand is that hand" do
+    s = Doppelgang.new([@deck, @deck], seed: 3)
+
+    guess = fn shown, as ->
+      view = s |> Doppelgang.view(0) |> Map.merge(%{shown: shown, shown_as: as})
+      {guess, _} = Determinize.sample(view, %{0 => @deck, 1 => @deck}, :rand.seed_s(:exsss, 1))
+      for {_, p} <- guess.players, do: assert(length(p.hand) == 7 and length(p.library) == 33)
+      guess
+    end
+
+    top = Enum.take(s.players[0].library, 3)
+    assert Enum.take(guess.(top, :top).players[0].library, 3) == top
+    assert guess.(s.players[1].hand, :hand).players[1].hand == s.players[1].hand
+    # One everybody sees already isn't dealt again.
+    assert guess.([hd(s.players[0].hand)], :top).players[0].hand == s.players[0].hand
+  end
+
   test "a choice no rule judges is ranked by the deck's own network" do
     s = Doppelgang.new([@deck, @deck], seed: 3)
     view = Doppelgang.view(s, 0) |> Map.put(:deciding, :search)
