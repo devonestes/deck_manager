@@ -1,26 +1,26 @@
 defmodule Doppelgang.Agents.Learn do
   @moduledoc """
-  The rule-based agent's main choices as scored options (`learn: true`, off by default).
+  The learned bot's choices, all of them in one way (`learn: true`, off by default): every legal option the engine
+  offers, looked into and liked.
 
-  The rules still make their choice first; here it is the prior. Each alternative is imagined
-  from the current position, as `Doppelgang.Agents.Consider` does (the rest of the step, or of
-  combat for blocks, played out by the rules, judged by the value network), and an alternative
-  replaces the rules' choice when its value beats the rules' by `learn_margin:` (default 0.02,
-  in chance of winning; casting and passing use `consider_margin:`). So the value network
-  decides every close call, `Doppelgang.Agents.Perturb` explores them, and training changes
-  them.
+  The rules still say first what they would do. That is the *prior*: where a deck's networks start from before they
+  have learned more, no more than one option among the others. All the others are the engine's own list, none left out and
+  none put last; where there are more than can be looked into, a lot decides that the networks' likings weight
+  (`Doppelgang.Agents.Chooser`).
 
-  With `play_horizon: :their_turn` (default `:step`) plays are judged after the opponent's next
-  turn, against the rest of the turn without them (`Consider.score/5`).
+  Each option looked into is imagined from the current position, as `Doppelgang.Agents.Consider` does (played on by the
+  rules, judged by the value network), `student_weight:` times how much better the deck's option network likes it
+  than the others is added (`Doppelgang.Agents.Student`), and it replaces the prior when the sum beats the prior's by
+  `learn_margin:` (default 0.02, in chance of winning; casting and passing use `consider_margin:`). What can't be
+  imagined is left to the network alone. `Doppelgang.Agents.Perturb` explores the close calls, and training changes them.
 
-  Scored here: what to cast or activate, or to hold up (the plays and passing, in the windows
-  `consider_steps:` names; abilities that ready their own permanent for combat, such as crew, right before the
-  attack or the blocks instead, and at a cost when they come too late, `Doppelgang.Agents.Ready`), targets,
-  discards, and every other choice a card gives (`other/4`). Attacks and blocks are scored in `Consider`.
-  Needs both decklists.
+  `priority/4` has the plays and passing, `other/4` every other choice but attacks and blocks (weighed as whole plans,
+  `Consider.plan/5`) and the opening hand (`Doppelgang.HandModel`). With `play_horizon: :their_turn` (default
+  `:step`) plays are judged after the opponent's next turn, against the rest of the turn without them
+  (`Consider.score/5`), and so are the other choices (`choice_horizon:`, by default the same). Needs both decklists.
   """
 
-  alias Doppelgang.Agents.{Consider, Perturb, Ready, Student, Tally}
+  alias Doppelgang.Agents.{Chooser, Consider, Perturb, Ready, Student, Tally}
 
   @max_choices 5
 
@@ -100,80 +100,60 @@ defmodule Doppelgang.Agents.Learn do
     end
   end
 
-  @doc """
-  The rules' `choice` among `options` of a target or discard decision, or a better one.
-  """
-  def choice(view, options, choice, config, piece, salt) do
-    with true <- on?(config, piece) and config.deck != nil and config.opponent_deck != nil,
-         [_, _ | _] <- options,
-         true <- choice in options do
-      candidates = Enum.take([choice | List.delete(options, choice)], @max_choices)
-
-      pick(
-        view,
-        candidates,
-        choice,
-        config.learn_margin,
-        config,
-        salt,
-        :step,
-        piece,
-        trade_up(view, piece, config)
-      )
-    else
-      _ -> choice
+  # The option itself first, and of the others as many as are looked into.
+  defp drawn(view, options, prior, n, config, piece) do
+    liking = fn option ->
+      Student.predict(config.consider_model, piece, view, option, false) || 0.5
     end
+
+    options
+    |> List.delete(prior)
+    |> Chooser.drawn(n, liking, Chooser.seed(view, config, 29))
   end
 
-  # Choices with networks or a lookahead of their own (casting, targets, discards, combat, opening hands), and those
-  # that only say how, not what: paying, and the order of things.
-  @elsewhere [
-               :priority,
-               :target,
-               :discard,
-               :attack,
-               :block,
-               :mulligan,
-               :bottom,
-               :mana,
-               :pay,
-               :loop
-             ] ++
-               [
-                 :order_triggers,
-                 :order_top,
-                 :order_bottom,
-                 :assign_damage,
-                 :tap_cost,
-                 :opening_hand
-               ]
+  # Choices made elsewhere: what to do with priority (`priority/4`), attacks and blocks (`Consider.plan/5`) and the opening
+  # hand, which has networks of its own.
+  @elsewhere [:priority, :attack, :block, :mulligan, :bottom, :play_or_draw]
+
+  # Kinds of choice with a network of their own; all others share one.
+  @own [:target, :discard]
 
   @doc """
-  Every other choice (what to search for, X, modes, whether to do what one may, what to sacrifice, copy, keep, name,
-  ...): the rules' `choice`, or the option the deck's network for them and the lookahead like better. No choice is
-  left to a fixed rule alone.
+  Every other choice (targets, what to discard, tap, sacrifice or pay with, what to search for, X, modes, whether to
+  do what one may, in which order, ...): the best of the legal options; `choice` is the rules'. `choices_looked:`
+  (default 6) are looked into besides it.
   """
-  def other(view, %{kind: kind, options: options}, choice, config)
+  def other(view, %{kind: kind, options: options, context: context}, choice, config)
       when kind not in @elsewhere and is_list(options) do
-    with true <-
-           config.deck != nil and config.opponent_deck != nil and on?(config, :choice),
-         [_, _ | _] <- options,
-         true <- choice in options do
-      view = Map.put(view, :deciding, kind)
+    piece = if kind in @own, do: kind, else: :choice
+
+    with true <- config.deck != nil and config.opponent_deck != nil and on?(config, piece),
+         true <- kind != :pay,
+         [_, _ | _] = options <- Chooser.distinct(view, [choice | options]) do
+      view = Map.put(view, :asked, Map.put(asked(context), :kind, kind))
+      view = if piece == :choice, do: Map.put(view, :deciding, kind), else: view
+      horizon = Map.get(config, :choice_horizon) || Map.get(config, :play_horizon, :step)
+      n = Map.get(config, :choices_looked, 6)
+      candidates = [choice | drawn(view, options, choice, n, config, piece)]
+      bonus = trade_up(view, piece, config)
+      Tally.weighed(length(candidates), length(options), :looked)
 
       best =
         pick(
           view,
-          candidates(view, options, choice, config),
+          candidates,
           choice,
           config.learn_margin,
           config,
-          6,
-          :step,
-          :choice
+          salt(piece),
+          horizon,
+          piece,
+          bonus
         )
 
-      Student.remember(tag(config, :choice), view, best, choice, config)
+      if piece == :choice,
+        do: Student.remember(tag(config, :choice), view, best, choice, config)
+
       best
     else
       _ -> choice
@@ -182,28 +162,13 @@ defmodule Doppelgang.Agents.Learn do
 
   def other(_view, _decision, choice, _config), do: choice
 
-  # Too many options to look into each: the rules' own, then those the network likes best, then those worth most in
-  # the deck; of a run of numbers (X) some from all of it.
-  defp candidates(view, options, choice, config) do
-    others = List.delete(options, choice)
+  defp asked(%{} = context), do: context
+  defp asked(_context), do: %{}
 
-    if match?([_, _, _, _, _ | _], others) and
-         Enum.all?(others, &match?({_, n} when is_integer(n) and n < 100, &1)) and
-         view.deciding in [:choose_x, :pay_times, :pay_energy_amount] do
-      sorted = Enum.sort(others)
-      n = length(sorted)
-
-      [choice | for(k <- [0, div(n, 3), div(2 * n, 3), n - 1], do: Enum.at(sorted, k))]
-      |> Enum.uniq()
-    else
-      ranked =
-        if length(others) < @max_choices,
-          do: others,
-          else: Enum.sort_by(others, &(-Student.liking(config.consider_model, view, &1)))
-
-      Enum.take([choice | ranked], @max_choices)
-    end
-  end
+  # Tells the chances drawn at one position apart.
+  defp salt(:target), do: 4
+  defp salt(:discard), do: 5
+  defp salt(:choice), do: 6
 
   defp pick(
          view,
@@ -214,11 +179,13 @@ defmodule Doppelgang.Agents.Learn do
          salt,
          horizon,
          piece,
-         bonus \\ fn _ -> 0.0 end,
+         bonus,
          lines \\ &[[&1]]
        ) do
     lists = Enum.flat_map(candidates, lines)
-    Tally.weighed(length(candidates), nil, :looked)
+
+    unless piece in [:target, :discard, :choice],
+      do: Tally.weighed(length(candidates), nil, :looked)
 
     scored =
       for {c, v} <-
@@ -227,9 +194,12 @@ defmodule Doppelgang.Agents.Learn do
 
     # What can't be imagined (a choice the guess has no place for) is left to the network alone.
     scored =
-      if piece == :choice and not List.keymember?(scored, prior, 0),
-        do: for(c <- candidates, do: {c, 0.5}),
-        else: scored
+      if List.keymember?(scored, prior, 0) do
+        scored
+      else
+        Tally.weighed(length(candidates), length(candidates), :liked)
+        for c <- candidates, do: {c, 0.5 + bonus.(c)}
+      end
 
     # The teacher: the same options searched on more guesses of the hidden cards, for a share
     # of the decisions; its values are what the student learns.

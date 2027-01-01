@@ -43,6 +43,7 @@ defmodule Doppelgang.Agents.Tally do
       key = {kind, who}
       changed = if proposed != nil and choice != proposed, do: 1, else: 0
       unseen = if who in [:looked, :liked], do: max(legal - weighed, 0), else: 0
+
       # Choices, legal options, weighed ones, options never weighed, those that went against the rules.
       step = [{2, 1}, {3, legal}, {4, weighed}, {5, unseen}, {6, changed}]
       :ets.update_counter(@table, key, step, {key, 0, 0, 0, 0, 0})
@@ -53,8 +54,17 @@ defmodule Doppelgang.Agents.Tally do
 
   @doc "`[%{kind:, who:, choices:, legal:, weighed:, unseen:, changed:}]`, the most frequent first."
   def read do
-    for({{kind, who}, n, legal, weighed, unseen, changed} <- :ets.tab2list(@table),
-      do: %{kind: kind, who: who, choices: n, legal: legal, weighed: weighed, unseen: unseen, changed: changed}
+    for(
+      {{kind, who}, n, legal, weighed, unseen, changed} <- :ets.tab2list(@table),
+      do: %{
+        kind: kind,
+        who: who,
+        choices: n,
+        legal: legal,
+        weighed: weighed,
+        unseen: unseen,
+        changed: changed
+      }
     )
     |> Enum.sort_by(&(-&1.choices))
   end

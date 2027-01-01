@@ -43,8 +43,13 @@ defmodule Doppelgang.Agents.Option do
 
   @doc "The numbers of `option`: amounts, or the places of modes."
   def numbers({tag, n}) when tag in @counts and is_integer(n), do: [n]
-  def numbers({tag, list}) when tag in @counts and is_list(list), do: Enum.filter(list, &is_integer/1)
-  def numbers({:assign, split}) when is_list(split), do: for({_, n} <- split, is_integer(n), do: n)
+
+  def numbers({tag, list}) when tag in @counts and is_list(list),
+    do: Enum.filter(list, &is_integer/1)
+
+  def numbers({:assign, split}) when is_list(split),
+    do: for({_, n} <- split, is_integer(n), do: n)
+
   def numbers({:target, _target, n}) when is_integer(n), do: [n]
   def numbers({:top_or_bottom, {:from_top, n}}), do: [n]
   def numbers(_option), do: []
@@ -91,15 +96,27 @@ defmodule Doppelgang.Agents.Option do
     object = find(view, asked[:spell] || asked[:ability])
 
     case object do
-      %{ability: %{modes: [_ | _] = modes, targets: targets}} -> doing(object, modes, targets, chosen)
-      %{card: %{spell: %{modes: [_ | _] = modes, targets: targets}}} -> doing(object, modes, targets, chosen)
-      _ -> nil
+      %{ability: %{modes: [_ | _] = modes, targets: targets}} ->
+        doing(object, modes, targets, chosen)
+
+      %{card: %{spell: %{modes: [_ | _] = modes, targets: targets}}} ->
+        doing(object, modes, targets, chosen)
+
+      _ ->
+        nil
     end
   end
 
   defp doing(%{card: card} = object, modes, targets, chosen) do
     picked = for i <- chosen, mode = Enum.at(modes, i), do: mode
-    aimed = for m <- picked, i <- Map.get(m, :targets) || [], is_integer(i), t = Enum.at(targets, i), do: t
+
+    aimed =
+      for m <- picked,
+          i <- Map.get(m, :targets) || [],
+          is_integer(i),
+          t = Enum.at(targets, i),
+          do: t
+
     spell = %{targets: aimed, effects: Enum.flat_map(picked, & &1.effects)}
     base = %{card | name: "#{card.name}, modes #{inspect(chosen)}", triggers: [], abilities: []}
 

@@ -10,10 +10,14 @@ defmodule Doppelgang.Agents.OptionTest do
   defp view(deciding, asked \\ %{}) do
     {s, me, _} = start([@deck, @deck])
     s = pass_until(s, at(3, :main1))
-    s |> Doppelgang.view(me) |> Map.merge(%{deciding: deciding, asked: Map.put(asked, :kind, deciding)})
+
+    s
+    |> Doppelgang.view(me)
+    |> Map.merge(%{deciding: deciding, asked: Map.put(asked, :kind, deciding)})
   end
 
-  defp inputs(view, option), do: Student.names() |> Enum.zip(Student.features(view, option, false)) |> Map.new()
+  defp inputs(view, option),
+    do: Student.names() |> Enum.zip(Student.features(view, option, false)) |> Map.new()
 
   test "what an option names, and what it counts" do
     assert Option.groups({:scry, [1, 2], [3]}) == [[1, 2], [3]]
@@ -34,7 +38,10 @@ defmodule Doppelgang.Agents.OptionTest do
     view = view(:divide)
     card = hd(view.hand)
     low = %{view | hand: [%{card | id: 2} | tl(view.hand)]}
-    for option <- [{:divide, 2}, {:additional, 2}, {:energy, 2}, {:life, 2}], do: assert(inputs(low, option)["known"] == 0.0)
+
+    for option <- [{:divide, 2}, {:additional, 2}, {:energy, 2}, {:life, 2}],
+        do: assert(inputs(low, option)["known"] == 0.0)
+
     assert inputs(low, {:discard, 2})["known"] == 1.0
     assert inputs(low, {:divide, 2})["number"] == 0.2
   end
@@ -44,15 +51,35 @@ defmodule Doppelgang.Agents.OptionTest do
     me = s.priority
     card = Doppelgang.Card.get("Perils of the Past")
     spell = %Doppelgang.Object{id: id, card: card, owner: me, controller: me}
-    view = s |> Doppelgang.view(me) |> Map.merge(%{stack: [spell], hand: [], deciding: :choose_modes, asked: %{kind: :choose_modes, spell: id}})
+
+    view =
+      s
+      |> Doppelgang.view(me)
+      |> Map.merge(%{
+        stack: [spell],
+        hand: [],
+        deciding: :choose_modes,
+        asked: %{kind: :choose_modes, spell: id}
+      })
+
     [pump, destroy] = for m <- [0, 1], do: Student.features(view, {:modes, [m]}, false)
     assert pump != destroy
-    assert inputs(view, {:modes, [1]})["option: removal"] > inputs(view, {:modes, [0]})["option: removal"]
+
+    assert inputs(view, {:modes, [1]})["option: removal"] >
+             inputs(view, {:modes, [0]})["option: removal"]
 
     view = view(:scry)
     [a, b | _] = Enum.uniq_by(view.hand, & &1.card.name)
     {a, b} = {a.id, b.id}
-    options = [{:scry, [a, b], []}, {:scry, [b, a], []}, {:scry, [a], [b]}, {:scry, [b], [a]}, {:scry, [], [a, b]}]
+
+    options = [
+      {:scry, [a, b], []},
+      {:scry, [b, a], []},
+      {:scry, [a], [b]},
+      {:scry, [b], [a]},
+      {:scry, [], [a, b]}
+    ]
+
     assert options |> Enum.map(&Student.features(view, &1, false)) |> Enum.uniq() |> length() == 5
   end
 

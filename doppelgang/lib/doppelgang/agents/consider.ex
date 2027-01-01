@@ -285,7 +285,8 @@ defmodule Doppelgang.Agents.Consider do
       {first, others, margin} = judges(view, kind, config)
 
       worth = fn judge, plan ->
-        with v when v != nil <- judge.(plan ++ [:done]), do: on_scale(judged(config, replayed?(kind, config)), v) - cost.(plan)
+        with v when v != nil <- judge.(plan ++ [:done]),
+             do: on_scale(judged(config, replayed?(kind, config)), v) - cost.(plan)
       end
 
       {looked, legal} = plans(state, view, proposed, &worth.(first, &1), rng)
@@ -376,7 +377,10 @@ defmodule Doppelgang.Agents.Consider do
     {mine, rest} = Enum.split_with(looked, &(elem(&1, 0) == proposed))
     best = rest |> Enum.sort_by(&elem(&1, 1), :desc) |> Enum.take(@final_plans - 1)
 
-    for {plan, v} <- mine ++ best, w = others.(plan), w != nil, do: {plan, (v + w * (worlds - 1)) / worlds}
+    for {plan, v} <- mine ++ best,
+        w = others.(plan),
+        w != nil,
+        do: {plan, (v + w * (worlds - 1)) / worlds}
   end
 
   defp best_plan([], _proposed, _margin), do: nil

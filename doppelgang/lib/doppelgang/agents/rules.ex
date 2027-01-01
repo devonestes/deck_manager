@@ -273,7 +273,13 @@ defmodule Doppelgang.Agents.Rules do
     Tally.count(kind, plays, choice, nil)
   end
 
-  defp tally(_view, %Decision{kind: kind, options: options, context: context}, choice, proposed, _config) do
+  defp tally(
+         _view,
+         %Decision{kind: kind, options: options, context: context},
+         choice,
+         proposed,
+         _config
+       ) do
     if (kind == :attack and context.declared != []) or (kind == :block and context.blocks != []),
       do: Tally.weighed(0, length(options), :planned)
 
@@ -390,7 +396,8 @@ defmodule Doppelgang.Agents.Rules do
 
   # Plans as the options the engine is given.
   defp attacks(aimed) do
-    for a <- aimed, do: with({id, walker} <- a, do: {:attack, id, walker}, else: (id -> {:attack, id}))
+    for a <- aimed,
+        do: with({id, walker} <- a, do: {:attack, id, walker}, else: (id -> {:attack, id}))
   end
 
   defp blocks(plan), do: for({b, a} <- plan, do: {:block, b, a})
@@ -549,7 +556,7 @@ defmodule Doppelgang.Agents.Rules do
 
   # "Discard up to two cards, then draw that many": only lands it has more of than it needs.
   defp decide(view, %Decision{kind: :discard, options: options}, config) do
-    Learn.choice(view, options, rules_discard(view, options, config), config, :discard, 5)
+    rules_discard(view, options, config)
   end
 
   # Damage divided as it's cast: the biggest it can kill, each given what kills it.
@@ -564,13 +571,8 @@ defmodule Doppelgang.Agents.Rules do
     spell = Enum.find(view.stack, &(&1.id == context.spell))
     options = Tactics.target_options(view, spell, options, config)
 
-    choice =
-      (spell && Tactics.target_choice(view, spell, options, config)) ||
-        rules_target(view, spell, options, context, config)
-
-    if match?({:any_number, _, _}, context.requirement) or (spell && spell.card.mutating),
-      do: choice,
-      else: Learn.choice(view, options, choice, config, :target, 4)
+    (spell && Tactics.target_choice(view, spell, options, config)) ||
+      rules_target(view, spell, options, context, config)
   end
 
   # 721.2a: a merged creature has the top card's power, toughness and other

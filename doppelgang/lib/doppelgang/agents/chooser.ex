@@ -55,7 +55,9 @@ defmodule Doppelgang.Agents.Chooser do
   end
 
   # What else an option says than its first ids.
-  defp others(option) when tuple_size(option) > 2, do: option |> Tuple.to_list() |> Enum.drop(2) |> plain(option)
+  defp others(option) when tuple_size(option) > 2,
+    do: option |> Tuple.to_list() |> Enum.drop(2) |> plain(option)
+
   defp others(option), do: if(elem(option, 0) == :assign, do: option, else: nil)
 
   defp plain(_rest, {tag, _, _}) when tag in [:attack, :block, :scry, :surveil], do: nil
@@ -65,7 +67,8 @@ defmodule Doppelgang.Agents.Chooser do
     case known do
       %{^id => o} when not is_map_key(marked, id) ->
         {o.card, o.owner, o.controller, o.tapped, o.damage, o.summoning_sick, o.counters, o.token,
-         o.attached_to, o.class_level, o.chosen, o.modes, {o.x, o.kicked, o.flashback, o.cast_from}}
+         o.attached_to, o.class_level, o.chosen, o.modes,
+         {o.x, o.kicked, o.flashback, o.cast_from}}
 
       _ ->
         id
@@ -84,10 +87,16 @@ defmodule Doppelgang.Agents.Chooser do
 
     stack =
       for o <- view.stack,
-          id <- [o.ability && Map.get(o.ability, :source) | for({_, id} <- List.wrap(o.targets), do: id)],
+          id <- [
+            o.ability && Map.get(o.ability, :source)
+            | for({_, id} <- List.wrap(o.targets), do: id)
+          ],
           do: id
 
-    Map.new(attached ++ affected ++ fighting ++ stack ++ Map.keys(Map.get(view, :exiled_by, %{})), &{&1, true})
+    Map.new(
+      attached ++ affected ++ fighting ++ stack ++ Map.keys(Map.get(view, :exiled_by, %{})),
+      &{&1, true}
+    )
   end
 
   defp id_of(attacker) when is_tuple(attacker), do: elem(attacker, 0)
@@ -187,8 +196,11 @@ defmodule Doppelgang.Agents.Chooser do
       end
 
     case piece && Doppelgang.act(state, piece) do
-      {:ok, state} -> arrange(state, kind, List.delete(pieces, piece), [piece | plan], rng, left - 1)
-      _ -> Enum.reverse(plan)
+      {:ok, state} ->
+        arrange(state, kind, List.delete(pieces, piece), [piece | plan], rng, left - 1)
+
+      _ ->
+        Enum.reverse(plan)
     end
   end
 
@@ -239,7 +251,11 @@ defmodule Doppelgang.Agents.Chooser do
 
     # (A few are enough: what one more piece opens, any does.)
     later =
-      for piece <- Enum.take(first, 2), {:ok, s} <- [Doppelgang.act(state, piece)], o <- offered(s, kind), o != :done, do: o
+      for piece <- Enum.take(first, 2),
+          {:ok, s} <- [Doppelgang.act(state, piece)],
+          o <- offered(s, kind),
+          o != :done,
+          do: o
 
     Enum.uniq(first ++ later)
   end

@@ -30,19 +30,36 @@ defmodule Doppelgang.Agents.ChooserTest do
     assert length(Chooser.every(s, 16, alike(s, me))) == 8
 
     {s, me, _, _, _} = attacking(List.duplicate("Grizzly Bears", 6))
-    assert s |> Chooser.every(16, alike(s, me)) |> Enum.map(&length/1) |> Enum.sort() == Enum.to_list(0..6)
+
+    assert s |> Chooser.every(16, alike(s, me)) |> Enum.map(&length/1) |> Enum.sort() ==
+             Enum.to_list(0..6)
   end
 
   test "a creature that can't attack alone is in the attacks where it isn't" do
     {s, me, _, [pet, bears], _} = attacking(["Pet Sehlat", "Grizzly Bears"])
     plans = Chooser.every(s, 16, alike(s, me))
-    assert Enum.sort(plans) == Enum.sort([[], [{:attack, bears}], [{:attack, bears}, {:attack, pet}]])
-    assert Chooser.arranged(s, [{:attack, pet}, {:attack, bears}], rng()) == [{:attack, bears}, {:attack, pet}]
+
+    assert Enum.sort(plans) ==
+             Enum.sort([[], [{:attack, bears}], [{:attack, bears}, {:attack, pet}]])
+
+    assert Chooser.arranged(s, [{:attack, pet}, {:attack, bears}], rng()) == [
+             {:attack, bears},
+             {:attack, pet}
+           ]
+
     assert Chooser.arranged(s, [{:attack, pet}], rng()) == []
   end
 
   test "too many to have all: plans by lot, and those one piece away, are all legal" do
-    names = ["Grizzly Bears", "Wind Drake", "Dokuchi Shadow-Walker", "Pet Sehlat", "Llanowar Elves", "Seven-Tail Mentor"]
+    names = [
+      "Grizzly Bears",
+      "Wind Drake",
+      "Dokuchi Shadow-Walker",
+      "Pet Sehlat",
+      "Llanowar Elves",
+      "Seven-Tail Mentor"
+    ]
+
     {s, me, _, _, _} = attacking(names)
     assert Chooser.every(s, 16, alike(s, me)) == :many
     pieces = Chooser.pieces(s)
@@ -57,7 +74,9 @@ defmodule Doppelgang.Agents.ChooserTest do
   end
 
   test "a creature with menace is blocked by two or none" do
-    {s, me, them, [pirate], bears} = attacking(["Boggart Brute"], ["Grizzly Bears", "Wind Drake", "Llanowar Elves"])
+    {s, me, them, [pirate], bears} =
+      attacking(["Boggart Brute"], ["Grizzly Bears", "Wind Drake", "Llanowar Elves"])
+
     s = attack(s, [pirate])
     assert decision(s).player == them and me != them
     plans = Chooser.every(s, 16, alike(s, them))
@@ -85,7 +104,11 @@ defmodule Doppelgang.Agents.ChooserTest do
     options = for id <- ids, do: {:sacrifice, id}
     assert Chooser.distinct(view, options) == [{:sacrifice, a}]
 
-    hurt = %{view | battlefield: Enum.map(view.battlefield, &if(&1.id == b, do: %{&1 | damage: 1}, else: &1))}
+    hurt = %{
+      view
+      | battlefield: Enum.map(view.battlefield, &if(&1.id == b, do: %{&1 | damage: 1}, else: &1))
+    }
+
     assert Chooser.distinct(hurt, options) == [{:sacrifice, a}, {:sacrifice, b}]
     worn = %{view | effects: [%{object: c} | view.effects]}
     assert Chooser.distinct(worn, options) == [{:sacrifice, a}, {:sacrifice, c}]
@@ -99,21 +122,30 @@ defmodule Doppelgang.Agents.ChooserTest do
     view = Doppelgang.view(s, me)
     config = &Rules.init(me, [deck: deck, opponent_deck: @deck] ++ &1)
 
-    assert {{:attack, _}, %{attack: {3, [_, _]}}} = Rules.choose(view, decision(s), config.(consider: false))
+    assert {{:attack, _}, %{attack: {3, [_, _]}}} =
+             Rules.choose(view, decision(s), config.(consider: false))
+
     peaceful = config.(learn: true, consider_model: only("their life", 0.05))
     assert {:done, %{attack: {3, []}}} = Rules.choose(view, decision(s), peaceful)
   end
 
   test "nothing the rules think of a chosen attack changes it" do
     # A 2/2 with an empty hand behind it into two 6/6s: thrown away, and the rules keep it home. The network wants it gone.
-    {s, me, _, [bears], _} = attacking(["Grizzly Bears"], ["Colossal Dreadmaw", "Colossal Dreadmaw"])
+    {s, me, _, [bears], _} =
+      attacking(["Grizzly Bears"], ["Colossal Dreadmaw", "Colossal Dreadmaw"])
+
     s = Doppelgang.State.update_player(s, me, &%{&1 | hand: []})
     # (The library is unshuffled, and eight cards of it were drawn.)
     deck = ["Grizzly Bears" | Enum.drop(@deck, 8)]
     theirs = ["Colossal Dreadmaw", "Colossal Dreadmaw" | @deck]
 
     config =
-      Rules.init(me, deck: deck, opponent_deck: theirs, learn: true, consider_model: only("my creatures", -3.0))
+      Rules.init(me,
+        deck: deck,
+        opponent_deck: theirs,
+        learn: true,
+        consider_model: only("my creatures", -3.0)
+      )
 
     assert {{:attack, ^bears}, _} = Rules.choose(Doppelgang.view(s, me), decision(s), config)
   end
