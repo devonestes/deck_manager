@@ -60,6 +60,8 @@ defmodule Doppelgang.Agents.Learn do
           do: {Map.get(config, :play_horizon, :step), &[[&1]], config.consider_margin},
           else: for_combat(view, config)
 
+      lines = with_rest(view, candidates, main?, config, lines)
+
       Tally.weighed(length(candidates), length(plays) + 1, :looked)
       pick(view, candidates, prior, margin, config, 3, horizon, :priority, cost, lines)
     else
@@ -83,6 +85,28 @@ defmodule Doppelgang.Agents.Learn do
           :play_library_land,
           :play_graveyard_land
         ]
+
+  # Who plays on in an imagined game does what the rules would, so a course is given what it leaves open, each
+  # worth the best of it: after a play that takes nothing away (a land drop) the plays there are then, the `follows:`
+  # (default 4) looked into and passing; and where plays are not usually looked for, passing with each of them made at the next
+  # moment they are. Otherwise a play would seem good because the rules would not make it later.
+  defp with_rest(view, candidates, main?, config, lines) do
+    free =
+      for {play, then, options} <- Consider.free(view, config, List.delete(candidates, :pass)),
+          into: %{} do
+        plays = Chooser.distinct(then, Consider.plays(then, options))
+
+        {play,
+         drawn(then, plays, play, Map.get(config, :follows, 4), config, :priority) ++ [:pass]}
+      end
+
+    later = if main?, do: [], else: for(c <- candidates, c != :pass, do: [:pass, {:then_play, c}])
+
+    fn
+      :pass -> lines.(:pass) ++ later
+      play -> lines.(play) ++ for(next <- Map.get(free, play, []), do: [play, next])
+    end
+  end
 
   # On its own turn each with the attacks it could be for, and worth the best of them.
   defp for_combat(view, config) do
@@ -136,18 +160,13 @@ defmodule Doppelgang.Agents.Learn do
       bonus = trade_up(view, piece, config)
       Tally.weighed(length(candidates), length(options), :looked)
 
+      # Paying is asked a mana at a time, and looking ahead told the sources apart no better than the rules do, at twice
+      # the time a game takes: there the networks alone weigh the options.
+      lines = if kind == :pay, do: fn _ -> [] end, else: &[[&1]]
+      margin = config.learn_margin
+
       best =
-        pick(
-          view,
-          candidates,
-          choice,
-          config.learn_margin,
-          config,
-          salt(piece),
-          horizon,
-          piece,
-          bonus
-        )
+        pick(view, candidates, choice, margin, config, salt(piece), horizon, piece, bonus, lines)
 
       if piece == :choice,
         do: Student.remember(tag(config, :choice), view, best, choice, config)
@@ -178,7 +197,7 @@ defmodule Doppelgang.Agents.Learn do
          horizon,
          piece,
          bonus,
-         lines \\ &[[&1]]
+         lines
        ) do
     lists = Enum.flat_map(candidates, lines)
 

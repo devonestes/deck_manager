@@ -206,6 +206,7 @@ defmodule Doppelgang.Agents.Rules do
       ended: Keyword.get(opts, :ended, :result),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
+      then_play: Keyword.get(opts, :then_play),
       compare: Keyword.get(opts, :compare, :odds),
       swing_cost: Keyword.get(opts, :swing_cost, 0.1),
       pay_keeps: Keyword.get(opts, :pay_keeps, :castable),
@@ -326,6 +327,18 @@ defmodule Doppelgang.Agents.Rules do
     ids = for id <- ids, object(view.battlefield, id), do: id
     config = %{config | attack: {view.turn, view |> aim(ids) |> attacks()}}
     {decide(view, decision, config), config}
+  end
+
+  # A play given from outside (`then_play:`): made once, at the first moment plays are looked for in that it can be.
+  defp choose_with(
+         view,
+         %Decision{kind: :priority, options: options} = decision,
+         %{then_play: play} = config
+       )
+       when play != nil do
+    if play in options and Consider.window?(view, config.consider_steps),
+      do: {play, %{config | then_play: nil}},
+      else: {decide(view, decision, config), config}
   end
 
   # The first declaration of a combat: the whole attack is chosen now and kept for the declarations after. The rules'

@@ -310,8 +310,8 @@ defmodule Doppelgang.Agents.Consider do
       rest =
         if (kind == :attack and config.attack_horizon == :combat) or
              (kind == :block and Map.get(config, :block_horizon, :next_combat) != :next_combat),
-           do: &rest_of_combat/3,
-           else: &through_their_combat(&1, &2, &3)
+           do: &rest_of_combat/4,
+           else: &through_their_combat/4
 
       more = worlds(kind, config) - 1
       others = if more > 0, do: valuer(view, Map.put(config, :skip_worlds, 1), rest, more)
@@ -461,9 +461,11 @@ defmodule Doppelgang.Agents.Consider do
   defp judged(config, _replays?), do: config
 
   defp once(%{active: me, player: me} = view, config, action_lists, :their_turn) do
-    value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+    value = valuer(view, config, &through_their_turn/4, config.consider_worlds)
     wait = [seats: %{me => Doppelgang.Agents.Waiting}]
-    waiting = valuer(view, config, &through_their_turn(&1, &2, &3, wait), config.consider_worlds)
+
+    waiting =
+      valuer(view, config, &through_their_turn(&1, &2, &3, wait ++ &4), config.consider_worlds)
 
     pass =
       case {Map.get(config, :pass_line, :normal), view.step in [:main2, :end, :cleanup]} do
@@ -482,7 +484,7 @@ defmodule Doppelgang.Agents.Consider do
   defp once(view, config, action_lists, :their_turn) do
     if Map.get(config, :off_turn_horizon, :my_turn) == :my_turn do
       try do
-        value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+        value = valuer(view, config, &through_their_turn/4, config.consider_worlds)
         for l <- action_lists, do: {l, value.(l)}
       rescue
         _ -> []
@@ -495,9 +497,9 @@ defmodule Doppelgang.Agents.Consider do
   defp once(view, config, action_lists, horizon) do
     {rest, worlds} =
       case horizon do
-        :combat -> {&rest_of_combat/3, config.consider_worlds}
-        :their_combat -> {&through_their_combat(&1, &2, &3), config.attack_worlds}
-        _ -> {&rest_of_step/3, config.consider_worlds}
+        :combat -> {&rest_of_combat/4, config.consider_worlds}
+        :their_combat -> {&through_their_combat/4, config.attack_worlds}
+        _ -> {&rest_of_step/4, config.consider_worlds}
       end
 
     try do
@@ -566,7 +568,7 @@ defmodule Doppelgang.Agents.Consider do
       if config.replay_plays,
         do: {replayer(view, config), config.replay_margin},
         else:
-          {valuer(view, config, &rest_of_step/3, config.consider_worlds), config.consider_margin}
+          {valuer(view, config, &rest_of_step/4, config.consider_worlds), config.consider_margin}
 
     passing = with v when v != nil <- value.([:pass]), do: on_scale(scale, v)
     worth = &(on_scale(scale, &1) - Ready.cost(view, &2, config))
@@ -615,13 +617,13 @@ defmodule Doppelgang.Agents.Consider do
     guesses = view |> guess(decks, rng, skip + worlds) |> Enum.drop(skip)
 
     fn actions ->
-      {actions, rest} = planned(actions, rest, view)
+      {actions, rest, opts} = planned(actions, rest, view)
 
       scores =
         for s <- if(guesses == [], do: [nil], else: guesses) do
           chance = fn ->
             case s && act_all(s, actions) do
-              {:ok, s} -> chance(config, model, rest.(s, view, decks), me, unseen(s, me))
+              {:ok, s} -> chance(config, model, rest.(s, view, decks, opts), me, unseen(s, me))
               _ -> nil
             end
           end
@@ -715,15 +717,36 @@ defmodule Doppelgang.Agents.Consider do
 
   # A course that ends in `{:then_attack, ids}` is played on through the opponent's next combat with that attack
   # (those of the ids that can attack when attackers are declared) made in this turn's combat, whatever the rules
-  # would attack with: an attack and what is readied for it, weighed as one plan.
+  # would attack with: an attack and what is readied for it, weighed as one plan. One that ends in `{:then_play, play}`
+  # is played on with that play made as soon as it can be at one of the next moments plays are looked for in.
   defp planned(actions, rest, view) do
     case List.last(actions) do
       {:then_attack, ids} ->
-        forced = [forced_attack: {view.player, view.turn, ids}]
-        {Enum.drop(actions, -1), &through_their_combat(&1, &2, &3, forced)}
+        forced = [forced_attack: {view.player, {view.turn, ids}}]
+        {Enum.drop(actions, -1), &through_their_combat/4, forced}
+
+      {:then_play, play} ->
+        {Enum.drop(actions, -1), rest, [then_play: {view.player, play}]}
 
       _ ->
-        {actions, rest}
+        {actions, rest, []}
+    end
+  end
+
+  @doc """
+  What can be done next after each of `plays` that leaves everything else as it was: no stack, and the player still has
+  priority (a land drop, 116.2). `[{play, view then, options then}]`; a play that uses the stack isn't among them.
+  """
+  def free(view, config, plays) do
+    with {s, _} <- one_guess(view, config) do
+      for play <- plays,
+          {:ok, next} <- [act_all(s, [play])],
+          next.stack == s.stack,
+          %{kind: :priority, player: me, options: options} when me == view.player <-
+            [Doppelgang.decision(next)],
+          do: {play, Doppelgang.view(next, view.player), options}
+    else
+      _ -> []
     end
   end
 
@@ -754,13 +777,14 @@ defmodule Doppelgang.Agents.Consider do
   ]
 
   # Plays on until combat is over.
-  defp rest_of_combat(s, view, decks) do
-    play_until(s, decks, fn s -> s.turn != view.turn or s.step not in @combat end)
+  defp rest_of_combat(s, view, decks, opts) do
+    over = fn s -> s.turn != view.turn or s.step not in @combat end
+    play_until(s, decks, over, 20_000, [], opts)
   end
 
   # Plays on through the opponent's next turn up to its second main phase: their attack, and
   # what the attack being judged left to block it.
-  defp through_their_combat(s, view, decks, opts \\ []) do
+  defp through_their_combat(s, view, decks, opts) do
     play_until(
       s,
       decks,
@@ -779,8 +803,9 @@ defmodule Doppelgang.Agents.Consider do
 
   # Plays on until the step the choice was made in has ended, both sides played by the
   # rule-based agent (without this lookahead).
-  defp rest_of_step(s, view, decks) do
-    play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
+  defp rest_of_step(s, view, decks, opts) do
+    over = fn s -> s.turn != view.turn or s.step != view.step end
+    play_until(s, decks, over, 20_000, [], opts)
   end
 
   defp play_until(s, decks, over, max \\ 20_000, extra \\ [], opts \\ []) do
@@ -790,11 +815,7 @@ defmodule Doppelgang.Agents.Consider do
 
         agent = opts |> Keyword.get(:seats, %{}) |> Map.get(p, Rules)
 
-        forced =
-          case Keyword.get(opts, :forced_attack) do
-            {^p, turn, ids} -> [forced_attack: {turn, ids}]
-            _ -> []
-          end
+        forced = for key <- [:forced_attack, :then_play], {^p, x} <- [opts[key]], do: {key, x}
 
         {p,
          {agent,
