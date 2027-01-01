@@ -161,7 +161,7 @@ defmodule Doppelgang.Agents.Rules do
       outcome: Keyword.get(opts, :outcome, true),
       consider: Keyword.get(opts, :consider, true),
       consider_worlds: Keyword.get(opts, :consider_worlds, 1),
-      consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 30),
+      consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 60),
       consider_margin: Keyword.get(opts, :consider_margin, 0.04),
       attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
       consider_steps: Keyword.get(opts, :consider_steps, @moments),

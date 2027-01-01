@@ -28,7 +28,7 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
   end
 
   test "cards looked at on top of a library are on top of it in the guess, and a revealed hand is that hand" do
-    s = Doppelgang.new([@deck, @deck], seed: 3)
+    {s, _, _} = Doppelgang.Scenario.start([@deck, @deck])
 
     guess = fn shown, as ->
       view = s |> Doppelgang.view(0) |> Map.merge(%{shown: shown, shown_as: as})
