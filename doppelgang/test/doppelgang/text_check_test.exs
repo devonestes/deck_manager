@@ -170,6 +170,48 @@ defmodule Doppelgang.TextCheckTest do
     assert {:cast, spell} in options(s)
   end
 
+  test "one or more counters put on a creature: once for each creature, which is \"it\" (Kros)" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {_, s} = put(s, a, "Kros, Defense Contractor")
+    {one, s} = put(s, b, "Hill Giant")
+    {two, s} = put(s, b, "Hill Giant")
+    {spell, s} = give(s, a, "Incremental Blight")
+    {three, s} = put(s, b, "Hill Giant")
+    s = s |> cast(spell, for(id <- [one, two, three], do: {:permanent, id})) |> finish()
+    assert State.permanent(s, one).tapped
+    assert has?(s, one, :trample)
+    assert State.permanent(s, two).tapped
+  end
+
+  test "counters on one or more creatures: once for all of them (Invisible Woman, Sue Storm)" do
+    assert Enum.any?(
+             triggers("Invisible Woman, Sue Storm"),
+             &match?(%{when: {:counters_put, _, %{batch: :all}}}, &1)
+           )
+  end
+
+  test "\"you may tap or untap target permanent, then another\" (Hidden Strings)" do
+    {s, a, b} = table()
+    s = rich(s, a)
+    {one, s} = put(s, b, "Hill Giant")
+    {two, s} = put(s, b, "Hill Giant")
+    {spell, s} = give(s, a, "Hidden Strings")
+    s = act!(s, {:cast, spell})
+
+    s =
+      finish(s, fn %{options: options} ->
+        Enum.find(
+          [{:target, {:permanent, one}}, {:target, {:permanent, two}}, :yes, :tap],
+          hd(options),
+          &(&1 in options)
+        )
+      end)
+
+    assert State.permanent(s, one).tapped
+    assert State.permanent(s, two).tapped
+  end
+
   defp mitotic_slime do
     """
     Mitotic Slime {4}{G}

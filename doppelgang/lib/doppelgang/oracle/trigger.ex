@@ -2249,7 +2249,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # "One or more +1/+1 counters on one or more other Heroes you control": once for all of them.
   defp counters_put(player, kind, %Object{determiner: :one_or_more} = object, true),
-    do: counters_put(player, kind, %{object | determiner: :a}, true)
+    do: counters_put(player, kind, %{object | determiner: :a}, :all)
 
   defp counters_put(player, kind, %Object{determiner: :a} = object, batch) do
     with {:ok, requirement} <- Object.requirement(object),

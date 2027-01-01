@@ -872,6 +872,11 @@ defmodule Doppelgang.Triggers do
       end
 
     cond do
+      # "One or more counters are put on a creature": once for each creature that got some, "it";
+      # on "one or more creatures" (`batch: :all`), once for all of them.
+      event == :counters_put and Map.get(opts, :batch) == true ->
+        Map.merge(a, %{once: {:batch, l.id, t, occurrence.id}, subject: occurrence.id})
+
       # 603.2c: "one or more": once for all of them at once, "that much" their total.
       # "Those creatures" are the ones it happened to.
       Map.get(opts, :batch) ->
