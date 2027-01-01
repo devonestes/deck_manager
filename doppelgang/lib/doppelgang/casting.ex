@@ -2170,7 +2170,11 @@ defmodule Doppelgang.Casting do
 
   @doc "Whether each of these requirements has a target of its own (601.2c), for what's `id` or `card`."
   def enough?(s, p, requirements, id, card) do
-    requirements
+    # "Any number of target creatures" may be none (601.2c), beside other targets. (A spell with no
+    # others isn't offered without any.)
+    asked = Enum.reject(requirements, &match?({:any_number_of, _}, &1))
+
+    if(asked == [], do: requirements, else: asked)
     |> Enum.reject(&Target.optional?/1)
     |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
