@@ -3407,6 +3407,16 @@ defmodule Doppelgang.Resolution do
     holds?(s, spell, {:control, others})
   end
 
+  # "If another creature died this turn": another than the target.
+  defp holds?(
+         s,
+         spell,
+         {:happened, [{event, {kind, [{:not_target, _} = but | filters]}, opts}], n}
+       ) do
+    others = {kind, [amounts(s, spell, but) | filters]}
+    Condition.holds?(s, {:happened, [{event, others, opts}], n}, spell.controller, spell)
+  end
+
   # Of what this effect put onto the battlefield, as it is.
   defp holds?(s, spell, {:entered_fits, filters}) do
     case entered(s, spell) do
@@ -4470,14 +4480,7 @@ defmodule Doppelgang.Resolution do
 
     # "If you sacrificed a creature this way, return another permanent card from your
     # graveyard": another than the cards what was sacrificed this way became (400.7).
-    sacrificed =
-      if match?({_, _, [_ | _]}, requirement) and :another in elem(requirement, 2) do
-        for {:sacrifice, _, _, id} <- events_of(s, spell),
-            %{zone: :graveyard, id: card} <- [s.last_known[id]],
-            do: card
-      else
-        []
-      end
+    sacrificed = sacrificed_cards(s, spell, requirement)
 
     # "A creature card put into a graveyard this way": of what the spell put there, by the cards it
     # became (400.7).
@@ -4508,6 +4511,15 @@ defmodule Doppelgang.Resolution do
         among == :any or id in among,
         do: id
   end
+
+  defp sacrificed_cards(s, spell, {_, _, [_ | _] = filters}) do
+    for :another <- filters,
+        {:sacrifice, _, _, id} <- events_of(s, spell),
+        %{zone: :graveyard, id: card} <- [s.last_known[id]],
+        do: card
+  end
+
+  defp sacrificed_cards(_s, _spell, _requirement), do: []
 
   # The cards of `kinds` among "them": those just milled (`{:milled, p, ids}`) still in the
   # graveyard, or looked at (`{:looked_at, p, ids}`) still on top of the library.
@@ -4833,6 +4845,10 @@ defmodule Doppelgang.Resolution do
 
   defp amounts(s, spell, {:ids, :entered}),
     do: {:ids, for({:put_onto_battlefield, _, _, id} <- events_of(s, spell), do: id)}
+
+  # "Destroy all other creatures": other than the tokens it has created.
+  defp amounts(s, spell, {:not_ids, :created}),
+    do: {:not_ids, for({:create_token, _, _, id} <- events_of(s, spell), do: id)}
 
   # 205.2a: "that shares a card type with the chosen card", a target in a graveyard.
   defp amounts(s, spell, {:shares_card_type, i}) do
@@ -15207,7 +15223,9 @@ defmodule Doppelgang.Resolution do
   # 400.1: "all creature cards from all graveyards": the cards of a graveyard zone.
   defp each_object(s, {zone, _types, _filters} = requirement, spell)
        when zone in [:card_in_a_graveyard, :card_in_your_graveyard],
-       do: Doppelgang.Target.candidates(s, requirement, spell.controller, nil, nil)
+       do:
+         Doppelgang.Target.candidates(s, requirement, spell.controller, nil, nil) --
+           for(id <- sacrificed_cards(s, spell, requirement), do: {:card, id})
 
   # 607.2a: "each card exiled with ~".
   defp each_object(

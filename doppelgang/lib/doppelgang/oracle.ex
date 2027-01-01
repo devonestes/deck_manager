@@ -3788,7 +3788,8 @@ defmodule Doppelgang.Oracle do
       # 601.3e: "You may cast ~ as though it had flash if you control a Human."
       match =
           Regex.run(~r/^If ([^,]+), you may cast ~ as though it had flash\.$/, line) ||
-            Regex.run(~r/^You may cast ~ as though it had flash if (.+)\.$/, line) ->
+            Regex.run(~r/^You may cast ~ as though it had flash if (.+)\.$/, line) ||
+            Regex.run(~r/^~ has flash as long as (.+)\.$/, line) ->
         {Map.put(card, :flash_if, condition(Enum.at(match, 1))), spell_text, tokens}
 
       # 702.8a: "Creature cards you own that aren't on the battlefield have flash": wherever
@@ -5205,6 +5206,7 @@ defmodule Doppelgang.Oracle do
         once =
           case how do
             " that hasn't been chosen this turn." -> %{modes_once: :turn}
+            " that hasn't been chosen this turn —" -> %{modes_once: :turn}
             " that hasn't been chosen —" -> %{modes_once: :ever}
             _ -> %{}
           end
@@ -17802,6 +17804,8 @@ defmodule Doppelgang.Oracle do
 
     ctx = %{
       targets: targets,
+      # How many of them are those of earlier modes.
+      of_modes: length(targets),
       effects: [],
       tokens: %{},
       subject: :you,
@@ -22920,9 +22924,24 @@ defmodule Doppelgang.Oracle do
   defp filters_of({:permanent, filters}), do: filters
   defp filters_of(_requirement), do: nil
 
+  # "If another creature died this turn", of a spell with a target: another than that one.
+  defp of_others({:happened, [{event, {:creature, filters}, opts}], n} = condition, ctx) do
+    i = Enum.find_index(ctx.targets, &(target_kind(&1) == {:battlefield, [:creature]}))
+
+    if :another in filters and i != nil and Map.get(ctx, :is_spell, false) do
+      filters = [{:not_target, i} | List.delete(filters, :another)]
+      {:happened, [{event, {:creature, filters}, opts}], n}
+    else
+      condition
+    end
+  end
+
+  defp of_others(condition, _ctx), do: condition
+
   # The effects of `then` only if the condition holds; with "instead", in place of the
   # effect before.
   defp conditional(ctx, condition, then) do
+    condition = of_others(condition, ctx)
     last = length(ctx.effects) - 1
 
     case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
@@ -23840,8 +23859,16 @@ defmodule Doppelgang.Oracle do
 
   defp replace_last(ctx, condition, effects) do
     {before, [last]} = Enum.split(ctx.effects, -1)
-    %{ctx | effects: before ++ [{:if, condition, effects, [last]}]}
+    %{ctx | effects: before ++ [{:if, condition, sized_instead(effects, last), [last]}]}
   end
+
+  # "... becomes an artifact creature with base power and toughness 4/3. If ..., it has base power
+  # and toughness 1/1 instead": only its size is another.
+  defp sized_instead([{:become, %{base: base} = sized, what}], {:become, change, what})
+       when map_size(sized) == 1,
+       do: [{:become, %{change | base: base}, what}]
+
+  defp sized_instead(effects, _last), do: effects
 
   # The effect just read, replaced by `then` if the condition holds as it resolves.
   defp instead(ctx, condition, then) do
@@ -30088,7 +30115,7 @@ defmodule Doppelgang.Oracle do
         end
       end
 
-    object = %{object | qualifiers: qualifiers}
+    object = others(%{object | qualifiers: qualifiers}, ctx, named_it?)
 
     with {:ok, object, ctx} <- controller_targets(object, ctx),
          {:ok, requirement} <- Object.requirement(object) do
@@ -30106,6 +30133,38 @@ defmodule Doppelgang.Oracle do
   end
 
   defp acted_on(_, _ctx, _text), do: :error
+
+  # "Other" of an ability is than its source, and of a spell than what it has just spoken of: its
+  # targets ("target creature gets +3/+3 and other creatures you control get +1/+1"), the tokens
+  # it created ("destroy all other creatures") or the kind before ("Zombies you control get +2/+1.
+  # Other creatures you control get +1/+1"). With "the same name as that creature" it's than that
+  # one, in an ability too.
+  defp others(%Object{other: true} = object, %{it: i}, true) when is_integer(i),
+    do: but(object, {:not_ids, [{:target, i}]})
+
+  defp others(%Object{other: true} = object, %{is_spell: true} = ctx, _named_it?) do
+    case {targets_like(object, ctx), ctx[:token], List.last(ctx.effects)} do
+      {[_ | _] = targets, _, _} ->
+        Enum.reduce(targets, object, &but(&2, {:not_ids, [{:target, &1}]}))
+
+      {[], token, _} when token != nil ->
+        but(object, {:not_ids, :created})
+
+      {[], nil, {:each, {_, filters}, _}} when is_list(filters) ->
+        case for({:subtype, subtype} <- filters, do: subtype) do
+          [subtype] -> but(object, {:not_subtype, subtype})
+          _ -> throw({:unsupported, "what others are other than"})
+        end
+
+      _ ->
+        object
+    end
+  end
+
+  defp others(object, _ctx, _named_it?), do: object
+
+  defp but(object, filter),
+    do: %{object | other: false, qualifiers: object.qualifiers ++ [filter]}
 
   # "Creatures target player controls" (a target), "creatures that player controls" (the
   # player last mentioned, if a target).
@@ -30323,7 +30382,7 @@ defmodule Doppelgang.Oracle do
     # 115.3: "another target artifact" after a target is another than that one, not than the
     # source, for a source that's no such permanent ("target artifact ... becomes a copy of
     # another target artifact").
-    different = if object.other and ctx[:other_than], do: ctx.other_than
+    different = if object.other, do: ctx[:other_than] || target_like(object, ctx)
     object = if different, do: %{object | other: false}, else: object
 
     with {:ok, requirement} <- Object.requirement(object) do
@@ -30343,9 +30402,11 @@ defmodule Doppelgang.Oracle do
 
       slots =
         case relation do
-          # 601.2c: "one or two target permanents": the second, if any, is another.
-          nil when {min, max} == {1, 2} and determiner == :target ->
-            [requirement, {:up_to, {:related, :different, i, requirement}}]
+          # 601.2c: "one or two target permanents", "one, two, or three target creatures": each
+          # after the first, if any, is another.
+          nil when min == 1 and max > 1 ->
+            other = {:up_to, {:related, :different, i, unrelated(requirement)}}
+            [requirement | List.duplicate(other, max - 1)]
 
           nil ->
             List.duplicate(requirement, min) ++ List.duplicate({:up_to, requirement}, max - min)
@@ -30433,6 +30494,73 @@ defmodule Doppelgang.Oracle do
   end
 
   defp targeted(_object, _ctx), do: :error
+
+  # 115.3: what "another" is said to differ from, after a target that could be the same object:
+  # the last such target, and not the source.
+  defp target_like(object, ctx) do
+    object |> targets_like(ctx) |> List.last()
+  end
+
+  # The targets of this mode or sentence that could be one of these objects.
+  defp targets_like(object, ctx) do
+    with {:ok, requirement} <- Object.requirement(%{object | qualifiers: plain(object)}),
+         kind when kind != nil <- target_kind(requirement) do
+      for {earlier, i} <- Enum.with_index(ctx.targets),
+          i >= Map.get(ctx, :of_modes, 0),
+          alike?(target_kind(earlier), kind),
+          do: i
+    else
+      _ -> []
+    end
+  end
+
+  # Its qualities without those said of a player or a target.
+  defp plain(object),
+    do: Enum.reject(object.qualifiers, &match?({who, _} when who in [:controller, :owner], &1))
+
+  defp alike?({zone, :any}, {zone, _}), do: true
+  defp alike?({zone, _}, {zone, :any}), do: true
+  defp alike?({zone, a}, {zone, b}), do: Enum.any?(a, &(&1 in b))
+  defp alike?(_, _), do: false
+
+  # Where a target is and its card types, if they're said: `{:battlefield, types | :any}`.
+  defp target_kind({:up_to, requirement}), do: target_kind(requirement)
+  defp target_kind({:related, _, _, requirement}), do: target_kind(requirement)
+  defp target_kind({:other, requirement}), do: target_kind(requirement)
+  defp target_kind(:creature), do: {:battlefield, [:creature]}
+  defp target_kind({:creature, _}), do: {:battlefield, [:creature]}
+
+  defp target_kind({:permanent, filters}) when is_list(filters) do
+    subtypes =
+      for {kind, said} <- Enum.filter(filters, &is_tuple/1),
+          kind in [:subtype, :subtypes],
+          subtype <- List.wrap(said),
+          do: subtype
+
+    case List.keyfind(filters, :types, 0) do
+      {:types, types} ->
+        {:battlefield, types}
+
+      nil when subtypes == [] ->
+        {:battlefield, :any}
+
+      nil ->
+        if Enum.any?(subtypes, &Words.creature_type?/1),
+          do: {:battlefield, [:creature]},
+          else: {:battlefield, subtypes}
+    end
+  end
+
+  defp target_kind(:creature_card_in_your_graveyard), do: {:graveyard, :any}
+
+  defp target_kind(requirement)
+       when elem(requirement, 0) in [:card_in_your_graveyard, :card_in_a_graveyard],
+       do: {:graveyard, :any}
+
+  defp target_kind(_requirement), do: nil
+
+  defp unrelated({:related, _, _, requirement}), do: requirement
+  defp unrelated(requirement), do: requirement
 
   defp target_relation({kind, filters} = requirement, ctx) when is_list(filters) do
     cond do
@@ -30674,7 +30802,9 @@ defmodule Doppelgang.Oracle do
       m = m.(~r/^(Crew \d+)\. Activate only once each turn\.$/) ->
         {card, spell_text, tokens} = line(Enum.at(m, 1), spell?, acc)
         {abilities, [crew]} = Enum.split(card.abilities, -1)
-        {%{card | abilities: abilities ++ [Map.put(crew, :once, true)]}, spell_text, tokens}
+
+        {%{card | abilities: abilities ++ [Map.put(crew, :once_each_turn, true)]}, spell_text,
+         tokens}
 
       # 601.3e, 118.8: another way to cast it, for more mana.
       m =
