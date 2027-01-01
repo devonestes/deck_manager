@@ -9615,7 +9615,13 @@ defmodule Doppelgang.Resolution do
     s |> leave_stack(object, :hand) |> returned_to_hand(spell, object)
   end
 
-  # "You may put it on the bottom of its owner's library": a spell, which isn't countered.
+  # 701.5: a spell put into its owner's library isn't countered: "second from the top".
+  defp apply_effect(s, {:put_on_library, _, {:from_top, _} = where}, _spell, {:spell, id}) do
+    %{owner: owner} = Enum.find(s.stack, &(&1.id == id))
+    s |> State.move(owner, :stack, id, :library, where) |> elem(1)
+  end
+
+  # "You may put it on the bottom of its owner's library".
   defp apply_effect(s, {:put_on_library, _, where}, _spell, {:spell, id})
        when where in [:top, :bottom] do
     object = Enum.find(s.stack, &(&1.id == id))

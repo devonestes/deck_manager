@@ -268,4 +268,25 @@ defmodule Doppelgang.RulesCheckTest do
   test "a card with a number in its name is known by it" do
     assert Doppelgang.Card.get("Guan Yu's 1,000-Li March").types == [:sorcery]
   end
+
+  test "target opponent gains control of it: of the creature that says so (Goblin Cadets)" do
+    {s, a, b} = start()
+    {goblin, s} = put(s, a, "Goblin Cadets")
+    {giant, s} = put(s, b, "Hill Giant")
+    s = s |> to_attacks() |> attack([goblin]) |> block([{giant, goblin}])
+    s = go(s, [{:target, {:player, b}}])
+    assert State.permanent(s, goblin).controller == b
+    refute goblin in s.attackers
+  end
+
+  test "a spell put into its owner's library second from the top (Commit)" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {angel, s} = give(s, a, "Serra Angel")
+    {commit, s} = give(s, a, "Commit")
+    s = s |> act!({:cast, angel}) |> pay()
+    target = {:target, {:spell, hd(s.stack).id}}
+    s = s |> act!({:cast, commit}) |> go([target])
+    assert Enum.at(State.player(s, a).library, 1).card.name == "Serra Angel"
+  end
 end

@@ -303,8 +303,15 @@ defmodule Doppelgang.State do
     %{s | events: [event | s.events], event_count: s.event_count + 1}
     |> end_exiles(event)
     |> end_effects(event)
+    |> changes_sides(event)
     |> enters_attacking(event)
   end
+
+  # 506.4: what another player controls now is removed from combat.
+  defp changes_sides(s, {:control_from, from, to, id}) when from != to,
+    do: remove_from_combat(s, id)
+
+  defp changes_sides(s, _event), do: s
 
   # 614.1c: "The next time one or more enchantment creatures you control enter this turn": this
   # was the time, for everything that enters at this moment (`entering_counters/3`).

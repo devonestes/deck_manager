@@ -17814,7 +17814,9 @@ defmodule Doppelgang.Oracle do
       token_kind: :create_tokens,
       event_amount: false,
       chose: false,
-      those: nil
+      those: nil,
+      # What triggered it, where that isn't the source itself.
+      began: Map.get(overrides, :it)
     }
 
     ctx = Map.merge(ctx, overrides)
@@ -28786,6 +28788,11 @@ defmodule Doppelgang.Oracle do
 
     with {:ok, who, ctx} <- who(subject, ctx, text) do
       case acted_on(effect.object, ctx, text) do
+        # "Target opponent gains control of it": of the source, not of a player.
+        {:ok, what, ctx} when is_integer(what) and what == who ->
+          if ctx.began != nil, do: throw({:unsupported, text})
+          emit(ctx, {:take_control, who, :source})
+
         {:ok, what, ctx} ->
           emit(ctx, {:take_control, who, what})
 
