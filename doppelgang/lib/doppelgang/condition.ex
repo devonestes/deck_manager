@@ -785,11 +785,6 @@ defmodule Doppelgang.Condition do
   def holds?(game, {:opponent_graveyard_at_least, n}, player, _object),
     do: Enum.any?(game.order, &(&1 != player and length(game.players[&1].graveyard) >= n))
 
-  def holds?(game, :most_cards_in_hand, player, _object) do
-    size = &cards(game.players[&1].hand)
-    Enum.all?(game.order, &(&1 == player or size.(&1) < size.(player)))
-  end
-
   def holds?(game, {:graveyard_mana_values_at_least, n}, player, _object) do
     values = for o <- game.players[player].graveyard, uniq: true, do: Card.mana_value(o.card)
     length(values) >= n
@@ -899,8 +894,6 @@ defmodule Doppelgang.Condition do
 
   def holds?(game, {:monarch_is, :opponent}, player, _object),
     do: game.monarch not in [nil, player]
-
-  def holds?(game, {:step_in, steps}, _player, _object), do: game.step in steps
 
   # 508.6: "if you've been attacked this step".
   def holds?(game, :attacked_this_step, player, _object),

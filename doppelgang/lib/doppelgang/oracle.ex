@@ -36153,19 +36153,6 @@ defmodule Doppelgang.Oracle do
       (match = m.(~r/^Cast ~ only (.+)\.$/)) && dd_when(Enum.at(match, 1)) ->
         {Map.put(card, :cast_only, {:if, dd_when(Enum.at(match, 1))}), spell_text, tokens}
 
-      # 602.2: abilities of this permanent that any player may activate.
-      match = m.(~r/^(.+) Any player may activate this ability(?: but only (.+))?\.$/) ->
-        [_, ability | only] = match
-        said = if only == [], do: ability, else: "#{ability} Activate only #{only}."
-        {read, spell_text, tokens} = line(said, spell?, {%{}, spell_text, tokens})
-        abilities = Map.get(read, :abilities, [])
-
-        if Map.keys(read) != [:abilities] or Enum.any?(abilities, &(&1.kind != :activated)),
-          do: throw({:unsupported, line})
-
-        abilities = for a <- abilities, do: Map.put(a, :anyone, true)
-        {add(card, :abilities, abilities), spell_text, tokens}
-
       # 614.1c: "As ~ enters, you may reveal an Elf card from your hand. If you don't, ~ enters
       # tapped."
       match =
@@ -36207,22 +36194,6 @@ defmodule Doppelgang.Oracle do
         triggers = Map.get(read, :triggers, []) ++ Map.get(read, :graveyard_triggers, [])
         triggers = dd_replace(triggers, {:return_to_hand, :source}, {:return_source_to_hand})
         {add(card, :graveyard_triggers, triggers), spell_text, tokens}
-
-      # 101.2: "~ can't be the target of black spells or abilities from black sources."
-      match =
-          m.(
-            ~r/^~ can't be the target of (\w+)(?: or (\w+))? spells( or abilities from \1 sources)?\.$/
-          ) ->
-        [_, a, b, both] = match ++ List.duplicate("", 4 - length(match))
-        what = if both == "", do: :spells, else: :both
-
-        keywords =
-          for q <- [a, b], q != "" do
-            {:untargetable_by, what,
-             quality(q) || quality(q <> "s") || throw({:unsupported, line})}
-          end
-
-        {add(card, :keywords, keywords), spell_text, tokens}
 
       # Keywords whose reminder text the grammar reads.
       said = dd_reminder(line) ->
@@ -36378,9 +36349,7 @@ defmodule Doppelgang.Oracle do
 
       # 702.16: the colour chosen as it entered, of the permanent itself or what it's attached to.
       match =
-          m.(
-            ~r/^(.+?) (has|have) protection from the chosen color\.(?: This effect doesn't remove .+\.)?$/
-          ) ->
+          m.(~r/^(.+?) (has|have) protection from the chosen color\.$/) ->
         [_, who, has] = match
 
         dd_changed(
@@ -36543,26 +36512,27 @@ defmodule Doppelgang.Oracle do
   @dd_blocked [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat]
   @dd_when %{
     "during combat" => :in_combat,
-    "during combat before blockers are declared" => {:step_in, @dd_attack},
+    "during combat before blockers are declared" => {:in_steps, @dd_attack},
     "before combat or during combat before blockers are declared" =>
-      {:step_in, [:upkeep, :draw, :main1 | @dd_attack]},
-    "before blockers are declared" => {:step_in, [:upkeep, :draw, :main1 | @dd_attack]},
-    "before attackers are declared" => {:step_in, [:upkeep, :draw, :main1, :beginning_of_combat]},
-    "during combat after blockers are declared" => {:step_in, @dd_blocked},
-    "after combat" => {:step_in, [:main2, :end]},
-    "during the declare attackers step" => {:step_in, [:declare_attackers]},
-    "during the declare blockers step" => {:step_in, [:declare_blockers]},
-    "during any upkeep step" => {:step_in, [:upkeep]},
+      {:in_steps, [:upkeep, :draw, :main1 | @dd_attack]},
+    "before blockers are declared" => {:in_steps, [:upkeep, :draw, :main1 | @dd_attack]},
+    "before attackers are declared" =>
+      {:in_steps, [:upkeep, :draw, :main1, :beginning_of_combat]},
+    "during combat after blockers are declared" => {:in_steps, @dd_blocked},
+    "after combat" => {:in_steps, [:main2, :end]},
+    "during the declare attackers step" => {:in_steps, [:declare_attackers]},
+    "during the declare blockers step" => {:in_steps, [:declare_blockers]},
+    "during any upkeep step" => {:in_steps, [:upkeep]},
     "if you've been attacked this step" => :attacked_this_step,
     "during your turn" => :your_turn,
     "during an opponent's turn" => {:not, :your_turn},
     "during your declare attackers step" =>
-      {:all_of, [:your_turn, {:step_in, [:declare_attackers]}]},
-    "during your end step" => {:all_of, [:your_turn, {:step_in, [:end]}]},
-    "during an opponent's upkeep" => {:all_of, [{:not, :your_turn}, {:step_in, [:upkeep]}]},
+      {:all_of, [:your_turn, {:in_steps, [:declare_attackers]}]},
+    "during your end step" => {:all_of, [:your_turn, {:in_steps, [:end]}]},
+    "during an opponent's upkeep" => {:all_of, [{:not, :your_turn}, {:in_steps, [:upkeep]}]},
     "during combat on an opponent's turn" => {:all_of, [{:not, :your_turn}, :in_combat]},
     "during the declare blockers step on an opponent's turn" =>
-      {:all_of, [{:not, :your_turn}, {:step_in, [:declare_blockers]}]}
+      {:all_of, [{:not, :your_turn}, {:in_steps, [:declare_blockers]}]}
   }
   defp dd_when(said) do
     case String.split(said, " and only ") do
@@ -37254,15 +37224,19 @@ defmodule Doppelgang.Oracle do
   # "If you control a Swamp, ~ enters with ...": the same said first.
   defp cc_line("If " <> _ = line, acc), do: cc_if_line(line, acc)
 
-  # 702.16n: "This effect doesn't remove ~": the protection it gives, from what it is itself; or any Aura.
+  # 702.16n: "This effect doesn't remove ~": the protection it gives, from what it is itself; or any Aura;
+  # or the Auras and Equipment its controller has on it.
   defp cc_line("Enchanted " <> _ = line, {card, _, _} = acc)
        when not is_map_key(card, :stays_attached) do
-    case Regex.run(~r/^(.+)\. This effect doesn't remove (~|Auras)\.$/, line) do
+    case Regex.run(
+           ~r/^(.+)\. This effect doesn't remove (~|Auras|Auras and Equipment you control that are already attached to it)\.$/,
+           line
+         ) do
       [_, gives, what] ->
         {read, spell_text, tokens} = line(gives <> ".", false, acc)
 
-        {Map.put(read, :stays_attached, if(what == "~", do: :self, else: :auras)), spell_text,
-         tokens}
+        keeps = %{"~" => :self, "Auras" => :auras}
+        {Map.put(read, :stays_attached, Map.get(keeps, what, :yours)), spell_text, tokens}
 
       nil ->
         cc_static_line(line, acc)
@@ -37553,10 +37527,12 @@ defmodule Doppelgang.Oracle do
   # "Haste and «0»", "reach, hexproof, and «0»".
   defp cc_gains(gains, quotes) do
     # The colour chosen as it entered.
+    chosen = %{keywords: [{:protection, {:colour, :chosen}}]}
+
     {gains, chosen} =
       case Regex.run(~r/^(?:(.+?),? and )?protection from the chosen color$/, gains) do
-        [_] -> {"", %{protection_from: :chosen}}
-        [_, others] -> {others, %{protection_from: :chosen}}
+        [_] -> {"", chosen}
+        [_, others] -> {others, chosen}
         nil -> {gains, nil}
       end
 
@@ -37709,7 +37685,7 @@ defmodule Doppelgang.Oracle do
         {:ok, {:source_is, :monstrous}}
 
       text == "you have more cards in hand than each opponent" ->
-        {:ok, :most_cards_in_hand}
+        {:ok, :more_cards_in_hand}
 
       match =
           Regex.run(
@@ -39230,8 +39206,9 @@ defmodule Doppelgang.Oracle do
     # (305.7: `Doppelgang.Resolution` gives the mana ability of a land type.)
     changes = cc_changes(what, ctx.quotes)
 
-    if changes[:colours] == :chosen or is_map_key(changes, :protection_from),
-      do: throw({:unsupported, what})
+    if changes[:colours] == :chosen or
+         {:protection, {:colour, :chosen}} in (changes[:keywords] || []),
+       do: throw({:unsupported, what})
 
     changes = cc_lasting(changes, lasts)
 
