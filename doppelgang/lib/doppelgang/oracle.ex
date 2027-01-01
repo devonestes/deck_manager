@@ -30502,6 +30502,9 @@ defmodule Doppelgang.Oracle do
 
   # 115.3: what "another" is said to differ from, after a target that could be the same object:
   # the last such target, and not the source.
+  # ("Any other target" is `{:other, :any}`, of all of them.)
+  defp target_like(%Object{determiner: :any_target}, _ctx), do: nil
+
   defp target_like(object, ctx) do
     object |> targets_like(ctx) |> List.last()
   end

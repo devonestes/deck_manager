@@ -183,7 +183,7 @@ defmodule Doppelgang.SetsCheckTest do
     for name <- ["Aggressive Sabotage", "Jilt", "Magma Burst"],
         do: refute(inspect(Card.get(name).spell) =~ "dealt_by", name)
 
-    assert [_, {:related, :different, 0, _}] = Card.get("Magma Burst").spell.kicked_targets
+    assert [:any, {:other, :any}] = Card.get("Magma Burst").spell.kicked_targets
   end
 
   defp play_to_targets(s, me, name) do
