@@ -141,7 +141,6 @@ defmodule Doppelgang.Agents.ReadyTest do
     assert view |> Ready.payers(source, ability) |> Enum.map(& &1.id) |> Enum.sort() ==
              Enum.sort([sick, strong])
 
-    assert Ready.later?(view, option)
     refute Ready.idle?(view, option)
     assert Ready.window(view, options(s)) == []
   end

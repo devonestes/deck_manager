@@ -255,13 +255,13 @@ defmodule Doppelgang.Agents.Rules do
     view = view |> engine(config) |> grown(config) |> shown(decision)
     {proposed, config} = choose_with(view, decision, config)
     choice = Learn.other(view, decision, proposed, config)
-    if Tally.on?() and config.consider, do: tally(view, decision, choice, proposed, config)
+    if Tally.on?() and config.consider, do: tally(view, decision, choice, proposed)
     {choice, config}
   end
 
   # (Counted by `Doppelgang.Agents.Tally` when somebody asked for it: priority by the moment, and of plays only those that
   # are more than mana.)
-  defp tally(view, %Decision{kind: :priority} = decision, choice, _proposed, config) do
+  defp tally(view, %Decision{kind: :priority} = decision, choice, _proposed) do
     kind =
       cond do
         not Consider.window?(view, @moments) -> :aside
@@ -269,17 +269,11 @@ defmodule Doppelgang.Agents.Rules do
         true -> :window
       end
 
-    plays = fn -> length(Consider.plays(view, decision.options, config)) + 1 end
+    plays = fn -> length(Consider.plays(view, decision.options)) + 1 end
     Tally.count(kind, plays, choice, nil)
   end
 
-  defp tally(
-         _view,
-         %Decision{kind: kind, options: options, context: context},
-         choice,
-         proposed,
-         _config
-       ) do
+  defp tally(_view, %Decision{kind: kind, options: options, context: context}, choice, proposed) do
     if (kind == :attack and context.declared != []) or (kind == :block and context.blocks != []),
       do: Tally.weighed(0, length(options), :planned)
 
@@ -1398,8 +1392,8 @@ defmodule Doppelgang.Agents.Rules do
   # Flashback: a card it could cast from its graveyard is judged as if it were in hand.
   # Spells and abilities that cost sacrificing a permanent only with something it would
   # give up.
-  defp decide(view, %Decision{kind: :priority, options: options}, config) do
-    options = Enum.reject(options, &(helps_nobody?(view, &1) or Spells.hits_only_ours?(view, &1)))
+  defp decide(view, %Decision{kind: :priority, options: all}, config) do
+    options = Enum.reject(all, &(helps_nobody?(view, &1) or Spells.hits_only_ours?(view, &1)))
     options = Tactics.filter_options(view, options, config)
 
     options =
@@ -1410,7 +1404,19 @@ defmodule Doppelgang.Agents.Rules do
       )
 
     options = held_back(view, options, config)
-    survive(view, options, config)
+
+    # What the rules hold back or would do first is their proposal; a learned bot weighs all there is (`all`).
+    cond do
+      not Learn.on?(config, :priority) ->
+        survive(view, options, config)
+
+      Learn.part?(config, :tactics) ->
+        proposed = usual(view, options, %{config | consider: false, outcome: false})
+        Learn.priority(view, all, proposed, config)
+
+      true ->
+        survive(view, options, config)
+    end
   end
 
   # A piece at a time of the plan made at the first declaration: the first of it that is on offer now.
@@ -2028,13 +2034,16 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp usual(view, options, config) do
-    case Tactics.priority(view, options, config) do
-      nil ->
-        rules = if Learn.on?(config, :priority), do: %{config | consider: false}, else: config
-        Learn.priority(view, options, rules_priority(view, options, rules), config)
-
-      choice ->
-        choice
+    with nil <- Tactics.priority(view, options, config) do
+      if Learn.on?(config, :priority) and config.consider,
+        do:
+          Learn.priority(
+            view,
+            options,
+            rules_priority(view, options, %{config | consider: false}),
+            config
+          ),
+        else: rules_priority(view, options, config)
     end
   end
 

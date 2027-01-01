@@ -4,10 +4,6 @@ defmodule Doppelgang.Agents.Tactics do
   option `tactics:` (a list; `:all` for every one; default `default/0`), judged on the board and the
   card's effects, never on names:
 
-    * `:timing`: the lookahead (`Consider`, `Learn`) never imagines a combat trick, pump or
-      temporary-control spell, or an "until end of turn" ability, except an instant after
-      blocks are declared that changes the fight (`Spells.trick_worth/2`): the value network
-      sees such a boost still on the board and likes it at the wrong moment.
     * `:wipe`: a spell that destroys or exiles every creature (of a kind) is cast in its first
       main phase when it takes clearly more of their creatures' worth than ours
       (`wipe_margin:`) and we are in danger or well behind on the board.
@@ -70,7 +66,6 @@ defmodule Doppelgang.Agents.Tactics do
 
   @all [
     :resolve,
-    :timing,
     :wipe,
     :threaten,
     :alpha,
@@ -1085,37 +1080,6 @@ defmodule Doppelgang.Agents.Tactics do
   end
 
   ## Filtering the lookahead
-
-  @doc """
-  Whether the lookahead (`Consider.plays/3`) may imagine `option`: not a boost, steal or
-  "until end of turn" ability the rules above time themselves.
-  """
-  def imaginable?(view, option, config) do
-    if on?(config, :timing), do: not temporary?(view, option), else: true
-  end
-
-  defp temporary?(view, {:cast, id}) do
-    case Enum.find(view.hand, &(&1.id == id)) do
-      nil ->
-        false
-
-      %{card: card} ->
-        card.spell != nil and card.enchant == nil and Card.role(card) == :pump and
-          not Enum.any?(card.spell.effects, &match?({:put_counters, _, _, _}, &1)) and
-          not (Card.instant?(card) and Spells.trick_worth(view, card) >= 1.5)
-    end
-  end
-
-  defp temporary?(view, {:activate, id, i}) do
-    source = Enum.find(view.battlefield, &(&1.id == id))
-    ability = source && Enum.at(Characteristics.abilities(view, source), i)
-
-    match?(%{kind: :activated, effects: [_ | _]}, ability) and
-      Enum.all?(ability.effects, &(elem(&1, 0) in [:pump, :grant])) and
-      :sacrifice not in ability.cost
-  end
-
-  defp temporary?(_view, _option), do: false
 
   ## Helpers
 

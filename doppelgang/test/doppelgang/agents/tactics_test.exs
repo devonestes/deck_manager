@@ -4,7 +4,7 @@ defmodule Doppelgang.Agents.TacticsTest do
   import Doppelgang.Scenario
 
   alias Doppelgang.State
-  alias Doppelgang.Agents.{Consider, Rules, Tactics}
+  alias Doppelgang.Agents.{Rules, Tactics}
 
   defp choice(s, opts) do
     decision = decision(s)
@@ -24,7 +24,7 @@ defmodule Doppelgang.Agents.TacticsTest do
   test "every tactic is named" do
     assert Enum.sort(Tactics.all()) ==
              Enum.sort(
-               ~w(timing wipe threaten alpha ramp modes unblockable walker sacrifice sink targets flash evoke hold bluff thrown patient free life worth resolve)a
+               ~w(wipe threaten alpha ramp modes unblockable walker sacrifice sink targets flash evoke hold bluff thrown patient free life worth resolve)a
              )
   end
 
@@ -147,21 +147,6 @@ defmodule Doppelgang.Agents.TacticsTest do
 
       s = act!(s, option)
       assert choice(s, tactics: [:unblockable, :targets]) == {:target, {:permanent, bears}}
-    end
-  end
-
-  describe "the lookahead" do
-    test "doesn't imagine a team boost in a main phase with the timing rule on" do
-      {s, first, _second} = start()
-      s = lands(s, first, "Forest", 5)
-      s = creatures(s, first, "Grizzly Bears", 2)
-      {boost, s} = give(s, first, "Overrun")
-      s = main(s, first)
-      view = Doppelgang.view(s, first)
-      options = [{:cast, boost}]
-
-      assert Consider.plays(view, options) == options
-      assert Consider.plays(view, options, %{tactics: [:timing]}) == []
     end
   end
 

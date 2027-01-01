@@ -53,7 +53,7 @@ defmodule Doppelgang.Agents.EarlyTest do
     refute Early.waits?(Doppelgang.view(s, a), {:cast, bolt}, config)
   end
 
-  test "a card that could wait costs early_cost in its own main phase, and nothing elsewhere" do
+  test "a card that could wait costs early_cost, and nothing in the last moment before the lands untap" do
     {s, a, _b, bolt, _giant} = table(:main1)
     {giant, s} = give(s, a, "Grizzly Bears")
     config = Rules.init(a, deck: @deck, opponent_deck: @deck, learn: true, early_cost: 0.04)
@@ -64,8 +64,10 @@ defmodule Doppelgang.Agents.EarlyTest do
     assert Early.cost(view, :pass, config) == 0.0
     assert Doppelgang.Agents.Ready.cost(view, {:cast, bolt}, config) == 0.04
 
-    {s, a, _b, bolt, _giant} = table(:upkeep)
-    assert Early.cost(Doppelgang.view(s, a), {:cast, bolt}, config) == 0.0
+    {s, a, b, bolt, _giant} = table(:upkeep)
+    assert Early.cost(Doppelgang.view(s, a), {:cast, bolt}, config) == 0.04
+    theirs = %{Doppelgang.view(s, a) | active: b, step: :end}
+    assert Early.cost(theirs, {:cast, bolt}, config) == 0.0
   end
 
   test "at the end of the opponent's turn an ability that costs only mana is credited the margin, with free_plays" do

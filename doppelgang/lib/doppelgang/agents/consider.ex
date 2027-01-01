@@ -55,9 +55,10 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Chooser, Perturb, Ready, Rules, Tactics, Tally}
+  alias Doppelgang.Agents.{Chooser, Perturb, Ready, Rules, Tally}
 
-  @max_plays 4
+  # Plays looked into, by lot if there are more.
+  @plays 6
 
   @doc "The play to make instead of passing, or nil."
   def play(view, options, config) do
@@ -74,8 +75,12 @@ defmodule Doppelgang.Agents.Consider do
 
     with true <- config.consider and config.deck != nil and config.opponent_deck != nil,
          true <- window?(view, config.consider_steps),
-         [_ | _] = plays <- plays(view, options, config) do
-      best(view, plays, config)
+         [_ | _] = plays <- Chooser.distinct(view, plays(view, options)) do
+      best(
+        view,
+        Chooser.drawn(plays, @plays, fn _ -> 0.5 end, Chooser.seed(view, config, 3)),
+        config
+      )
     else
       _ -> nil
     end
@@ -218,25 +223,12 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  # Plays worth imagining: one per card or ability, no land plays and no mana abilities, and nothing held for the
-  # beginning of combat (`Ready.later?/2`).
-  @doc false
-  def plays(view, options, config \\ nil) do
-    options
-    |> Enum.filter(&(config == nil or Tactics.imaginable?(view, &1, config)))
-    |> Enum.reject(&Ready.later?(view, &1))
-    |> Enum.filter(fn
-      {:cast, _} -> true
-      {:cast_with, _, _} -> true
-      {:flashback, _} -> true
+  @doc "The plays among `options`: everything but passing and mana abilities, which are for paying."
+  def plays(view, options) do
+    Enum.filter(options, fn
       {:activate, id, i} -> not mana_ability?(view, id, i)
-      {:activate_in_hand, _, _} -> true
-      {:activate_in_graveyard, _, _} -> true
-      {:take_companion, _} -> true
-      _ -> false
+      option -> is_tuple(option)
     end)
-    |> Enum.uniq_by(&label(view, &1))
-    |> Enum.take(@max_plays)
   end
 
   defp mana_ability?(view, id, i) do

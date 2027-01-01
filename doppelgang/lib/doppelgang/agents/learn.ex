@@ -22,82 +22,78 @@ defmodule Doppelgang.Agents.Learn do
 
   alias Doppelgang.Agents.{Chooser, Consider, Perturb, Ready, Student, Tally}
 
-  @max_choices 5
-
   @doc "Whether `piece` (`:priority`, `:target`, `:discard`, `:block`) is scored: `learn:` is true or a list of pieces."
   def on?(%{learn: true}, _piece), do: true
   def on?(%{learn: pieces}, piece) when is_list(pieces), do: piece in pieces
   def on?(_config, _piece), do: false
 
+  # For tests in games only, until each has been measured: the parts of the new ways that are on.
+  @doc false
+  def part?(%{parts: :all}, _part), do: true
+  def part?(%{parts: parts}, part), do: part in parts
+
   @doc """
-  The rules' priority `choice` or a better play or `:pass`. With `:priority` every play and
-  passing are weighed (which of them the rules chose is only the prior); `:spell` weighs only
-  the plays against the rules' play, and `:hold` only passing against it.
+  What to do with priority: the best of the legal plays and passing (`choice` is the rules'). Mana abilities are not
+  among them: what to tap is asked when something is paid for. `looks:` (default 6) plays are looked into in the moments
+  `consider_steps:` names, and `looks_aside:` (default 2) in any other.
+
+  With an ability that readies its own permanent for combat on offer at the last moment before the attack or the blocks
+  (`Ready.window/2`: crew, saddle), everything is played out through the combat it is for, such an ability with
+  each of the attacks it could be for.
   """
   def priority(view, options, choice, config) do
-    spell? = on?(config, :priority) or on?(config, :spell)
+    prior = if Doppelgang.Agents.Early.waits?(view, choice, config), do: :pass, else: choice
 
-    # Outside the moments plays are weighed in, a card that can be cast at any time waits for the next of them.
-    choice =
-      if spell? and Doppelgang.Agents.Early.waits?(view, choice, config),
-        do: :pass,
-        else: in_window(view, options, choice, config)
-
-    ready(view, options, choice, config)
-  end
-
-  # An ability that readies its own permanent for combat (crew, saddle, a land that becomes a creature), at the last
-  # moment before the attack or the blocks it could join (`Ready.window/2`): each against the rules' choice and
-  # passing, played out through the combat it is for (on its own turn through the opponent's next combat too, as an
-  # attack is judged).
-  defp ready(view, options, choice, config) do
-    with true <- on?(config, :priority) or on?(config, :spell),
+    with true <- on?(config, :priority),
          true <- config.deck != nil and config.opponent_deck != nil,
-         [_ | _] = ready <- Ready.window(view, options),
-         true <- choice == :pass or choice in ready do
-      horizon = if view.active == view.player, do: :their_combat, else: :combat
-      candidates = Enum.uniq(Enum.take(ready, @max_choices - 1) ++ [choice, :pass])
+         main? = Consider.window?(view, config.consider_steps),
+         [_ | _] = plays <- allowed(view, options, main?, config),
+         false <- land?(prior) and not part?(config, :lands) do
+      view = Map.put(view, :asked, %{kind: :priority})
+      plays = view |> Chooser.distinct([prior | plays]) |> List.delete(:pass)
+      n = if main?, do: Map.get(config, :looks, 6), else: Map.get(config, :looks_aside, 2)
+      candidates = Enum.uniq([prior, :pass | drawn(view, plays, prior, n, config, :priority)])
+      cost = fn c -> -Ready.cost(view, c, config) end
 
-      # On its own turn each with the attacks it could be for, and worth the best of them.
-      lines =
-        if horizon == :their_combat and Map.get(config, :ready_plans, true),
-          do: &[[&1] | for(ids <- Ready.attacks(view, &1), do: [&1, {:then_attack, ids}])],
-          else: &[[&1]]
+      {horizon, lines, margin} =
+        if Ready.window(view, options) == [],
+          do: {Map.get(config, :play_horizon, :step), &[[&1]], config.consider_margin},
+          else: for_combat(view, config)
 
-      none = fn _ -> 0.0 end
-      margin = config.attack_margin
-      pick(view, candidates, choice, margin, config, 7, horizon, :priority, none, lines)
+      Tally.weighed(length(candidates), length(plays) + 1, :looked)
+      pick(view, candidates, prior, margin, config, 3, horizon, :priority, cost, lines)
     else
-      _ -> choice
+      _ -> prior
     end
   end
 
-  defp in_window(view, options, choice, config) do
-    spell? = on?(config, :priority) or on?(config, :spell)
-    hold? = on?(config, :priority) or on?(config, :hold)
-    all? = on?(config, :priority)
+  defp allowed(view, options, main?, config) do
+    plays = Consider.plays(view, options)
+    plays = if part?(config, :lands), do: plays, else: Enum.reject(plays, &land?/1)
+    if main? or part?(config, :aside), do: plays, else: Ready.window(view, options)
+  end
 
-    with true <- (spell? or hold?) and config.deck != nil and config.opponent_deck != nil,
-         true <- Consider.window?(view, config.consider_steps),
-         true <- choice == :pass or playable?(view, choice),
-         true <- all? or choice != :pass do
-      plays = if spell?, do: Consider.plays(view, options, config), else: []
-      plays = if(choice == :pass or choice in plays, do: plays, else: [choice | plays])
-      horizon = Map.get(config, :play_horizon, :step)
+  defp land?(play),
+    do:
+      is_tuple(play) and
+        elem(play, 0) in [
+          :play_land,
+          :play_land_back,
+          :play_exiled_land,
+          :play_library_land,
+          :play_graveyard_land
+        ]
 
-      candidates = Enum.take(plays, @max_choices) ++ if(hold?, do: [:pass], else: [])
+  # On its own turn each with the attacks it could be for, and worth the best of them.
+  defp for_combat(view, config) do
+    mine? = view.active == view.player
 
-      case Enum.uniq(candidates) do
-        [_, _ | _] = c ->
-          cost = fn c -> -Ready.cost(view, c, config) end
-          pick(view, c, choice, config.consider_margin, config, 3, horizon, :priority, cost)
+    lines =
+      if mine? and Map.get(config, :ready_plans, true),
+        do: &[[&1] | for(ids <- Ready.attacks(view, &1), do: [&1, {:then_attack, ids}])],
+        else: &[[&1]]
 
-        _ ->
-          choice
-      end
-    else
-      _ -> choice
-    end
+    {if(mine?, do: :their_combat, else: :combat), lines, config.attack_margin}
   end
 
   # The option itself first, and of the others as many as are looked into.
@@ -128,8 +124,10 @@ defmodule Doppelgang.Agents.Learn do
     piece = if kind in @own, do: kind, else: :choice
 
     with true <- config.deck != nil and config.opponent_deck != nil and on?(config, piece),
-         true <- kind != :pay,
-         [_, _ | _] = options <- Chooser.distinct(view, [choice | options]) do
+         true <- kind != :pay or part?(config, :paying),
+         options = Chooser.distinct(view, [choice | options]),
+         Tally.weighed(1, 1, :only),
+         [_, _ | _] <- options do
       view = Map.put(view, :asked, Map.put(asked(context), :kind, kind))
       view = if piece == :choice, do: Map.put(view, :deciding, kind), else: view
       horizon = Map.get(config, :choice_horizon) || Map.get(config, :play_horizon, :step)
@@ -183,9 +181,6 @@ defmodule Doppelgang.Agents.Learn do
          lines \\ &[[&1]]
        ) do
     lists = Enum.flat_map(candidates, lines)
-
-    unless piece in [:target, :discard, :choice],
-      do: Tally.weighed(length(candidates), nil, :looked)
 
     scored =
       for {c, v} <-
@@ -275,8 +270,4 @@ defmodule Doppelgang.Agents.Learn do
   end
 
   defp trade_up(_view, _piece, _config), do: fn _ -> 0.0 end
-
-  defp playable?(view, choice) do
-    choice in Consider.plays(view, [choice])
-  end
 end
