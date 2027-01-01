@@ -210,4 +210,62 @@ defmodule Doppelgang.RulesCheckTest do
       refute on_battlefield?(s, theirs)
     end
   end
+
+  describe "\"it\" and \"its\" are never the player targeted or the spell itself" do
+    test "renowned, of the creature targeted (Enshrouding Mist)" do
+      {s, a, _} = table()
+      s = rich(s, a)
+      {one, s} = put(s, a, "Goblin Glory Chaser", renowned: true, tapped: true)
+      {other, s} = put(s, a, "Goblin Glory Chaser", tapped: true)
+      s = play(s, a, "Enshrouding Mist", [{:target, {:permanent, one}}])
+      s = play(s, a, "Enshrouding Mist", [{:target, {:permanent, other}}])
+      refute State.permanent(s, one).tapped
+      assert State.permanent(s, other).tapped
+    end
+
+    test "its power, of the creature the target sacrificed (Consume)" do
+      {s, a, b} = table()
+      s = rich(s, a)
+      {giant, s} = put(s, b, "Hill Giant")
+      {_, s} = put(s, b, "Ornithopter")
+      {id, s} = give(s, a, "Consecrate")
+      s = s |> act!({:cast_with, id, :split}) |> go([{:target, {:player, b}}])
+      refute on_battlefield?(s, giant)
+      assert life(s, a) == 23
+    end
+
+    test "its power, of what died or left (Dying Wish, Ukkima)" do
+      {s, a, b} = table()
+      s = rich(s, a)
+      {giant, s} = put(s, a, "Hill Giant")
+      {_, s} = put(s, a, "Dying Wish", attached_to: giant)
+      s = play(s, a, "Murder", [{:target, {:permanent, giant}}, {:target, {:player, b}}])
+      assert {life(s, a), life(s, b)} == {23, 17}
+      s = rich(s, a)
+      {ukkima, s} = put(s, a, "Ukkima, Stalking Shadow")
+      s = play(s, a, "Murder", [{:target, {:permanent, ukkima}}, {:target, {:player, b}}])
+      assert {life(s, a), life(s, b)} == {25, 15}
+    end
+  end
+
+  # 601.2d
+  test "counters distributed among fewer targets than there may be" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {[bears, giant], s} = put_all(s, a, ["Grizzly Bears", "Hill Giant"])
+    picks = [{:target, {:permanent, bears}}, {:target, {:permanent, giant}}, :no_target]
+    s = play(s, a, "Defend the Celestus", picks ++ [{:divide, 2}])
+    assert {counters(s, bears, :p1p1), counters(s, giant, :p1p1)} == {2, 1}
+
+    {myojin, s} =
+      put(s, a, "Myojin of Towering Might", counters: %{indestructible: 1})
+
+    s = s |> act!({:activate, myojin, 0}) |> go(picks ++ [{:divide, 5}])
+    added = for id <- [bears, giant, myojin], do: counters(s, id, :p1p1)
+    assert Enum.sum(added) == 3 + 8
+  end
+
+  test "a card with a number in its name is known by it" do
+    assert Doppelgang.Card.get("Guan Yu's 1,000-Li March").types == [:sorcery]
+  end
 end

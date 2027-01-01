@@ -2774,7 +2774,7 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [{:divide, left} | _], _}} = s) do
     spell = spell(s, id)
     from = Target.divided_from(spell)
-    after_this = length(spell.targets) - from - length(spell.division) - 1
+    after_this = undivided(spell) - 1
     options = for n <- 1..(left - after_this)//1, do: {:divide, n}
 
     %Decision{
@@ -5312,13 +5312,12 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(%State{pending: {:casting, p, id, [{:divide, left} | rest], cost}} = s, {:divide, n}) do
-    s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [n]})
-    spell = spell(s, id)
+    s = State.update_spell(s, id, &divide(&1, [n]))
 
-    if length(spell.division) == length(spell.targets) - Target.divided_from(spell) - 1,
+    if undivided(spell(s, id)) == 1,
       do:
         s
-        |> State.update_spell(id, &%{&1 | division: &1.division ++ [left - n]})
+        |> State.update_spell(id, &divide(&1, [left - n]))
         |> continue(p, id, rest, cost),
       else: continue(s, p, id, [{:divide, left - n} | rest], cost)
   end
@@ -5614,6 +5613,19 @@ defmodule Doppelgang.Casting do
 
   defp target_meets?(_s, _target, _requirement, _p), do: false
 
+  # Shares of the next targets, and none for those not chosen after them ("up to").
+  defp divide(spell, shares) do
+    division = (spell.division || []) ++ shares
+    none = spell |> undecided(division) |> Enum.take_while(&is_nil/1) |> Enum.map(fn _ -> 0 end)
+    %{spell | division: division ++ none}
+  end
+
+  # How many targets have no share yet.
+  defp undivided(spell), do: spell |> undecided(spell.division) |> Enum.count(& &1)
+
+  defp undecided(spell, division),
+    do: Enum.drop(spell.targets, Target.divided_from(spell) + length(division))
+
   @doc """
   601.2d: "distribute two +1/+1 counters among one or two target creatures": what's divided among
   the targets once they're chosen, `[{:share, n}]`, or `[]`.
@@ -5667,9 +5679,9 @@ defmodule Doppelgang.Casting do
   def continue(s, p, id, [{:share, n} | rest], cost) do
     targets = spell(s, id).targets
 
-    if Enum.count(targets, & &1) == length(targets) and length(targets) > 1 do
+    if Enum.count(targets, & &1) > 1 do
       s
-      |> State.update_spell(id, &%{&1 | division: []})
+      |> State.update_spell(id, &divide(&1, []))
       |> continue(p, id, [{:divide, n} | rest], cost)
     else
       # The one there is gets them all.

@@ -3474,6 +3474,19 @@ defmodule Doppelgang.Resolution do
       else: Condition.holds?(s, condition, spell.controller, spell)
   end
 
+  # "If it's renowned", "if its power is 4 or greater" in an instant or sorcery: the permanent it
+  # targets first, as the spell itself is no such thing.
+  defp holds?(s, %{ability: nil, card: %{types: types}} = spell, {:source_is, state} = condition)
+       when is_tuple(state) or state in [:renowned, :monstrous, :suspected, :attacked] do
+    target =
+      Enum.find_value(spell.targets, &with({:permanent, id} <- &1, do: id, else: (_ -> nil)))
+
+    if Enum.any?(types, &(&1 in [:instant, :sorcery])) and target != nil and
+         not match?({:cast_from, _}, state),
+       do: source_holds?(s, spell, target, condition),
+       else: Condition.holds?(s, condition, spell.controller, spell)
+  end
+
   defp holds?(s, spell, condition),
     do: Condition.holds?(s, condition, spell.controller, spell)
 

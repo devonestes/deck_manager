@@ -605,7 +605,7 @@ defmodule Doppelgang.Oracle do
         do: String.replace(text, ~r/\b([Tt])he chosen creature\b/, "\\1he creature chosen for ~"),
         else: text
 
-    text = text |> die_table() |> modes_instead() |> String.replace("1,000", "1000")
+    text = text |> die_table() |> modes_instead() |> String.replace(~r/1,000(?!-)/, "1000")
 
     # 614.12: with two players there's one opponent to choose.
     text =
@@ -17963,7 +17963,7 @@ defmodule Doppelgang.Oracle do
           # "Target creature gets +X/+0, where X is its power": the creature last mentioned.
           where =
             cond do
-              text == "its power" and is_integer(ctx.it) ->
+              text == "its power" and is_integer(ctx.it) and not player_target?(ctx, ctx.it) ->
                 {:power, ctx.it}
 
               # (Not the one sacrificed: that's said of something destroyed.)
@@ -17974,7 +17974,7 @@ defmodule Doppelgang.Oracle do
               # "Put X counters on it, where X is its power": the creature that triggered it.
               text == "its power" and
                   (ctx.it in [:subject, :subject_card] or
-                     (ctx.it == :token and
+                     ((ctx.it == :token or is_integer(ctx.it)) and
                         Map.get(overrides, :it) in [:subject, :subject_card]) or
                      Enum.any?(ctx.effects, &match?({:put_counters, _, _, :subject}, &1))) ->
                 {:power, :subject}
@@ -29764,8 +29764,13 @@ defmodule Doppelgang.Oracle do
         {:quantity, :source_mana_value} when is_integer(ctx.it) ->
           {:amount, {:mana_value, ctx.it}}
 
+        # (A player has none: the creature they sacrificed.)
         {:quantity, :source_power} when is_integer(ctx.it) ->
-          {:amount, {:power, ctx.it}}
+          cond do
+            not player_target?(ctx, ctx.it) -> {:amount, {:power, ctx.it}}
+            inspect(ctx.effects) =~ "{:sacrifice" -> {:amount, {:measure, :power, :sacrificed}}
+            true -> throw({:unsupported, "the power of a player"})
+          end
 
         {:quantity, {:mana_value, :that_card}} ->
           that_card_mana_value(ctx) && {:amount, that_card_mana_value(ctx)}
