@@ -1356,7 +1356,7 @@ defmodule Doppelgang.Casting do
 
     not (x? and prohibited?(s, p, card, 0, from) and not prohibited?(s, p, card, 0)) and
       (x? or not prohibited?(s, p, card, 0, from)) and
-      can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+      helped_pay?(s, p, card, with_x_costs(costs, 0), object.id, with_x(mana, 0)) and
       beheld_spared?(s, p, object, costs, mana) and
       convoke_spared?(s, p, object, costs, mana) and
       case mode_choices(s, p, card) do
@@ -1821,7 +1821,7 @@ defmodule Doppelgang.Casting do
     # (What each target takes off, too, is known once they're counted below.)
     {_, per_target} = TargetCost.per_target(s, p)
     less = Enum.sum(for {:less, n} <- mana, do: n) + 20 * per_target
-    helping = if card.waterbend, do: length(convokers(s, p, [:waterbend])), else: 0
+    helping = length(convokers(s, p, card_tap_kinds(s, p, card)))
 
     makes =
       pool + helping + Mana.most(Mana.units(paying, p)) + length(State.player(s, p).graveyard)
@@ -2805,18 +2805,16 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     card = spell(s, id).card
     s = Mana.spending(s, spell(s, id))
+    kinds = tap_kinds(s, spell(s, id), card)
 
     # "You can't spend mana to cast this spell."
     steps =
       if :no_mana_to_cast in card.keywords,
         do: [],
         else:
-          Mana.payment_options(
-            s,
-            p,
-            cost,
-            &delved(s, p, card, &1, tap_kinds(s, spell(s, id), card))
-          )
+          s
+          |> helping(p, kinds)
+          |> Mana.payment_options(p, cost, &delved(s, p, card, &1, kinds))
 
     # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid (with the life
     # left, for sources that cost life).
@@ -2833,8 +2831,6 @@ defmodule Doppelgang.Casting do
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice. Tapped so, one that makes mana of its own makes none.
-    kinds = tap_kinds(s, spell(s, id), card)
-
     convoke =
       if kinds != [],
         do:
@@ -2953,14 +2949,7 @@ defmodule Doppelgang.Casting do
       for {alternative, i} <- Enum.with_index(alternatives(s, p, card, spell.id)),
           {extra_mana, other} = split(alternative),
           affordable?(s, p, card, with_x(mana ++ extra_mana, 0)),
-          can_pay?(
-            s,
-            p,
-            other ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, card, with_x(mana ++ extra_mana, 0))
-          ),
+          helped_pay?(s, p, card, other ++ costs, spell.id, with_x(mana ++ extra_mana, 0)),
           kicks_with_targets?(s, p, card, spell.id, alternative != []),
           # With some X that it leaves targets for.
           :X not in mana or
@@ -2987,14 +2976,7 @@ defmodule Doppelgang.Casting do
       for k <- waterbend_amount(card)..0//-1,
           rest = mana ++ waterbend_mana(card, k),
           affordable?(s, p, card, with_x(rest, 0)),
-          can_pay?(
-            s,
-            p,
-            waterbend_taps(card, k) ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, card, with_x(rest, 0))
-          ),
+          helped_pay?(s, p, card, waterbend_taps(card, k) ++ costs, spell.id, with_x(rest, 0)),
           do: {:waterbend, k}
 
     {:waterbend, options ++ [:no_waterbend]}
@@ -3050,14 +3032,8 @@ defmodule Doppelgang.Casting do
         most..0//-1,
         0,
         fn k ->
-          can_pay?(
-            s,
-            p,
-            List.duplicate({:sacrifice_a, requirement}, k) ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, spell.card, with_x(mana, 0))
-          )
+          sacrificed = List.duplicate({:sacrifice_a, requirement}, k)
+          helped_pay?(s, p, spell.card, sacrificed ++ costs, spell.id, with_x(mana, 0))
         end
       )
 
@@ -3221,8 +3197,7 @@ defmodule Doppelgang.Casting do
         affordable?(s, p, card, with_x(mana ++ more, 0))
 
       {more, others} ->
-        mana = delved(s, p, card, with_x(mana ++ more, 0))
-        can_pay?(s, p, others ++ costs, nil, id, mana)
+        helped_pay?(s, p, card, others ++ costs, id, with_x(mana ++ more, 0))
     end
   end
 
@@ -3329,53 +3304,86 @@ defmodule Doppelgang.Casting do
 
   defp payable?(s, p, card, cost) do
     s = Mana.spending(s, to_cast(s, p, card))
-
-    if :no_mana_to_cast in card.keywords,
-      do: delved(s, p, card, cost) == [],
-      else: Mana.affordable?(s, p, delved(s, p, card, cost))
+    left_payable?(s, p, card, cost, card_tap_kinds(s, p, card))
   end
 
   # Whether what's left of a cost being paid can be, `s` being the state as it's paid
   # (`Mana.spending/2`).
   defp left_payable?(s, p, card, left, kinds) do
-    left = delved(s, p, card, left, kinds)
+    {s, left} = helped(s, p, card, left, kinds)
     left == [] or (:no_mana_to_cast not in card.keywords and Mana.affordable?(s, p, left))
   end
 
-  # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
-  # What's left to pay with mana once delve and convoke have paid what they could (an
-  # estimate for checking a cost is payable: convoke counts only creatures that don't
-  # make mana, so nothing is counted twice).
-  defp delved(s, p, card, cost, kinds \\ nil) do
-    kinds = if kinds == nil, do: card_tap_kinds(s, p, card), else: kinds
+  # Whether these other costs can be paid, and the mana with what else may pay for it.
+  defp helped_pay?(s, p, card, costs, id, mana) do
+    {s, mana} = helped(s, p, card, mana, card_tap_kinds(s, p, card))
+    can_pay?(s, p, costs, nil, id, mana)
+  end
 
+  # The state and the cost as mana pays it, with what else may pay: the creatures that convoke are
+  # among its mana's sources (`State.helping`), unless no mana can be spent to cast the spell:
+  # then nothing's left of a cost that they can pay without any.
+  defp helped(s, p, card, cost, kinds) do
+    cost = delved(s, p, card, cost, kinds)
+    helping = helping(s, p, kinds)
+
+    if :no_mana_to_cast in card.keywords,
+      do: {s, if(Mana.payable?(%{}, helping.helping, cost), do: [], else: cost)},
+      else: {helping, cost}
+  end
+
+  # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
+  # What's left of `cost` once delve and waterbend have paid what they could of what's generic.
+  defp delved(s, p, card, cost, kinds) do
     cost =
       if delves?(s, p, card),
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if kinds != [],
-      do: convoked(s, p, cost, :no_mana_to_cast in card.keywords, kinds),
-      else: cost
+    waterbent(s, p, cost, kinds)
   end
 
   @doc """
-  What's left of `cost` once the untapped creatures (and artifacts, for improvise) that make
-  no mana (so nothing is counted twice) have paid what they could, an estimate for checking
-  it can be paid; with `no_mana?`, every one of them does.
+  What's left of `cost` once the untapped artifacts and creatures that make no mana have paid what
+  waterbend lets them (701.67), if it's among `kinds`.
   """
-  def convoked(s, p, cost, no_mana?, kinds \\ [:convoke]) do
-    sources = if no_mana?, do: [], else: for({id, _, _} <- Mana.sources(s, p), do: id)
+  def waterbent(s, p, cost, kinds) do
+    case waterbend_keeps(kinds) do
+      nil ->
+        cost
 
-    s
-    |> convokers(p, kinds)
-    |> Enum.reject(&(&1.id in sources))
-    |> Enum.reduce(cost, fn o, cost ->
-      case convoke_ways(s, cost, o, kinds) do
-        [{_, left} | _] -> left
-        [] -> cost
-      end
-    end)
+      keep ->
+        sources = for {id, _, _} <- Mana.sources(s, p), do: id
+        others = Enum.count(convokers(s, p, kinds), &(&1.id not in sources))
+        generic = Enum.sum(for n <- cost, is_integer(n), do: n)
+        Mana.reduce_generic(cost, min(others, max(generic - keep, 0)))
+    end
+  end
+
+  @doc """
+  The state as a cost is paid that untapped creatures (702.51a) or artifacts (702.126a) may be
+  tapped for, as `kinds` says: each of them, in `State.helping`, can pay for one mana of its
+  colours or for a generic one.
+  """
+  def helping(s, _p, []), do: s
+
+  def helping(s, p, kinds) do
+    helping =
+      if :convoke in kinds or :improvise in kinds,
+        do:
+          for(
+            o <- convokers(s, p, kinds),
+            do: {o.id, [:tapped | convoke_colours(s, o, kinds)], :only}
+          ),
+        else: []
+
+    %{s | helping: helping}
+  end
+
+  defp convoke_colours(s, o, kinds) do
+    if :convoke in kinds and Characteristics.creature?(s, o),
+      do: Characteristics.colours(s, o),
+      else: []
   end
 
   # The ways tapping it can pay for something and leave a rest that can still be paid (tapped so, it
@@ -3491,10 +3499,7 @@ defmodule Doppelgang.Casting do
   # paying {1} (whatever pays the coloured one pays generic), so {1} is offered only when it
   # can pay nothing coloured.
   defp convoke_ways(s, cost, o, kinds) do
-    colours =
-      if :convoke in kinds and Characteristics.creature?(s, o),
-        do: Characteristics.colours(s, o),
-        else: []
+    colours = convoke_colours(s, o, kinds)
 
     coloured =
       for symbol <- Enum.uniq(cost),
@@ -4580,7 +4585,7 @@ defmodule Doppelgang.Casting do
           mana = with_x(mana, 0)
           copy_costs = copy_cost(s, spell(s, id), keyword)
 
-          can_pay?(s, p, copy_costs ++ costs, nil, id, delved(s, p, card, mana)) and
+          helped_pay?(s, p, card, copy_costs ++ costs, id, mana) and
             can_pay?(s, p, copy_costs, nil, id, mana)
 
         :additional ->
@@ -4590,14 +4595,7 @@ defmodule Doppelgang.Casting do
           true
 
         :bargain ->
-          can_pay?(
-            s,
-            p,
-            [{:sacrifice_a, @bargain} | costs],
-            nil,
-            nil,
-            delved(s, p, card, with_x(mana, 0))
-          )
+          helped_pay?(s, p, card, [{:sacrifice_a, @bargain} | costs], nil, with_x(mana, 0))
 
         :replicate when is_tuple(card.replicate) ->
           State.player(s, p).energy >= elem(card.replicate, 1)
@@ -5770,7 +5768,7 @@ defmodule Doppelgang.Casting do
 
   # 701.9b: "discard a card at random".
   defp pay_cost(s, p, id, [{:cost, :discard_random, n} | rest], cost),
-    do: s |> Activation.discard_random(p, n) |> continue(p, id, rest, cost)
+    do: s |> State.discard_random(p, n) |> continue(p, id, rest, cost)
 
   # 701.57.
   defp pay_cost(s, p, id, [{:cost, :forages, _} | rest], cost),

@@ -1493,7 +1493,31 @@ defmodule Doppelgang.Mana do
     end
   end
 
-  defp compute_units(s, p), do: permanents_units(s, p) ++ life_units(s, p)
+  defp compute_units(s, p),
+    do: s |> permanents_units(p) |> with_helping(s) |> Kernel.++(life_units(s, p))
+
+  # What may be tapped to pay rather than for mana (`State.helping`) is a unit too, if it makes no
+  # mana; if it makes one, that one may be of its colours as well.
+  defp with_helping(units, %{helping: []}), do: units
+
+  defp with_helping(units, s) do
+    for {id, colours, :only} = help <- s.helping,
+        match?(%{tapped: false}, State.permanent(s, id)),
+        reduce: units do
+      units ->
+        case Enum.split_with(units, &(elem(&1, 0) == id)) do
+          {[], others} ->
+            [help | others]
+
+          {[{_, made}], others} ->
+            # (`:tapped` is for none of its own.)
+            [{id, Enum.uniq(made ++ tl(colours))} | others]
+
+          _ ->
+            units
+        end
+    end
+  end
 
   # "You may pay 1 life. If you do, add {C}" (`State.player_has?/3` `:life_for_mana`), as often as
   # leaves them alive, whatever life their permanents' mana costs.
