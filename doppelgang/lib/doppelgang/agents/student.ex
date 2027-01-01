@@ -121,6 +121,35 @@ defmodule Doppelgang.Agents.Student do
 
   def predict(_model, _piece, _view, _choice, _prior?), do: nil
 
+  # Kinds of choice the networks came to be asked about later, and the input that is on for them.
+  @later_kinds %{
+    tap_cost: "is_tap_cost",
+    pay: "is_payment",
+    pay_unless: "is_payment",
+    order_triggers: "is_order",
+    order_top: "is_order",
+    order_bottom: "is_order",
+    assign_damage: "is_damage",
+    divide: "is_divided"
+  }
+  @later_places Map.new(@later_kinds, fn {kind, name} ->
+                  {kind, Enum.find_index(@names, &(&1 == name))}
+                end)
+
+  @doc """
+  Whether the network for `piece` has had lessons of this kind of choice: one that came later isn't known to a network
+  that never read the input that tells it. What it would say of the options then is said of something else.
+  """
+  def taught?(%{student: %{} = student}, piece, kind) do
+    case {Map.get(student, piece), Map.get(@later_places, kind)} do
+      {nil, _} -> false
+      {_net, nil} -> true
+      {net, at} -> Doppelgang.Net.width(net) > at and Doppelgang.Net.reads?(net, at)
+    end
+  end
+
+  def taught?(_model, _piece, _kind), do: false
+
   @doc """
   Features of the position and an option: what the option's card or permanent is (mana value,
   size, type, whose), whether it is the rules' choice, and the position's turn, life, hand,

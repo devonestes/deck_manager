@@ -10,7 +10,7 @@ defmodule Doppelgang.Agents.Learn do
 
   Each option looked into is imagined from the current position, as `Doppelgang.Agents.Consider` does (played on by the
   rules, judged by the value network), `student_weight:` times how much better the deck's option network likes it
-  than the others is added (`Doppelgang.Agents.Student`), and it replaces the prior when the sum beats the prior's by
+  than the others is added (`Doppelgang.Agents.Student`; not while it has had no lesson of this kind of choice), and it replaces the prior when the sum beats the prior's by
   `learn_margin:` (default 0.02, in chance of winning; casting and passing use `consider_margin:`). What can't be
   imagined is left to the network alone. `Doppelgang.Agents.Perturb` explores the close calls, and training changes them.
 
@@ -27,15 +27,10 @@ defmodule Doppelgang.Agents.Learn do
   def on?(%{learn: pieces}, piece) when is_list(pieces), do: piece in pieces
   def on?(_config, _piece), do: false
 
-  # For tests in games only, until each has been measured: the parts of the new ways that are on.
-  @doc false
-  def part?(%{parts: :all}, _part), do: true
-  def part?(%{parts: parts}, part), do: part in parts
-
   @doc """
   What to do with priority: the best of the legal plays and passing (`choice` is the rules'). Mana abilities are not
   among them: what to tap is asked when something is paid for. `looks:` (default 6) plays are looked into in the moments
-  `consider_steps:` names, and `looks_aside:` (default 2) in any other.
+  `consider_steps:` names, and `looks_aside:` (default 1) in any other.
 
   With an ability that readies its own permanent for combat on offer at the last moment before the attack or the blocks
   (`Ready.window/2`: crew, saddle), everything is played out through the combat it is for, such an ability with
@@ -47,11 +42,10 @@ defmodule Doppelgang.Agents.Learn do
     with true <- on?(config, :priority),
          true <- config.deck != nil and config.opponent_deck != nil,
          main? = Consider.window?(view, config.consider_steps),
-         [_ | _] = plays <- allowed(view, options, main?, config),
-         false <- land?(prior) and not part?(config, :lands) do
+         [_ | _] = plays <- Consider.plays(view, options) do
       view = Map.put(view, :asked, %{kind: :priority})
       plays = view |> Chooser.distinct([prior | plays]) |> List.delete(:pass)
-      n = if main?, do: Map.get(config, :looks, 6), else: Map.get(config, :looks_aside, 2)
+      n = if main?, do: Map.get(config, :looks, 6), else: Map.get(config, :looks_aside, 1)
       candidates = Enum.uniq([prior, :pass | drawn(view, plays, prior, n, config, :priority)])
       cost = fn c -> -Ready.cost(view, c, config) end
 
@@ -69,26 +63,9 @@ defmodule Doppelgang.Agents.Learn do
     end
   end
 
-  defp allowed(view, options, main?, config) do
-    plays = Consider.plays(view, options)
-    plays = if part?(config, :lands), do: plays, else: Enum.reject(plays, &land?/1)
-    if main? or part?(config, :aside), do: plays, else: Ready.window(view, options)
-  end
-
-  defp land?(play),
-    do:
-      is_tuple(play) and
-        elem(play, 0) in [
-          :play_land,
-          :play_land_back,
-          :play_exiled_land,
-          :play_library_land,
-          :play_graveyard_land
-        ]
-
   # Who plays on in an imagined game does what the rules would, so a course is given what it leaves open, each
   # worth the best of it: after a play that takes nothing away (a land drop) the plays there are then, the `follows:`
-  # (default 4) looked into and passing; and where plays are not usually looked for, passing with each of them made at the next
+  # (default 3) looked into and passing; and where plays are not usually looked for, passing with each of them made at the next
   # moment they are. Otherwise a play would seem good because the rules would not make it later.
   defp with_rest(view, candidates, main?, config, lines) do
     free =
@@ -97,7 +74,7 @@ defmodule Doppelgang.Agents.Learn do
         plays = Chooser.distinct(then, Consider.plays(then, options))
 
         {play,
-         drawn(then, plays, play, Map.get(config, :follows, 4), config, :priority) ++ [:pass]}
+         drawn(then, plays, play, Map.get(config, :follows, 3), config, :priority) ++ [:pass]}
       end
 
     later = if main?, do: [], else: for(c <- candidates, c != :pass, do: [:pass, {:then_play, c}])
@@ -148,7 +125,6 @@ defmodule Doppelgang.Agents.Learn do
     piece = if kind in @own, do: kind, else: :choice
 
     with true <- config.deck != nil and config.opponent_deck != nil and on?(config, piece),
-         true <- kind != :pay or part?(config, :paying),
          options = Chooser.distinct(view, [choice | options]),
          Tally.weighed(1, 1, :only),
          [_, _ | _] <- options do
@@ -161,14 +137,18 @@ defmodule Doppelgang.Agents.Learn do
       Tally.weighed(length(candidates), length(options), :looked)
 
       # Paying is asked a mana at a time, and looking ahead told the sources apart no better than the rules do, at twice
-      # the time a game takes: there the networks alone weigh the options.
-      lines = if kind == :pay, do: fn _ -> [] end, else: &[[&1]]
+      # the time a game takes: there the networks alone weigh the options, and of the many payments of a game only some
+      # (`explore_paying:`) are varied and remembered, as lessons.
+      paying? = kind == :pay
+      varied? = not paying? or explored?(view, config)
+      lines = if paying?, do: fn _ -> [] end, else: &[[&1]]
+      config = if varied?, do: config, else: %{config | perturb: 0.0}
       margin = config.learn_margin
 
       best =
         pick(view, candidates, choice, margin, config, salt(piece), horizon, piece, bonus, lines)
 
-      if piece == :choice,
+      if piece == :choice and varied?,
         do: Student.remember(tag(config, :choice), view, best, choice, config)
 
       best
@@ -178,6 +158,11 @@ defmodule Doppelgang.Agents.Learn do
   end
 
   def other(_view, _decision, choice, _config), do: choice
+
+  defp explored?(view, config) do
+    key = {view.turn, view.next_id, view.player, view.mana}
+    :erlang.phash2(key, 1000) < 1000 * Map.get(config, :explore_paying, 0.1)
+  end
 
   defp asked(%{} = context), do: context
   defp asked(_context), do: %{}
@@ -211,7 +196,12 @@ defmodule Doppelgang.Agents.Learn do
       if List.keymember?(scored, prior, 0) do
         scored
       else
-        Tally.weighed(length(candidates), length(candidates), :liked)
+        who =
+          if Student.taught?(config.consider_model, piece, asked_kind(view)),
+            do: :liked,
+            else: :start
+
+        Tally.weighed(length(candidates), length(candidates), who)
         for c <- candidates, do: {c, 0.5 + bonus.(c)}
       end
 
@@ -258,6 +248,7 @@ defmodule Doppelgang.Agents.Learn do
     model = config.consider_model
 
     with true <- weight > 0 and is_map(model) and scored != [],
+         true <- Student.taught?(model, piece, asked_kind(view)),
          preds = for({c, _} <- scored, do: Student.predict(model, piece, view, c, c == prior)),
          true <- Enum.all?(preds, &is_number/1) do
       mean = Enum.sum(preds) / length(preds)
@@ -267,6 +258,8 @@ defmodule Doppelgang.Agents.Learn do
       _ -> scored
     end
   end
+
+  defp asked_kind(view), do: view |> Map.get(:asked, %{}) |> Map.get(:kind)
 
   # Trading up on mana (`trade_up:`, default 0 = off): a target worth more mana than the one
   # next to it gains `trade_up` per point of mana value (at most 6) when it's an opponent's

@@ -4,7 +4,8 @@ defmodule Doppelgang.Agents.Tally do
   counter in an ETS table for every combination, no more.
 
   `who` is `:only` (one legal option), `:looked` (options were imagined and judged), `:liked` (only the option networks
-  judged, nothing could be imagined), `:planned` (a piece of an attack or a block chosen as a whole before), `:hands`
+  judged, nothing was imagined), `:start` (as `:liked`, by networks that have had no lesson of that kind of choice yet: the
+  rules' proposal stands), `:planned` (a piece of an attack or a block chosen as a whole before), `:hands`
   (the network for opening hands), or `:rule` (a fixed rule alone).
   """
 

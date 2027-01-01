@@ -188,9 +188,10 @@ defmodule Doppelgang.Agents.Rules do
       perturb_seed: Keyword.get(opts, :perturb_seed, 0),
       perturb_mode: Keyword.get(opts, :perturb_mode, :one),
       learn: Keyword.get(opts, :learn, false),
-      parts: Keyword.get(opts, :parts, :all),
       looks: Keyword.get(opts, :looks, 6),
-      looks_aside: Keyword.get(opts, :looks_aside, 2),
+      looks_aside: Keyword.get(opts, :looks_aside, 1),
+      follows: Keyword.get(opts, :follows, 3),
+      explore_paying: Keyword.get(opts, :explore_paying, 0.1),
       choices_looked: Keyword.get(opts, :choices_looked, 6),
       choice_horizon: Keyword.get(opts, :choice_horizon),
       hand_value: Keyword.get(opts, :hand_value, false),
@@ -1419,16 +1420,11 @@ defmodule Doppelgang.Agents.Rules do
     options = held_back(view, options, config)
 
     # What the rules hold back or would do first is their proposal; a learned bot weighs all there is (`all`).
-    cond do
-      not Learn.on?(config, :priority) ->
-        survive(view, options, config)
-
-      Learn.part?(config, :tactics) ->
-        proposed = usual(view, options, %{config | consider: false, outcome: false})
-        Learn.priority(view, all, proposed, config)
-
-      true ->
-        survive(view, options, config)
+    if Learn.on?(config, :priority) do
+      proposed = usual(view, options, %{config | consider: false, outcome: false})
+      Learn.priority(view, all, proposed, config)
+    else
+      survive(view, options, config)
     end
   end
 
@@ -2046,19 +2042,8 @@ defmodule Doppelgang.Agents.Rules do
     end
   end
 
-  defp usual(view, options, config) do
-    with nil <- Tactics.priority(view, options, config) do
-      if Learn.on?(config, :priority) and config.consider,
-        do:
-          Learn.priority(
-            view,
-            options,
-            rules_priority(view, options, %{config | consider: false}),
-            config
-          ),
-        else: rules_priority(view, options, config)
-    end
-  end
+  defp usual(view, options, config),
+    do: Tactics.priority(view, options, config) || rules_priority(view, options, config)
 
   defp survive_plain(view, options, plain, choice, tries) do
     cond do

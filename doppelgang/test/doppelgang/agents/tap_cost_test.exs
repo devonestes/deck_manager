@@ -7,12 +7,13 @@ defmodule Doppelgang.Agents.TapCostTest do
 
   @deck Enum.flat_map(1..20, fn _ -> ["Forest", "Grizzly Bears"] end)
 
-  # A value model that finds every position alike, and a network for choices that likes power.
-  defp likes_power do
+  # A value model that finds every position alike, and a network for choices that likes power; `taught?` if it has had
+  # lessons of whom to tap.
+  defp likes_power(taught?) do
     nets = Student.widen(%{})
     net = Doppelgang.Net.unpack(nets.choice)
-    at = Enum.find_index(Student.names(), &(&1 == "power"))
-    row = List.replace_at(List.duplicate(0.0, length(Student.names())), at, 1.0)
+    reads = %{"power" => 1.0, "is_tap_cost" => if(taught?, do: 0.1, else: 0.0)}
+    row = for name <- Student.names(), do: Map.get(reads, name, 0.0)
     net = Doppelgang.Net.pack(%{net | w1: [row | tl(net.w1)], w2: [5.0 | tl(net.w2)]})
     %{columns: [0], mean: [0.0], sd: [1.0], weights: [0.0, 0.0], student: %{nets | choice: net}}
   end
@@ -37,12 +38,16 @@ defmodule Doppelgang.Agents.TapCostTest do
         learn: true,
         play_horizon: :their_turn,
         student_weight: 0.3,
-        consider_model: likes_power()
+        consider_model: likes_power(true)
       )
 
     view = Doppelgang.view(s, me)
     assert {:tap, ^wall} = elem(Rules.choose(view, decision(s), %{config | learn: false}), 0)
     # (The imagined rest of the turn is the same: the rules station again with whoever is left.)
     assert {:tap, ^big} = elem(Rules.choose(view, decision(s), config), 0)
+
+    # Before its first lesson of the kind, what it would say is no reason to leave the rules' choice.
+    new = %{config | consider_model: likes_power(false)}
+    assert {:tap, ^wall} = elem(Rules.choose(view, decision(s), new), 0)
   end
 end
