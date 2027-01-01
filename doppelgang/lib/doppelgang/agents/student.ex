@@ -15,7 +15,7 @@ defmodule Doppelgang.Agents.Student do
   """
 
   alias Doppelgang.{Card, Characteristics, NetSizes, Synergy, Traits, Worth}
-  alias Doppelgang.Agents.Ready
+  alias Doppelgang.Agents.{Option, Ready}
   alias Doppelgang.Value.MLP
 
   @table :doppelgang_teacher
@@ -53,7 +53,12 @@ defmodule Doppelgang.Agents.Student do
               this_kind_has_won nothing_has_won over_doing_nothing) ++
            Enum.map(Traits.keywords(), &"option has: #{&1}") ++
            ~w(readies_it ready_already ready_power ready_toughness ready_cost ready_taps_power
-              ready_taps_fighters ready_can_fight before_attackers before_blocks)
+              ready_taps_fighters ready_can_fight before_attackers before_blocks) ++
+           ~w(number second_number all_numbers names_objects more_objects more_worth more_mana_value more_lands
+              more_power more_mine more_theirs away_objects away_worth away_mana_value away_lands
+              at_me at_them on_the_stack modes_taken asked_worth asked_mana_value asked_is_creature
+              asked_is_removal asked_draws power_needed power_named power_short power_over named_could_fight
+              is_tap_cost is_payment is_order is_damage is_divided)
 
   @no_keywords List.duplicate(0.0, length(Traits.keywords()))
 
@@ -289,7 +294,7 @@ defmodule Doppelgang.Agents.Student do
       together(view, obj, on?, hand) ++
       follows(view, {obj, traits}, on?, {me, opp}, hand, deck, {mine, theirs}) ++
       kind(view, choice, {obj, traits}, me) ++
-      has(view, obj, traits, on?) ++ ready(view, choice, me)
+      has(view, obj, traits, on?) ++ ready(view, choice, me) ++ whole(view, choice)
   end
 
   # An option that readies its own permanent for combat (crew, saddle, a land that becomes a creature,
@@ -334,6 +339,74 @@ defmodule Doppelgang.Agents.Student do
       end
 
     own ++ Enum.map(steps, &b/1)
+  end
+
+  # The whole of an option, where the inputs above know only the first object it names: its numbers, the other objects
+  # (the rest of what is taken or kept, and what is sent away), whom it is aimed at, and what asks for the choice
+  # (`view.asked`: the decision's kind and context).
+  defp whole(view, choice) do
+    me = view.player
+    groups = Option.groups(choice)
+    {first, rest} = Enum.split(List.first(groups) || [], 1)
+    see = fn ids -> for id <- ids, o = Option.find(view, id), do: o end
+    {more, away} = {see.(rest), see.(groups |> Enum.drop(1) |> Enum.concat())}
+    named = see.(first) ++ more
+    sum = fn list, of -> list |> Enum.map(of) |> Enum.sum() end
+    worth = &Worth.of(view, &1.owner, &1.card.name)
+    value = &Card.mana_value(&1.card)
+    lands = fn list -> Enum.count(list, &Card.land?(&1.card)) end
+    power = &max(Characteristics.power(view, &1) || 0, 0)
+
+    numbers = Option.numbers(choice)
+    modes = if match?({:modes, _}, choice), do: length(numbers), else: 0
+    at = Option.player(choice)
+
+    asked = Map.get(view, :asked, %{})
+    asker = Option.find(view, asked[:spell] || asked[:ability] || asked[:source])
+    does = asker && Traits.of(asker.card)
+    need = with n when is_integer(n) <- asked[:crew], do: n, else: (_ -> 0)
+    strength = sum.(named, power)
+    kind = asked[:kind]
+
+    Enum.map(
+      [
+        Enum.at(numbers, 0, 0) / 10,
+        Enum.at(numbers, 1, 0) / 10,
+        Enum.sum(numbers) / 10,
+        named != [],
+        length(more) / 3,
+        sum.(more, worth),
+        sum.(more, value) / 6,
+        lands.(more) / 3,
+        sum.(more, power) / 6,
+        Enum.count(named, &(&1.controller == me)) / 3,
+        Enum.count(named, &(&1.controller not in [me, nil])) / 3,
+        length(away) / 3,
+        sum.(away, worth),
+        sum.(away, value) / 6,
+        lands.(away) / 3,
+        at == me,
+        at != nil and at != me,
+        match?({:target, {:spell, _}}, choice),
+        modes / 3,
+        if(asker, do: worth.(asker), else: 0.0),
+        if(asker, do: value.(asker) / 6, else: 0.0),
+        does != nil and does.creature,
+        does != nil and does.removal,
+        does != nil and does.draws,
+        need / 6,
+        if(need > 0, do: strength / 6, else: 0.0),
+        max(need - strength, 0) / 6,
+        if(need > 0, do: max(strength - need, 0) / 6, else: 0.0),
+        kind == :tap_cost and Enum.any?(named, &(not &1.summoning_sick and not &1.tapped)),
+        kind == :tap_cost,
+        kind in [:pay, :pay_unless, :mana],
+        kind in [:order_triggers, :order_top, :order_bottom, :scry, :surveil],
+        kind == :assign_damage,
+        kind == :divide or Map.has_key?(asked, :divided)
+      ],
+      &number/1
+    )
   end
 
   # What the option's card adds to our board and hand, and how much of its own side's synergy hangs on it: which
@@ -568,37 +641,7 @@ defmodule Doppelgang.Agents.Student do
   defp b(true), do: 1.0
   defp b(_), do: 0.0
 
-  defp object(view, choice) do
-    zones =
-      view.hand ++
-        view.battlefield ++ view.players[view.player].graveyard ++ Map.get(view, :shown, [])
-
-    case choice do
-      {:target, {:permanent, id}} ->
-        find(zones, id)
-
-      {:activate, id, _} ->
-        find(zones, id)
-
-      {kind, id} when kind in [:discard, :cast, :flashback] ->
-        find(zones, id)
-
-      {:cast_with, id, _} ->
-        find(zones, id)
-
-      {:take, [id | _]} ->
-        find(zones, id)
-
-      # Of another choice: whatever object its option names. (A number X is no id: those are of shown objects or big.)
-      {kind, id} when is_integer(id) and kind not in [:x, :times] ->
-        if Map.get(view, :deciding), do: find(zones, id)
-
-      _ ->
-        nil
-    end
-  end
-
-  defp find(zones, id), do: Enum.find(zones, &(&1.id == id))
+  defp object(view, choice), do: Option.object(view, choice)
 
   @doc """
   One network per kind of choice from `rows`, `{piece, features, value}` or `{piece, features, value, held}`, those kinds
