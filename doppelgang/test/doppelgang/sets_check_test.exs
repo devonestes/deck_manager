@@ -175,6 +175,17 @@ defmodule Doppelgang.SetsCheckTest do
     assert graveyard(s, them) == ["Grizzly Bears"]
   end
 
+  test "a kicked spell deals the damage itself, to another target" do
+    {s, me, them, _} = ready([], 6)
+    s = play(s, me, "Aggressive Sabotage", [:kick, {:additional, 0}, at_player(them)])
+    assert life(s, them) == 17
+
+    for name <- ["Aggressive Sabotage", "Jilt", "Magma Burst"],
+        do: refute(inspect(Card.get(name).spell) =~ "dealt_by", name)
+
+    assert [_, {:related, :different, 0, _}] = Card.get("Magma Burst").spell.kicked_targets
+  end
+
   defp play_to_targets(s, me, name) do
     {id, s} = give(s, me, name)
     s |> act!({:cast, id}) |> asked(:target)

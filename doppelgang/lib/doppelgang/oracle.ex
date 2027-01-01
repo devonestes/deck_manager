@@ -22942,6 +22942,11 @@ defmodule Doppelgang.Oracle do
   # effect before.
   defp conditional(ctx, condition, then) do
     condition = of_others(condition, ctx)
+    # "If this spell was kicked, it deals 3 damage": the spell does, not its target.
+    spell? =
+      condition in [:kicked, :bargained] and then =~ ~r/^it deals \d+ damage to (?!.* instead$)/
+
+    then = if spell?, do: String.replace_prefix(then, "it deals", "~ deals"), else: then
     last = length(ctx.effects) - 1
 
     case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
@@ -30528,6 +30533,7 @@ defmodule Doppelgang.Oracle do
   defp target_kind({:related, _, _, requirement}), do: target_kind(requirement)
   defp target_kind({:other, requirement}), do: target_kind(requirement)
   defp target_kind(:creature), do: {:battlefield, [:creature]}
+  defp target_kind(:any), do: {:battlefield, :any}
   defp target_kind({:creature, _}), do: {:battlefield, [:creature]}
 
   defp target_kind({:permanent, filters}) when is_list(filters) do
