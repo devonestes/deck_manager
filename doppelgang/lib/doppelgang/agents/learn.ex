@@ -20,7 +20,7 @@ defmodule Doppelgang.Agents.Learn do
   Needs both decklists.
   """
 
-  alias Doppelgang.Agents.{Consider, Perturb, Ready, Student}
+  alias Doppelgang.Agents.{Consider, Perturb, Ready, Student, Tally}
 
   @max_choices 5
 
@@ -218,6 +218,7 @@ defmodule Doppelgang.Agents.Learn do
          lines \\ &[[&1]]
        ) do
     lists = Enum.flat_map(candidates, lines)
+    Tally.weighed(length(candidates), nil, :looked)
 
     scored =
       for {c, v} <-

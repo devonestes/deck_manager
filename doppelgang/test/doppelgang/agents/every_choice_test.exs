@@ -40,11 +40,8 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
     assert likes.(lands, 902) < likes.(lands, 901)
   end
 
-  test "combat, targets and payments keep their own ways, and an imagined player only its rules" do
-    config = Rules.init(0, deck: @deck, opponent_deck: @deck, learn: true)
+  test "an imagined player has only its rules" do
     view = Doppelgang.view(Doppelgang.new([@deck, @deck], seed: 3), 0)
-    pay = %Decision{player: 0, kind: :pay, options: [{:pay, :G}, {:pay, :C}], context: %{}}
-    assert Learn.other(view, pay, {:pay, :G}, config) == {:pay, :G}
     may = %Decision{player: 0, kind: :may, options: [:yes, :no], context: %{}}
     assert Learn.other(view, may, :yes, Rules.init(0, deck: @deck, opponent_deck: @deck)) == :yes
   end

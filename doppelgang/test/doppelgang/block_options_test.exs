@@ -3,7 +3,7 @@ defmodule Doppelgang.BlockOptionsTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.Agents.{Consider, Rules}
+  alias Doppelgang.Agents.Rules
 
   @deck Enum.flat_map(1..20, fn _ -> ["Forest", "Grizzly Bears"] end)
   @attacking ["Dokuchi Shadow-Walker" | @deck]
@@ -40,46 +40,6 @@ defmodule Doppelgang.BlockOptionsTest do
     view = Doppelgang.view(s, second)
 
     assert {{:block, _, ^walker}, kept} = Rules.choose(view, decision(s), config(second, []))
-    assert {_, [{_, ^walker}, {_, ^walker}, {_, ^walker}]} = kept.block
-
-    assert {:done, _} = Rules.choose(view, decision(s), config(second, block_options: :narrow))
-  end
-
-  test "the blocks weighed: a blocker moved to another attacker, and gangs of two and three" do
-    {s, second, walker} = attacked()
-    view = Doppelgang.view(s, second)
-    [b1, b2, b3] = for {:block, b, ^walker} <- options(s), do: b
-    able = for b <- [b1, b2, b3], a <- [walker, -1], do: {b, a}
-
-    wide = Consider.blocks(view, [{b1, walker}], able, %{}) |> Enum.map(&Enum.sort/1)
-    assert [{b1, walker}] in wide and [] in wide
-    assert [{b1, -1}] in wide
-    assert Enum.sort([{b1, walker}, {b2, walker}, {b3, walker}]) in wide
-    assert Enum.sort([{b1, walker}, {b2, -1}, {b3, -1}]) in wide
-
-    narrow = Consider.blocks(view, [{b1, walker}], able, %{block_options: :narrow})
-    refute [{b1, -1}] in narrow
-  end
-
-  test "when what is left unblocked would kill, chump blocks in front of the biggest are weighed" do
-    {s, first, second} = start([@deck, @deck])
-    s = pass_until(s, at(3, :main1))
-    {walker, s} = put(s, first, "Dokuchi Shadow-Walker")
-    {bears, s} = put(s, first, "Grizzly Bears")
-    s = Enum.reduce(1..3, s, fn _, s -> s |> put(second, "Grizzly Bears") |> elem(1) end)
-    s = s |> to_attacks() |> attack([walker, bears])
-    able = for {:block, b, a} <- options(s), do: {b, a}
-
-    # At 2 life both must be stopped, at 6 only the 5/5.
-    for {life, chumped} <- [{2, [walker, bears]}, {6, [walker]}] do
-      view =
-        s
-        |> Doppelgang.State.update_player(second, &%{&1 | life: life})
-        |> Doppelgang.view(second)
-
-      assert [[], chumps | _] = Consider.blocks(view, [], able, %{})
-      assert Enum.map(chumps, &elem(&1, 1)) == chumped
-      assert chumps |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(chumped)
-    end
+    assert {_, [{:block, _, ^walker}, {:block, _, ^walker}, {:block, _, ^walker}]} = kept.block
   end
 end

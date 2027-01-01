@@ -60,8 +60,7 @@ defmodule Doppelgang.Agents.Rules do
     * Attacking planeswalkers (506.3): unless the attack could be lethal,
       just enough attackers to take all of a planeswalker's loyalty go at
       it, the cheapest first; one it can't finish off isn't attacked. With the lookahead
-      that is the prior: everything at the player, everything at a planeswalker and only
-      what can't be blocked at it are weighed against it (`Consider.aim/5`).
+      that is only the prior: every way to aim is among the attacks weighed (`Consider.plan/5`).
     * Loyalty abilities: see `Doppelgang.Agents.Spells`.
     * The legend rule (704.5j): keeps the one with most counters, then an
       untapped one, then the one worth most.
@@ -132,8 +131,12 @@ defmodule Doppelgang.Agents.Rules do
     Plan,
     Ready,
     Spells,
-    Tactics
+    Tactics,
+    Tally
   }
+
+  # When plays are looked for most (`consider_steps:`).
+  @moments [:stack, :main1, :declare_attackers, :declare_blockers, :main2, :end]
 
   @impl true
   def init(_player, opts) do
@@ -161,15 +164,7 @@ defmodule Doppelgang.Agents.Rules do
       consider_max_permanents: Keyword.get(opts, :consider_max_permanents, 30),
       consider_margin: Keyword.get(opts, :consider_margin, 0.04),
       attack_margin: Keyword.get(opts, :attack_margin, Keyword.get(opts, :consider_margin, 0.04)),
-      consider_steps:
-        Keyword.get(opts, :consider_steps, [
-          :stack,
-          :main1,
-          :declare_attackers,
-          :declare_blockers,
-          :main2,
-          :end
-        ]),
+      consider_steps: Keyword.get(opts, :consider_steps, @moments),
       consider_model: Keyword.get(opts, :consider_model),
       tactics: Doppelgang.Agents.Tactics.with_fixes(tactics(opts)),
       wipe_margin: Keyword.get(opts, :wipe_margin, 4.0),
@@ -193,6 +188,11 @@ defmodule Doppelgang.Agents.Rules do
       perturb_seed: Keyword.get(opts, :perturb_seed, 0),
       perturb_mode: Keyword.get(opts, :perturb_mode, :one),
       learn: Keyword.get(opts, :learn, false),
+      parts: Keyword.get(opts, :parts, :all),
+      looks: Keyword.get(opts, :looks, 6),
+      looks_aside: Keyword.get(opts, :looks_aside, 2),
+      choices_looked: Keyword.get(opts, :choices_looked, 6),
+      choice_horizon: Keyword.get(opts, :choice_horizon),
       hand_value: Keyword.get(opts, :hand_value, false),
       engine_worth: Keyword.get(opts, :engine_worth, false),
       spell_density: spell_density(Keyword.get(opts, :deck)),
@@ -204,11 +204,9 @@ defmodule Doppelgang.Agents.Rules do
       pass_line: Keyword.get(opts, :pass_line, :normal),
       off_turn_horizon: Keyword.get(opts, :off_turn_horizon, :my_turn),
       ended: Keyword.get(opts, :ended, :result),
-      consider_aims: Keyword.get(opts, :consider_aims, true),
       ready_plans: Keyword.get(opts, :ready_plans, true),
       forced_attack: Keyword.get(opts, :forced_attack),
       compare: Keyword.get(opts, :compare, :odds),
-      block_options: Keyword.get(opts, :block_options, :wide),
       swing_cost: Keyword.get(opts, :swing_cost, 0.1),
       pay_keeps: Keyword.get(opts, :pay_keeps, :castable),
       refine_worlds: Keyword.get(opts, :refine_worlds, 2),
@@ -255,8 +253,32 @@ defmodule Doppelgang.Agents.Rules do
 
   def choose(view, %Decision{} = decision, config) do
     view = view |> engine(config) |> grown(config) |> shown(decision)
-    {choice, config} = choose_with(view, decision, config)
-    {Learn.other(view, decision, choice, config), config}
+    {proposed, config} = choose_with(view, decision, config)
+    choice = Learn.other(view, decision, proposed, config)
+    if Tally.on?() and config.consider, do: tally(view, decision, choice, proposed, config)
+    {choice, config}
+  end
+
+  # (Counted by `Doppelgang.Agents.Tally` when somebody asked for it: priority by the moment, and of plays only those that
+  # are more than mana.)
+  defp tally(view, %Decision{kind: :priority} = decision, choice, _proposed, config) do
+    kind =
+      cond do
+        not Consider.window?(view, @moments) -> :aside
+        view.step in [:main1, :main2] and view.stack == [] -> :main
+        true -> :window
+      end
+
+    plays = fn -> length(Consider.plays(view, decision.options, config)) + 1 end
+    Tally.count(kind, plays, choice, nil)
+  end
+
+  defp tally(_view, %Decision{kind: kind, options: options, context: context}, choice, proposed, _config) do
+    if (kind == :attack and context.declared != []) or (kind == :block and context.blocks != []),
+      do: Tally.weighed(0, length(options), :planned)
+
+    if kind in [:mulligan, :bottom], do: Tally.weighed(length(options), length(options), :hands)
+    Tally.count(kind, fn -> length(options) end, choice, proposed)
   end
 
   # The cards a choice shows (found in a library, looked at, revealed): the lookahead deals those very ones.
@@ -301,19 +323,46 @@ defmodule Doppelgang.Agents.Rules do
          %{forced_attack: {turn, ids}} = config
        )
        when turn == view.turn do
-    plan = for {:attack, id} <- decision.options, id in ids, do: id
-    config = %{config | attack: {view.turn, aim(view, plan)}}
+    ids = for id <- ids, object(view.battlefield, id), do: id
+    config = %{config | attack: {view.turn, view |> aim(ids) |> attacks()}}
     {decide(view, decision, config), config}
   end
 
-  # The first declaration of a combat: the whole attack is chosen now (its rules' plan, or
-  # a better one the lookahead finds) and kept for the declarations after.
+  # The first declaration of a combat: the whole attack is chosen now and kept for the declarations after. The rules'
+  # plan is one of the legal attacks, and the lookahead has the last word (`Consider.plan/5`).
   defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
-    rules = attack_plan(view, config)
-    thrown = &Tactics.thrown_cost(view, config, &1, rules, fn a, b -> best_block(view, a, b) end)
-    cost = &(thrown.(&1) + swing_cost(view, config, &1))
-    plan = Consider.attack(view, decision, rules, config, cost) || rules
-    plan = trim_attack(view, plan, config)
+    {ids, aimed} = rules_attack(view, config)
+
+    cost = fn plan ->
+      sent = for action <- plan, do: elem(action, 1)
+      best = fn a, b -> best_block(view, a, b) end
+      Tactics.thrown_cost(view, config, sent, ids, best) + swing_cost(view, config, sent)
+    end
+
+    plan = Consider.plan(view, decision, aimed, config, cost) || aimed
+    config = %{config | attack: {view.turn, plan}}
+    {decide(view, decision, config), config}
+  end
+
+  # Blocks likewise.
+  defp choose_with(
+         view,
+         %Decision{kind: :block, context: %{blocks: []}} = decision,
+         %{deck: deck} = config
+       )
+       when deck != nil and config.plan_blocks do
+    blocks = view |> block_plan(config) |> blocks()
+    plan = Consider.plan(view, decision, blocks, config) || blocks
+    config = %{config | block: {view.turn, plan}}
+    {decide(view, decision, config), config}
+  end
+
+  defp choose_with(view, %Decision{} = decision, config),
+    do: {decide(view, decision, config), config}
+
+  # The attack the rules would make, `{attackers' ids, what the engine is told}`.
+  defp rules_attack(view, config) do
+    plan = view |> attack_plan(config) |> then(&trim_attack(view, &1, config))
 
     filtered =
       Tactics.filter_attack(
@@ -336,28 +385,15 @@ defmodule Doppelgang.Agents.Rules do
         |> Enum.map(& &1.id)
       end
 
-    aimed = aim(view, plan)
-    aimed = Consider.aim(view, decision, aimed, aims(view, plan), config) || aimed
-    config = %{config | attack: {view.turn, aimed}}
-    {decide(view, decision, config), config}
+    {plan, view |> aim(plan) |> attacks()}
   end
 
-  # Replaying blocks: the whole block is chosen at the first declaration of a combat (the
-  # rules' plan, or a better one the replays find) and kept for the declarations after.
-  defp choose_with(
-         view,
-         %Decision{kind: :block, context: %{blocks: []}} = decision,
-         %{deck: deck} = config
-       )
-       when deck != nil and config.plan_blocks do
-    plan = block_plan(view, config)
-    plan = survivable(view, plan, Consider.block(view, decision, plan, config))
-    config = %{config | block: {view.turn, plan}}
-    {decide(view, decision, config), config}
+  # Plans as the options the engine is given.
+  defp attacks(aimed) do
+    for a <- aimed, do: with({id, walker} <- a, do: {:attack, id, walker}, else: (id -> {:attack, id}))
   end
 
-  defp choose_with(view, %Decision{} = decision, config),
-    do: {decide(view, decision, config), config}
+  defp blocks(plan), do: for({b, a} <- plan, do: {:block, b, a})
 
   # A random option for `explore_hand:` of the decisions about an opening hand, keeping it for `explore_keep:` of
   # them, else nil. The hand decides the roll, so the same hand is treated the same way each time it is asked.
@@ -439,19 +475,6 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   defp names(objects), do: Enum.map(objects, & &1.card.name)
-
-  # The replays' blocks, unless they leave us dead where the rules' blocks don't.
-  defp survivable(_view, plan, nil), do: plan
-
-  defp survivable(view, plan, found) do
-    attackers = Enum.map(view.attackers, &object(view.battlefield, &1)) |> Enum.reject(&is_nil/1)
-    life = view.players[view.player].life
-
-    if damage_taken(view, attackers, found) >= life and
-         damage_taken(view, attackers, plan) < life,
-       do: plan,
-       else: found
-  end
 
   defp decide(_view, %Decision{kind: :play_or_draw}, config), do: config.play_or_draw
 
@@ -1388,37 +1411,29 @@ defmodule Doppelgang.Agents.Rules do
     survive(view, options, config)
   end
 
-  defp decide(
-         view,
-         %Decision{kind: :attack, options: options},
-         config
-       ) do
+  # A piece at a time of the plan made at the first declaration: the first of it that is on offer now.
+  defp decide(view, %Decision{kind: :attack, options: options}, config) do
     plan =
       case config.attack do
         {turn, plan} when turn == view.turn -> plan
-        _ -> aim(view, attack_plan(view, config))
+        _ -> view |> aim(attack_plan(view, config)) |> attacks()
       end
 
-    attack = fn
-      {id, walker} -> {:attack, id, walker}
-      id -> {:attack, id}
-    end
-
-    plan |> Enum.map(attack) |> Enum.find(:done, &(&1 in options))
+    Enum.find(plan, :done, &(&1 in options))
   end
 
   defp decide(view, %Decision{kind: :block, options: options, context: %{blocks: blocks}}, config) do
     plan =
       case config do
         %{block: {turn, plan}} when turn == view.turn -> plan
-        _ -> block_plan(view, config)
+        _ -> view |> block_plan(config) |> blocks()
       end
 
     planned =
-      Enum.find(plan, fn {b, a} = block -> {:block, b, a} in options and block not in blocks end)
+      Enum.find(plan, fn {:block, b, a} = block -> block in options and {b, a} not in blocks end)
 
     cond do
-      planned -> {:block, elem(planned, 0), elem(planned, 1)}
+      planned -> planned
       :done in options -> :done
       # A menace attacker half blocked: it needs a second blocker.
       true -> hd(options)
@@ -2944,34 +2959,6 @@ defmodule Doppelgang.Agents.Rules do
         end)
 
       for id <- plan, do: if(Map.has_key?(aimed, id), do: {id, aimed[id]}, else: id)
-    end
-  end
-
-  # The other ways to aim an attack the lookahead weighs against `aim/2`: everything at the player, and for each
-  # of the opponent's planeswalkers everything at it, and only the attackers they could not block.
-  defp aims(view, plan) do
-    opponent = opponent(view)
-
-    case Combat.planeswalkers(view, opponent) do
-      [] ->
-        []
-
-      walkers ->
-        blockers = for c <- creatures(view, opponent), not c.tapped, do: c
-
-        free =
-          for id <- plan,
-              a = object(view.battlefield, id),
-              not Enum.any?(blockers, &Combat.can_block?(view, &1, a)),
-              do: id
-
-        [plan] ++
-          Enum.flat_map(walkers, fn w ->
-            [
-              for(id <- plan, do: {id, w}),
-              for(id <- plan, do: if(id in free, do: {id, w}, else: id))
-            ]
-          end)
     end
   end
 
