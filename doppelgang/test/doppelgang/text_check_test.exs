@@ -160,6 +160,16 @@ defmodule Doppelgang.TextCheckTest do
     assert State.permanent(s, blade).attached_to == yuffie.id
   end
 
+  test "205.4e: a legendary sorcery only with a legendary creature or planeswalker" do
+    {s, a, _} = table()
+    s = rich(s, a)
+    {spell, s} = give(s, a, "Karn's Temporal Sundering")
+    {_, s} = put(s, a, "Grizzly Bears")
+    refute {:cast, spell} in options(s)
+    {_, s} = put(s, a, "Radha, Heir to Keld")
+    assert {:cast, spell} in options(s)
+  end
+
   defp mitotic_slime do
     """
     Mitotic Slime {4}{G}

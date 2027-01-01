@@ -297,7 +297,7 @@ defmodule Doppelgang.Oracle do
     with {:ok, card, tokens} <- read do
       if unresolved?(card) or acts_on_itself?(card),
         do: {:error, card.name, "what \"it\" or \"that card\" is"},
-        else: {:ok, card |> dead_as_card() |> spells_controller(), tokens}
+        else: {:ok, card |> dead_as_card() |> spells_controller() |> legendary_spell(), tokens}
     end
   end
 
@@ -331,6 +331,18 @@ defmodule Doppelgang.Oracle do
   end
 
   defp spells_controller(card), do: card
+
+  # 205.4e: a legendary instant or sorcery is cast only by who controls a legendary creature or planeswalker.
+  defp legendary_spell(%{supertypes: supertypes, types: types} = card)
+       when not is_map_key(card, :cast_only) do
+    legends = {:permanent, [{:types, [:creature, :planeswalker]}, {:supertype, :legendary}]}
+
+    if :legendary in supertypes and Enum.any?(types, &(&1 in [:instant, :sorcery])),
+      do: Map.put(card, :cast_only, {:if, {:control, legends}}),
+      else: card
+  end
+
+  defp legendary_spell(card), do: card
 
   # 603.10a, 400.7: "When ~ dies, return this card to your hand": the card it is by then, not the permanent.
   defp dead_as_card(card) do
