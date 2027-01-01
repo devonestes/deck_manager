@@ -45,8 +45,15 @@ defmodule Doppelgang.Agents.Learn do
          [_ | _] = plays <- Consider.plays(view, options) do
       view = Map.put(view, :asked, %{kind: :priority})
       plays = view |> Chooser.distinct([prior | plays]) |> List.delete(:pass)
-      n = if main?, do: Map.get(config, :looks, 6), else: Map.get(config, :looks_aside, 1)
-      candidates = Enum.uniq([prior, :pass | drawn(view, plays, prior, n, config, :priority)])
+
+      # (In other moments passing is in the draw: the better the networks like it, the seldomer a play is looked into.)
+      candidates =
+        if main? or Ready.window(view, options) != [],
+          do: [:pass | drawn(view, plays, prior, Map.get(config, :looks, 6), config, :priority)],
+          else:
+            drawn(view, [:pass | plays], nil, Map.get(config, :looks_aside, 1), config, :priority)
+
+      candidates = Enum.uniq([prior | candidates])
       cost = fn c -> -Ready.cost(view, c, config) end
 
       {horizon, lines, margin} =
@@ -54,7 +61,10 @@ defmodule Doppelgang.Agents.Learn do
           do: {Map.get(config, :play_horizon, :step), &[[&1]], config.consider_margin},
           else: for_combat(view, config)
 
-      lines = with_rest(view, candidates, main?, config, lines)
+      lines =
+        if match?([_, _ | _], candidates),
+          do: with_rest(view, candidates, main?, config, lines),
+          else: lines
 
       Tally.weighed(length(candidates), length(plays) + 1, :looked)
       pick(view, candidates, prior, margin, config, 3, horizon, :priority, cost, lines)
@@ -171,6 +181,8 @@ defmodule Doppelgang.Agents.Learn do
   defp salt(:target), do: 4
   defp salt(:discard), do: 5
   defp salt(:choice), do: 6
+
+  defp pick(_view, [only], _, _, _, _, _, _, _, _), do: only
 
   defp pick(
          view,

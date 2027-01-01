@@ -1,6 +1,7 @@
 defmodule Doppelgang.Agents.Rules do
   @moduledoc """
-  A hand-written agent. Cards are judged by what they do (`Doppelgang.Card.role/1`:
+  A hand-written agent, and where the learned one begins (`learn: true`, `Doppelgang.Agents.Learn`): for that one what
+  is below is only the first proposal among all legal options, and the networks decide. Cards are judged by what they do (`Doppelgang.Card.role/1`:
   a creature, a damage spell, a counter spell, a discard spell, a land of
   some colour), not by name, so the rules carry over to similar cards.
 

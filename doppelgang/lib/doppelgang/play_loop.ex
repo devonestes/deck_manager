@@ -221,7 +221,7 @@ defmodule Doppelgang.PlayLoop do
       report_every: Keyword.get(opts, :report_every, 3),
       tune_every: Keyword.get(opts, :tune_every, 2),
       initial:
-        Keyword.get(opts, :initial, learn: [:target, :discard, :block, :spell], perturb: 0.15),
+        Keyword.get(opts, :initial, learn: true, perturb: 0.15),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 1000),
       test_promote: Keyword.get(opts, :test_promote, false),
       teach_rate: Keyword.get(opts, :teach_rate, 0.03),
