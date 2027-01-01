@@ -75,17 +75,7 @@ defmodule Doppelgang.Activation do
           activatable?(s, p, o, ability),
           do: {:activate_in_exile, o.id, i}
 
-    on_battlefield ++ of_others(s, p) ++ in_hand ++ in_graveyard ++ in_exile
-  end
-
-  # 602.2: "Any player may activate this ability." (`anyone: true`)
-  defp of_others(s, p) do
-    for o <- s.battlefield,
-        o.controller != p,
-        {%{kind: :activated, anyone: true} = ability, i} <- Enum.with_index(o.card.abilities),
-        not restricted?(s, o),
-        activatable?(s, p, o, ability),
-        do: {:activate, o.id, i}
+    on_battlefield ++ in_hand ++ in_graveyard ++ in_exile
   end
 
   # 602.2: its controller's to activate, unless it says "any player may" or "only your opponents may".
@@ -485,12 +475,12 @@ defmodule Doppelgang.Activation do
   end
 
   # 702.51a: untapped creatures can pay a convoke ability's mana (its `convoke` lists what may
-  # be tapped, as `Casting.convoked/5`).
+  # be tapped, as `Casting.helping/3`).
   defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: kinds}) when is_list(kinds) do
     # (Not one that's to be tapped or to leave for the cost besides.)
     helped = if except, do: State.update_permanent(s, except, &%{&1 | tapped: true}), else: s
-    cost = Casting.convoked(helped, p, Casting.with_x(symbols, 0), false, kinds)
-    Mana.affordable?(s, p, cost, except)
+    cost = Casting.waterbent(helped, p, Casting.with_x(symbols, 0), kinds)
+    helped |> Casting.helping(p, kinds) |> Mana.affordable?(p, cost, except)
   end
 
   # 702.167b: "four or more" of something: so many at least, the mana still payable.
@@ -508,11 +498,6 @@ defmodule Doppelgang.Activation do
 
   defp payable?(s, _p, o, :sacrifice, _except),
     do: not Characteristics.has?(s, o, :cant_be_sacrificed)
-
-  # 701.59a: enough in their graveyard.
-  defp payable?(s, p, _o, {:evidence, n}, _except),
-    do:
-      Enum.sum(for o <- State.player(s, p).graveyard, do: Doppelgang.Card.mana_value(o.card)) >= n
 
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
@@ -593,20 +578,6 @@ defmodule Doppelgang.Activation do
 
   defp counters(o, :any), do: o.counters |> Map.values() |> Enum.sum()
   defp counters(o, kind), do: Map.get(o.counters, kind, 0)
-
-  @doc "701.9b: `p` discards `n` cards at random."
-  def discard_random(s, p, n) do
-    Enum.reduce(1..n//1, s, fn _, s ->
-      case State.hand(s, p) do
-        [] ->
-          s
-
-        hand ->
-          {i, rng} = :rand.uniform_s(length(hand), s.rng)
-          %{s | rng: rng} |> State.discard(p, Enum.at(hand, i - 1).id) |> elem(1)
-      end
-    end)
-  end
 
   @doc "302.6: a summoning-sick creature without haste can't pay {T}."
   def sick?(game, o),
@@ -897,7 +868,7 @@ defmodule Doppelgang.Activation do
 
   # Discarding the whole hand as a cost.
   defp pay(s, {:discard_random, n}, _source, ability),
-    do: discard_random(s, ability.controller, n)
+    do: State.discard_random(s, ability.controller, n)
 
   defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 

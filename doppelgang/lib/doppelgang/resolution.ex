@@ -294,6 +294,10 @@ defmodule Doppelgang.Resolution do
     %Decision{player: p, kind: kind, options: arrangements(kind, cards), context: %{cards: cards}}
   end
 
+  # 701.30c: as for a scry, which it isn't.
+  def decision(%State{pending: {:resolving, id, {:clashing, p}, rest}} = s),
+    do: decision(%{s | pending: {:resolving, id, {:scry, p, 1}, rest}})
+
   # 508.4: what a creature put onto the battlefield attacking attacks.
   def decision(%State{pending: {:resolving, _id, {:choose_attacked, p, [attacker | _]}, _}} = s) do
     defender = State.next_player(s, p)
@@ -1722,13 +1726,15 @@ defmodule Doppelgang.Resolution do
     spell = Enum.find(s.stack, &(&1.id == id))
 
     %{s | pending: nil}
-    |> State.update_player(p, fn player ->
-      {looked, others} = Enum.split(player.library, n)
-      library = pick(looked, top) ++ others ++ pick(looked, bottom)
-      %{player | library: library, known_top: length(top) + max(player.known_top - n, 0)}
-    end)
+    |> put_back(p, n, top, bottom)
     |> State.event({:scry, p, length(top), length(bottom)})
     |> run(spell, rest)
+  end
+
+  # 701.30c: each puts the card they revealed back, or on the bottom.
+  def apply(%State{pending: {:resolving, id, {:clashing, p}, rest}} = s, {:scry, top, bottom}) do
+    spell = Enum.find(s.stack, &(&1.id == id))
+    %{s | pending: nil} |> put_back(p, 1, top, bottom) |> run(spell, rest)
   end
 
   # 701.25a: cards put into the graveyard are seen by everyone there.
@@ -3478,6 +3484,19 @@ defmodule Doppelgang.Resolution do
       else: Condition.holds?(s, condition, spell.controller, spell)
   end
 
+  # "If it's renowned", "if its power is 4 or greater" in an instant or sorcery: the permanent it
+  # targets first, as the spell itself is no such thing.
+  defp holds?(s, %{ability: nil, card: %{types: types}} = spell, {:source_is, state} = condition)
+       when is_tuple(state) or state in [:renowned, :monstrous, :suspected, :attacked] do
+    target =
+      Enum.find_value(spell.targets, &with({:permanent, id} <- &1, do: id, else: (_ -> nil)))
+
+    if Enum.any?(types, &(&1 in [:instant, :sorcery])) and target != nil and
+         not match?({:cast_from, _}, state),
+       do: source_holds?(s, spell, target, condition),
+       else: Condition.holds?(s, condition, spell.controller, spell)
+  end
+
   defp holds?(s, spell, condition),
     do: Condition.holds?(s, condition, spell.controller, spell)
 
@@ -3712,7 +3731,7 @@ defmodule Doppelgang.Resolution do
   end
 
   # 701.30a-d: each player reveals the top card of their library, then puts it back or on the bottom
-  # (as one looked at to scry). The one who clashes wins if their card's mana value is the greater.
+  # (`{:clash, :put_back, who}`). The one who clashes wins if their card's mana value is the greater.
   defp run(s, spell, [{:clash} | rest]) do
     p = spell.controller
 
@@ -3735,7 +3754,7 @@ defmodule Doppelgang.Resolution do
 
     s
     |> State.event({:clash, p, won?})
-    |> run(spell, [{:scry, 1, :you}, {:scry, 1, :each_opponent} | rest])
+    |> run(spell, [{:clash, :put_back, :you}, {:clash, :put_back, :each_opponent} | rest])
   end
 
   # "Flip a coin until you lose a flip": X is how many were won.
@@ -5685,9 +5704,6 @@ defmodule Doppelgang.Resolution do
   defp amount(s, spell, {:max, a, b}), do: max(amount(s, spell, a), amount(s, spell, b))
   defp amount(s, spell, :energy), do: State.player(s, spell.controller).energy
 
-  defp amount(s, spell, :exiled_with),
-    do: length(Target.exiled_with(s, spell.ability && spell.ability.source))
-
   defp amount(s, spell, :tokens_created) do
     p = spell.controller
     Enum.count(State.this_turn(s), &match?({:create_token, ^p, _, _}, &1))
@@ -5713,7 +5729,13 @@ defmodule Doppelgang.Resolution do
     you = {:player, spell.controller}
 
     Enum.sum(
-      for {kind, _, ^you, n} when kind in [:damage, :combat_damage] <- State.this_turn(s), do: n
+      for event <- State.this_turn(s) do
+        case event do
+          {kind, _, ^you, n} when kind in [:damage, :combat_damage] -> n
+          {:infect_damage, _, ^you, n, _} -> n
+          _ -> 0
+        end
+      end
     )
   end
 
@@ -6174,14 +6196,17 @@ defmodule Doppelgang.Resolution do
     Enum.count(s.battlefield, &(&1.controller in players and Characteristics.creature?(s, &1)))
   end
 
-  # "Their total power": of the creatures sacrificed since it began to resolve, as they last were.
+  # "Their total power": of the creatures sacrificed since it began to resolve, as they last were, or
+  # of those the ability is about ("whenever you attack with one or more Wraiths").
   defp amount(s, spell, :sacrificed_this_way_power) do
     powers =
       for {:sacrifice, _, _, id} <- this_way(s, spell),
           %{power_toughness: {power, _}} when power != nil <- [s.last_known[id]],
           do: power
 
-    max(Enum.sum(powers), 0)
+    if powers == [] and spell.ability != nil and Map.get(spell.ability, :subjects, []) != [],
+      do: amount(s, spell, :power_of_subjects),
+      else: max(Enum.sum(powers), 0)
   end
 
   defp amount(s, spell, :exiled_from_hand_this_way),
@@ -6401,8 +6426,13 @@ defmodule Doppelgang.Resolution do
   defp measure(_s, {:last, %{power_toughness: {n, _}}}, :power), do: n || 0
   defp measure(_s, {:last, %{power_toughness: {_, n}}}, :toughness), do: n || 0
   defp measure(_s, {:last, _}, kind) when kind in [:power, :toughness], do: 0
+  defp measure(_s, {:last, %{object: o}}, :mana_value), do: Card.mana_value(o.card)
   defp measure(s, {:last, %{object: o}}, kind), do: measure(s, o, kind)
-  defp measure(_s, o, :mana_value), do: Card.mana_value(o.card, o.x)
+
+  # 202.3e: with X as chosen for a spell, and 0 for a permanent.
+  defp measure(s, o, :mana_value) do
+    if State.permanent(s, o.id), do: Card.mana_value(o.card), else: Card.mana_value(o.card, o.x)
+  end
 
   # 201.2: the cards in graveyards of the same name.
   defp measure(s, {:last, %{object: o}}, :namesakes), do: measure(s, o, :namesakes)
@@ -7474,6 +7504,7 @@ defmodule Doppelgang.Resolution do
   defp target_index({:each_token, _effect}), do: nil
   defp target_index({:flip_coin}), do: nil
   defp target_index({:clash}), do: nil
+  defp target_index({:clash, :put_back, who}), do: who
   defp target_index({:enlist}), do: :source
   defp target_index({:enlisted, which}), do: which
   defp target_index({:encode, which}), do: which
@@ -9600,7 +9631,13 @@ defmodule Doppelgang.Resolution do
     s |> leave_stack(object, :hand) |> returned_to_hand(spell, object)
   end
 
-  # "You may put it on the bottom of its owner's library": a spell, which isn't countered.
+  # 701.5: a spell put into its owner's library isn't countered: "second from the top".
+  defp apply_effect(s, {:put_on_library, _, {:from_top, _} = where}, _spell, {:spell, id}) do
+    %{owner: owner} = Enum.find(s.stack, &(&1.id == id))
+    s |> State.move(owner, :stack, id, :library, where) |> elem(1)
+  end
+
+  # "You may put it on the bottom of its owner's library".
   defp apply_effect(s, {:put_on_library, _, where}, _spell, {:spell, id})
        when where in [:top, :bottom] do
     object = Enum.find(s.stack, &(&1.id == id))
@@ -13970,6 +14007,9 @@ defmodule Doppelgang.Resolution do
     end
   end
 
+  defp apply_effect(s, {:clash, :put_back, _}, _spell, {:player, p}),
+    do: if(State.player(s, p).library == [], do: s, else: {:choice, {:clashing, p}})
+
   defp apply_effect(s, {:return_chosen, requirement}, _spell, {:player, p}) do
     if returnable(s, p, requirement) == [],
       do: s,
@@ -14884,6 +14924,15 @@ defmodule Doppelgang.Resolution do
       _ ->
         s
     end
+  end
+
+  # `n` cards from the top of a library: some on top again, the others on the bottom.
+  defp put_back(s, p, n, top, bottom) do
+    State.update_player(s, p, fn player ->
+      {looked, others} = Enum.split(player.library, n)
+      library = pick(looked, top) ++ others ++ pick(looked, bottom)
+      %{player | library: library, known_top: length(top) + max(player.known_top - n, 0)}
+    end)
   end
 
   defp flip_until_lost(s, spell, won) do

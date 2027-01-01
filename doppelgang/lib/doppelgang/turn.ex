@@ -1015,7 +1015,7 @@ defmodule Doppelgang.Turn do
         nil -> false
         :self -> a.id == o.id
         :auras -> :aura in o.card.subtypes
-        :yours -> o.controller == a.controller
+        :yours -> a.controller == o.controller
       end
     end
 

@@ -146,7 +146,7 @@ defmodule Doppelgang.Tally do
 
   def count(_game, of, {:source_counters, kind}), do: counters(of, kind)
   def count(_game, of, {:measure, {:counters, kind}, :source}), do: counters(of, kind)
-  def count(_game, of, {:measure, :mana_value, :source}), do: Card.mana_value(of.card, of.x)
+  def count(_game, of, {:measure, :mana_value, :source}), do: Card.mana_value(of.card)
 
   def count(game, of, {:measure, measure, :attached}) do
     case State.permanent(game, of.attached_to) do

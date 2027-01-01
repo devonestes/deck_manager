@@ -24,7 +24,8 @@ defmodule Doppelgang.Events do
   `affects` ("that many plus one", `{:plus, 1}`), `%{event: :create_tokens, whose: :you,
   change: {:times, 2}}` the tokens created under a player's control.
   When several apply, 616.1 has the affected player order them; here the order is
-  fixed in the player's favour: every addition first, then every multiplication.
+  fixed in the player's favour: every addition first, then every multiplication, or the
+  other way round for damage, life lost and cards milled.
   Nothing happens (and no replacement applies) for an amount of 0 or less.
   """
 
@@ -34,6 +35,9 @@ defmodule Doppelgang.Events do
           {:gain_life | :lose_life | :pay_life | :damage_life, integer(), integer()}
 
   @spec apply(State.t(), event) :: State.t()
+  # (119.9: gaining or losing no life is nothing.)
+  def apply(s, {kind, _p, n}) when kind in [:gain_life, :lose_life] and n <= 0, do: s
+
   # 119.7: a player who can't gain life doesn't.
   def apply(s, {:gain_life, p, n}) do
     if State.player_has?(s, p, :cant_gain_life) or State.player_has?(s, p, :life_locked) do
@@ -123,8 +127,15 @@ defmodule Doppelgang.Events do
       changes ->
         # (At least so much: first, as no change makes it less.)
         n = for {:at_least, k} <- changes, reduce: n, do: (acc -> max(acc, k))
-        plus = for {:plus, k} <- changes, reduce: n, do: (acc -> acc + k)
-        for {:times, k} <- changes, reduce: plus, do: (acc -> acc * k)
+        plus = for {:plus, k} <- changes, do: k
+        times = for {:times, k} <- changes, reduce: 1, do: (acc -> acc * k)
+
+        # (What takes some off always comes before what doubles it, for damage.)
+        if event in [:damage, :lose_life, :mill],
+          do:
+            (n + Enum.sum(Enum.filter(plus, &(&1 < 0)))) * times +
+              Enum.sum(Enum.filter(plus, &(&1 > 0))),
+          else: (n + Enum.sum(plus)) * times
     end
   end
 

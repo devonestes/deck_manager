@@ -147,6 +147,8 @@ defmodule Doppelgang.State do
             resuming: nil,
             resume: nil,
             spending_on: nil,
+            # What may be tapped to pay the cost being worked out (`Doppelgang.Casting.helping/3`).
+            helping: [],
             hiding: nil,
             miracle: nil,
             loop_resolutions: 0,
@@ -301,8 +303,15 @@ defmodule Doppelgang.State do
     %{s | events: [event | s.events], event_count: s.event_count + 1}
     |> end_exiles(event)
     |> end_effects(event)
+    |> changes_sides(event)
     |> enters_attacking(event)
   end
+
+  # 506.4: what another player controls now is removed from combat.
+  defp changes_sides(s, {:control_from, from, to, id}) when from != to,
+    do: remove_from_combat(s, id)
+
+  defp changes_sides(s, _event), do: s
 
   # 614.1c: "The next time one or more enchantment creatures you control enter this turn": this
   # was the time, for everything that enters at this moment (`entering_counters/3`).
@@ -511,7 +520,7 @@ defmodule Doppelgang.State do
     for event <- this_turn(s), reduce: 0 do
       total ->
         case event do
-          {kind, ^player, n} when kind in [:lose_life, :pay_life] -> total + n
+          {kind, ^player, n} when kind in [:lose_life, :pay_life, :more_life_lost] -> total + n
           {kind, _, {:player, ^player}, n} when kind in [:damage, :combat_damage] -> total + n
           _ -> total
         end
