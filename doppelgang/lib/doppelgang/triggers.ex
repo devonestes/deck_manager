@@ -1938,6 +1938,10 @@ defmodule Doppelgang.Triggers do
 
   # 119.9, 119.10: "whenever you gain life", "whenever an opponent loses life" (paying it,
   # 119.4, too), once for each time; "that much", how much.
+  # (119.9: gaining or losing 0 life is none.)
+  defp occurrences(_s, {kind, _p, n}) when kind in [:gain_life, :lose_life, :pay_life] and n < 1,
+    do: []
+
   defp occurrences(_s, {kind, p, n}) when kind in [:gain_life, :lose_life, :pay_life],
     do: [%{occurrence([life_event(kind)], nil, %{amount: n}) | player: p}]
 
