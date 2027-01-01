@@ -2425,6 +2425,22 @@ defmodule Doppelgang.Triggers do
   """
   def condition_holds?(_s, %{condition: nil}), do: true
 
+  # (Each part may be of what the ability triggered on, as those below.)
+  def condition_holds?(s, %{condition: {:not, condition}} = ability),
+    do: not condition_holds?(s, %{ability | condition: condition})
+
+  def condition_holds?(s, %{condition: {:all_of, conditions}} = ability),
+    do: Enum.all?(conditions, &condition_holds?(s, %{ability | condition: &1}))
+
+  def condition_holds?(s, %{condition: {:any_of, conditions}} = ability),
+    do: Enum.any?(conditions, &condition_holds?(s, %{ability | condition: &1}))
+
+  def condition_holds?(s, %{condition: {:subject_counters_at_least, _, _} = condition} = ability),
+    do:
+      Condition.holds?(s, condition, ability.controller, %{
+        ability: Map.take(ability, [:subject])
+      })
+
   # "If none of them were cast or no mana was spent to cast them", of those that entered.
   def condition_holds?(s, %{condition: :subjects_unpaid} = ability) do
     Enum.all?(Map.get(ability, :subjects, []), fn id ->

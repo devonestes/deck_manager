@@ -369,8 +369,8 @@ defmodule Doppelgang.Combat do
        do: Doppelgang.Tally.count(s, o, n)
   end
 
-  defp attack_costs(s, o, {:if, condition, {kind, _} = costs}, attacked)
-       when kind == :attack_costs,
+  defp attack_costs(s, o, {:if, condition, costs}, attacked)
+       when elem(costs, 0) == :attack_costs,
        do:
          if(Doppelgang.Condition.holds?(s, condition, o.controller, o),
            do: attack_costs(s, o, costs, attacked)

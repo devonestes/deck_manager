@@ -11767,8 +11767,9 @@ defmodule Doppelgang.Resolution do
     do: apply_effect(s, {:exile, i}, spell, {:card, id})
 
   # 122.1: exiled from a graveyard with a counter on it.
-  defp apply_effect(s, {:exile_with_counter, which, kind}, spell, {:card, owner, id}) do
-    s = apply_effect(s, {:exile, which}, spell, {:card, owner, id})
+  defp apply_effect(s, {:exile_with_counter, which, kind}, spell, card)
+       when elem(card, 0) == :card do
+    s = apply_effect(s, {:exile, which}, spell, card)
     {:exiled_card, _, exiled} = Enum.find(s.events, &match?({:exiled_card, _, _}, &1))
     State.update_card(s, exiled, &%{&1 | counters: Map.put(&1.counters, kind, 1)})
   end
@@ -12152,9 +12153,10 @@ defmodule Doppelgang.Resolution do
     end
   end
 
-  # To what this ability put onto the battlefield.
+  # To what this ability put onto the battlefield; if that's nothing, what has entered is the
+  # ability's own source ("when ~ enters, ... attach an Equipment you control to ~").
   defp apply_effect(s, {:attach_to, :entered}, spell, {:permanent, equipment}) do
-    with %{id: id} = o <- entered(s, spell),
+    with %{id: id} = o <- entered(s, spell) || State.permanent(s, spell.ability.source),
          true <- attachable?(s, State.permanent(s, equipment).card, o, spell.controller) do
       s |> State.set_attached(equipment, id) |> State.event({:attach, equipment, id})
     else

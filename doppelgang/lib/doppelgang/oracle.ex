@@ -5204,7 +5204,7 @@ defmodule Doppelgang.Oracle do
 
         once =
           case how do
-            " that hasn't been chosen this turn." -> %{modes_once: :turn}
+            " that hasn't been chosen this turn" <> _ -> %{modes_once: :turn}
             " that hasn't been chosen —" -> %{modes_once: :ever}
             _ -> %{}
           end
@@ -14002,11 +14002,11 @@ defmodule Doppelgang.Oracle do
         others = [{:up_to, :player}, {:up_to, {:related, :different, i, :player}}]
         ctx = %{ctx | targets: ctx.targets ++ others}
 
+        # (Whoever the event was by: "that many" may be of it, who mills isn't.)
         Enum.reduce([i, i + 1], ctx, fn i, ctx ->
-          %{
-            clause("that player mills " <> Enum.at(m, 1), %{ctx | player: i})
-            | player: ctx.player
-          }
+          mills = clause("that player mills " <> Enum.at(m, 1), %{ctx | player: i, effects: []})
+          [{:mill, n, _}] = mills.effects
+          emit(ctx, {:mill, n, i})
         end)
 
       # "That player mills cards equal to the number of cards in their graveyard".
@@ -15876,9 +15876,15 @@ defmodule Doppelgang.Oracle do
   # "Put a +1/+1 counter on it. Then if it has three or more": what the ability triggered on, not its source.
   defp has_counters(text, it, {_, kind, n} = read, sign \\ nil) do
     condition =
-      if it == :subject and String.starts_with?(text, ["it has ", "that creature has "]),
-        do: {:subject_counters_at_least, kind, n},
-        else: read
+      if it == :subject and
+           String.starts_with?(text, [
+             "it has ",
+             "that creature has ",
+             "it had ",
+             "that creature had "
+           ]),
+         do: {:subject_counters_at_least, kind, n},
+         else: read
 
     {:ok, if(sign == :not, do: {:not, condition}, else: condition)}
   end
@@ -16393,8 +16399,14 @@ defmodule Doppelgang.Oracle do
 
   # "That player": the player whose step it is, for a step of each player's or each
   # opponent's.
-  defp trigger_override({:beginning, _step, opts}),
-    do: if(opts[:turn] == :you, do: %{}, else: %{player: :event_player})
+  defp trigger_override({:beginning, _step, opts}) do
+    case opts[:turn] do
+      :you -> %{}
+      # "At the beginning of the upkeep of enchanted creature's controller, ... that creature."
+      :host -> %{player: :event_player, it: :attached}
+      _ -> %{player: :event_player}
+    end
+  end
 
   # The player whose creatures weren't blocked is "that player".
   defp trigger_override({:unblocked, _subject, _opts}), do: %{player: :event_player}
@@ -16465,6 +16477,10 @@ defmodule Doppelgang.Oracle do
           %{}
 
         {_, {:spell, _}, _} ->
+          %{it: :subject}
+
+        # (One creature got "one or more counters".)
+        {:counters_put, _, _} ->
           %{it: :subject}
 
         {_, _, %{batch: true}} ->
@@ -17802,6 +17818,8 @@ defmodule Doppelgang.Oracle do
 
     ctx = %{
       targets: targets,
+      # (Those before are other modes'.)
+      own_targets_from: length(targets),
       effects: [],
       tokens: %{},
       subject: :you,
@@ -18253,7 +18271,7 @@ defmodule Doppelgang.Oracle do
     {~r/\bChoose (target creature card in your graveyard[^.]*)\. If (~ was cast using teamwork), instead choose (target creature card in your graveyard)\. Return it to the battlefield\./,
      "Return \\1 to the battlefield. If \\2, instead return \\3 to the battlefield."},
     {~r/\b[Cc]opy (target [^.]+ spell), then return it to its owner's hand\. (You may choose new targets for the copy\.)/,
-     "Copy \\1. \\2 Return that spell to its owner's hand."}
+     "Copy \\1. \\2 Return it to its owner's hand."}
   ]
 
   defp spelled_out(text),
@@ -18494,6 +18512,10 @@ defmodule Doppelgang.Oracle do
     # (What the tokens a delayed ability makes come to is part of it.)
     {~r/^(Whenever [^.]+? this turn, create [^.]+? tokens? [^.]+)\. Sacrifice (?:them|it) at the beginning of the next end step\./,
      "\\1; sacrifice it at the beginning of the next end step."},
+    # "Whenever a creature you control attacks alone this turn, put three +1/+1 counters on it. It gains
+    # trample": of the delayed ability too, whose "it" it is.
+    {~r/\b([Ww]henever (?:an?|another) [^."]* this turn, [^."]+)\. It (gains|gets) /,
+     "\\1; it \\2 "},
     # Two or three instructions with their own subjects, or targets, in one sentence.
     {~r/\b([Yy]ou choose an? [a-z, ]*card from it) and exile that card\b/,
      "\\1. Exile that card"},
@@ -21762,7 +21784,7 @@ defmodule Doppelgang.Oracle do
           end
 
         i = length(ctx.targets)
-        ctx = %{ctx | targets: ctx.targets ++ [requirement(what)]}
+        ctx = %{ctx | targets: ctx.targets ++ [requirement(what)], it: i}
         sentences(rest, emit(ctx, {:copy_spell, {:target, i}, n}))
 
       nil ->
@@ -22925,7 +22947,12 @@ defmodule Doppelgang.Oracle do
   defp conditional(ctx, condition, then) do
     last = length(ctx.effects) - 1
 
-    case {String.replace_suffix(then, " instead", ""), Enum.at(ctx.effects, last)} do
+    # ("If you win the flip, the next time that creature would deal combat damage this turn, it deals
+    # double that damage instead": in place of that damage, not of the effect before.)
+    said =
+      if then =~ ~r/\bwould\b[^,]*, /, do: then, else: String.replace_suffix(then, " instead", "")
+
+    case {said, Enum.at(ctx.effects, last)} do
       {^then, _} ->
         inner = sentences([then], %{ctx | effects: []})
         effects = ctx.effects ++ [{:if, about(condition, inner), inner.effects, []}]
@@ -22988,6 +23015,7 @@ defmodule Doppelgang.Oracle do
              (ctx.targets != [] or is_map_key(ctx, :is_spell)) and
              binary_part(instead, 0, 5) != "that " ->
         inner = sentences([instead], %{ctx | effects: [], targets: []})
+        ctx = with_tokens(ctx, inner)
 
         # ("Counter it unless its controller pays {4} instead": of the same target.)
         if inner.targets == [],
@@ -23008,6 +23036,7 @@ defmodule Doppelgang.Oracle do
           do: throw({:unsupported, then}),
           else:
             ctx
+            |> with_tokens(inner)
             |> Map.put(:kicked_targets, inner.targets)
             |> Map.put(:effects, [{:if, condition, inner.effects, ctx.effects}])
 
@@ -23018,6 +23047,8 @@ defmodule Doppelgang.Oracle do
 
         if length(inner.targets) != length(ctx.targets) or last < 0,
           do: throw({:unsupported, then})
+
+        ctx = with_tokens(ctx, inner)
 
         # "You draw two cards and lose 2 life. If ..., instead you draw two cards and each opponent
         # loses 2 life.": said from the start again, all of it in place of all of that.
@@ -23293,7 +23324,9 @@ defmodule Doppelgang.Oracle do
 
     cond do
       # "~ deals damage equal to its power", whatever was spoken of before.
-      who == :it and head =~ ~r/^(?:then )?~ deals / and not last? ->
+      # (But not when it's another that deals it: "... and that creature deals damage equal to its power".)
+      who == :it and head =~ ~r/^(?:then )?~ deals / and not last? and
+          not (head =~ ~r/ and (?:it|that \w+) deals /) ->
         {:ok, :source}
 
       # "That creature", of the one that triggered the ability, not one targeted since.
@@ -23567,8 +23600,10 @@ defmodule Doppelgang.Oracle do
             :error -> throw({:unsupported, event})
           end
 
+        # (It's the delayed ability's source, no target of its own.)
         then = List.last(match)
-        overrides = Map.take(trigger_override(event), [:it])
+        nobody = if what == :you, do: %{}, else: %{it: nil}
+        overrides = Map.merge(nobody, Map.take(trigger_override(event), [:it]))
         then = String.split(then, "; ")
         inner = sentences(then, Map.merge(%{ctx | effects: [], targets: []}, overrides))
         trigger = %{when: event, targets: inner.targets, effects: inner.effects, once: true}
@@ -23837,6 +23872,9 @@ defmodule Doppelgang.Oracle do
     do: %{ctx | it: :entered, those: {:permanent, [{:ids, :entered}]}}
 
   defp entered_from_among(ctx, _to), do: ctx
+
+  # The tokens that what was read apart makes are the card's too.
+  defp with_tokens(ctx, inner), do: %{ctx | tokens: Map.merge(ctx.tokens, inner.tokens)}
 
   defp replace_last(ctx, condition, effects) do
     {before, [last]} = Enum.split(ctx.effects, -1)
@@ -26077,7 +26115,8 @@ defmodule Doppelgang.Oracle do
         action = {:become_copy, what, copy_exceptions(except, ctx, text), until, :each}
 
         case who do
-          {:ok, i, _} -> emit(ctx, put_elem(action, 4, i))
+          # "Then put a +1/+1 counter on it": on what has become the copy.
+          {:ok, i, _} -> emit(%{ctx | it: i}, put_elem(action, 4, i))
           {:all, requirement, _} -> each(ctx, requirement, [action])
         end
 
@@ -28332,13 +28371,19 @@ defmodule Doppelgang.Oracle do
   # 111.4: a token's name is its subtypes plus "Token"; here, just its subtypes.
   # Two different tokens with the same subtypes on one card (Wurmcoil Engine's) are told
   # apart by their keywords.
+  # (So is one whose ability makes smaller ones: two 2/2 Oozes that leave two 1/1 Oozes each.)
   defp add_token(ctx, kind, n, subtypes, token, keywords) do
+    made = Process.get(:quoted_tokens) || %{}
+
     name =
-      case ctx.tokens do
-        %{^subtypes => other} when other != token ->
+      cond do
+        Map.get(ctx.tokens, subtypes, token) != token ->
           Enum.join([subtypes, "with" | Enum.map(keywords, &Atom.to_string/1)], " ")
 
-        _ ->
+        Map.get(made, subtypes, token) != token ->
+          subtypes |> token_names(token) |> hd()
+
+        true ->
           subtypes
       end
 
@@ -28591,6 +28636,15 @@ defmodule Doppelgang.Oracle do
       else: emitted(ctx, effect)
   end
 
+  # 122.1: "exile up to one target ... card from that player's graveyard and put a page counter on it".
+  defp emit(%{effects: [_ | _]} = ctx, {:put_counters, kind, 1, i} = effect) when is_integer(i) do
+    with {:exile, ^i} <- List.last(ctx.effects), {before, _} = Enum.split(ctx.effects, -1) do
+      emitted(%{ctx | effects: before}, {:exile_with_counter, i, kind})
+    else
+      _ -> emitted(ctx, effect)
+    end
+  end
+
   defp emit(ctx, effect), do: emitted(ctx, effect)
 
   # "Goad up to two target creatures": the same for each, however long it lasts.
@@ -28784,7 +28838,12 @@ defmodule Doppelgang.Oracle do
         subject -> subject
       end
 
+    it = ctx.it
+
     with {:ok, who, ctx} <- who(subject, ctx, text) do
+      # (Who gets it is never "it": "target opponent gains control of it".)
+      ctx = if is_integer(who), do: %{ctx | it: it}, else: ctx
+
       case acted_on(effect.object, ctx, text) do
         {:ok, what, ctx} ->
           emit(ctx, {:take_control, who, what})
@@ -29706,8 +29765,17 @@ defmodule Doppelgang.Oracle do
                 :get_poison,
                 :get_rad
               ] do
+    # "Target opponent loses life equal to ~'s power": its own, whatever "it" is.
+    own? = String.contains?(text, "~'s ")
+
     amount =
       case n do
+        {:quantity, q} when own? and q in [:source_power, :source_mana_value] ->
+          {:amount, q}
+
+        {:quantity, {:toughness, :it}} when own? ->
+          {:amount, {:toughness, :source}}
+
         # "That much" life, "that many" cards: the amount of the event that triggered it.
         n when n in [:that_much, :that_many] and ctx.event_amount and not ctx.chose ->
           {:amount, :event}
@@ -29908,6 +29976,10 @@ defmodule Doppelgang.Oracle do
           {:ok, :you, ctx}
 
         # 506.3: the player or planeswalker a creature attacks (`Doppelgang.Resolution`).
+        # (Whenever another creature attacks, "the player it's attacking" is the one that creature is.)
+        {:ref, {:attacked, :source}} when ctx.it == :subject ->
+          {:ok, {:attacked, :subject}, ctx}
+
         {:ref, {:attacked, _} = attacked} ->
           {:ok, attacked, ctx}
 
@@ -30367,6 +30439,16 @@ defmodule Doppelgang.Oracle do
             throw({:unsupported, "target relation"})
         end
 
+      # 115.3: "another target creature" after a target is another than that one too, besides not being
+      # the source.
+      # (In a mode, "another" is than the source: what another mode targets is no matter.)
+      before = i > Map.get(ctx, :own_targets_from, 0) && List.last(ctx.targets)
+
+      slots =
+        if relation == nil and object.other and before not in [false, :player, :opponent, :spell],
+          do: Enum.map(slots, &different_from(&1, i - 1)),
+          else: slots
+
       indices = Enum.to_list(i..(i + max - 1))
       # What "it" and "that creature" mean after is the object the phrase was about.
       it =
@@ -30460,6 +30542,11 @@ defmodule Doppelgang.Oracle do
   end
 
   defp target_relation(requirement, _ctx), do: {requirement, nil}
+
+  defp different_from({:up_to, requirement}, i), do: {:up_to, different_from(requirement, i)}
+  defp different_from({kind, _, _, _} = related, _i) when kind == :related, do: related
+  defp different_from({:other, _} = other, _i), do: other
+  defp different_from(requirement, i), do: {:related, :different, i, requirement}
 
   # An object phrase as a requirement, read by `Doppelgang.Oracle.Object`: "[another]
   # target [adjectives] [nouns] [qualifiers]", or with one of `determiners` ("each other
@@ -30654,9 +30741,9 @@ defmodule Doppelgang.Oracle do
             ~r/^As long as (~ is \w+), creatures can't (attack you or planeswalkers you control|block) unless their controller pays \{(\d+)\} for each of those creatures\.$/
           ) ->
         [_, condition, does, n] = m
-        kind = if does == "block", do: :block_costs, else: :attack_costs
-        said = {:if, condition(condition), {kind, String.to_integer(n)}}
-        {add(card, :player_has, [said]), spell_text, tokens}
+        n = String.to_integer(n)
+        costs = if does == "block", do: {:block_costs, n}, else: {:attack_costs, n, :walkers}
+        {add(card, :player_has, [{:if, condition(condition), costs}]), spell_text, tokens}
 
       # 121.6, 614.1a: the draw is someone else's instead.
       line ==
@@ -32577,6 +32664,8 @@ defmodule Doppelgang.Oracle do
       effects =
         if m["if"] == "", do: effects, else: [{:if, about(condition(m["if"]), ctx), effects, []}]
 
+      # "Copy target spell, then return it to its owner's hand": what's copied.
+      ctx = with({:target, i} <- which, do: %{ctx | it: i}, else: (_ -> ctx))
       {effects, rest, ctx}
     else
       _ -> nil
@@ -36379,9 +36468,18 @@ defmodule Doppelgang.Oracle do
       # 702.16: the colour chosen as it entered, of the permanent itself or what it's attached to.
       match =
           m.(
-            ~r/^(.+?) (has|have) protection from the chosen color\.(?: This effect doesn't remove .+\.)?$/
+            ~r/^(.+?) (has|have) protection from the chosen color\.(?: This effect doesn't remove (~|Auras|Auras and Equipment you control that are already attached to it)\.)?$/
           ) ->
-        [_, who, has] = match
+        [_, who, has | keeps] = match
+
+        # 702.16n.
+        card =
+          case keeps do
+            [] -> card
+            ["~"] -> Map.put(card, :stays_attached, :self)
+            ["Auras"] -> Map.put(card, :stays_attached, :auras)
+            [_] -> Map.put(card, :stays_attached, :yours)
+          end
 
         dd_changed(
           line("#{who} #{has} protection from white.", spell?, {%{}, spell_text, tokens}),

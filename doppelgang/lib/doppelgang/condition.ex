@@ -311,11 +311,12 @@ defmodule Doppelgang.Condition do
 
   def holds?(_game, {:subject_power_at_least, _}, _player, _object), do: false
 
-  def holds?(game, {:subject_counters_at_least, kind, n}, _player, %{ability: %{subject: id}})
+  # "If it has (had) a +1/+1 counter on it", of the same: as it last existed, if it has left.
+  def holds?(game, {:subject_counters_at_least, kind, n}, player, %{ability: %{subject: id}})
       when is_integer(id) do
-    case State.permanent(game, id) do
+    case State.permanent(game, id) || get_in(game.last_known, [id, :object]) do
       nil -> false
-      o -> Map.get(o.counters, kind, 0) >= n
+      o -> holds?(game, {:counters_at_least, kind, n}, player, o)
     end
   end
 

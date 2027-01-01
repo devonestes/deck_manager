@@ -233,7 +233,7 @@ defmodule Doppelgang.Terms do
          counters_parity creature_mana_spent declare_blockers descended_this_turn devotion_at_least
          different_names_at_least enchanting_yours event_amount_at_least exiled_card_types_at_least
          exiled_share_type sacrificed_as_cost life_at_most
-         first_combat_phase first_spell_this_game had_counters hand_between hand_exactly is_subtype
+         first_combat_phase first_spell_this_game had_counters subject_counters_at_least hand_between hand_exactly is_subtype
          jace lands_at_least last_turn library_between mana_spent_at_least mana_spent_of monarch
          most_life no_creatures on_battlefield_at_least opponent_life_at_most opponent_lost_life
          opponent_lost_life_at_least own_and_control player_dealt_combat_damage source_colour
