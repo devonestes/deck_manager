@@ -27,7 +27,9 @@ defmodule Doppelgang.Trophy do
   alias Doppelgang.Agents.Rules
 
   @timeout 60_000
-  @game_timeout 300_000
+  # Long, since a game given up is a game lost to learning, and it's always the slow ones: with five minutes on a busy
+  # machine the decks that play long games were hardly seen.
+  @game_timeout 1_800_000
 
   ## Decks
 
