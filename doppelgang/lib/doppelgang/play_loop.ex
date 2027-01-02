@@ -367,8 +367,9 @@ defmodule Doppelgang.PlayLoop do
 
     # What the champion knows goes on: a loop's own games are few beside those it may have learned from.
     known = if s = champ[:student], do: Doppelgang.Agents.Student.widen(s), else: %{}
-    labels = for {piece, x, says} <- teacher, do: {0, piece, x, says}
-    student = Doppelgang.PlayFit.rankers(known, labels)
+
+    student =
+      Doppelgang.PlayFit.rankers(known, Doppelgang.Agents.Lessons.labels(teacher))
 
     say(
       cfg,

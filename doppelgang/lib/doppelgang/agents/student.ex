@@ -751,8 +751,12 @@ defmodule Doppelgang.Agents.Student do
   better on games it hasn't seen stays as it was.
   """
   def train(rows, min \\ 400, start \\ %{}) do
-    for {piece, group} <- Enum.group_by(rows, &elem(&1, 0)), length(group) >= min, into: %{} do
-      {held, taught} = Enum.split_with(group, &(tuple_size(&1) == 4 and elem(&1, 3)))
+    for {piece, group} <- Enum.group_by(rows, &elem(&1, 0)),
+        length(group) >= min,
+        {held, taught} = Enum.split_with(group, &(tuple_size(&1) == 4 and elem(&1, 3))),
+        # (All held out: nothing to learn from.)
+        taught != [],
+        into: %{} do
       # Without any held out a random tenth is (`MLP.fit/3`).
       validation = if length(held) >= 20, do: [validation: tensors(held)], else: []
 
