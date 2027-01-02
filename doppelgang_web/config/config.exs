@@ -24,3 +24,7 @@ config :logger, level: :info
 if config_env() == :test do
   config :doppelgang_web, DoppelgangWeb.Endpoint, server: false
 end
+
+# Tensor maths on EXLA's CPU backend, as in `../doppelgang/config/config.exs` (a dependency's config isn't read here): in plain
+# Elixir the networks are many times slower.
+config :nx, default_backend: EXLA.Backend, default_defn_options: [compiler: EXLA]

@@ -211,7 +211,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
 
       named =
         for {id, c} <- scryfall,
-            face <- face_of(c["name"], base),
+            face <- face_of(c, base),
             do: {{id, face}, c}
 
       # Not among the cached tokens (they come from the deck manager's decklists): ask
@@ -280,10 +280,11 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
   end
 
   # Which face of a Scryfall token card ("Incubator // Phyrexian") is named `base`.
-  defp face_of(scryfall_name, base) do
-    case String.split(scryfall_name || "", " // ") do
+  # Two on one face (the Roles, "Wicked // Cursed") have one picture, its front.
+  defp face_of(card, base) do
+    case String.split(card["name"] || "", " // ") do
       [^base | _] -> ["front"]
-      [_, ^base] -> ["back"]
+      [_, ^base] -> if card["layout"] == "flip", do: ["front"], else: ["back"]
       _ -> []
     end
   end
@@ -312,7 +313,7 @@ defmodule Mix.Tasks.DoppelgangWeb.Images do
          ) do
       {:ok, %{status: 200, body: %{"data" => cards}}} ->
         for c <- cards,
-            face <- face_of(c["name"], base) |> default_face(q),
+            face <- face_of(c, base) |> default_face(q),
             do: {{c["id"], face}, c}
 
       _ ->
