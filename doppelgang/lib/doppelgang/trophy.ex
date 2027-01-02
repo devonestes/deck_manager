@@ -540,7 +540,13 @@ defmodule Doppelgang.Trophy do
 
         opening =
           Map.new(opening, fn {p, o} ->
-            {p, %{kept: o.kept, sent: length(o.offers), back: Doppelgang.HandPractice.back(o)}}
+            {p,
+             %{
+               kept: o.kept,
+               sent: length(o.offers),
+               back: Doppelgang.HandPractice.back(o),
+               they: o[:they]
+             }}
           end)
 
         teaches(final, snapshots, decks, opening, set)
@@ -578,7 +584,8 @@ defmodule Doppelgang.Trophy do
         for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
           their_mulligans = max(min(opening[1 - p].sent, opening[p].sent) - 1, 0)
           back = Map.get(opening[p], :back, [])
-          {p, %{cards: kept, back: back, their_mulligans: their_mulligans}}
+          they = Map.get(opening[p], :they)
+          {p, %{cards: kept, back: back, they: they, their_mulligans: their_mulligans}}
         end,
       positions:
         for p <- [0, 1], into: %{} do

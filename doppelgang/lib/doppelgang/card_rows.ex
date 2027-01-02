@@ -72,7 +72,7 @@ defmodule Doppelgang.CardRows do
         about
 
       nil ->
-        about = made(environment, ratings, stats)
+        about = known(environment && source(environment), ratings, stats)
         Process.put(__MODULE__, Enum.take([{environment, ratings, stats, about} | kept], 64))
         about
     end
@@ -89,55 +89,69 @@ defmodule Doppelgang.CardRows do
     end
   end
 
-  defp made(environment, ratings, stats) do
+  @doc "As `about/2`, of what the cards are drafted from (`Doppelgang.Environment.source/1`; nil for nothing) and `stats` (`Doppelgang.CardStats.get/1`) themselves."
+  def known(source, ratings, stats) do
     worths = Worth.table(ratings)
-    packs = packs(environment)
+    packs = packs(source)
+
+    # (Basic lands too: no pack holds them, but decks do.)
+    counted = for name <- Map.keys(stats), is_binary(name), do: name
+    names = Enum.uniq(Map.keys(packs) ++ Map.keys(ratings || %{}) ++ counted)
 
     cards =
-      for name <- Enum.uniq(Map.keys(packs) ++ Map.keys(ratings || %{})), into: %{} do
-        {name, Objects.told(known(name, packs, worths, ratings, stats))}
+      for name <- names, into: %{} do
+        {name, Objects.told(told_of(name, packs, worths, ratings, stats))}
       end
 
     set =
       for {name, _} <- Enum.sort(packs), c = card(name), do: row(:set, c, cards[name])
 
-    %{cards: cards, set: Objects.pack(set)}
+    %{cards: cards, set: Objects.pack(set), stats: stats}
   end
 
-  defp known(name, packs, worths, ratings, stats) do
-    shown = for {what, x} <- Map.get(stats, name, %{}), do: {{:shown, what}, x}
+  defp told_of(name, packs, worths, ratings, stats) do
+    {copies, balanced} = Map.get(packs, name, {0, []})
+
+    shown =
+      [{{:shown, :games}, :math.log10(1 + Map.get(stats[:games] || %{}, name, 0))}] ++
+        for({what, x} <- Map.get(stats, name, %{}), do: {{:shown, what}, x}) ++
+        for(colour <- balanced, do: {{:balanced, colour}, 1})
 
     [
-      {{:copies, :in_packs}, small(Map.get(packs, name, 0))},
+      {{:copies, :in_packs}, small(copies)},
       {:worth, Worth.over(worths, name)},
       {:rated, flag(is_map_key(ratings || %{}, name))}
       | shown
     ]
   end
 
-  # How many of each card the packs of a whole draft hold on average.
-  defp packs(nil), do: %{}
-
-  defp packs(environment) do
-    key = {__MODULE__, :packs, environment}
+  defp source(environment) do
+    key = {__MODULE__, :source, environment}
 
     with nil <- :persistent_term.get(key, nil) do
-      packs =
-        case Environment.source(environment) do
-          %CardSet{} = set ->
-            CardSet.expected(set, @packs)
-
-          cards ->
-            share = min(@packs * 15 / max(length(cards), 1), 1.0)
-
-            for {name, n} <- Enum.frequencies_by(cards, & &1.name),
-                into: %{},
-                do: {name, n * share}
-        end
-
-      :persistent_term.put(key, packs)
-      packs
+      source = Environment.source(environment)
+      :persistent_term.put(key, source)
+      source
     end
+  end
+
+  # How many of each card the packs of a whole draft hold on average, and as what colours packs are made to hold it.
+  defp packs(nil), do: %{}
+
+  defp packs(%CardSet{} = set) do
+    balanced =
+      for {_, names} <- set.balanced, {name, colour} <- names, reduce: %{} do
+        acc -> Map.update(acc, name, [colour], &[colour | &1])
+      end
+
+    for {name, n} <- CardSet.expected(set, @packs),
+        into: %{},
+        do: {name, {n, Map.get(balanced, name, [])}}
+  end
+
+  defp packs(cards) do
+    share = min(@packs * 15 / max(length(cards), 1), 1.0)
+    for {name, n} <- Enum.frequencies_by(cards, & &1.name), into: %{}, do: {name, {n * share, []}}
   end
 
   @doc "All cards of the environment as `about/2` knows them: a blob."
@@ -352,8 +366,12 @@ defmodule Doppelgang.CardRows do
 
   ## Decks, pools and hands
 
-  @doc "Every card of a deck (names, with its companion) as a blob."
-  def deck(names, about), do: names |> cards(:deck, about) |> Objects.pack()
+  @doc "Every card of a deck (names, with its companion) as a blob, and how decks with as many lands did."
+  def deck(names, about) do
+    lands = Enum.count(Companion.starting(names), &Card.land?(Card.get_any(&1)))
+    shown = [{:type, 1}, {{:shown, :lands}, Map.get(about.stats, {:lands, lands}, 0.0)}]
+    Objects.pack([row(:type, nil, Objects.told(shown)) | cards(names, :deck, about)])
+  end
 
   @doc "The opponent's decklist, as `about/2` says what its cards are worth to them: a blob."
   def theirs(names, about), do: names |> cards(:theirs, about) |> Objects.pack()
@@ -380,7 +398,8 @@ defmodule Doppelgang.CardRows do
 
   @doc """
   An opening hand (names), as it would be kept: a blob for its cards and one for what isn't a card. `about/2` is its deck's; `there`
-  `%{first:, deck:, back:, mulligans:}`: who begins, how many cards the deck has, the cards put back, how often the opponent went down a card.
+  `%{first:, deck:, back:, mulligans:, kept:, like:}`: who begins, how many cards the deck has, the cards put back, how often the opponent went down a
+  card and whether they have kept (nil: not known), and what makes hands alike (`Doppelgang.CardStats.like/1`).
   """
   def hand(names, about, there) do
     rows = fn names, group ->
@@ -399,7 +418,9 @@ defmodule Doppelgang.CardRows do
       {:kept, small(kept)},
       {{:kept, kept}, 1},
       {:deck, small(there.deck / 10)},
-      {:their_mulligans, there.mulligans}
+      {:their_mulligans, there.mulligans},
+      {{:they_kept, there.kept}, flag(there.kept != nil)},
+      {{:shown, :hand}, Map.get(about.stats, {:hand, there.like}, 0.0)}
     ]
 
     [

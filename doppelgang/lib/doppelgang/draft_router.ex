@@ -426,24 +426,24 @@ defmodule Doppelgang.DraftRouter do
   What `Doppelgang.CardNet` reads of a seat for each type of `table` (`Doppelgang.CardRows.types/3`): the packs it has `seen` (oldest first), its
   `pool` in the order it was taken and the `pack` before it. Nil for a table that doesn't know its types.
   """
-  def examples(table, seen, pool, pack, pack_size) do
+  def examples(table, seen, pool, pack, pack_size, about \\ nil) do
+    about = about || fn ratings -> CardRows.about(table[:place], ratings) end
+
     case table[:types] do
       [_ | _] = types ->
-        place = table[:place]
-
         types =
           for {t, i} <- Enum.with_index(types) do
             %{
               colours: t.colours,
               strength: t.strength,
               prior: Enum.at(table[:prior] || [], i) || 0.0,
-              about: CardRows.about(place, t[:ratings])
+              about: about.(t[:ratings])
             }
           end
 
         seen
         |> CardRows.sight(pool, pack, pack_size)
-        |> CardRows.types(types, CardRows.about(place))
+        |> CardRows.types(types, about.(nil))
 
       _ ->
         nil

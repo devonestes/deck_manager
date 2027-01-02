@@ -167,7 +167,8 @@ defmodule Doppelgang.HandPractice do
         :mulligan ->
           o = opening[p]
           kept = if action == :keep, do: hand
-          Map.put(opening, p, %{offers: o.offers ++ [{hand, size, action}], kept: kept})
+          offers = o.offers ++ [{hand, size, action}]
+          Map.put(opening, p, %{offers: offers, kept: kept, they: they(view)})
 
         :bottom ->
           {:bottom, id} = action
@@ -179,6 +180,21 @@ defmodule Doppelgang.HandPractice do
       end
 
     walk(next, Map.put(seats, p, {module, agent}), opening)
+  end
+
+  @doc "What the opponent of the player asked in `view` has said of their hand: `:kept`, `:again` (another one, please) or `:open`; nil when nobody is asked."
+  def they(%{pending: {:mulligan, asked, again}} = view), do: they(view, asked, again)
+  def they(%{pending: {:bottom, _, _, {asked, again}}} = view), do: they(view, asked, again)
+  def they(_view), do: nil
+
+  defp they(%{order: order, player: p}, asked, again) do
+    them = Enum.find(order, &(&1 != p))
+
+    cond do
+      them in asked -> :open
+      them in again -> :again
+      true -> :kept
+    end
   end
 
   @doc "The cards (names) put back from the hand a player kept (`opening/3`)."
@@ -255,7 +271,7 @@ defmodule Doppelgang.HandPractice do
           x = HandModel.features(deck, r.kept, r.on_play)
 
           if opts[:cards] do
-            sides = Map.take(deck, [:names, :size, :environment, :their_mulligans, :sides])
+            sides = Map.take(deck, [:names, :size, :environment, :their_mulligans, :they, :sides])
             hand = {r.kept, back(r)}
             {fold(r.game), {fn -> HandModel.seen(sides, [hand], r.on_play) end, x, r.won}}
           else

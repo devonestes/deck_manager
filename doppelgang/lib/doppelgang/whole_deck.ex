@@ -341,7 +341,10 @@ defmodule Doppelgang.WholeDeck do
       # The same hands by their cards, in the same order.
       kept:
         for {_, p} <- Enum.with_index(sides), kept = hands[p] do
-          Map.merge(%{side: p, back: []}, Map.take(kept, [:cards, :back, :their_mulligans]))
+          Map.merge(
+            %{side: p, back: []},
+            Map.take(kept, [:cards, :back, :they, :their_mulligans])
+          )
         end,
       positions: for({{_, id, _}, p} <- Enum.with_index(sides), do: {id, positions[p]})
     }
@@ -758,6 +761,7 @@ defmodule Doppelgang.WholeDeck do
         against: Enum.at(g.decks, other),
         against_ratings: ratings[Enum.at(g.ids, other)],
         their_mulligans: kept.their_mulligans,
+        they: kept[:they],
         environment: place
       )
 

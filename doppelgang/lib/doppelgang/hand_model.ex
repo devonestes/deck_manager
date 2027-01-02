@@ -122,7 +122,7 @@ defmodule Doppelgang.HandModel do
   What `features/3` needs of a deck (card names), worked out once: what each card costs, makes and
   does, and the deck's averages. Options: `ratings:`, what its cards are worth in it, by its own card values (without
   them every card is an ordinary one); `against:`, the opponent's decklist and `against_ratings:` its values
-  (decklists are open); `their_mulligans:`.
+  (decklists are open); `their_mulligans:`; `they:`, what the opponent has said of their hand so far (`:kept`, `:open`, `:again`).
   """
   def deck(names, opts \\ []) do
     deck = one_deck(names, Worth.table(opts[:ratings]))
@@ -137,6 +137,7 @@ defmodule Doppelgang.HandModel do
       theirs: theirs,
       their_mulligans: Keyword.get(opts, :their_mulligans, 0),
       environment: opts[:environment],
+      they: opts[:they],
       sides: {opts[:ratings], opts[:against], opts[:against_ratings]}
     })
   end
@@ -148,6 +149,7 @@ defmodule Doppelgang.HandModel do
       size: length(names),
       environment: opts[:environment],
       their_mulligans: Keyword.get(opts, :their_mulligans, 0),
+      they: opts[:they],
       sides: {opts[:ratings], opts[:against], opts[:against_ratings]}
     }
   end
@@ -514,10 +516,19 @@ defmodule Doppelgang.HandModel do
         do: [CardRows.theirs(against, CardRows.about(deck.environment, against_ratings))],
         else: []
 
-    there = %{first: on_play?, deck: deck.size, mulligans: deck.their_mulligans}
+    there = fn kept, back ->
+      %{
+        first: on_play?,
+        deck: deck.size,
+        mulligans: deck.their_mulligans,
+        kept: deck[:they],
+        like: Doppelgang.CardStats.like(shape(kept, on_play?)),
+        back: back
+      }
+    end
 
     {[CardRows.deck(deck.names, about) | theirs],
-     for({kept, back} <- hands, do: CardRows.hand(kept, about, Map.put(there, :back, back)))}
+     for({kept, back} <- hands, do: CardRows.hand(kept, about, there.(kept, back)))}
   end
 
   @doc "The chance `model` gives of winning with each of `hands` (`seen/3`), what its part says included."
