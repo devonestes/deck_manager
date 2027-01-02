@@ -28,7 +28,7 @@ defmodule Doppelgang.Objects do
   @now 2048
   @width 8192
   # To be raised when the same facts come to have other keys: rows kept from before are then left out.
-  @version 1
+  @version 2
 
   @groups ~w(my_battlefield their_battlefield my_hand their_hand my_graveyard their_graveyard my_exile their_exile
              my_stack their_stack my_unseen their_unseen my_outside their_outside me them table
@@ -237,7 +237,9 @@ defmodule Doppelgang.Objects do
   def told(facts), do: row(facts, 0, @now)
 
   @doc "The facts a card's part is made of, `[{key, number}]`."
-  def card_facts(%Card{} = card) do
+  def card_facts(%Card{} = card), do: own_facts(card) ++ other_faces(card)
+
+  defp own_facts(card) do
     traits = Traits.of(card)
 
     # (What it fixes is looked up by name; its mana abilities say it.)
@@ -259,7 +261,7 @@ defmodule Doppelgang.Objects do
     named ++
       print(:printed, card) ++
       for(c <- List.wrap(card.mana_cost), do: {{:pays, c}, 0.5}) ++
-      terms ++ fields ++ other_faces(card)
+      terms ++ fields
   end
 
   defp scaled(1.0), do: 1
@@ -283,19 +285,16 @@ defmodule Doppelgang.Objects do
       for(k <- List.wrap(card.keywords), do: {{key, :keyword, head(k)}, 1})
   end
 
+  # Another face says all that a card of its own would.
   defp other_faces(card) do
     for field <- [:back, :spell_face, :modal_face],
         face = face(Map.get(card, field)),
-        fact <- [
-          {{:face, field}, 1},
-          {{:face, :mana_value}, small(Card.mana_value(face))}
-          | print({:face, field}, face) ++
-              for(
-                {class, term} <- Terms.of(%{face | back: nil, spell_face: nil, modal_face: nil}),
-                do: {{:face, class, term}, 1}
-              )
+        {key, n} <- [
+          {:there, 1},
+          {:mana_value, small(Card.mana_value(face))}
+          | own_facts(%{face | back: nil, spell_face: nil, modal_face: nil})
         ],
-        do: fact
+        do: {{{:face, field}, key}, n}
   end
 
   defp face({_, name}), do: face(name)

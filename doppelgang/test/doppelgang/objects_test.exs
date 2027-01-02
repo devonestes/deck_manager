@@ -194,10 +194,13 @@ defmodule Doppelgang.ObjectsTest do
     assert of_it(a, them, id) != of_it(b, them, id)
   end
 
-  test "every field and every term is read, or said not to be with its reason" do
-    found = InputAudit.of(:trk, games: 2, readers: [:objects])
-    unread = for e <- found.fields, not e.objects, e.why == nil, do: {e.what, e.name}
-    assert unread == []
+  # These two fail when the engine knows something the networks aren't told: a new field, effect or wording is looked at
+  # from the day it exists. What fails here belongs in `Objects`, or in `Objects.unread/0` with a reason a person accepts.
+  test "every field, every part of an effect and every term of every card in the engine is read, or said not to be with its reason" do
+    found = InputAudit.of(:trk, games: 2, readers: [:objects], cards: :known)
+    assert for(e <- found.fields, not e.objects, e.why == nil, do: {e.what, e.name}) == []
+    # (Which object an effect comes from: what it does is read at what it does it to.)
+    assert for(e <- found.effects, not e.objects, do: e.name) -- [:source] == []
     assert for(e <- found.terms, not e.objects, do: {e.what, e.name}) == []
     # What is said not to be read is there.
     for {module, fields} <- Objects.unread(),
@@ -206,6 +209,49 @@ defmodule Doppelgang.ObjectsTest do
 
     assert InputAudit.text(found) =~ "Read by nothing"
   end
+
+  test "no two cards in the engine that do different things are read as the same" do
+    alike =
+      Card.known()
+      |> Enum.map(&Card.get/1)
+      |> Enum.group_by(&Objects.card/1)
+      |> Enum.filter(fn {_, cards} -> cards |> Enum.uniq_by(&does/1) |> length() > 1 end)
+      |> Enum.map(fn {_, cards} -> Enum.map(cards, & &1.name) end)
+
+    assert alike == []
+  end
+
+  # All a card does: itself without its name and its printed wording, and its other faces likewise.
+  defp does(%Card{} = card) do
+    faces =
+      for field <- [:back, :spell_face, :modal_face],
+          name when is_binary(name) <- [name_of(Map.get(card, field))],
+          Card.known?(name),
+          do: does(%{Card.get_any(name) | back: nil, spell_face: nil, modal_face: nil})
+
+    plain =
+      card
+      |> Map.from_struct()
+      |> Map.drop([:name, :original, :whole, :text, :back, :spell_face, :modal_face])
+
+    {wordless(plain, card.name), faces}
+  end
+
+  defp name_of({_, name}), do: name
+  defp name_of(name), do: name
+
+  defp wordless(%_{} = struct, name), do: struct |> Map.from_struct() |> wordless(name)
+
+  defp wordless(%{} = map, name),
+    do: map |> Map.delete(:text) |> Map.new(fn {k, v} -> {k, wordless(v, name)} end)
+
+  defp wordless(list, name) when is_list(list), do: Enum.map(list, &wordless(&1, name))
+
+  defp wordless(tuple, name) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> wordless(name) |> List.to_tuple()
+
+  defp wordless(name, name), do: :itself
+  defp wordless(other, _name), do: other
 
   test "what a permanent holds in exile is read at both, and what is phased out is still there" do
     {s, me, them} = main()
