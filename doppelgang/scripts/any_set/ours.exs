@@ -10,7 +10,7 @@ alias Doppelgang.{CardModel, DeckImprove, DeckSearch, Game, GameGuard, Pod, Save
 
 defmodule C17 do
 alias Doppelgang.{DeckImprove, Game, GameGuard, Pod, SavedDrafts, State, Trophy, WholeDeck, Worth}
-alias Doppelgang.Agents.Student
+alias Doppelgang.Agents.Lessons
 @fields ~w(n mana mana_opp_turn land_drop cre_cast noncre_cast is_cast is_cast_opp_turn att att_blocked att_unblocked opp_att
   blockers opp_att_blocked abil abil_opp_turn own_died_combat opp_died_combat own_died_other opp_died_other dmg_dealt dmg_taken
   drawn elig_turn elig_cre att_turn_elig att_elig opp_elig_turn opp_elig_cre n_e lands mana_e own_cre opp_cre hand opp_hand life
@@ -257,7 +257,7 @@ def pod(k) do
   {games, lessons} = Enum.unzip(played)
   if saved do
     lesson = WholeDeck.lesson(bots, seed, seats, drafts, decks, Enum.reject(lessons, &is_nil/1))
-    SavedDrafts.write(saved, bots.ctx.name, lesson, Student.drain(seed))
+    SavedDrafts.write(saved, bots.ctx.name, lesson, Lessons.drain(seed))
   end
   %{pod: k, seed: seed, seats: seats, free: free, colours: Map.new(decks, fn {i, deck} -> {i, colours_of(deck)} end), decks: decks, picks: picks, games: games}
 end
@@ -274,7 +274,7 @@ run = SavedDrafts.start(System.get_env("SAVED", "data/saved_drafts"), env, out,
 :persistent_term.put(:c17_base, run.base)
 :persistent_term.put(:c17_free, System.get_env("FREE") == "yes")
 :persistent_term.put(:c17_saved, System.get_env("SAVE") != "no" && run)
-Doppelgang.Agents.Student.init_table()
+Doppelgang.Agents.Lessons.init_table()
 log = fn text -> IO.puts("#{DateTime.utc_now() |> DateTime.truncate(:second)} #{env} #{text}") end
 
 cfg =
