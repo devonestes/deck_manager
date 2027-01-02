@@ -23,6 +23,8 @@ config :logger, level: :info
 # Tests don't open the port (a table may already be running on it).
 if config_env() == :test do
   config :doppelgang_web, DoppelgangWeb.Endpoint, server: false
+  # Nor do they write over the draft and the game of that table.
+  System.put_env("TABLE_STATE", Path.join(System.tmp_dir!(), "doppelgang_web_test_table"))
 end
 
 # Tensor maths on EXLA's CPU backend, as in `../doppelgang/config/config.exs` (a dependency's config isn't read here): in plain
