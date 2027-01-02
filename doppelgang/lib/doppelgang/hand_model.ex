@@ -7,7 +7,8 @@ defmodule Doppelgang.HandModel do
   It reads what cards are, never their names (`features/3`): the hand's lands, the
   colours they make, the chance that each spell can be cast by turns 1 to 4 (from the hand's
   lands and what the rest of the deck still draws), what the spells do and are worth, and the same
-  of the deck as a whole. The agent knows all of that: its own hand and its own decklist.
+  of the deck as a whole. The agent knows all of that: its own hand and its own decklist. Its part (`Doppelgang.CardNet`) reads each card
+  of the hand, of the deck and of the opponent's decklist by itself, and the cards put back.
 
     * `mulligan?/2` compares keeping (the hand's value, with the best cards put back) with the
       value of going one card down: the network averaged over random hands of the deck,
@@ -20,7 +21,7 @@ defmodule Doppelgang.HandModel do
   its answer; `fit/2` trains it with Nx and `value/2` evaluates it in plain Elixir.
   """
 
-  alias Doppelgang.{Card, NetSizes, Odds, Synergy, Traits, Worth}
+  alias Doppelgang.{Card, CardNet, CardRows, NetSizes, Odds, Synergy, Traits, Worth}
   alias Doppelgang.Value.MLP
 
   @turns 1..4
@@ -135,8 +136,20 @@ defmodule Doppelgang.HandModel do
     Map.merge(deck, %{
       theirs: theirs,
       their_mulligans: Keyword.get(opts, :their_mulligans, 0),
-      environment: opts[:environment]
+      environment: opts[:environment],
+      sides: {opts[:ratings], opts[:against], opts[:against_ratings]}
     })
+  end
+
+  @doc "What `seen/3` needs of a deck alone, without what `features/3` does: options as for `deck/2`."
+  def sides(names, opts) do
+    %{
+      names: names,
+      size: length(names),
+      environment: opts[:environment],
+      their_mulligans: Keyword.get(opts, :their_mulligans, 0),
+      sides: {opts[:ratings], opts[:against], opts[:against_ratings]}
+    }
   end
 
   defp one_deck(names, worths) do
@@ -490,7 +503,41 @@ defmodule Doppelgang.HandModel do
 
   ## Decisions
 
-  @doc "The model's chance of winning with these inputs (`features/3`)."
+  @doc """
+  The examples of `Doppelgang.CardNet` for `hands` (`[{names kept, names put back}]`) of `deck` (`deck/1`).
+  """
+  def seen(%{sides: {ratings, against, against_ratings}} = deck, hands, on_play?) do
+    about = CardRows.about(deck.environment, ratings)
+
+    theirs =
+      if against,
+        do: [CardRows.theirs(against, CardRows.about(deck.environment, against_ratings))],
+        else: []
+
+    there = %{first: on_play?, deck: deck.size, mulligans: deck.their_mulligans}
+
+    {[CardRows.deck(deck.names, about) | theirs],
+     for({kept, back} <- hands, do: CardRows.hand(kept, about, Map.put(there, :back, back)))}
+  end
+
+  @doc "The chance `model` gives of winning with each of `hands` (`seen/3`), what its part says included."
+  def values(model, deck, hands, on_play?) do
+    plain =
+      for {kept, _} <- hands,
+          do: value(model, if(CardNet.raw?(model), do: [], else: features(deck, kept, on_play?)))
+
+    if CardNet.on?(model) do
+      Enum.zip_with(plain, CardNet.says(model, seen(deck, hands, on_play?)), fn p, more ->
+        sigmoid(logit(p) + more)
+      end)
+    else
+      plain
+    end
+  end
+
+  @doc "The model's chance of winning with these inputs (`features/3`), without what its part says."
+  def value(%{raw: true}, _features), do: 0.5
+
   def value(%{nets: nets} = model, features) do
     said = Enum.reduce(nets, 0.0, &(&2 + MLP.predict(&1, features))) / length(nets)
 
@@ -499,6 +546,9 @@ defmodule Doppelgang.HandModel do
       {a, b} -> sigmoid(a + b * logit(said))
     end
   end
+
+  @doc "As `value/2`, in log-odds."
+  def plain(model, features), do: model |> value(features) |> logit()
 
   defp logit(p), do: :math.log(max(p, 1.0e-6) / max(1.0 - p, 1.0e-6))
   defp sigmoid(z), do: 1.0 / (1.0 + :math.exp(-z))
@@ -550,10 +600,11 @@ defmodule Doppelgang.HandModel do
   likes best.
   """
   def best(model, deck, hand, size, on_play?) do
-    hand
-    |> cuts(length(hand) - size)
-    |> Enum.uniq_by(&Enum.sort/1)
-    |> Enum.map(fn cut -> {value(model, features(deck, hand -- cut, on_play?)), cut} end)
+    cuts = hand |> cuts(length(hand) - size) |> Enum.uniq_by(&Enum.sort/1)
+
+    model
+    |> values(deck, Enum.map(cuts, &{hand -- &1, &1}), on_play?)
+    |> Enum.zip(cuts)
     |> Enum.max_by(&elem(&1, 0))
   end
 
@@ -651,7 +702,7 @@ defmodule Doppelgang.HandModel do
 
     # What it knows of mulligans (`sent_back/2`) goes on with it. A correction of what the networks it started from said
     # of hands (`scale`, of models saved with one) doesn't: these say what hands did.
-    Map.merge(%{kind: :hand, nets: nets}, Map.take(start || %{}, [:back, :sent]))
+    Map.merge(%{kind: :hand, nets: nets}, Map.take(start || %{}, [:back, :sent, :cards, :raw]))
   end
 
   defp tensors(rows) do

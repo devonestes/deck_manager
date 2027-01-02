@@ -17,11 +17,13 @@ defmodule Doppelgang.DeckModel do
   plus a linear part, fitted with Adam on cross-entropy with an L2 penalty;
   the epoch kept is the one that best predicts games of drafts held back.
   `strength/2` runs in plain Elixir.
+
+  Added to it is what its part says that reads every card of the deck by itself (`Doppelgang.CardNet`).
   """
 
   import Nx.Defn
 
-  alias Doppelgang.{Card, Companion, Cube, Deckbuilder, Odds, Synergy, Traits}
+  alias Doppelgang.{Card, CardNet, CardRows, Companion, Cube, Deckbuilder, Odds, Synergy, Traits}
 
   @keywords ~w(flying first_strike double_strike deathtouch lifelink trample vigilance haste
                reach menace hexproof indestructible defender)a
@@ -351,8 +353,20 @@ defmodule Doppelgang.DeckModel do
   A deck's strength by `model`, from its card names (plain Elixir). The model carries what its type's cards are worth
   (`with_ratings/2`); `left_out` are the pool's cards that stay in the sideboard.
   """
-  def strength(model, names, left_out \\ []),
-    do: strength_of(model, features(names, model[:ratings], left_out, model[:environment]))
+  def strength(model, names, left_out \\ []) do
+    plain =
+      if CardNet.raw?(model),
+        do: 0.0,
+        else: strength_of(model, features(names, model[:ratings], left_out, model[:environment]))
+
+    if CardNet.on?(model), do: plain + hd(CardNet.says(model, seen(model, [names]))), else: plain
+  end
+
+  @doc "The examples of `Doppelgang.CardNet` for `decks` (names), by the card values of `model`'s type."
+  def seen(model, decks) do
+    about = CardRows.about(model[:environment], model[:ratings])
+    {[], for(names <- decks, do: [CardRows.deck(names, about)])}
+  end
 
   @doc "`model` judging decks by these card values, a deck type's own."
   def with_ratings(model, ratings, environment \\ nil)
@@ -361,7 +375,9 @@ defmodule Doppelgang.DeckModel do
   def with_ratings(model, ratings, environment),
     do: Map.merge(model, %{ratings: ratings, environment: environment || model[:environment]})
 
-  @doc "A deck's strength by `model`, from its features."
+  @doc "A deck's strength by `model`, from its features: without what its part says."
+  def strength_of(%{raw: true}, _x), do: 0.0
+
   def strength_of(model, x) do
     model |> Doppelgang.Net.pack() |> Doppelgang.Net.says(x)
   end

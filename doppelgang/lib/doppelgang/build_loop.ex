@@ -131,6 +131,7 @@ defmodule Doppelgang.BuildLoop do
     %{
       games: for({a, b, w, _, s} <- games, do: {a, b, w, s}),
       examples: examples,
+      pools: for(t <- teacher, do: t.cards),
       summary:
         "#{length(pods)} pods, #{length(games)} games #{inspect(tally)}, #{pools} pools searched by the teacher " <>
           "(#{changed} where it beat the champion's deck by the value network), #{length(examples)} card examples"
@@ -186,19 +187,32 @@ defmodule Doppelgang.BuildLoop do
         |> BuildStudent.rows(ctx.values)
         |> Enum.map_reduce(left, fn {card, x}, left ->
           n = Map.get(left, card.name, 0)
-          {{x, n > 0, seed}, Map.put(left, card.name, max(n - 1, 0))}
+          {{{x, n > 0, seed}, card.name}, Map.put(left, card.name, max(n - 1, 0))}
         end)
 
-      %{pool: {seed, seat}, moved: moved, rows: rows}
+      {asked, rows} =
+        rows |> Enum.map(fn {{x, in?, seed}, name} -> {name, {x, in?, seed}} end) |> Enum.unzip()
+
+      # (The cards themselves, for the part that reads them one by one.)
+      cards = %{
+        pool: Enum.map(pool, & &1.name),
+        asked: asked,
+        rows: Enum.map(rows, &elem(&1, 0)),
+        in: Enum.map(rows, &elem(&1, 1)),
+        seed: seed
+      }
+
+      %{pool: {seed, seat}, moved: moved, rows: rows, cards: cards}
     end
   end
 
   ## Training
 
-  def train(_ctx, cfg, champ, pooled, g) do
+  def train(ctx, cfg, champ, pooled, g) do
     {value, value_note} = Doppelgang.DraftLoop.train_value(champ.builder.value, pooled, cfg, g)
     examples = Enum.flat_map(pooled, & &1.examples)
-    {student, note} = train_student(champ.builder.student, examples, cfg, g)
+    pools = Enum.flat_map(pooled, &Map.get(&1, :pools, []))
+    {student, note} = train_student(champ.builder.student, examples, pools, {ctx, cfg}, g)
     weight = champ.builder.params[:net_weight]
     params = Keyword.put(champ.builder.params, :net_weight, if(weight > 0, do: weight, else: 0.5))
     builder = %{champ.builder | params: params, student: student, value: value}
@@ -211,7 +225,27 @@ defmodule Doppelgang.BuildLoop do
      "value network #{value_note}; student #{note}"}
   end
 
-  defp train_student(old, examples, cfg, g) do
+  # Without a student yet, or with one that reads single cards only: the cards teach it, not what we work out of them.
+  defp train_student(old, _examples, pools, {ctx, _cfg}, g)
+       when pools != [] and (old == nil or is_map_key(old, :raw)) do
+    {held, train} = Enum.split_with(pools, &(rem(:erlang.phash2(&1.seed), 5) == 0))
+    start = old || BuildStudent.raw()
+
+    case Doppelgang.DeckFit.student(start, [], [],
+           pools: {train, held},
+           place: to_string(ctx.name),
+           seed: g
+         ) do
+      {:ok, new, i} ->
+        {new,
+         "replaced: card by card, held-out log loss #{r4(i.before)} -> #{r4(i.after)} on #{length(train)} pools"}
+
+      {:skip, _} ->
+        {old, "kept (#{length(pools)} pools taught it nothing that holds)"}
+    end
+  end
+
+  defp train_student(old, examples, _pools, {_ctx, cfg}, g) do
     {held, train} =
       Enum.split_with(examples, fn {_, _, seed} -> rem(:erlang.phash2(seed), 5) == 0 end)
 
@@ -233,6 +267,8 @@ defmodule Doppelgang.BuildLoop do
       if ln < lo, do: {new, "replaced: " <> note}, else: {old, "kept: " <> note}
     end
   end
+
+  defp r4(x), do: Float.round(x * 1.0, 4)
 
   ## Evaluation
 

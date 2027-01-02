@@ -5,10 +5,10 @@ defmodule Doppelgang.BuildStudent do
   a card of a pool in its maindeck. It reads only what the card is (`Doppelgang.CardModel`
   attributes), its rating and how it sits in the pool (its colours' share of the pool's
   rating, its rank by rating, how many creatures the pool has), so it carries to any
-  environment. A `Doppelgang.Builder` adds its score, times a weight, to the card's rating.
+  environment. Its part (`Doppelgang.CardNet`) reads every card of the pool by itself. A `Doppelgang.Builder` adds its score, times a weight, to the card's rating.
   """
 
-  alias Doppelgang.{Card, CardModel, Cube, NetSizes, Synergy, Traits}
+  alias Doppelgang.{Card, CardModel, CardNet, CardRows, Cube, NetSizes, Synergy, Traits}
   alias Doppelgang.Value.MLP
 
   @colours [:W, :U, :B, :R, :G]
@@ -31,6 +31,21 @@ defmodule Doppelgang.BuildStudent do
 
   @doc "A network that likes every card alike, to start from."
   def fresh, do: Doppelgang.Widen.fresh(@names, NetSizes.units(:build))
+
+  @doc "As `fresh/0`, for an environment that begins from nothing: it reads the pool's cards, not the inputs above."
+  def raw, do: Map.put(fresh(), :raw, true)
+
+  @doc "The log-odds `model` gives a card with these inputs, without its part."
+  def plain(%{raw: true}, _x), do: 0.0
+
+  def plain(model, x) do
+    p = model |> MLP.predict(x) |> min(1 - 1.0e-4) |> max(1.0e-4)
+    :math.log(p / (1 - p))
+  end
+
+  @doc "What the part of `model` adds for each of `asked` (names), the spells of `pool` (names) in order."
+  def added(model, pool, asked),
+    do: CardNet.says(model, CardRows.pool(pool, asked, CardNet.about(model)))
 
   @doc "`model` reading all of `names/0`, saying what it said (`Doppelgang.Widen`)."
   def widen(model) do
@@ -172,11 +187,16 @@ defmodule Doppelgang.BuildStudent do
   model gives a card, less the pool's mean log-odds, limited to 3.
   """
   def bonus(model, pool, values, weight) do
+    rows = rows(pool, values)
+
+    added =
+      if CardNet.on?(model),
+        do: added(model, Enum.map(pool, & &1.name), Enum.map(rows, fn {c, _} -> c.name end)),
+        else: Enum.map(rows, fn _ -> 0.0 end)
+
     scored =
-      for {%Card{} = card, x} <- rows(pool, values) do
-        p = model |> MLP.predict(x) |> min(1 - 1.0e-4) |> max(1.0e-4)
-        {card.name, :math.log(p / (1 - p))}
-      end
+      for {{%Card{} = card, x}, more} <- Enum.zip(rows, added),
+          do: {card.name, plain(model, x) + more}
 
     mean =
       if scored == [], do: 0.0, else: Enum.sum(Enum.map(scored, &elem(&1, 1))) / length(scored)

@@ -8,12 +8,15 @@ defmodule Doppelgang.TimingLoop do
   alias Doppelgang.WholeDeck
 
   alias Doppelgang.{
+    CardNet,
+    CardRows,
     DeckImprove,
     Personality,
     PickTiming,
     Pod,
     StageLoop,
-    Trophy
+    Trophy,
+    Workers
   }
 
   @others 0.25
@@ -51,9 +54,11 @@ defmodule Doppelgang.TimingLoop do
   @doc """
   Each type's network moved by what drafts that went better than usual for their type did and those that went worse
   didn't (`Doppelgang.WholeDeck.advantage/1`), the type's own counting most. One draft table in five is held out: a
-  network that doesn't tell good from bad drafts better there stays as it was.
+  network that doesn't tell good from bad drafts better there stays as it was. Then the part of each that reads single cards
+  (`Doppelgang.CardNet`) learns the same, from the picks whose packs are still known by name. Options: `:place` and `:ratings` (`%{id => card worths}`) for it,
+  `:workers`.
   """
-  def learn(nets, drafts, seed \\ 1) do
+  def learn(nets, drafts, seed \\ 1, opts \\ []) do
     better = WholeDeck.advantage(drafts)
     {held, taught} = Enum.split_with(drafts, &WholeDeck.held?(&1.pod))
     data = fn drafts -> drafts |> Enum.flat_map(& &1.picks) |> PickTiming.data() end
@@ -68,17 +73,84 @@ defmodule Doppelgang.TimingLoop do
             do: w
       end
 
-      Map.new(nets, fn {id, net} ->
-        {id,
-         PickTiming.fit(net, seen, weights.(taught, id),
-           seed: seed,
-           epochs: 6,
-           held: {unseen, weights.(held, id)}
-         )}
+      fitted =
+        Map.new(nets, fn {id, net} ->
+          {id,
+           PickTiming.fit(net, seen, weights.(taught, id),
+             seed: seed,
+             epochs: 6,
+             held: {unseen, weights.(held, id)}
+           )}
+        end)
+
+      {taught, held} = {sights(taught), sights(held)}
+
+      nets
+      |> Map.keys()
+      |> Workers.map(Keyword.get(opts, :workers, 1), fn id ->
+        {id, cards(id, nets[id], fitted[id], better, {taught, held}, [seed: seed] ++ opts)}
       end)
+      |> Map.new()
     else
       nets
     end
+  end
+
+  # Every pick with what its seat saw: `[{draft, pick, row, packs seen before}]`.
+  defp sights(drafts) do
+    for %{rows: _} = d <- drafts,
+        packs = Enum.map(d.rows, & &1.pack),
+        {pick, i} <- at(d),
+        do: {d, pick, Enum.at(d.rows, i), Enum.take(packs, i)}
+  end
+
+  # Which pick of the draft each of its lessons is of: every one with a choice, or of a saved draft every third of these
+  # (`Doppelgang.SavedDrafts.write/4`). None if they don't fit together.
+  defp at(%{picks: picks, rows: rows} = d) do
+    all = for {%{pack: [_, _ | _]}, i} <- Enum.with_index(rows), do: i
+    some = for {i, k} <- Enum.with_index(all), rem(k + Map.get(d, :seat, 0), 3) == 0, do: i
+
+    same? = fn places ->
+      length(places) == length(picks) and
+        Enum.all?(Enum.zip(picks, places), fn {{_, _, label}, i} ->
+          row = Enum.at(rows, i)
+          Enum.at(row.pack, label) == row.label
+        end)
+    end
+
+    Enum.zip(picks, Enum.find([all, some], [], same?))
+  end
+
+  defp cards(id, old, new, better, {taught, held}, opts) do
+    old = CardNet.at(old, opts[:place], Map.get(opts[:ratings] || %{}, id))
+    about = CardNet.about(old)
+
+    cases = fn sights ->
+      for {d, {_, _, label} = pick, row, seen} <- sights do
+        weight = better.(d) * if(d.id == id, do: 1.0, else: @others)
+
+        see = fn ->
+          seen
+          |> CardRows.sight(row.pool, row.pack, row.pick + length(row.pack))
+          |> CardRows.pick(about)
+        end
+
+        %{pick: pick, see: see, target: &CardNet.moved(&1, label, weight), weight: 1.0}
+      end
+    end
+
+    {net, _} =
+      CardNet.learn(
+        old,
+        CardNet.at(new, opts[:place], Map.get(opts[:ratings] || %{}, id)),
+        {cases.(taught), cases.(held)},
+        fn net, rows -> PickTiming.plain_scores(net, Enum.map(rows, & &1.pick)) end,
+        :taken,
+        by: PickTiming.sharpness(),
+        seed: opts[:seed]
+      )
+
+    CardNet.bare(net)
   end
 
   ## The trial

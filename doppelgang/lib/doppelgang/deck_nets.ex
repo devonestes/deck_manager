@@ -34,6 +34,7 @@ defmodule Doppelgang.DeckNets do
     BuildStudent,
     Card,
     CardModel,
+    CardNet,
     DeckModel,
     Environment,
     HandModel,
@@ -171,8 +172,8 @@ defmodule Doppelgang.DeckNets do
           index
           |> Map.update!(:table, &Doppelgang.DraftRouter.prepare/1)
           |> Map.put(:entries, entries)
-          |> with_types()
           |> with_about()
+          |> with_types()
           |> Map.put(:router, router(base))
           |> Map.put(:choice, DeckChoice.load(Path.dirname(base)))
 
@@ -196,13 +197,15 @@ defmodule Doppelgang.DeckNets do
         %{
           colours: (e && e.meta && e.meta[:colours]) || [],
           worth: Doppelgang.Worth.table(e && e[:ratings]),
+          ratings: e && e[:ratings],
           strength:
             (e && e.meta && e.meta[:strength]) || Enum.at(Map.get(table, :strength) || [], i) ||
               0.0
         }
       end
 
-    %{nets | table: Map.put(table, :types, types)}
+    place = with %{place: {env, _}} <- nets[:about], do: env, else: (_ -> nil)
+    %{nets | table: Map.merge(table, %{types: types, place: place})}
   end
 
   # What a seat knows of the cards whatever it drafts (`Doppelgang.PickTiming.rows/6`): how good each is in the deck that
@@ -242,7 +245,11 @@ defmodule Doppelgang.DeckNets do
 
   @doc "The router saved with a draft champion (`<champion>/router.etf`, `base` its `decks/` folder), or nil."
   def router(base),
-    do: Doppelgang.DraftRouter.widen(read(Path.join(Path.dirname(base), "router.etf")))
+    do:
+      Path.join(Path.dirname(base), "router.etf")
+      |> read()
+      |> CardNet.from_file()
+      |> Doppelgang.DraftRouter.widen()
 
   @doc "Saves a router with the draft champion of `base` (its `decks/` folder)."
   def put_router(base, router) do
@@ -447,7 +454,7 @@ defmodule Doppelgang.DeckNets do
       case {key, Map.get(entry, key)} do
         {_, nil} -> File.rm(path)
         {:pick, net} -> PickModel.save(net, path)
-        {:student, model} -> write(path, model)
+        {:student, model} -> write(path, CardNet.bare(model))
         {:deck_value, model} -> DeckModel.save(Map.drop(model, [:ratings, :environment]), path)
         {:card_value, model} -> CardModel.save(model, path)
         {:hand_value, model} -> HandModel.save(model, path)
@@ -749,14 +756,25 @@ defmodule Doppelgang.DeckNets do
               other
           end
 
-        own = for {e, p} <- entries, e[:pick] != nil, do: {e.pick, p}
+        place = with %{place: {env, _}} <- nets[:about], do: env, else: (_ -> nil)
+
+        own =
+          for {e, p} <- entries,
+              e[:pick] != nil,
+              do: {CardNet.asked(e.pick, place, e[:ratings]), p}
+
         seat = %{seat | style: style, noise: mix.(noise, :noise), lean: lean}
 
         # A type's own pick network has its say beside its card values; the shared one only in
         # the part no type's values decide.
         say = Enum.sum(for {_, p} <- own, do: p)
         picks = min(max(rest, say), 1.0)
-        timings = for {e, p} <- entries, e[:timing] != nil, p >= @some_say, do: {e.timing, p}
+
+        timings =
+          for {e, p} <- entries,
+              e[:timing] != nil,
+              p >= @some_say,
+              do: {CardNet.asked(e.timing, place, e[:ratings]), p}
 
         extra = %{
           ratings: ratings,
@@ -838,7 +856,8 @@ defmodule Doppelgang.DeckNets do
       rstate || Doppelgang.DraftRouter.new_state(nets.table, colours: type_colours(nets.table))
 
     {per_type, global} = Doppelgang.DraftRouter.features(state, pool)
-    DeckChoice.says(choice, per_type, global)
+    seen = CardNet.on?(choice) && Doppelgang.DraftRouter.seen(state, pool)
+    DeckChoice.says(choice, per_type, global, seen || nil)
   end
 
   defp comes_to(nets, _pool, _rstate), do: List.duplicate(0.0, nets.table.k)

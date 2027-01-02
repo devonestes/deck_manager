@@ -13,11 +13,14 @@ defmodule Doppelgang.DeckChoice do
   (`rows/3`, `learn/3`): each seat's types and how many of its games it then won. In practice drafts seats are dealt their
   types, so what a deck comes to is learned also where nobody would have chosen it.
 
+  Added to what it says is what its part says that reads single cards (`Doppelgang.CardNet`), the same ones as the router's. One that began
+  with nothing (`raw/0`) reads only those.
+
   A model is a map of plain lists, so a call costs microseconds. `nil`, before anything was learned, says the same of every type.
   """
 
   import Nx.Defn
-  alias Doppelgang.DraftRouter
+  alias Doppelgang.{CardNet, DraftRouter}
 
   # The picks a draft is read at: positions next to each other say much the same.
   @picks [0, 1, 2, 3, 5, 7, 9, 11, 14, 18, 22, 28, 34, 40]
@@ -33,17 +36,26 @@ defmodule Doppelgang.DeckChoice do
 
   @doc """
   What the types come to, one number each, 0 on average: the logarithm of the odds to win a game. `per_type` and `global`
-  as `Doppelgang.DraftRouter.features/2` gives them.
+  as `Doppelgang.DraftRouter.features/2` gives them, `seen` as `Doppelgang.DraftRouter.seen/2` does.
   """
-  def says(nil, per_type, _global), do: Enum.map(per_type, fn _ -> 0.0 end)
+  def says(net, per_type, global, seen \\ nil)
+  def says(nil, per_type, _global, _seen), do: Enum.map(per_type, fn _ -> 0.0 end)
 
-  def says(net, per_type, global) do
+  def says(net, per_type, global, seen) do
     raw = Enum.map(per_type, &says_of(net, &1 ++ global))
+
+    raw =
+      if seen != nil and CardNet.on?(net),
+        do: Enum.zip_with(raw, CardNet.says(net, seen), &(&1 + &2)),
+        else: raw
+
     mean = Enum.sum(raw) / max(length(raw), 1)
     Enum.map(raw, &(&1 - mean))
   end
 
   @doc "The logarithm of the odds to win a game with the type whose inputs, then the seat's, are `x`."
+  def says_of(%{raw: true}, _x), do: 0.0
+
   def says_of(net, x) do
     x = scaled(x, net.mean, net.sd)
 
@@ -61,7 +73,57 @@ defmodule Doppelgang.DeckChoice do
   defp dot([x | xs], [y | ys], sum), do: dot(xs, ys, sum + x * y)
   defp dot(_, _, sum), do: sum
 
+  @doc "A model for an environment that begins from nothing: it reads single cards, not the inputs of the router."
+  def raw, do: %{raw: true}
+
   ## Learning
+
+  @doc """
+  The examples of `Doppelgang.CardNet` for the rows `rows/4` makes of the same seat: functions, in their order.
+  """
+  def looks(table, seat, j, pack_size) do
+    packs = Enum.map(seat.rows, & &1.pack)
+
+    for {r, i} <- seat.rows |> Enum.with_index() |> Enum.reverse(), i in @picks do
+      fn ->
+        {shared, own} =
+          DraftRouter.examples(table, Enum.take(packs, i), r.pool, r.pack, pack_size)
+
+        {shared, [Enum.at(own, j)]}
+      end
+    end
+  end
+
+  @doc """
+  The part of a model that reads single cards, `old` before a turn and `new` after the rest was fitted, from seats `[{rows, looks}]` (`rows/4`,
+  `looks/4`), a quarter of them held out. `{model, nil | {loss before, after}}`.
+  """
+  def cards(old, new, seats, opts \\ []) do
+    {held, taught} =
+      seats
+      |> Enum.with_index()
+      |> Enum.split_with(fn {_, i} -> rem(:erlang.phash2(i), 4) == 0 end)
+
+    cases = fn seats ->
+      for {{rows, looks}, _} <- seats,
+          {{x, rate, weight}, see} <- Enum.zip(rows, looks),
+          do: %{x: x, see: see, target: [rate * 1.0], weight: weight}
+    end
+
+    base = fn net, rows -> for r <- rows, do: [if(net, do: says_of(net, r.x), else: 0.0)] end
+
+    if old == nil or new == nil,
+      do: {new, nil},
+      else:
+        CardNet.learn(
+          old,
+          new,
+          {cases.(taught), cases.(held)},
+          base,
+          :chance,
+          Keyword.take(opts, [:seed])
+        )
+  end
 
   @doc """
   The rows of a seat of a finished draft as `Doppelgang.WholeDeck.lesson/6` keeps it (`rows`, its packs and pools, and `rate`,
@@ -89,12 +151,23 @@ defmodule Doppelgang.DeckChoice do
     rows
   end
 
+  @doc "As `rows/4` for a model that reads none of the inputs."
+  def bare_rows(seat) do
+    weight = min(Map.get(seat, :games, @games) / @games, 1.0)
+
+    for {_, i} <- seat.rows |> Enum.with_index() |> Enum.reverse(),
+        i in @picks,
+        do: {[], seat.rate, weight}
+  end
+
   @doc """
   `old` (nil at first) after the seats `seats`, each the rows of one (`rows/4`): `{model, note}`. It stays near what it was,
   the more the fewer seats there are. A quarter of the seats is asked first whether it foretells them better: unless it is
   clearly worse, all are learned from.
   """
   def learn(old, seats, opts \\ [])
+
+  def learn(%{raw: true} = net, _seats, _opts), do: {net, "it reads single cards only"}
 
   def learn(old, seats, opts) do
     seats = Enum.reject(seats, &(&1 == []))
@@ -176,12 +249,14 @@ defmodule Doppelgang.DeckChoice do
       l: Nx.to_list(p.l),
       c: Nx.to_number(p.c)
     }
+    |> CardNet.carry(old)
   end
 
   defp units, do: Doppelgang.NetSizes.units(:deck_choice)
 
   @doc "`net` with as many hidden units as there are now, saying what it said."
   def widen(nil), do: nil
+  def widen(%{raw: true} = net), do: net
 
   def widen(net) do
     more = units() - length(net.b)
@@ -249,10 +324,12 @@ defmodule Doppelgang.DeckChoice do
   def load(champion) do
     file = Path.join(champion, "choice.etf")
 
-    with true <- File.exists?(file),
-         %{mean: mean} = net when length(mean) == @width <-
-           file |> File.read!() |> :erlang.binary_to_term() do
-      widen(net)
+    with true <- File.exists?(file) do
+      case file |> File.read!() |> :erlang.binary_to_term() |> CardNet.from_file() do
+        %{raw: true} = net -> net
+        %{mean: mean} = net when length(mean) == @width -> widen(net)
+        _ -> nil
+      end
     else
       _ -> nil
     end
@@ -264,7 +341,7 @@ defmodule Doppelgang.DeckChoice do
   def save(net, champion) do
     file = Path.join(champion, "choice.etf")
     File.mkdir_p!(champion)
-    File.write!(file <> ".new", :erlang.term_to_binary(net))
+    File.write!(file <> ".new", :erlang.term_to_binary(CardNet.packed_for_file(net)))
     File.rename!(file <> ".new", file)
   end
 end

@@ -15,6 +15,9 @@ defmodule Doppelgang.DraftRouter do
   it can use. Overall: how far into the draft the seat is, the pool's size, how concentrated
   its shares are, how much of the pool the table knows.
 
+  Added to every score is what the router's part says that reads single cards (`Doppelgang.CardNet`, `examples/5`): all the seat has taken and
+  seen, and what each card of the environment is worth to the type.
+
   Training labels are the type of the final maindeck (the `ArchetypeLean` mixture of its
   cards) once the seat's own cards give that type a 0.25 share, "unclear" before that and when the
   deck has no clear type. `weights/3` turns the probabilities into who decides the pick: the
@@ -29,7 +32,7 @@ defmodule Doppelgang.DraftRouter do
   Data from 17lands.com, CC BY 4.0 (the human drafts it is first trained on).
   """
 
-  alias Doppelgang.{ArchetypeLean, Card, Net, NetSizes, Synergy, Traits, Worth}
+  alias Doppelgang.{ArchetypeLean, Card, CardNet, CardRows, Net, NetSizes, Synergy, Traits, Worth}
 
   @min_share 0.4
   @floor 0.004
@@ -71,7 +74,9 @@ defmodule Doppelgang.DraftRouter do
       # What the packs held for each type: `{packs of this round so far, best cards seen, seen late, last pack}`.
       kinds: List.duplicate(@nothing, k),
       size: 0,
-      longest: 0
+      longest: 0,
+      # The packs themselves, the newest first.
+      looked: []
     }
   end
 
@@ -103,7 +108,11 @@ defmodule Doppelgang.DraftRouter do
   @doc "The seat looks at a pack (card names) before its pick."
   def see(%{k: 0} = state, _pack), do: state
 
-  def see(state, pack), do: state |> see_fits(pack) |> see_worth(pack_names(pack))
+  def see(state, pack) do
+    names = pack_names(pack)
+    state = state |> see_fits(pack) |> see_worth(names)
+    Map.update(state, :looked, [names], &[names | &1])
+  end
 
   # What the pack has for each type by its own card values: cards far above its average are its key cards.
   defp see_worth(state, names) do
@@ -387,7 +396,58 @@ defmodule Doppelgang.DraftRouter do
 
   def probabilities(%{weights: _} = router, state, pool) do
     {per_type, global} = features(state, pool)
-    from_features(router, per_type, global)
+    from_features(router, per_type, global, CardNet.on?(router) && cards(router, state, pool))
+  end
+
+  # What the part of `net` says of "unclear" and of every type; nil where the packs or the types aren't known.
+  defp cards(net, state, pool) do
+    with {shared, own} <- seen(state, pool), do: CardNet.says(net, {shared, [[] | own]})
+  end
+
+  @doc "`examples/5` for a seat's state holding `pool`, its newest card first; nil where the packs or the types aren't known."
+  def seen(%{looked: [pack | before]} = state, pool) do
+    key = {before, pack, pool, state.table[:types]}
+
+    case Process.get({__MODULE__, :seen}) do
+      {^key, seen} ->
+        seen
+
+      _ ->
+        pool = pool |> Enum.map(&name/1) |> Enum.reverse()
+        seen = examples(state.table, Enum.reverse(before), pool, pack, state.longest)
+        Process.put({__MODULE__, :seen}, {key, seen})
+        seen
+    end
+  end
+
+  def seen(_state, _pool), do: nil
+
+  @doc """
+  What `Doppelgang.CardNet` reads of a seat for each type of `table` (`Doppelgang.CardRows.types/3`): the packs it has `seen` (oldest first), its
+  `pool` in the order it was taken and the `pack` before it. Nil for a table that doesn't know its types.
+  """
+  def examples(table, seen, pool, pack, pack_size) do
+    case table[:types] do
+      [_ | _] = types ->
+        place = table[:place]
+
+        types =
+          for {t, i} <- Enum.with_index(types) do
+            %{
+              colours: t.colours,
+              strength: t.strength,
+              prior: Enum.at(table[:prior] || [], i) || 0.0,
+              about: CardRows.about(place, t[:ratings])
+            }
+          end
+
+        seen
+        |> CardRows.sight(pool, pack, pack_size)
+        |> CardRows.types(types, CardRows.about(place))
+
+      _ ->
+        nil
+    end
   end
 
   @doc """
@@ -414,7 +474,9 @@ defmodule Doppelgang.DraftRouter do
   defp shared(%{types: types, unclear: u}), do: %{types: types, shared: u}
 
   @doc "`probabilities/3` from the features of `features/2` (what training rows hold); `nil` is the old rule."
-  def from_features(nil, per_type, _global) do
+  def from_features(router, per_type, global, more \\ nil)
+
+  def from_features(nil, per_type, _global, _more) do
     shares = Enum.map(per_type, fn [_, s | _] -> s end)
     k = length(shares)
     {share, i} = shares |> Enum.with_index() |> Enum.max(fn -> {0.0, 0} end)
@@ -422,12 +484,17 @@ defmodule Doppelgang.DraftRouter do
     %{types: for(j <- 0..(k - 1)//1, do: if(j == i, do: w, else: 0.0)), unclear: 1.0 - w}
   end
 
-  def from_features(%{weights: w} = router, per_type, global) do
-    hg = hidden_global(w, global)
-    scores = Enum.map(per_type, &score(w, &1, hg))
-    unclear = unclear_score(w, global)
+  def from_features(router, per_type, global, more) do
+    scores = plain_scores(router, per_type, global)
+    scores = if more, do: Enum.zip_with(scores, more, &(&1 + &2)), else: scores
     t = Map.get(router, :temperature, 1.0)
-    softmax_floor([unclear | scores], t, Map.get(router, :floor, @floor), length(per_type))
+    softmax_floor(scores, t, Map.get(router, :floor, @floor), length(per_type))
+  end
+
+  @doc "The scores of \"unclear\" and of every type before the softmax, without the part that reads single cards."
+  def plain_scores(%{weights: w}, per_type, global) do
+    hg = hidden_global(w, global)
+    [unclear_score(w, global) | Enum.map(per_type, &score(w, &1, hg))]
   end
 
   defp hidden_global(%{wg: wg, b1: b1}, global) do
@@ -498,7 +565,7 @@ defmodule Doppelgang.DraftRouter do
     with true <- File.exists?(path),
          {:ok, bin} <- File.read(path),
          %{weights: %{wf: _}} = router <- safe_decode(bin) do
-      widen(router)
+      router |> CardNet.from_file() |> widen()
     else
       _ -> nil
     end
@@ -514,12 +581,13 @@ defmodule Doppelgang.DraftRouter do
   def save(router, path \\ nil) do
     path = path || base_path()
     File.mkdir_p!(Path.dirname(path))
-    File.write!(path, :erlang.term_to_binary(router))
+    File.write!(path, :erlang.term_to_binary(CardNet.packed_for_file(router)))
     path
   end
 
   defdelegate rows(table, packs, picks, final_deck, opts), to: Doppelgang.DraftRouter.Train
   defdelegate train(rows, held, opts), to: Doppelgang.DraftRouter.Train
   defdelegate fine_tune(router, rows_by_pod, opts), to: Doppelgang.DraftRouter.Train
+  defdelegate cards(old, new, drafts, table, pack_size, opts), to: Doppelgang.DraftRouter.Train
   defdelegate evaluate(router, rows), to: Doppelgang.DraftRouter.Train
 end

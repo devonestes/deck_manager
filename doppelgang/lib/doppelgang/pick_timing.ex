@@ -10,13 +10,15 @@ defmodule Doppelgang.PickTiming do
   packs passed to it, how the pool and the card reward each other's themes, where in the draft the
   pick is, and what the pool is made of. Only what the seat itself has looked at, and no names.
 
+  Added to what it says is what its part says that reads every card by itself (`Doppelgang.CardNet`).
+
   A fresh network (`new/1`) adds nothing. `vary/3` gives a seat its own way of timing its picks for a
   whole draft; `fit/4` moves a network towards the drafts that went well (`Doppelgang.TimingLoop`).
   """
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, Cube, Net, PickModel, Synergy, Traits}
+  alias Doppelgang.{Archetypes, Card, CardNet, CardRows, Cube, Net, PickModel, Synergy, Traits}
 
   @names ~w(worth cost cheap creature land colourless removal held here seen latest rewarded rewards
             pick pack1 pack2 pack3 progress creatures cheaps removals lands one)a ++
@@ -48,6 +50,9 @@ defmodule Doppelgang.PickTiming do
     zeros = Net.floats(List.duplicate(0.0, units))
     %{kind: :pick_timing, names: @names, w1: spread(units, seed), w2: zeros}
   end
+
+  @doc "A network for an environment that begins from nothing: it reads the cards and what happened to them, not the inputs above."
+  def raw, do: Map.put(new(), :raw, true)
 
   defp units, do: Doppelgang.NetSizes.units(:timing)
 
@@ -488,17 +493,40 @@ defmodule Doppelgang.PickTiming do
   @doc "What `model` adds to each card's value, for the inputs of `rows/5`."
   def score(_model, []), do: []
 
+  def score(%{raw: true}, rows), do: Enum.map(rows, fn _ -> 0.0 end)
+
   def score(model, rows) do
+    packed_score(model, Net.floats(rows), length(rows))
+  end
+
+  defp packed_score(model, rows, count) do
     model = Net.pack(model)
     units = div(byte_size(model.w2), 4)
     net = {<<>>, <<>>, model.w1, <<>>, model.w2, <<>>, <<>>}
-    Doppelgang.Native.run(Net.floats(rows), length(rows), {@width, units, 1}, 1, 0.0, net)
+    Doppelgang.Native.run(rows, count, {@width, units, 1}, 1, 0.0, net)
   end
 
-  @doc "What the types' networks `[{model, p}]` add together to the cards of `rows`, each by its share `p`."
-  def added(models, rows) do
+  @doc """
+  What the types' networks `[{model, p}]` add together to the cards of `rows`, each by its share `p`. `look` gives what the seat
+  sees (`Doppelgang.CardRows.sight/4`) to those that read single cards.
+  """
+  def added(models, rows, look \\ nil) do
     models
-    |> Enum.map(fn {model, p} -> model |> score(rows) |> Enum.map(&(&1 * p)) end)
+    |> Enum.map(fn {model, p} ->
+      said = score(model, rows)
+
+      said =
+        if look != nil and CardNet.on?(model),
+          do:
+            Enum.zip_with(
+              said,
+              CardNet.says(model, CardRows.pick(look.(), CardNet.about(model))),
+              &(&1 + &2)
+            ),
+          else: said
+
+      Enum.map(said, &(&1 * p))
+    end)
     |> Enum.zip_with(&Enum.sum/1)
   end
 
@@ -534,7 +562,12 @@ defmodule Doppelgang.PickTiming do
   took, away from what a bad one did, otherwise staying with what it said before. Options: `:held` (`{data, weights}` that
   choose the epoch, the beginning among them), `:epochs` (20), `:rate` (0.0005), `:batch` (512), `:seed`.
   """
-  def fit(model, data, weights, opts \\ []) do
+  def fit(model, data, weights, opts \\ [])
+
+  # (Its part learns by itself, `Doppelgang.TimingLoop`.)
+  def fit(%{raw: true} = model, _data, _weights, _opts), do: model
+
+  def fit(model, data, weights, opts) do
     n = length(weights)
     epochs = Keyword.get(opts, :epochs, 20)
     batch = min(Keyword.get(opts, :batch, 512), n)
@@ -630,10 +663,28 @@ defmodule Doppelgang.PickTiming do
     PickModel.adam(params, grads, m, v, t, rate)
   end
 
+  @doc "What `model` says without its part of picks (`pack/1`): of each pack the scores the cards had and what it adds, a list each."
+  def plain_scores(model, picks) do
+    for {rows, base, _} <- picks do
+      base = for <<x::float-32-native <- base>>, x > -1.0e5, do: x
+      count = length(base)
+
+      added =
+        if CardNet.raw?(model),
+          do: List.duplicate(0.0, count),
+          else: packed_score(model, binary_part(rows, 0, 4 * @width * count), count)
+
+      Enum.zip_with(base, added, &(&1 + &2))
+    end
+  end
+
+  @doc "What the scores are multiplied by to be log-odds."
+  def sharpness, do: 1 / @temperature
+
   ## Files
 
   def save(model, path) do
-    Net.write(path, model)
+    Net.write(path, CardNet.bare(model))
   end
 
   @doc "A saved network, reading today's inputs (`current/1`)."

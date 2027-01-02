@@ -7,6 +7,11 @@ defmodule Doppelgang.DeckFit do
   near its start on a few rows and is never worse on held-out data than the start. It is offered
   as a challenger only when it beats its start on the held-out data by a margin (`@margin`).
 
+  After the rest of a network its part learns that reads single cards (`Doppelgang.CardNet`), from the same rows, where these still say
+  which cards there were: `cards:` in what is returned has its loss before and after.
+
+  A part that knew nothing begins with one that learned from all types (`:begin`), and then is the type's own.
+
   Every function returns `{:ok, network, %{before:, after:, train:, held:}}` or `{:skip, why}`.
   """
 
@@ -14,6 +19,8 @@ defmodule Doppelgang.DeckFit do
     BuildStudent,
     Card,
     CardModel,
+    CardNet,
+    CardRows,
     DeckModel,
     DraftLoop,
     HandModel,
@@ -29,9 +36,83 @@ defmodule Doppelgang.DeckFit do
   @doc """
   The pick network from `start` (nil: a fresh one, which needs more rows and must beat uniform
   picks) fitted on `train` and `held` pick rows (`Doppelgang.DraftLoop.pick_rows/2` shape) for the
-  environment's `cards`. Options: `:epochs` (8), `:rate` (0.0005 from a start), `:seed`.
+  environment's `cards`. Options: `:epochs` (8), `:rate` (0.0005 from a start), `:seed`; for the part that reads single cards `:place`
+  and `:ratings` (`Doppelgang.CardNet.at/3`) and `:begin`, a network whose part to begin with if its own knows nothing.
   """
-  def pick(cards, start, train, held, opts \\ []) do
+  def pick(cards, start, train, held, opts \\ [])
+
+  def pick(cards, nil, train, held, opts), do: plain_pick(cards, nil, train, held, opts)
+
+  def pick(cards, start, train, held, opts) do
+    start =
+      start
+      |> PickModel.with_cards(Enum.uniq_by(cards, & &1.name))
+      |> CardNet.at(opts[:place], opts[:ratings])
+
+    fitted =
+      if CardNet.raw?(start),
+        do: {:skip, "it reads single cards only"},
+        else: plain_pick(cards, start, train, held, opts)
+
+    with_cards(fitted, start, fn new ->
+      {train, held} = {pick_cases(train, start), pick_cases(held, start)}
+
+      CardNet.learn(
+        CardNet.begun(start, opts[:begin]),
+        CardNet.begun(new, opts[:begin]),
+        {train, held},
+        &PickModel.plain_scores(&1, Enum.map(&2, fn r -> r.row end)),
+        :taken,
+        seed: Keyword.get(opts, :seed, 1)
+      )
+    end)
+  end
+
+  @doc "What picks (`Doppelgang.DraftLoop.pick_rows/2`) teach the part of `net` that reads single cards (`Doppelgang.CardNet.learn/6`)."
+  def pick_cases(rows, net) do
+    {most, _} = PickModel.sizes()
+    about = CardNet.about(net)
+    rows = if match?([%{seen: _} | _], rows), do: rows, else: DraftLoop.with_seen(rows)
+
+    for %{seen: seen} = row when seen != nil <- rows,
+        row.label in row.pack and length(row.pack) in 2..most do
+      label = Enum.find_index(row.pack, &(&1 == row.label))
+      weight = Map.get(row, :weight, 1.0)
+
+      %{
+        row: row,
+        see: fn ->
+          seen
+          |> CardRows.sight(row.pool, row.pack, row.pick + length(row.pack))
+          |> CardRows.pick(about)
+        end,
+        target: &CardNet.moved(&1, label, weight),
+        weight: 1.0
+      }
+    end
+  end
+
+  # What a fit without the part came to (`{:ok, net, info}` or `{:skip, why}`), and the part after it.
+  defp with_cards(fitted, start, learn) do
+    new = with {:ok, net, _} <- fitted, do: net, else: (_ -> start)
+
+    case {learn.(new), fitted} do
+      {{net, {before, now}}, {:ok, _, info}} ->
+        {:ok, CardNet.bare(net), Map.put(info, :cards, {before, now})}
+
+      {{net, {before, now}}, {:skip, _}} ->
+        {:ok, CardNet.bare(net),
+         %{before: before, after: now, train: nil, held: nil, cards: {before, now}}}
+
+      {{net, nil}, {:ok, _, info}} ->
+        {:ok, CardNet.bare(net), info}
+
+      {{_, nil}, skipped} ->
+        skipped
+    end
+  end
+
+  defp plain_pick(cards, start, train, held, opts) do
     train = Enum.filter(train, &(&1.label in &1.pack))
     held = Enum.filter(held, &(&1.label in &1.pack))
     min = if start, do: 60, else: 200
@@ -122,9 +203,72 @@ defmodule Doppelgang.DeckFit do
 
   @doc """
   The student from `start` (nil: fresh) fitted on `train` and `held` rows (`{features, in_deck?,
-  pod}`). Options: `:epochs` (30), `:seed`.
+  pod}`). Options: `:epochs` (30), `:seed`; for the part that reads single cards `:pools`, `{taught, held}`, each
+  `[%{pool: names, asked: names, rows: [features], in: [in_deck?], weight:}]`, `:place`, `:ratings` and `:begin` as for `pick/5`.
   """
-  def student(start, train, held, opts \\ []) do
+  def student(start, train, held, opts \\ [])
+
+  def student(nil, train, held, opts), do: plain_student(nil, train, held, opts)
+
+  def student(start, train, held, opts) do
+    start = CardNet.at(start, opts[:place], opts[:ratings])
+
+    fitted =
+      if CardNet.raw?(start),
+        do: {:skip, "it reads single cards only"},
+        else: plain_student(start, train, held, opts)
+
+    with_cards(fitted, start, fn new ->
+      {taught, unseen} = opts[:pools] || {[], []}
+
+      CardNet.learn(
+        CardNet.begun(start, opts[:begin]),
+        CardNet.begun(new, opts[:begin]),
+        {pool_cases(taught, start), pool_cases(unseen, start)},
+        fn net, cases -> for c <- cases, do: Enum.map(c.rows, &BuildStudent.plain(net, &1)) end,
+        :chance,
+        batch: 16,
+        least: 16,
+        least_held: 4,
+        seed: Keyword.get(opts, :seed, 1)
+      )
+    end)
+  end
+
+  @doc """
+  What pools (`student/4`) teach the part of `net` that reads single cards (`Doppelgang.CardNet.learn/6`). Of a weighed pool the builder is to say so
+  much more of what was done, or less.
+  """
+  def pool_cases(pools, net) do
+    about = CardNet.about(net)
+
+    for p <- pools, p.asked != [] do
+      done = Enum.map(p.in, &if(&1, do: 1.0, else: 0.0))
+
+      target =
+        case Map.get(p, :weight) do
+          nil ->
+            done
+
+          w ->
+            fn z ->
+              Enum.zip_with(z, done, fn z, y ->
+                said = 1 / (1 + :math.exp(-z))
+                (said + w * (y - said)) |> max(0.0) |> min(1.0)
+              end)
+            end
+        end
+
+      %{
+        rows: p.rows,
+        see: fn -> CardRows.pool(p.pool, p.asked, about) end,
+        target: target,
+        weight: 1.0
+      }
+    end
+  end
+
+  defp plain_student(start, train, held, opts) do
     min = if start, do: 60, else: 200
 
     if length(train) < min or length(held) < 20 do
@@ -178,6 +322,80 @@ defmodule Doppelgang.DeckFit do
   def deck_value(start, games, opts \\ []) do
     cfg = %{epochs: Keyword.get(opts, :epochs, 12)}
 
+    fitted = plain_deck_value(start, games, cfg, opts)
+
+    with_cards(fitted, start, fn new ->
+      {held, train} = Enum.split_with(games, &(rem(:erlang.phash2(elem(&1, 3)), 5) == 0))
+
+      cases = fn games ->
+        for {a, b, won, _} <- games, do: {{start, a}, {start, b}, if(won, do: 1.0, else: 0.0)}
+      end
+
+      judged(start, new, {cases.(train), cases.(held)}, opts)
+    end)
+  end
+
+  # The part of a judge, `old` before this turn and `new` with the rest carried on, from games `{{judge whose card values read it, deck}, ..., the first won}`.
+  defp judged(old, new, {train, held}, opts) do
+    cases = fn games ->
+      for {{ja, a}, {jb, b}, won} <- games do
+        see = fn ->
+          {_, [own]} = DeckModel.seen(ja, [a])
+          {_, [other]} = DeckModel.seen(jb, [b])
+          {[], [own, other]}
+        end
+
+        %{decks: [{ja, a}, {jb, b}], see: see, target: [won, 1.0 - won], weight: 1.0}
+      end
+    end
+
+    # (A deck's inputs are the same for both judges, and it plays many games.)
+    table = :ets.new(:decks, [:set, :private])
+
+    plain = fn net, judge, deck ->
+      if CardNet.raw?(net) do
+        0.0
+      else
+        key =
+          {:erlang.phash2(deck, 4_294_967_296), deck,
+           :erlang.phash2(judge[:ratings], 4_294_967_296)}
+
+        x =
+          case :ets.lookup(table, key) do
+            [{_, x}] ->
+              x
+
+            [] ->
+              x =
+                Doppelgang.Net.floats(
+                  DeckModel.features(deck, judge[:ratings], [], judge[:environment])
+                )
+
+              :ets.insert(table, {key, x})
+              x
+          end
+
+        DeckModel.strength_of(net, Doppelgang.Net.list(x))
+      end
+    end
+
+    base = fn net, rows ->
+      for %{decks: [{ja, a}, {jb, b}]} <- rows,
+          do: [plain.(net, ja, a) + (net[:play] || 0.0), plain.(net, jb, b)]
+    end
+
+    learned =
+      CardNet.learn(old, new, {cases.(train), cases.(held)}, base, :beats,
+        seed: Keyword.get(opts, :seed, 1),
+        least: 40,
+        least_held: 10
+      )
+
+    :ets.delete(table)
+    learned
+  end
+
+  defp plain_deck_value(start, games, cfg, opts) do
     {model, _note, losses} =
       DraftLoop.train_value_report(start, [%{games: games}], cfg, Keyword.get(opts, :seed, 1),
         start: true,
@@ -236,6 +454,7 @@ defmodule Doppelgang.DeckFit do
         end
       end
 
+      {taught, unseen} = {train, held}
       {train, held} = {rows.(train), rows.(held)}
 
       ids
@@ -255,9 +474,22 @@ defmodule Doppelgang.DeckFit do
         loss = &DeckModel.evaluate(&1, by_row, held).log_loss
         {before, now} = {loss.(judge), loss.(new)}
 
-        if now < before - @margin,
-          do: {id, {Map.merge(judge, new), "#{r(before)} -> #{r(now)}"}},
-          else: {id, {judge, "as they were"}}
+        {plain, note} =
+          if now < before - @margin,
+            do: {Map.merge(judge, new), "#{r(before)} -> #{r(now)}"},
+            else: {judge, "as they were"}
+
+        # (Read by the card values of whose deck it is, like the rest.)
+        cases = fn games ->
+          for g <- games do
+            [a, b] = Enum.zip(g.ids, g.decks)
+            side = fn {id, deck} -> {judges[id], deck} end
+            {side.(a), side.(b), if(g.won == 0, do: 1.0, else: 0.0)}
+          end
+        end
+
+        {net, info} = judged(judge, plain, {cases.(taught), cases.(unseen)}, opts)
+        {id, {net, note <> cards_note(info)}}
       end)
       |> Map.new()
     end
@@ -383,31 +615,77 @@ defmodule Doppelgang.DeckFit do
     rows =
       HandPractice.rows(records, decks, field,
         sides: [:deck],
+        cards: true,
         agents: %{deck: agent, opponent: Keyword.get(opts, :opponent_agent, agent)}
       )
 
-    {tr, he, te} = {rows[:train] || [], rows[:held] || [], rows[:test] || []}
+    seen = {rows[:train] || [], (rows[:held] || []) ++ (rows[:test] || [])}
+    bare = fn rows -> for {_, x, won} <- rows || [], do: {x, won} end
+    {tr, he, te} = {bare.(rows[:train]), bare.(rows[:held]), bare.(rows[:test])}
 
     if length(tr) < 60 or length(he) < 8 or length(te) < 8 do
       {:skip, "#{length(tr)} hands are too few"}
     else
-      new = HandModel.fit(tr, he, start: start, rate: 0.0003, epochs: 20)
-      # The hands the fit chose its epoch by and those it never saw: too few to waste either.
-      {before, after_} = {HandModel.log_loss(start, he ++ te), HandModel.log_loss(new, he ++ te)}
+      fitted =
+        if CardNet.raw?(start),
+          do: {:skip, "it reads single cards only"},
+          else: plain_hand_value(start, tr, he, te)
 
-      if after_ < before - @card_margin,
-        do:
-          {:ok, new, %{before: before, after: after_, train: length(tr), held: length(he ++ te)}},
-        else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
+      with_cards(fitted, start, &hand_cards(start, &1, seen, opts))
     end
   end
 
-  @doc "As `hand_value/6`, from hands of games already played: `train` and `held` are `{features, won}`."
-  def hands(_start, train, held) when length(train) < 60 or length(held) < 12,
+  defp plain_hand_value(start, tr, he, te) do
+    new = HandModel.fit(tr, he, start: start, rate: 0.0003, epochs: 20)
+    # The hands the fit chose its epoch by and those it never saw: too few to waste either.
+    {before, after_} = {HandModel.log_loss(start, he ++ te), HandModel.log_loss(new, he ++ te)}
+
+    if after_ < before - @card_margin,
+      do: {:ok, new, %{before: before, after: after_, train: length(tr), held: length(he ++ te)}},
+      else: {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
+  end
+
+  # The part of a network for hands, `old` before and `new` with the rest carried on, from `{taught, held}` of `{see, features, won}`.
+  defp hand_cards(old, new, {taught, unseen}, opts) do
+    cases = fn rows ->
+      for {see, x, won} <- rows, do: %{x: x, see: see, target: [won], weight: 1.0}
+    end
+
+    CardNet.learn(
+      old,
+      new,
+      {cases.(taught), cases.(unseen)},
+      fn net, rows -> for r <- rows, do: [HandModel.plain(net, r.x)] end,
+      :chance,
+      seed: Keyword.get(opts, :seed, 1)
+    )
+  end
+
+  @doc "What a part learned, as the end of a note; nothing if it didn't."
+  def cards_note(nil), do: ""
+  def cards_note({before, now}), do: ", card by card #{r(before)} -> #{r(now)}"
+
+  @doc """
+  As `hand_value/6`, from hands of games already played: `train` and `held` are `{features, won}`; with `seen:` in `opts`, `{taught, held}`, each `[{fn -> examples
+  end, features, won}]` (`Doppelgang.HandModel.seen/3`), also the part that reads single cards.
+  """
+  def hands(start, train, held, opts \\ [])
+
+  def hands(_start, train, held, _opts) when length(train) < 60 or length(held) < 12,
     do: {:skip, "#{length(train)} hands are too few"}
 
-  def hands(start, train, held) do
+  def hands(start, train, held, opts) do
     start = HandModel.widen(start)
+
+    fitted =
+      if CardNet.raw?(start),
+        do: {:skip, "it reads single cards only"},
+        else: plain_hands(start, train, held)
+
+    with_cards(fitted, start, &hand_cards(start, &1, opts[:seen] || {[], []}, opts))
+  end
+
+  defp plain_hands(start, train, held) do
     new = HandModel.fit(train, held, start: start, rate: 0.0003, epochs: 20)
     {before, after_} = {HandModel.log_loss(start, held), HandModel.log_loss(new, held)}
 

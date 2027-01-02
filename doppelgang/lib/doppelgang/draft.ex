@@ -23,6 +23,7 @@ defmodule Doppelgang.Draft do
   alias Doppelgang.{
     Card,
     CardModel,
+    CardRows,
     CardSet,
     Companion,
     Cube,
@@ -304,18 +305,24 @@ defmodule Doppelgang.Draft do
           {card, state, note, rng} =
             case {systems[seat], networks[seat], weight} do
               {nil, net, nil} when net != nil ->
-                {card, rng} = PickModel.pick(net, pack, pools[seat], pack_size, noise, rng)
+                looked = seen[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0))
+
+                {card, rng} =
+                  PickModel.pick(net, pack, pools[seat], pack_size, noise, rng, looked)
+
                 {card, rstate, nil, rng}
 
               {nil, net, w} ->
                 w = w && w * Map.get(view, :picks, 1.0)
-                blend = Doppelgang.Drafter.net_blend(net, own, w, pack, pools[seat], pack_size)
+                looked = seen[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0))
+
+                blend =
+                  Doppelgang.Drafter.net_blend(net, own, w, pack, pools[seat], pack_size, looked)
 
                 rated =
                   Doppelgang.DeckNets.rate(values[seat], view[:ratings], pack ++ pools[seat])
 
                 {scored, rng} = scored(pack, pools[seat], rated, noise, rng, opts ++ blend)
-                looked = seen[seat] |> Enum.reverse() |> Enum.map(&elem(&1, 0))
                 timings = Map.get(view, :timings, [])
 
                 about = about(view[:about], values[seat])
@@ -448,7 +455,8 @@ defmodule Doppelgang.Draft do
   def timed(scored, timings, pool, values, seen, pack_size, about) do
     {base, pack} = Enum.unzip(scored)
     rows = PickTiming.rows(pack, pool, values, seen, pack_size, about)
-    added = PickTiming.added(timings, rows)
+    look = fn -> CardRows.sight(seen, Enum.reverse(pool), pack, pack_size) end
+    added = PickTiming.added(timings, rows, look)
     {_, i} = base |> Enum.zip_with(added, &+/2) |> Enum.with_index() |> Enum.max_by(&elem(&1, 0))
     {Enum.at(pack, i), %{rows: rows, base: base, label: i}}
   end

@@ -181,6 +181,14 @@ defmodule Doppelgang.HandPractice do
     walk(next, Map.put(seats, p, {module, agent}), opening)
   end
 
+  @doc "The cards (names) put back from the hand a player kept (`opening/3`)."
+  def back(%{kept: nil}), do: []
+
+  def back(%{kept: kept, offers: offers}) do
+    {hand, _, _} = List.last(offers)
+    hand -- kept
+  end
+
   defp finish(state, seats), do: Game.run(state, seats, max_decisions: 20_000).result.winner
 
   ## Training
@@ -211,7 +219,8 @@ defmodule Doppelgang.HandPractice do
 
   @doc """
   Records as `%{train:, held:, test:}` rows for `Doppelgang.HandModel.fit/3`, by whole games. `agents:` are the agent
-  options by side (`%{deck:, opponent:}`), which say what the cards are worth in each deck (`Doppelgang.Worth`).
+  options by side (`%{deck:, opponent:}`), which say what the cards are worth in each deck (`Doppelgang.Worth`). With `cards: true` a row is
+  `{fn -> examples end, features, won}` (`Doppelgang.HandModel.seen/3`).
   """
   def rows(records, decks, opponents, opts \\ []) do
     sides = Keyword.get(opts, :sides, [:deck, :opponent])
@@ -243,7 +252,15 @@ defmodule Doppelgang.HandPractice do
               their_mulligans: r[:their_mulligans] || 0
             )
 
-          {fold(r.game), {HandModel.features(deck, r.kept, r.on_play), r.won}}
+          x = HandModel.features(deck, r.kept, r.on_play)
+
+          if opts[:cards] do
+            sides = Map.take(deck, [:names, :size, :environment, :their_mulligans, :sides])
+            hand = {r.kept, back(r)}
+            {fold(r.game), {fn -> HandModel.seen(sides, [hand], r.on_play) end, x, r.won}}
+          else
+            {fold(r.game), {x, r.won}}
+          end
         end
       end,
       max_concurrency: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
