@@ -185,7 +185,7 @@ defmodule Doppelgang.InputAudit.Before do
   def by_rule do
     %{
       play_or_draw:
-        "`Doppelgang.Agents.Rules` answers it with its option `play_or_draw:` (to draw), and in every game bots learn from " <>
+        "`Doppelgang.Agents.Rules` always plays first when asked (the owner's decision, 2 January 2027), and in every game bots learn from " <>
           "the first deck begins; `Doppelgang.HandModel.mulligan_value/5` of seven cards, first or second, is what a network would say"
     }
   end

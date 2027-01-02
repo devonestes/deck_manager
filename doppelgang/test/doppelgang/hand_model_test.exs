@@ -337,4 +337,12 @@ defmodule Doppelgang.HandModelTest do
       assert Champion.opts(:fdn, dir)[:hand_model] == HandModel.widen(model)
     end
   end
+
+  test "asked whether to play or draw, a bot always plays" do
+    deck = List.duplicate("Forest", 40)
+    s = Doppelgang.new([deck, deck], seed: 3)
+    assert %{kind: :play_or_draw, player: p} = d = Doppelgang.decision(s)
+    config = Doppelgang.Agents.Rules.init(p, deck: deck, opponent_deck: deck)
+    assert {:play, _} = Doppelgang.Agents.Rules.choose(Doppelgang.view(s, p), d, config)
+  end
 end

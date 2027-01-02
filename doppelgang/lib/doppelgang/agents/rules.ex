@@ -144,7 +144,7 @@ defmodule Doppelgang.Agents.Rules do
     opts = opts |> Companion.agent_options() |> Doppelgang.PlayModel.apply_to()
 
     %{
-      play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
+      play_or_draw: Keyword.get(opts, :play_or_draw, :play),
       counter_at: Keyword.get(opts, :counter_at, 6),
       block_at: Keyword.get(opts, :block_at, 12),
       race_margin: Keyword.get(opts, :race_margin, 0),
