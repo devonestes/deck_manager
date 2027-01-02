@@ -65,8 +65,10 @@ defmodule Doppelgang.Restart do
     stays? = &({p, &1.id} in kept)
     {left, exile} = Enum.split_with(old.exile, stays?)
 
+    phased_out = Enum.flat_map(s.phased_out, &elem(&1, 1))
+
     elsewhere =
-      for o <- s.battlefield ++ s.phased_out ++ s.stack, o.owner == p, card?(o), do: o
+      for o <- s.battlefield ++ phased_out ++ s.stack, o.owner == p, card?(o), do: o
 
     names =
       Enum.flat_map(

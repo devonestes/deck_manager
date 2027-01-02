@@ -385,7 +385,8 @@ defmodule Doppelgang.Objects do
     stack = for o <- game.stack, do: on_stack(ctx, o)
 
     away =
-      for o <- Map.get(game, :phased_out) || [],
+      for {_, out} <- Map.get(game, :phased_out) || [],
+          o <- out,
           do: elsewhere(ctx, :outside, o.controller, o)
 
     board ++
@@ -1156,7 +1157,8 @@ defmodule Doppelgang.Objects do
         {:turn, small(game.turn)},
         {:turns_left, max(Map.get(game, :most_turns, 120) - game.turn, 0) / 60},
         {{:began, side(ctx, ctx.began)}, 1},
-        {{:phased_out, :many}, small(length(Map.get(game, :phased_out) || []))}
+        {{:phased_out, :many},
+         small(Enum.sum(for {_, out} <- Map.get(game, :phased_out) || [], do: length(out)))}
       ] ++
         for(f <- @players, p = Map.get(game, f), do: {{f, side(ctx, p)}, 1}) ++
         for(
