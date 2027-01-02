@@ -696,6 +696,10 @@ defmodule Doppelgang.Target do
           _ -> {:subtypes, []}
         end
 
+      # Another card than the source, or than what it became (400.7).
+      :another ->
+        {:not_ids, [source, get_in(game.last_known, [source, :id])]}
+
       # A card "with power less than ~'s".
       {:power_than_source, than} ->
         case {power_of(game, source), than} do
@@ -1013,6 +1017,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, :another), do: true
 
   defp card_holds?(_game, object, {:ids, ids}) when is_list(ids), do: object.id in ids
+  defp card_holds?(_game, object, {:not_ids, ids}) when is_list(ids), do: object.id not in ids
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
 
   defp card_holds?(game, object, {:put_there_this_turn, from}),

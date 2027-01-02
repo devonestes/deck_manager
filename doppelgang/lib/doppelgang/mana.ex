@@ -746,15 +746,42 @@ defmodule Doppelgang.Mana do
         do: {:activate, id, i, chosen}
   end
 
+  # What the costs can be paid with: in whatever order, if they're the same ("tap two untapped
+  # tokens you control"), and once for those of which none is another (two fresh Rabbit tokens, two
+  # cards of a name in a graveyard).
   defp choices(s, p, id, cost) do
     cost
     |> Enum.filter(&Casting.choice_cost?/1)
-    |> Enum.reduce([[]], fn part, acc ->
-      for chosen <- acc,
-          c <- Casting.cost_candidates(s, p, part, id),
-          c not in chosen,
-          do: chosen ++ [c]
+    |> Enum.chunk_by(& &1)
+    |> Enum.reduce([[]], fn [part | _] = same, acc ->
+      candidates = Casting.cost_candidates(s, p, part, id)
+      for chosen <- acc, more <- some(candidates -- chosen, length(same)), do: chosen ++ more
     end)
+    |> Enum.uniq_by(fn chosen -> Enum.map(chosen, &alike(s, p, &1)) end)
+  end
+
+  # Every `n` of a list, in its order.
+  defp some(_list, 0), do: [[]]
+  defp some([], _n), do: []
+  defp some([c | rest], n), do: for(more <- some(rest, n - 1), do: [c | more]) ++ some(rest, n)
+
+  defp alike(s, p, id) do
+    case State.permanent(s, id) do
+      %{token: true, counters: counters} = o when counters == %{} ->
+        if id in s.attackers or Enum.any?(s.blocks, &(elem(&1, 0) == id)) or
+             Enum.any?(s.effects, &(&1.object == id)) or
+             Enum.any?(s.battlefield, &(&1.attached_to == id)),
+           do: id,
+           else: {o.card, o.damage, o.summoning_sick}
+
+      nil ->
+        Enum.find_value(State.player(s, p).graveyard, id, fn o ->
+          o.id == id && o.card.name
+        end)
+
+      _ ->
+        id
+    end
   end
 
   defp all_sources(s, p, pool) do
@@ -1007,9 +1034,16 @@ defmodule Doppelgang.Mana do
   as it gains and loses others.
   """
   def used(s, id, index, ability) do
-    once = if Map.get(ability, :once_each_turn, false), do: [{:once, id, ability}], else: []
+    once =
+      if Map.get(ability, :once_each_turn, false),
+        do: [{:once, id, as_printed(ability)}],
+        else: []
+
     %{s | activated: artifact_used(s, id) ++ once ++ [{id, index} | s.activated]}
   end
+
+  # "Add one mana of any color" is one ability, whichever colour it's used for.
+  defp as_printed(ability), do: Map.drop(ability, [:add, :chosen])
 
   # "The first activated ability of an artifact you activate each turn": that there was one.
   defp artifact_used(s, id) do
@@ -1024,7 +1058,7 @@ defmodule Doppelgang.Mana do
 
   @doc "Whether \"activate only once each turn\" stops it: each such ability it has gives one."
   def used_up?(s, object, %{once_each_turn: true} = ability) do
-    case Enum.count(s.activated, &(&1 == {:once, object.id, ability})) do
+    case Enum.count(s.activated, &(&1 == {:once, object.id, as_printed(ability)})) do
       0 ->
         false
 

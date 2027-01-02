@@ -405,14 +405,15 @@ defmodule Doppelgang.Resolution do
   end
 
   # A spell to cast from among the cards exiled, or no more.
-  def decision(%State{pending: {:resolving, id, {:cast_among, p, which, _n, pay}, _}} = s) do
+  def decision(%State{pending: {:resolving, id, {:cast_among, p, which, n, pay}, _}} = s) do
     choices = castable_among(s, Enum.find(s.stack, &(&1.id == id)), p, which, pay)
     ids = choices |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
 
     %Decision{
       player: p,
       kind: :cast_among,
-      options: choices ++ [:done],
+      # (What's been paid for it must be cast.)
+      options: if(match?({:must, _}, n), do: choices, else: choices ++ [:done]),
       context: %{
         cards:
           for(
@@ -1009,12 +1010,12 @@ defmodule Doppelgang.Resolution do
   end
 
   def decision(%State{pending: {:resolving, id, {:return_chosen, p, requirement}, _}} = s) do
-    ability = Enum.find(s.stack, &(&1.id == id)).ability
+    %{ability: ability} = spell = Enum.find(s.stack, &(&1.id == id))
 
     %Decision{
       player: p,
       kind: :return_to_hand,
-      options: for(o <- returnable(s, p, requirement), do: {:choose, o.id}),
+      options: for(o <- returnable(s, spell, p, requirement), do: {:choose, o.id}),
       context: %{source: ability && ability.source}
     }
   end
@@ -1852,7 +1853,13 @@ defmodule Doppelgang.Resolution do
         run(s, spell, rest)
 
       chosen ->
-        left = if n == :any, do: :any, else: n - 1
+        left =
+          case n do
+            :any -> :any
+            {:must, 1} -> 0
+            n -> n - 1
+          end
+
         pay_next = less_total(s, spell, p, which, pay, chosen)
         more = if left == 0, do: [], else: [{:cast_among, which, left, pay_next}]
         run(s, spell, [cast_chosen(chosen, pay)] ++ more ++ rest)
@@ -3705,6 +3712,17 @@ defmodule Doppelgang.Resolution do
     run(Damage.deal_all(s, dealt, :damage), spell, rest)
   end
 
+  # "Return up to two target creatures to their owners' hands": all at once, so each sees the others
+  # go with it (603.10a).
+  defp run(s, spell, [{verb, i}, {verb, j} | _] = effects)
+       when verb in [:destroy, :exile, :return_to_hand] and is_integer(i) and is_integer(j) do
+    {together, rest} = Enum.split_while(effects, &match?({^verb, k} when is_integer(k), &1))
+
+    together
+    |> Enum.reduce(%{s | moment: s.moment + 1}, &effect(&2, &1, spell))
+    |> run(spell, rest)
+  end
+
   # 120.1, 609.7: "Ninja's Kunai deals 3 damage to any target", of an ability it grants, or "it
   # deals 1 damage", of what triggered the ability: that object is the source of the damage of
   # the effect that follows, as it last existed if it has left (`Doppelgang.Damage`).
@@ -3728,6 +3746,13 @@ defmodule Doppelgang.Resolution do
     by = %{spell | ability: Map.put(ability, :dealer, dealer)}
     s = %{s | moment: s.moment + 1}
     s |> effect(amounts(s, spell, effect), by) |> run(spell, rest)
+  end
+
+  # "Mill three cards. When you do, ...": not if the library has fewer (701.17b).
+  defp run(s, spell, [{:mill, n, :you} = mill, {:reflexive, _} = when_done | rest])
+       when is_integer(n) do
+    milled? = length(State.player(s, spell.controller).library) >= n
+    s |> effect(mill, spell) |> run(spell, if(milled?, do: [when_done | rest], else: rest))
   end
 
   # "Proliferate X times".
@@ -4205,8 +4230,8 @@ defmodule Doppelgang.Resolution do
        when zone == :card_in_your_graveyard,
        do: chosen_cards(s, spell, p, {zone, types}) != []
 
-  defp possible?(s, _spell, p, {:return_chosen, requirement}),
-    do: returnable(s, p, requirement) != []
+  defp possible?(s, spell, p, {:return_chosen, requirement}),
+    do: returnable(s, spell, p, requirement) != []
 
   # "You may put a creature card from your hand onto the battlefield": only with one there.
   defp possible?(s, _spell, p, {:put_from_hand, type, max, _tapped})
@@ -14050,8 +14075,8 @@ defmodule Doppelgang.Resolution do
   defp apply_effect(s, {:clash, :put_back, _}, _spell, {:player, p}),
     do: if(State.player(s, p).library == [], do: s, else: {:choice, {:clashing, p}})
 
-  defp apply_effect(s, {:return_chosen, requirement}, _spell, {:player, p}) do
-    if returnable(s, p, requirement) == [],
+  defp apply_effect(s, {:return_chosen, requirement}, spell, {:player, p}) do
+    if returnable(s, spell, p, requirement) == [],
       do: s,
       else: {:choice, {:return_chosen, p, requirement}}
   end
@@ -15713,14 +15738,14 @@ defmodule Doppelgang.Resolution do
   end
 
   # Not targeted, so hexproof doesn't matter; it's always their own anyway.
-  defp returnable(s, p, requirement),
-    do:
-      for(
-        o <- s.battlefield,
+  defp returnable(s, spell, p, requirement) do
+    source = spell.ability && spell.ability.source
+
+    for o <- s.battlefield,
         o.controller == p,
-        Target.matches?(s, o, requirement, p, nil),
+        Target.matches?(s, o, requirement, p, source),
         do: o
-      )
+  end
 
   # "A card named ~": named as the source is.
   defp named_self(groups, name) when is_list(groups),

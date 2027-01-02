@@ -12102,8 +12102,9 @@ defmodule Doppelgang.Oracle do
 
         sentences(rest, %{inner | effects: ctx.effects ++ [{:if, :gifted, [{:exile, i}], [back]}]})
 
-      # "If that creature is a Bird, Frog, Otter, or Rat, draw a card.": as it last was (608.2h).
-      ["if what left was " <> said | rest] when is_integer(ctx.it) or ctx.targets != [] ->
+      # "If that creature is a Bird, Frog, Otter, or Rat, draw a card.": as it is now that it's back
+      # (a token isn't, 111.8).
+      ["if what came back is " <> said | rest] when is_integer(ctx.it) or ctx.targets != [] ->
         [_, kinds, then] = Regex.run(~r/^an? ((?:[A-Z]\w+, )+or [A-Z]\w+), (.+)$/, said)
 
         types =
@@ -12111,8 +12112,8 @@ defmodule Doppelgang.Oracle do
               do: known(@subtypes, String.downcase(w), "subtype")
 
         inner = sentences([then], %{ctx | effects: []})
-        was = {:target_fits, :was, length(ctx.targets) - 1, [{:subtypes, types}]}
-        sentences(rest, %{inner | effects: ctx.effects ++ [{:if, was, inner.effects, []}]})
+        is = {:target_fits, :now, :entered, [{:subtypes, types}]}
+        sentences(rest, %{inner | effects: ctx.effects ++ [{:if, is, inner.effects, []}]})
 
       # "Choose a creature type. For each creature you control of the chosen type, create a token that's
       # a copy of that creature. Those tokens gain haste. Exile them at the beginning of the next end
@@ -12207,18 +12208,18 @@ defmodule Doppelgang.Oracle do
         end
 
       # "Look at the top card of your library. If it's a land card, you may put it onto the battlefield
-      # tapped. Otherwise, put it into your hand."
+      # tapped. Otherwise, put it into your hand.": a land card too, if they'd rather.
       [
         "look at the top card of your library",
         "if it's a land card, you may put it onto the battlefield tapped",
         "otherwise, put it into your hand" | rest
       ] ->
         play = {:may, :you, [{:put_from_among, [:land], {1, 1}, :battlefield_tapped}], [], []}
-        take = {:put_from_among, [:any], {1, 1}, :hand}
 
         ctx
         |> emit({:look_top, 1})
-        |> emit({:if, {:looked_is, :land}, [play], [take]})
+        |> emit({:if, {:looked_is, :land}, [play], []})
+        |> emit({:put_rest, :hand})
         |> then(&sentences(rest, &1))
 
       # "Look at twice X cards from the top of your library. Put X cards from among them into your hand
@@ -12273,7 +12274,7 @@ defmodule Doppelgang.Oracle do
 
         ctx
         |> emit({:exile_top_until, :nonland, :you})
-        |> emit({:may, :you, [cost, {:cast_among, :this_way, 1, :free}], [], []})
+        |> emit({:may, :you, [cost, {:cast_among, :this_way, {:must, 1}, :free}], [], []})
         |> then(&sentences(rest, &1))
 
       # "Then if the gift was promised and that creature isn't legendary, create a token that's a copy of
@@ -13661,13 +13662,13 @@ defmodule Doppelgang.Oracle do
         card = {:card_in_your_graveyard, [type], [:put_there_this_way]}
         emit(%{ctx | it: :entered}, {:put_chosen, card, {1, 1}, :battlefield})
 
-      # "Add {R} or {G} for each Raccoon you control": all of one of the two.
+      # "Add {R} or {G} for each Raccoon you control": either, for each of them.
       m = run.(~r/^add \{(\w)\} or \{(\w)\} for each (.+)$/) ->
         [_, a, b, each] = m
 
         emit(
           ctx,
-          {:choose_quality, [@mana[a], @mana[b]], {:add_mana_of, :chosen, amount_each(each)}}
+          {:add_mana, %{{:either, [@mana[a], @mana[b]]} => 1}, amount_each(each)}
         )
 
       # 607.2h: "~ deals damage to each player equal to the number of nonbasic lands that player
@@ -18447,7 +18448,7 @@ defmodule Doppelgang.Oracle do
     {~r/\bchoose (artifact) or (enchantment)\. Destroy all permanents of the chosen type\b/i,
      "Destroy all \\1s or all \\2s"},
     {~r/^(Exile target [^.]+? you control, then return it to the battlefield under its owner's control)\. If that creature is (an? [^.]+?), draw a card\./,
-     "\\1. If what left was \\2, draw a card."},
+     "\\1. If what came back is \\2, draw a card."},
     {~r/\bmay have (it|~) get (\S+ until end of turn)/, "may \\1 gets \\2"},
     {~r/\b(you may )have (target opponent draw) a card\b/, "\\1\\2s a card"},
     {~r/^Choose (target creature you control) and (target creature (?:an opponent controls|you don't control))\. (.*)$/s,
