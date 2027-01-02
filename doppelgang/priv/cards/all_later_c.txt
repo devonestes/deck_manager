@@ -2107,11 +2107,6 @@ Creature — Devil 5/5
 First strike (This creature deals combat damage before creatures without first strike.)
 If a source would deal damage to an opponent, it deals double that damage to that player instead.
 
-Filigree Vector {3}{W}
-Artifact Creature — Phyrexian Construct 1/1
-When this creature enters, put a +1/+1 counter on each of any number of target creatures and a charge counter on each of any number of target artifacts.
-{1}, {T}, Sacrifice another artifact: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
-
 Fire-Lit Thicket
 Land
 {T}: Add {C}.
