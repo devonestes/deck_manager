@@ -3,7 +3,7 @@
 Every real Magic card the parser can't read yet, under the rule it needs. Rules come in the order that brings the most
 cards; a card stands under the last rule it needs, and within a rule the most played (Commander) come first.
 
-- in the engine: 26236, readable: 110, waiting: 6148
+- in the engine: 26304, readable: 49, waiting: 6141
 - The parser says only where it stops first in a line, so a card can turn out to need more.
 - Made by `data/all_cards` (`cards.py`, `stops.exs`, `write_list.py`), 2 January 2027. Make it again after each rule.
 
@@ -835,7 +835,94 @@ Also needed by 9 cards that wait for a rule of their own too: Asmodeus the Archf
 - Ogre Enforcer
 - Lurker
 
-## 5. Search for unusual cards: 82 cards (892 so far)
+## 5. Reveal until / reveal top card and act on it: 82 cards (892 so far)
+
+- Abundance
+- Wild Magic Surge
+- Selvala, Explorer Returned
+- Descendants' Path
+- Kindred Summons
+- Rashmi, Eternities Crafter
+- Old Stickfingers
+- Omnath, Locus of All
+- Mind Grind
+- Green Sun's Twilight
+- The Ring Goes South
+- Keranos, God of Storms
+- Sin Prodder
+- Radagast the Brown
+- Yennett, Cryptic Sovereign
+- Sorin the Mirthless
+- Synthetic Destiny
+- Mass Polymorph
+- Atemsis, All-Seeing
+- Trepanation Blade
+- Harper Recruiter
+- Kethek, Crucible Goliath
+- Mind Funeral
+- Aspiring Champion
+- Unexpected Results
+- Deceiver of Form
+- Depala, Pilot Exemplar
+- Goblin Charbelcher
+- Phabine, Boss's Confidant
+- Jhoira, Weatherlight Corsair
+- Retraced Image
+- Gate to the Aether
+- Dakra Mystic
+- Guided Passage
+- Epiphany at the Drownyard
+- Gandalf, Westward Voyager
+- Nightshade Assassin
+- Mirror-Mad Phantasm
+- Shifting Shadow
+- Haunting Imitation
+- Truth or Tale
+- Nascent Metamorph
+- Commander Spock
+- Nissa's Revelation
+- Hans Eriksson
+- Invasion of the Giants (with Amounts in more places)
+- Gift of Perfection
+- Djinn of Wishes
+- Priest of the Wakening Sun
+- Guild Feud
+- Calibrated Blast
+- Riptide Shapeshifter
+- Glint Raker
+- Rowen
+- Pavel Chekov, First Posting
+- Clear the Land
+- Blessed Reincarnation
+- Countryside Crusher
+- Ambassador K'Ehleyr
+- Silhana Wayfinder
+- Overgrown Pest
+- Bison Whistle
+- Cerebral Eruption
+- Temporal Aperture
+- Primitive Etchings
+- Amplifire
+- Bamboozle
+- Sacellum Godspeaker
+- Shapeshifter's Marrow
+- Spellshift
+- Game Preserve
+- Fathom Trawl
+- Providence
+- Prophecy
+- Thought Dissector
+- Candles of Leng
+- Assembly Hall
+- Impromptu Raid
+- Hired Torturer
+- Phosphorescent Feast
+- Balshan Beguiler
+- Paroxysm
+
+Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
+
+## 6. Search for unusual cards: 83 cards (975 so far)
 
 - Myriad Landscape
 - Eldritch Evolution
@@ -887,6 +974,7 @@ Also needed by 9 cards that wait for a rule of their own too: Asmodeus the Archf
 - Wild Research
 - Quest for the Holy Relic
 - Auratouched Mage
+- Infernal Tutor (with Reveal until / reveal top card and act on it)
 - Rootless Yew
 - Slimefoot's Survey
 - Disciple of Deceit
@@ -922,94 +1010,7 @@ Also needed by 9 cards that wait for a rule of their own too: Asmodeus the Archf
 
 Also needed by 3 cards that wait for a rule of their own too: Sanctum of All; River Song; Kasmina, Enigma Sage
 
-## 6. Reveal until / reveal top card and act on it: 82 cards (974 so far)
-
-- Abundance
-- Wild Magic Surge
-- Selvala, Explorer Returned
-- Descendants' Path
-- Kindred Summons
-- Rashmi, Eternities Crafter
-- Old Stickfingers
-- Omnath, Locus of All
-- Mind Grind
-- Green Sun's Twilight
-- The Ring Goes South
-- Keranos, God of Storms
-- Sin Prodder
-- Radagast the Brown
-- Yennett, Cryptic Sovereign
-- Sorin the Mirthless
-- Synthetic Destiny
-- Mass Polymorph
-- Atemsis, All-Seeing
-- Trepanation Blade
-- Harper Recruiter
-- Kethek, Crucible Goliath
-- Mind Funeral
-- Aspiring Champion
-- Unexpected Results
-- Deceiver of Form
-- Depala, Pilot Exemplar
-- Goblin Charbelcher
-- Phabine, Boss's Confidant
-- Jhoira, Weatherlight Corsair
-- Retraced Image
-- Gate to the Aether
-- Dakra Mystic
-- Guided Passage
-- Epiphany at the Drownyard
-- Gandalf, Westward Voyager
-- Nightshade Assassin
-- Mirror-Mad Phantasm
-- Shifting Shadow
-- Haunting Imitation
-- Truth or Tale
-- Infernal Tutor (with Search for unusual cards)
-- Nascent Metamorph
-- Commander Spock
-- Nissa's Revelation
-- Hans Eriksson
-- Invasion of the Giants (with Amounts in more places)
-- Gift of Perfection
-- Djinn of Wishes
-- Priest of the Wakening Sun
-- Guild Feud
-- Calibrated Blast
-- Riptide Shapeshifter
-- Glint Raker
-- Rowen
-- Pavel Chekov, First Posting
-- Clear the Land
-- Blessed Reincarnation
-- Countryside Crusher
-- Ambassador K'Ehleyr
-- Silhana Wayfinder
-- Overgrown Pest
-- Cerebral Eruption
-- Temporal Aperture
-- Primitive Etchings
-- Amplifire
-- Bamboozle
-- Sacellum Godspeaker
-- Shapeshifter's Marrow
-- Spellshift
-- Game Preserve
-- Fathom Trawl
-- Providence
-- Prophecy
-- Thought Dissector
-- Candles of Leng
-- Assembly Hall
-- Impromptu Raid
-- Hired Torturer
-- Phosphorescent Feast
-- Balshan Beguiler
-- Paroxysm
-
-Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
-
-## 7. Imprint and "the exiled card": 67 cards (1041 so far)
+## 7. Imprint and "the exiled card": 67 cards (1042 so far)
 
 - Tibalt's Trickery
 - Spinerock Knoll
@@ -1081,7 +1082,7 @@ Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat 
 
 Also needed by 3 cards that wait for a rule of their own too: River Song's Diary; The Book of Vile Darkness; Day of the Dragons
 
-## 8. Cast/play from graveyard, exile, library: 66 cards (1107 so far)
+## 8. Cast/play from graveyard, exile, library: 66 cards (1108 so far)
 
 - Exploration Broodship
 - One with the Multiverse
@@ -1152,77 +1153,7 @@ Also needed by 3 cards that wait for a rule of their own too: River Song's Diary
 
 Also needed by 6 cards that wait for a rule of their own too: Liberator, Urza's Battlethopter; Gandalf the White; Solemnity; Evercoat Ursine; The Blue Spirit; Chandra Ablaze
 
-## 9. Return an aura/equipment attached, re-attach: 65 cards (1172 so far)
-
-- Gift of Immortality
-- Sage's Reverie (with Amounts in more places)
-- Armored Skyhunter
-- Daybreak Coronet
-- Nim Deathmantle
-- Unfinished Business
-- Ajani's Chosen
-- Umbra Mystic
-- Hateful Eidolon
-- Danitha, Benalia's Hope
-- Brass Knuckles
-- Breath of Fury
-- Balan, Wandering Knight
-- Armory Automaton
-- Scriv, the Obligator
-- O-Naginata
-- Kassandra, Eagle Bearer (with Search for unusual cards)
-- Holy Avenger
-- Flickerform
-- Bruna, Light of Alabaster
-- Face of Divinity
-- Fumble
-- Three Dog, Galaxy News DJ
-- Forum Filibuster
-- Lynde, Cheerful Tormentor
-- Blade of Shared Souls
-- Galea, Kindler of Hope
-- Preston Garvey, Minuteman
-- Nomad Mythmaker
-- End Hostilities
-- Frodo, Determined Hero
-- Witchbane Orb
-- Awaken the Sleeper
-- Selenia, the Cursed Heart
-- Storm Herald
-- Simic Guildmage
-- Artificer's Hex
-- Grip of Phyresis
-- Aura Graft
-- Nettlevine Blight
-- Dawn Evangel
-- Silence the Believers
-- Bride's Gown
-- Enchantment Alteration
-- Groom's Finery
-- Gate Smasher
-- Mark of Eviction
-- Reins of the Vinesteed
-- Gauntlets of Chaos
-- Guardian Beast
-- Academy Researchers
-- Remove Enchantments
-- Iridescent Drake
-- Kudzu
-- Brood Keeper
-- Bramble Elemental
-- Steam Vines
-- Murderous Spoils
-- Evershrike
-- Grifter's Blade
-- Auriok Survivors
-- Ogre Geargrabber
-- Glamer Spinners
-- Unforge
-- Perforator Crocodile
-
-Also needed by 4 cards that wait for a rule of their own too: Ratonhnhaké꞉ton; Konda's Banner; Goblin Morningstar; Estrid, the Masked
-
-## 10. Food, Clue, Treasure in new places: 65 cards (1237 so far)
+## 9. Food, Clue, Treasure in new places: 65 cards (1173 so far)
 
 - Black Market Connections
 - Academy Manufactor
@@ -1291,6 +1222,75 @@ Also needed by 4 cards that wait for a rule of their own too: Ratonhnhaké꞉ton
 - Overcooked
 
 Also needed by 7 cards that wait for a rule of their own too: Battle Angels of Tyr; Treasure Chest; Boxing Ring; Spiked Pit Trap; Herald of Hadar; Henry Wu, InGen Geneticist; Jandor, Fortuned Traveler
+
+## 10. Return an aura/equipment attached, re-attach: 64 cards (1237 so far)
+
+- Gift of Immortality
+- Sage's Reverie (with Amounts in more places)
+- Armored Skyhunter
+- Daybreak Coronet
+- Nim Deathmantle
+- Unfinished Business
+- Ajani's Chosen
+- Umbra Mystic
+- Hateful Eidolon
+- Danitha, Benalia's Hope
+- Brass Knuckles
+- Breath of Fury
+- Balan, Wandering Knight
+- Armory Automaton
+- Scriv, the Obligator
+- O-Naginata
+- Kassandra, Eagle Bearer (with Search for unusual cards)
+- Holy Avenger
+- Flickerform
+- Bruna, Light of Alabaster
+- Face of Divinity
+- Fumble
+- Three Dog, Galaxy News DJ
+- Forum Filibuster
+- Lynde, Cheerful Tormentor
+- Blade of Shared Souls
+- Galea, Kindler of Hope
+- Preston Garvey, Minuteman
+- Nomad Mythmaker
+- End Hostilities
+- Frodo, Determined Hero
+- Witchbane Orb
+- Awaken the Sleeper
+- Selenia, the Cursed Heart
+- Storm Herald
+- Simic Guildmage
+- Artificer's Hex
+- Grip of Phyresis
+- Aura Graft
+- Nettlevine Blight
+- Dawn Evangel
+- Silence the Believers
+- Bride's Gown
+- Enchantment Alteration
+- Groom's Finery
+- Gate Smasher
+- Mark of Eviction
+- Reins of the Vinesteed
+- Gauntlets of Chaos
+- Guardian Beast
+- Academy Researchers
+- Remove Enchantments
+- Iridescent Drake
+- Kudzu
+- Brood Keeper
+- Bramble Elemental
+- Steam Vines
+- Murderous Spoils
+- Evershrike
+- Grifter's Blade
+- Ogre Geargrabber
+- Glamer Spinners
+- Unforge
+- Perforator Crocodile
+
+Also needed by 4 cards that wait for a rule of their own too: Ratonhnhaké꞉ton; Konda's Banner; Goblin Morningstar; Estrid, the Masked
 
 ## 11. Can't attack or block (new conditions): 63 cards (1300 so far)
 
@@ -3437,24 +3437,7 @@ Also needed by 1 cards that wait for a rule of their own too: Mairsil, the Prete
 
 Also needed by 2 cards that wait for a rule of their own too: Audacious Swap; Grisly Sigil
 
-## 98. wording: if it's a: 12 cards (3059 so far)
-
-- Howlpack Piper // Wildsong Howler
-- Primal Surge
-- Fishing Gear
-- Kenessos, Priest of Thassa (with if you would)
-- Omen Machine
-- Wild Evocation
-- Fearsome Awakening
-- Merciful Mandate
-- Lim-Dûl the Necromancer
-- Bison Whistle
-- Scars of the Veteran
-- Wand of Ith
-
-Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Substance // Imbraham, Dean of Theory
-
-## 99. wording: ~ loses this: 12 cards (3071 so far)
+## 98. wording: ~ loses this: 12 cards (3059 so far)
 
 - Tempting Licid
 - Dominating Licid
@@ -3469,7 +3452,7 @@ Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Su
 - Quickening Licid
 - Gliding Licid
 
-## 100. wording: change the text: 11 cards (3082 so far)
+## 99. wording: change the text: 11 cards (3070 so far)
 
 - New Blood
 - Whim of Volrath
@@ -3483,7 +3466,7 @@ Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Su
 - Crystal Spray
 - Magical Hack
 
-## 101. wording: it deals n: 11 cards (3093 so far)
+## 100. wording: it deals n: 11 cards (3081 so far)
 
 - Rolling Hamsphere
 - Brallin, Skyshark Rider
@@ -3499,7 +3482,7 @@ Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Su
 
 Also needed by 1 cards that wait for a rule of their own too: Invasion of Regatha // Disciples of the Inferno
 
-## 102. wording: choose a card: 11 cards (3104 so far)
+## 101. wording: choose a card: 11 cards (3092 so far)
 
 - Deadbridge Chant
 - Master of Predicaments
@@ -3513,7 +3496,7 @@ Also needed by 1 cards that wait for a rule of their own too: Invasion of Regath
 - Vigean Intuition
 - Volatile Chimera (with Wishes and drafting rules)
 
-## 103. wording: a creature dealt: 11 cards (3115 so far)
+## 102. wording: a creature dealt: 11 cards (3103 so far)
 
 - Anger of the Gods
 - Ghired's Belligerence
@@ -3527,7 +3510,7 @@ Also needed by 1 cards that wait for a rule of their own too: Invasion of Regath
 - Touch of the Void
 - Yamabushi's Flame
 
-## 104. wording: each player who: 11 cards (3126 so far)
+## 103. wording: each player who: 11 cards (3114 so far)
 
 - Plaguecrafter
 - Ethersworn Canonist
@@ -3543,7 +3526,7 @@ Also needed by 1 cards that wait for a rule of their own too: Invasion of Regath
 
 Also needed by 1 cards that wait for a rule of their own too: Gor Muldrak, Amphinologist
 
-## 105. wording: return up to: 11 cards (3137 so far)
+## 104. wording: return up to: 11 cards (3125 so far)
 
 - Dance of the Manse
 - Colfenor, the Last Yew
@@ -3559,7 +3542,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gor Muldrak, Amphi
 
 Also needed by 1 cards that wait for a rule of their own too: Bound // Determined
 
-## 106. wording: that player loses: 10 cards (3147 so far)
+## 105. wording: that player loses: 10 cards (3135 so far)
 
 - Trespasser's Curse
 - Etrata, the Silencer
@@ -3572,7 +3555,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - False Cure
 - Carrion Locust
 
-## 107. wording: target opponent chooses: 10 cards (3157 so far)
+## 106. wording: target opponent chooses: 10 cards (3145 so far)
 
 - Extract Brain
 - Tyrant of Discord
@@ -3585,7 +3568,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Phyrexian Grimoire
 - Eunuchs' Intrigues
 
-## 108. wording: return those cards: 10 cards (3167 so far)
+## 107. wording: return those cards: 10 cards (3155 so far)
 
 - Brago, King Eternal
 - Displace
@@ -3598,7 +3581,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Song of Inspiration (with Amounts in more places; Dice and coin flips)
 - Planar Guide
 
-## 109. wording: mana ability cost: 10 cards (3177 so far)
+## 108. wording: mana ability cost: 10 cards (3165 so far)
 
 - Simian Spirit Guide
 - Elvish Spirit Guide
@@ -3611,7 +3594,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Overeager Apprentice
 - Jack-o'-Lantern
 
-## 110. wording: put up to: 10 cards (3187 so far)
+## 109. wording: put up to: 10 cards (3175 so far)
 
 - Bounty of Skemfar
 - The World Spell
@@ -3624,20 +3607,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Clockwork Avian
 - Clockwork Swarm
 
-## 111. wording: {m}, reveal ~: 10 cards (3197 so far)
-
-- Skyscribing
-- Tetzimoc, Primal Death
-- Pride of the Clouds (with Amounts in more places)
-- Piercing Rays
-- Writ of Passage
-- Govern the Guildless
-- Proclamation of Rebirth
-- Plumes of Peace
-- Paladin of Prahv
-- Steeling Stance
-
-## 112. wording: ~ deals combat: 10 cards (3207 so far)
+## 110. wording: ~ deals combat: 10 cards (3185 so far)
 
 - Archpriest of Shadows
 - Cartographer's Hawk
@@ -3650,7 +3620,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Miss Highwater
 - Electryte
 
-## 113. wording: destroy all creatures: 10 cards (3217 so far)
+## 111. wording: destroy all creatures: 10 cards (3195 so far)
 
 - Damning Verdict
 - In Garruk's Wake
@@ -3663,7 +3633,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 - Endemic Plague
 - Glyph of Reincarnation
 
-## 114. wording: you gain n: 10 cards (3227 so far)
+## 112. wording: you gain n: 10 cards (3205 so far)
 
 - Search for Glory
 - Feast of the Victorious Dead
@@ -3678,7 +3648,7 @@ Also needed by 1 cards that wait for a rule of their own too: Bound // Determine
 
 Also needed by 1 cards that wait for a rule of their own too: Benediction of Moons
 
-## 115. wording: destroy target creature: 10 cards (3237 so far)
+## 113. wording: destroy target creature: 10 cards (3215 so far)
 
 - Spear of Heliod
 - Evil Twin
@@ -3693,7 +3663,7 @@ Also needed by 1 cards that wait for a rule of their own too: Benediction of Moo
 
 Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escort
 
-## 116. wording: exile target creature: 9 cards (3246 so far)
+## 114. wording: exile target creature: 9 cards (3224 so far)
 
 - Calix, Destiny's Hand
 - Soul Snare
@@ -3705,7 +3675,7 @@ Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escor
 - Grip of Desolation
 - Time to Reflect
 
-## 117. wording: that player exiles: 9 cards (3255 so far)
+## 115. wording: that player exiles: 9 cards (3233 so far)
 
 - Possibility Storm
 - Knowledge Pool
@@ -3717,7 +3687,7 @@ Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escor
 - Elkin Lair
 - Struggle for Sanity
 
-## 118. wording: choose a creature: 9 cards (3264 so far)
+## 116. wording: choose a creature: 9 cards (3242 so far)
 
 - Last One Standing
 - Tariel, Reckoner of Souls
@@ -3729,7 +3699,7 @@ Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escor
 - Infectious Rage
 - Infinite Obliteration
 
-## 119. wording: your opponents can't: 9 cards (3273 so far)
+## 117. wording: your opponents can't: 9 cards (3251 so far)
 
 - Silence
 - Void Winnower (with Can't attack or block (new conditions))
@@ -3743,7 +3713,7 @@ Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escor
 
 Also needed by 4 cards that wait for a rule of their own too: Roiling Vortex; Mandate of Peace; Godsend; Tomik, Distinguished Advokist
 
-## 120. wording: that creature is: 9 cards (3282 so far)
+## 118. wording: that creature is: 9 cards (3260 so far)
 
 - Liliana, Death's Majesty
 - Chainer, Dementia Master
@@ -3755,7 +3725,21 @@ Also needed by 4 cards that wait for a rule of their own too: Roiling Vortex; Ma
 - Lightning Dart
 - Ether Well
 
-## 121. wording: each opponent who: 9 cards (3291 so far)
+## 119. wording: if it's a: 9 cards (3269 so far)
+
+- Primal Surge
+- Fishing Gear
+- Kenessos, Priest of Thassa (with if you would)
+- Omen Machine
+- Wild Evocation
+- Merciful Mandate
+- Lim-Dûl the Necromancer
+- Scars of the Veteran
+- Wand of Ith
+
+Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Substance // Imbraham, Dean of Theory
+
+## 120. wording: each opponent who: 9 cards (3278 so far)
 
 - Fandaniel, Telophoroi Ascian
 - Papalymo Totolymo
@@ -3769,7 +3753,7 @@ Also needed by 4 cards that wait for a rule of their own too: Roiling Vortex; Ma
 
 Also needed by 1 cards that wait for a rule of their own too: Nicol Bolas, Dragon-God
 
-## 122. wording: if you control: 9 cards (3300 so far)
+## 121. wording: if you control: 9 cards (3287 so far)
 
 - Ilysian Caryatid
 - Modify Memory
@@ -3783,7 +3767,21 @@ Also needed by 1 cards that wait for a rule of their own too: Nicol Bolas, Drago
 
 Also needed by 1 cards that wait for a rule of their own too: Altar of the Pantheon
 
-## 123. wording: if that creature: 8 cards (3308 so far)
+## 122. wording: {m}, reveal ~: 9 cards (3296 so far)
+
+- Skyscribing
+- Tetzimoc, Primal Death
+- Pride of the Clouds (with Amounts in more places)
+- Piercing Rays
+- Govern the Guildless
+- Proclamation of Rebirth
+- Plumes of Peace
+- Paladin of Prahv
+- Steeling Stance
+
+Also needed by 1 cards that wait for a rule of their own too: Writ of Passage
+
+## 123. wording: if that creature: 8 cards (3304 so far)
 
 - Andúril, Flame of the West
 - Taborax, Hope's Demise
@@ -3794,7 +3792,7 @@ Also needed by 1 cards that wait for a rule of their own too: Altar of the Panth
 - Overgrowth Elemental
 - Consuming Ferocity
 
-## 124. wording: each creature you: 8 cards (3316 so far)
+## 124. wording: each creature you: 8 cards (3312 so far)
 
 - Coin of Mastery
 - Don Andres, the Renegade
@@ -3807,7 +3805,7 @@ Also needed by 1 cards that wait for a rule of their own too: Altar of the Panth
 
 Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
 
-## 125. wording: a player attacks: 8 cards (3324 so far)
+## 125. wording: a player attacks: 8 cards (3320 so far)
 
 - Breena, the Demagogue
 - Avatar Roku, Firebender
@@ -3820,7 +3818,7 @@ Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat 
 
 Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 
-## 126. wording: each opponent may: 8 cards (3332 so far)
+## 126. wording: each opponent may: 8 cards (3328 so far)
 
 - Braids, Arisen Nightmare
 - Rootweaver Druid
@@ -3831,7 +3829,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 - Tempt with Immortality
 - Tempt with Glory
 
-## 127. wording: target creature you: 8 cards (3340 so far)
+## 127. wording: target creature you: 8 cards (3336 so far)
 
 - Corporeal Projection
 - Barroom Brawl
@@ -3842,7 +3840,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 - Stone Giant
 - Cycle of Life
 
-## 128. wording: put that card: 8 cards (3348 so far)
+## 128. wording: put that card: 8 cards (3344 so far)
 
 - It That Betrays
 - Nazgûl Battle-Mace
@@ -3853,7 +3851,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 - Lurking Informant
 - Eye Spy
 
-## 129. wording: you cast an: 8 cards (3356 so far)
+## 129. wording: you cast an: 8 cards (3352 so far)
 
 - Unbound Flourishing (with you cast a)
 - Zada, Hedron Grinder
@@ -3864,7 +3862,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 - Bill Potts
 - Reflective Golem
 
-## 130. wording: at the beginning: 8 cards (3364 so far)
+## 130. wording: at the beginning: 8 cards (3360 so far)
 
 - Final Fortune
 - Last Chance
@@ -3875,7 +3873,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 - Concord with the Kami
 - Sacred Boon
 
-## 131. wording: the creature type: 8 cards (3372 so far)
+## 131. wording: the creature type: 8 cards (3368 so far)
 
 - Trickery Charm
 - Mistform Warchief (with Amounts in more places)
@@ -3888,7 +3886,7 @@ Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 
 Also needed by 2 cards that wait for a rule of their own too: Mistform Wall; Mistform Wakecaster
 
-## 132. wording: exile the top: 8 cards (3380 so far)
+## 132. wording: exile the top: 8 cards (3376 so far)
 
 - Brainstealer Dragon (with Opponent chooses / divides piles)
 - Stolen Strategy
@@ -3901,7 +3899,7 @@ Also needed by 2 cards that wait for a rule of their own too: Mistform Wall; Mis
 
 Also needed by 3 cards that wait for a rule of their own too: Fire Lord Ozai; Uvilda, Dean of Perfection // Nassari, Dean of Expression; Mohiam, Imperial Truthsayer
 
-## 133. wording: each opponent sacrifices: 8 cards (3388 so far)
+## 133. wording: each opponent sacrifices: 8 cards (3384 so far)
 
 - Crackling Doom
 - Witch-king of Angmar
@@ -3914,7 +3912,7 @@ Also needed by 3 cards that wait for a rule of their own too: Fire Lord Ozai; Uv
 
 Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 
-## 134. wording: put one of: 8 cards (3396 so far)
+## 134. wording: put one of: 8 cards (3392 so far)
 
 - Colossal Grave-Reaver
 - Telling Time
@@ -3925,7 +3923,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Reviving Vapors
 - Browse
 
-## 135. wording: exile any number: 8 cards (3404 so far)
+## 135. wording: exile any number: 8 cards (3400 so far)
 
 - Abdel Adrian, Gorion's Ward
 - Glorious Protector
@@ -3936,7 +3934,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Tetravus (with Move and double counters)
 - Grind // Dust
 
-## 136. wording: if that player: 8 cards (3412 so far)
+## 136. wording: if that player: 8 cards (3408 so far)
 
 - Power Sink
 - Doom Foretold
@@ -3947,7 +3945,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Pillar Tombs of Aku
 - Self-Inflicted Wound
 
-## 137. wording: exile up to: 8 cards (3420 so far)
+## 137. wording: exile up to: 8 cards (3416 so far)
 
 - Angel of Serenity
 - Froghemoth
@@ -3958,7 +3956,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Lara Croft, Tomb Raider (with Food, Clue, Treasure in new places)
 - Nashi, Moon's Legacy
 
-## 138. wording: what "it" or: 7 cards (3427 so far)
+## 138. wording: what "it" or: 7 cards (3423 so far)
 
 - Remembrance
 - Rhuk, Hexgold Nabber
@@ -3968,7 +3966,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Underworld Fires
 - Baki's Curse
 
-## 139. wording: return them to: 7 cards (3434 so far)
+## 139. wording: return them to: 7 cards (3430 so far)
 
 - Eerie Interlude
 - Ghostway
@@ -3978,7 +3976,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Gandalf, Shadow's Foe
 - Silver Surfer, Cosmic Voyager
 
-## 140. wording: {m}, exile the: 7 cards (3441 so far)
+## 140. wording: {m}, exile the: 7 cards (3437 so far)
 
 - Alms
 - Whirling Catapult
@@ -3988,7 +3986,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Seasoned Tactician
 - Storm Elemental (with Imprint and "the exiled card")
 
-## 141. wording: if the player: 7 cards (3448 so far)
+## 141. wording: if the player: 7 cards (3444 so far)
 
 - Cruel Reality
 - Wasitora, Nekoru Queen
@@ -3998,7 +3996,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Basalt Golem
 - Skullknocker Ogre
 
-## 142. wording: ~ can't be: 7 cards (3455 so far)
+## 142. wording: ~ can't be: 7 cards (3451 so far)
 
 - Banefire
 - Hithlain Rope
@@ -4008,7 +4006,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Wall of Shadows
 - Goblin Brawler
 
-## 143. wording: that creature's controller: 7 cards (3462 so far)
+## 143. wording: that creature's controller: 7 cards (3458 so far)
 
 - Genesis Chamber
 - Burning Sands
@@ -4018,7 +4016,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Traveling Plague
 - Earthlink
 
-## 144. wording: each other creature: 7 cards (3469 so far)
+## 144. wording: each other creature: 7 cards (3465 so far)
 
 - Martial Impetus
 - Too Greedily, Too Deep
@@ -4028,7 +4026,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Alpha Brawl
 - Public Execution
 
-## 145. wording: choose one: 7 cards (3476 so far)
+## 145. wording: choose one: 7 cards (3472 so far)
 
 - Aetheric Amplifier
 - SOLDIER Military Program
@@ -4038,7 +4036,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Gnostro, Voice of the Crags
 - Triassic Egg
 
-## 146. wording: that player chooses: 7 cards (3483 so far)
+## 146. wording: that player chooses: 7 cards (3479 so far)
 
 - Fatespinner
 - Oath of Lieges
@@ -4048,7 +4046,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Oath of Mages
 - Mist of Stagnation
 
-## 147. wording: if a source: 7 cards (3490 so far)
+## 147. wording: if a source: 7 cards (3486 so far)
 
 - Sawhorn Nemesis
 - Curse of Bloodletting
@@ -4058,7 +4056,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Divine Presence
 - Callous Giant
 
-## 148. wording: if a land: 7 cards (3497 so far)
+## 148. wording: if a land: 7 cards (3493 so far)
 
 - Damping Sphere (with Amounts in more places)
 - Lord Windgrace
@@ -4068,7 +4066,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Ritual of Subdual
 - Psychic Miasma
 
-## 149. wording: you activate an: 7 cards (3504 so far)
+## 149. wording: you activate an: 7 cards (3500 so far)
 
 - Rings of Brighthearth
 - Ashnod the Uncaring
@@ -4078,7 +4076,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Vizier of the Anointed (with Search for unusual cards)
 - Ceaseless Searblades
 
-## 150. wording: that player controls: 7 cards (3511 so far)
+## 150. wording: that player controls: 7 cards (3507 so far)
 
 - Archaeomancer's Map
 - Keeper of the Accord
@@ -4088,7 +4086,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Urborg Stalker
 - Spiritual Sanctuary
 
-## 151. wording: that player has: 7 cards (3518 so far)
+## 151. wording: that player has: 7 cards (3514 so far)
 
 - Ghirapur Orrery
 - Asylum Visitor
@@ -4098,7 +4096,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Hollowborn Barghest
 - Razor Pendulum
 
-## 152. wording: if you don't: 6 cards (3524 so far)
+## 152. wording: if you don't: 6 cards (3520 so far)
 
 - Cosmic Rebirth
 - N'Yami-Class Mother Ship
@@ -4107,7 +4105,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Cabaretti Ascendancy
 - Gargantuan Gorilla
 
-## 153. wording: up to n: 6 cards (3530 so far)
+## 153. wording: up to n: 6 cards (3526 so far)
 
 - Reap
 - Vile Requiem
@@ -4116,7 +4114,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Recantation
 - Aether Burst
 
-## 154. wording: put ~ from: 6 cards (3536 so far)
+## 154. wording: put ~ from: 6 cards (3532 so far)
 
 - Gate Colossus
 - Zareth San, the Trickster
@@ -4125,7 +4123,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Screaming Swarm
 - Torrent Elemental
 
-## 155. wording: that player sacrifices: 6 cards (3542 so far)
+## 155. wording: that player sacrifices: 6 cards (3538 so far)
 
 - Smokestack
 - The Dalek Emperor
@@ -4134,7 +4132,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 - Slow Motion
 - Lingering Death
 
-## 156. wording: demonstrate: 6 cards (3548 so far)
+## 156. wording: demonstrate: 6 cards (3544 so far)
 
 - Incarnation Technique
 - Replication Technique
@@ -4145,7 +4143,7 @@ Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 
 Also needed by 1 cards that wait for a rule of their own too: Transforming Flourish
 
-## 157. wording: each player shuffles: 6 cards (3554 so far)
+## 157. wording: each player shuffles: 6 cards (3550 so far)
 
 - Warp World
 - The Great Aurora
@@ -4154,7 +4152,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Sway of the Stars
 - Mnemonic Nexus
 
-## 158. wording: a player taps: 6 cards (3560 so far)
+## 158. wording: a player taps: 6 cards (3556 so far)
 
 - Manabarbs
 - Price of Glory
@@ -4163,7 +4161,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Overabundance
 - Scald
 
-## 159. wording: choose any number: 6 cards (3566 so far)
+## 159. wording: choose any number: 6 cards (3562 so far)
 
 - Rankle, Master of Pranks
 - Command the Dreadhorde
@@ -4172,7 +4170,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Hew the Entwood
 - Sigardian Zealot
 
-## 160. wording: destroy target nonland: 6 cards (3572 so far)
+## 160. wording: destroy target nonland: 6 cards (3568 so far)
 
 - Scalelord Reckoner
 - Bladegriff Prototype
@@ -4181,7 +4179,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Culling Scales
 - Winnow
 
-## 161. wording: conjure a card: 6 cards (3578 so far)
+## 161. wording: conjure a card: 6 cards (3574 so far)
 
 - Rusko, Clockmaker
 - Euru, Acorn Scrounger
@@ -4190,7 +4188,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Emerald Collector
 - Sigardian Evangel
 
-## 162. wording: return ~ to: 6 cards (3584 so far)
+## 162. wording: return ~ to: 6 cards (3580 so far)
 
 - Ghoulish Impetus
 - Thawing Glaciers
@@ -4201,7 +4199,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 
 Also needed by 1 cards that wait for a rule of their own too: Plague Reaver
 
-## 163. wording: any number of: 6 cards (3590 so far)
+## 163. wording: any number of: 6 cards (3586 so far)
 
 - Priest of Forgotten Gods
 - Will of the Abzan
@@ -4212,7 +4210,7 @@ Also needed by 1 cards that wait for a rule of their own too: Plague Reaver
 
 Also needed by 1 cards that wait for a rule of their own too: The Bears of Littjara
 
-## 164. wording: ~ is put: 6 cards (3596 so far)
+## 164. wording: ~ is put: 6 cards (3592 so far)
 
 - Unquenchable Fury
 - Enigma Sphinx
@@ -4221,7 +4219,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Bears of Littj
 - Guan Yu, Sainted Warrior
 - Zodiac Dragon
 
-## 165. wording: put a card: 6 cards (3602 so far)
+## 165. wording: put a card: 6 cards (3598 so far)
 
 - Conjurer's Mantle
 - Penance
@@ -4232,7 +4230,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Bears of Littj
 
 Also needed by 1 cards that wait for a rule of their own too: Void Maw
 
-## 166. wording: another target creature: 6 cards (3608 so far)
+## 166. wording: another target creature: 6 cards (3604 so far)
 
 - Pippin, Guard of the Citadel
 - Duke Ulder Ravengard
@@ -4241,7 +4239,7 @@ Also needed by 1 cards that wait for a rule of their own too: Void Maw
 - Kitesail Skirmisher
 - Pearl Collector (with conjure a card)
 
-## 167. wording: put your choice: 6 cards (3614 so far)
+## 167. wording: put your choice: 6 cards (3610 so far)
 
 - Inspirit, Flagship Vessel
 - Vivien, Monsters' Advocate (with Search for unusual cards)
@@ -4252,7 +4250,7 @@ Also needed by 1 cards that wait for a rule of their own too: Void Maw
 
 Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 
-## 168. wording: choose two target: 6 cards (3620 so far)
+## 168. wording: choose two target: 6 cards (3616 so far)
 
 - Incriminate
 - Cannibalize
@@ -4261,7 +4259,7 @@ Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 - Barrin's Spite
 - Retribution
 
-## 169. wording: has protection from: 6 cards (3626 so far)
+## 169. wording: has protection from: 6 cards (3622 so far)
 
 - Lord of the Nazgûl
 - Rebbec, Architect of Ascension
@@ -4272,7 +4270,7 @@ Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 
 Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 
-## 170. wording: exile a creature: 6 cards (3632 so far)
+## 170. wording: exile a creature: 6 cards (3628 so far)
 
 - Shadow Kin
 - King Narfi's Betrayal
@@ -4281,7 +4279,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Back from the Brink
 - Charnel Troll
 
-## 171. wording: you draw a: 6 cards (3638 so far)
+## 171. wording: you draw a: 6 cards (3634 so far)
 
 - Tataru Taru (with Food, Clue, Treasure in new places)
 - Cut a Deal
@@ -4290,7 +4288,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Withering Gaze
 - Fungal Shambler
 
-## 172. wording: a source deals: 6 cards (3644 so far)
+## 172. wording: a source deals: 6 cards (3640 so far)
 
 - Phyrexian Obliterator
 - Rona, Herald of Invasion // Rona, Tolarian Obliterator
@@ -4299,7 +4297,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Nested Ghoul
 - Crag Saurian
 
-## 173. wording: ~ deals that: 6 cards (3650 so far)
+## 173. wording: ~ deals that: 6 cards (3646 so far)
 
 - Ingenious Artillerist
 - Last-Ditch Effort
@@ -4308,7 +4306,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Gargantos, the Endbringer
 - Landslide
 
-## 174. wording: you can't cast: 6 cards (3656 so far)
+## 174. wording: you can't cast: 6 cards (3652 so far)
 
 - Steel Golem
 - Grid Monitor
@@ -4317,7 +4315,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Colfenor's Plans (with Cast/play from graveyard, exile, library)
 - Nullhide Ferox (with Opponent chooses / divides piles)
 
-## 175. wording: if one or: 6 cards (3662 so far)
+## 175. wording: if one or: 6 cards (3658 so far)
 
 - Chatterfang, Squirrel General
 - Stridehangar Automaton
@@ -4326,7 +4324,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 - Pir, Imaginative Rascal
 - Vizier of Remedies
 
-## 176. wording: you get an: 6 cards (3668 so far)
+## 176. wording: you get an: 6 cards (3664 so far)
 
 - Ajani Steadfast
 - Tamiyo, the Moon Sage
@@ -4337,7 +4335,7 @@ Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
 
 Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Dragonspeaker
 
-## 177. wording: choose up to: 6 cards (3674 so far)
+## 177. wording: choose up to: 6 cards (3670 so far)
 
 - Teferi, Who Slows the Sunset (with you get an)
 - Espers to Magicite
@@ -4346,7 +4344,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Mirror of Fate
 - Sudden Salvation
 
-## 178. wording: each other player: 6 cards (3680 so far)
+## 178. wording: each other player: 6 cards (3676 so far)
 
 - Explosion of Riches
 - Hunted Wumpus
@@ -4355,7 +4353,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Indentured Djinn
 - Charmed Griffin
 
-## 179. wording: choose new targets: 6 cards (3686 so far)
+## 179. wording: choose new targets: 6 cards (3682 so far)
 
 - Deflecting Swat
 - Wyll's Reversal (with Copies; Dice and coin flips)
@@ -4364,7 +4362,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Insidious Will
 - Redirect
 
-## 180. wording: choose a nonland: 5 cards (3691 so far)
+## 180. wording: choose a nonland: 5 cards (3687 so far)
 
 - Author of Shadows
 - Cabal Therapy
@@ -4372,7 +4370,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Academic Probation
 - Mindblaze
 
-## 181. wording: ~ enters during: 5 cards (3696 so far)
+## 181. wording: ~ enters during: 5 cards (3692 so far)
 
 - Misleading Signpost
 - Portal Mage
@@ -4380,7 +4378,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Portal Manipulator
 - Tuvok, Chief Tactical Officer
 
-## 182. wording: target opponent exiles: 5 cards (3701 so far)
+## 182. wording: target opponent exiles: 5 cards (3697 so far)
 
 - Strago and Relm
 - Knacksaw Clique
@@ -4388,7 +4386,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Thought Harvester
 - Ornate Kanzashi
 
-## 183. wording: pay any amount: 5 cards (3706 so far)
+## 183. wording: pay any amount: 5 cards (3702 so far)
 
 - Leyline Tyrant
 - Karn, Living Legacy (with you get an)
@@ -4396,7 +4394,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Plunge into Darkness
 - Vizkopa Confessor
 
-## 184. wording: you may activate: 5 cards (3711 so far)
+## 184. wording: you may activate: 5 cards (3707 so far)
 
 - Teferi, Master of Time
 - Oath of Teferi
@@ -4404,7 +4402,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Leonin Shikari
 - Dynaheir, Invoker Adept (with Copies)
 
-## 185. wording: that player adds: 5 cards (3716 so far)
+## 185. wording: that player adds: 5 cards (3712 so far)
 
 - Blinkmoth Urn
 - Magus of the Vineyard
@@ -4412,7 +4410,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Shizuko, Caller of Autumn
 - Tangleroot
 
-## 186. wording: target opponent puts: 5 cards (3721 so far)
+## 186. wording: target opponent puts: 5 cards (3717 so far)
 
 - Head Games
 - Visions of Dread
@@ -4420,7 +4418,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Jester's Mask
 - Chimney Imp
 
-## 187. wording: target player reveals: 5 cards (3726 so far)
+## 187. wording: target player reveals: 5 cards (3722 so far)
 
 - Psychotic Episode
 - Noggin Whack
@@ -4428,7 +4426,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - River's Grasp
 - Thought Hemorrhage
 
-## 188. wording: enchanted creature and: 5 cards (3731 so far)
+## 188. wording: enchanted creature and: 5 cards (3727 so far)
 
 - Crown of Awe
 - Crown of Fury
@@ -4436,7 +4434,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Crown of Vigor
 - Crown of Suspicion
 
-## 189. wording: exile them: 5 cards (3736 so far)
+## 189. wording: exile them: 5 cards (3732 so far)
 
 - Rionya, Fire Dancer
 - Elemental Mastery
@@ -4444,7 +4442,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 - Firecat Blitz
 - Feral Lightning
 
-## 190. wording: during your turn,: 5 cards (3741 so far)
+## 190. wording: during your turn,: 5 cards (3737 so far)
 
 - Abaddon the Despoiler
 - Return the Past
@@ -4454,7 +4452,7 @@ Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Drago
 
 Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 
-## 191. wording: epic: 5 cards (3746 so far)
+## 191. wording: epic: 5 cards (3742 so far)
 
 - Eternal Dominion
 - Enduring Ideal
@@ -4462,7 +4460,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 - Neverending Torment (with Search for unusual cards)
 - Undying Flames (with Amounts in more places)
 
-## 192. wording: when you spend: 5 cards (3751 so far)
+## 192. wording: when you spend: 5 cards (3747 so far)
 
 - Study Hall
 - Scaled Nurturer
@@ -4470,7 +4468,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 - Gilanra, Caller of Wirewood
 - Forger's Foundry
 
-## 193. wording: vibranium token: 5 cards (3756 so far)
+## 193. wording: vibranium token: 5 cards (3752 so far)
 
 - The Great Mound
 - Vibranium Mining Mech
@@ -4478,7 +4476,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 - T'Challa, the Black Panther
 - Dora Milaje Elite
 
-## 194. wording: that player discards: 5 cards (3761 so far)
+## 194. wording: that player discards: 5 cards (3757 so far)
 
 - Dr. Eggman
 - Compelling Deterrence
@@ -4486,7 +4484,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 - Flay
 - Hint of Insanity
 
-## 195. wording: up to one: 5 cards (3766 so far)
+## 195. wording: up to one: 5 cards (3762 so far)
 
 - Baldin, Century Herdmaster (with Amounts in more places)
 - Dark Salvation
@@ -4496,7 +4494,7 @@ Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 
 Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 
-## 196. wording: each player sacrifices: 5 cards (3771 so far)
+## 196. wording: each player sacrifices: 5 cards (3767 so far)
 
 - All Is Dust
 - Wave of Vitriol
@@ -4504,7 +4502,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Catch // Release
 - Omen of Fire
 
-## 197. wording: choose one or: 5 cards (3776 so far)
+## 197. wording: choose one or: 5 cards (3772 so far)
 
 - Balor
 - Vindictive Lich
@@ -4512,7 +4510,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Donnie & April, Adorkable Duo
 - Mikey & Mona, Mutant Sitters
 
-## 198. wording: the top card: 5 cards (3781 so far)
+## 198. wording: the top card: 5 cards (3777 so far)
 
 - Conspicuous Snoop
 - Vampire Nocturnus
@@ -4520,7 +4518,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Volrath's Shapeshifter
 - Skill Borrower
 
-## 199. wording: that player returns: 5 cards (3786 so far)
+## 199. wording: that player returns: 5 cards (3782 so far)
 
 - Mana Breach
 - Infernal Offering (with each player who)
@@ -4528,7 +4526,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Blood Clock
 - Sunken Hope
 
-## 200. wording: {m}, reveal n: 5 cards (3791 so far)
+## 200. wording: {m}, reveal n: 5 cards (3787 so far)
 
 - Martyr of Sands
 - Martyr of Frost
@@ -4536,7 +4534,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Martyr of Ashes
 - Martyr of Bones
 
-## 201. wording: exile all creature: 5 cards (3796 so far)
+## 201. wording: exile all creature: 5 cards (3792 so far)
 
 - Crypt Incursion
 - Shadow of the Enemy
@@ -4544,7 +4542,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Idol of Endurance
 - Cry of the Carnarium
 
-## 202. wording: a spell or: 5 cards (3801 so far)
+## 202. wording: a spell or: 5 cards (3797 so far)
 
 - Baral, Chief of Compliance
 - Lullmage Mentor
@@ -4552,7 +4550,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Psychogenic Probe
 - Widespread Panic
 
-## 203. wording: no more than: 5 cards (3806 so far)
+## 203. wording: no more than: 5 cards (3802 so far)
 
 - Silent Arbiter (with Can't be blocked by / except by / can block more)
 - Crawlspace
@@ -4560,7 +4558,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Judoon Enforcers
 - Caverns of Despair (with Can't be blocked by / except by / can block more)
 
-## 204. wording: deals n damage: 5 cards (3811 so far)
+## 204. wording: deals n damage: 5 cards (3807 so far)
 
 - Urza's Rage
 - Fight with Fire
@@ -4568,7 +4566,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 - Purifying Dragon
 - Bring Low
 
-## 205. wording: put any number: 5 cards (3816 so far)
+## 205. wording: put any number: 5 cards (3812 so far)
 
 - Oblivion Sower
 - Kamahl's Druidic Vow
@@ -4578,7 +4576,7 @@ Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 
 Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
 
-## 206. wording: each player's life: 5 cards (3821 so far)
+## 206. wording: each player's life: 5 cards (3817 so far)
 
 - Shaman of Forgotten Ways
 - Repay in Kind
@@ -4586,7 +4584,7 @@ Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
 - Arbiter of Knollridge
 - The Darkhold
 
-## 207. wording: the beginning of: 5 cards (3826 so far)
+## 207. wording: the beginning of: 5 cards (3822 so far)
 
 - Overencumbered (with Food, Clue, Treasure in new places)
 - Glorious End
@@ -4596,7 +4594,7 @@ Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
 
 Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Well of Ideas; Ertai's Meddling; The Noble Serpent
 
-## 208. wording: an amount of: 5 cards (3831 so far)
+## 208. wording: an amount of: 5 cards (3827 so far)
 
 - Fell Beast of Mordor
 - Stormchaser Chimera
@@ -4604,7 +4602,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Goblin Machinist
 - Putrid Cyclops
 
-## 209. wording: look at target: 5 cards (3836 so far)
+## 209. wording: look at target: 5 cards (3832 so far)
 
 - Word of Command
 - Painful Memories
@@ -4612,7 +4610,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Discordant Dirge
 - Extortion
 
-## 210. wording: you discard one: 5 cards (3841 so far)
+## 210. wording: you discard one: 5 cards (3837 so far)
 
 - Rielle, the Everwise
 - Doctor Doom, King of Latveria
@@ -4620,7 +4618,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Mishra, Excavation Prodigy
 - Goramou the Coral-Taken
 
-## 211. wording: exile ~ and: 5 cards (3846 so far)
+## 211. wording: exile ~ and: 5 cards (3842 so far)
 
 - Ajani, Strength of the Pride
 - Mangara of Corondor
@@ -4628,7 +4626,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Giant Trap Door Spider
 - Hunting Kavu
 
-## 212. wording: you attack with: 6 cards (3852 so far)
+## 212. wording: you attack with: 6 cards (3848 so far)
 
 - Ainok Strike Leader
 - Merry, Esquire of Rohan
@@ -4637,7 +4635,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Gideon, the Oathsworn (with exile ~ and)
 - Love on the Battlefield
 
-## 213. wording: return ~ and: 5 cards (3857 so far)
+## 213. wording: return ~ and: 5 cards (3853 so far)
 
 - Slimefoot and Squee
 - Wizard Mentor
@@ -4645,7 +4643,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Snow Hound
 - Coastal Wizard
 
-## 214. wording: a player has: 5 cards (3862 so far)
+## 214. wording: a player has: 5 cards (3858 so far)
 
 - Lupine Prototype
 - Wild Dogs
@@ -4653,7 +4651,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Ghazbán Ogre
 - Veiled Crocodile
 
-## 215. wording: you control a: 5 cards (3867 so far)
+## 215. wording: you control a: 5 cards (3863 so far)
 
 - TARDIS
 - Gray Harbor Merfolk
@@ -4661,7 +4659,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Champion's Drake
 - Temple of Khonshu
 
-## 216. wording: each player loses: 5 cards (3872 so far)
+## 216. wording: each player loses: 5 cards (3868 so far)
 
 - Cryptolith Fragment // Aurora of Emrakul (with Transform wordings (disturb, day/night, converted))
 - Dire Fleet Ravager
@@ -4669,7 +4667,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Pox
 - Blim, Comedic Genius
 
-## 217. wording: return any number: 5 cards (3877 so far)
+## 217. wording: return any number: 5 cards (3873 so far)
 
 - Reunion of the House
 - Seasons Past
@@ -4677,7 +4675,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Herald of the Forgotten
 - Moorland Rescuer
 
-## 218. wording: tap target creature: 5 cards (3882 so far)
+## 218. wording: tap target creature: 5 cards (3878 so far)
 
 - Citadel Siege
 - Topplegeist
@@ -4685,7 +4683,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Ice Floe
 - Sentinel of the Eternal Watch
 
-## 219. wording: your maximum hand: 5 cards (3887 so far)
+## 219. wording: your maximum hand: 5 cards (3883 so far)
 
 - Thought Eater
 - Thought Devourer
@@ -4693,7 +4691,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Thought Nibbler
 - Minamo Scrollkeeper
 
-## 220. wording: look at that: 5 cards (3892 so far)
+## 220. wording: look at that: 5 cards (3888 so far)
 
 - Silent-Blade Oni
 - Mindleech Mass
@@ -4701,7 +4699,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - The Raven's Warning (with Wishes and drafting rules)
 - Leshrac's Sigil
 
-## 221. wording: choose target opponent: 5 cards (3897 so far)
+## 221. wording: choose target opponent: 5 cards (3893 so far)
 
 - Keeper of the Dead
 - Keeper of the Mind
@@ -4709,7 +4707,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Keeper of the Flame
 - Keeper of the Light
 
-## 222. wording: if a player: 5 cards (3902 so far)
+## 222. wording: if a player: 5 cards (3898 so far)
 
 - Sulfuric Vortex
 - Krang, the All-Powerful
@@ -4717,7 +4715,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Chains of Mephistopheles
 - Zur's Weirding
 
-## 223. wording: undaunted: 5 cards (3907 so far)
+## 223. wording: undaunted: 5 cards (3903 so far)
 
 - Curtains' Call
 - Divergent Transformations (with Amounts in more places)
@@ -4725,7 +4723,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Sublime Exhalation
 - Seeds of Renewal
 
-## 224. wording: its controller sacrifices: 5 cards (3912 so far)
+## 224. wording: its controller sacrifices: 5 cards (3908 so far)
 
 - Tainted Aether
 - Cauldron Dance
@@ -4733,7 +4731,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Funeral March
 - Celestial Sword
 
-## 225. wording: target opponent sacrifices: 5 cards (3917 so far)
+## 225. wording: target opponent sacrifices: 5 cards (3913 so far)
 
 - Riveteers Charm
 - Din of the Fireherd
@@ -4741,7 +4739,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Gideon's Triumph
 - Run Afoul
 
-## 226. wording: a creature with: 5 cards (3922 so far)
+## 226. wording: a creature with: 5 cards (3918 so far)
 
 - MacCready, Lamplight Mayor
 - Mirror Shield
@@ -4749,7 +4747,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Raking Canopy
 - Okk
 
-## 227. wording: if ~ was: 5 cards (3927 so far)
+## 227. wording: if ~ was: 5 cards (3923 so far)
 
 - Approach of the Second Sun
 - Transpose
@@ -4757,7 +4755,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Poison the Cup
 - Dralnu's Pet
 
-## 228. wording: ~ deals damage: 5 cards (3932 so far)
+## 228. wording: ~ deals damage: 5 cards (3928 so far)
 
 - Hellish Rebuke
 - Flesh Reaver
@@ -4765,7 +4763,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Briarbridge Patrol
 - East-Mark Cavalier
 
-## 229. wording: target player can't: 5 cards (3937 so far)
+## 229. wording: target player can't: 5 cards (3933 so far)
 
 - Moonhold
 - Cease-Fire
@@ -4773,7 +4771,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Turf Wound
 - Solfatara
 
-## 230. wording: if that spell: 5 cards (3942 so far)
+## 230. wording: if that spell: 5 cards (3938 so far)
 
 - Bane's Contingency
 - Jenson Carthalion, Druid Exile
@@ -4781,7 +4779,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Spell Crumple
 - Fold into Aether
 
-## 231. wording: if a card: 5 cards (3947 so far)
+## 231. wording: if a card: 5 cards (3943 so far)
 
 - Abandoned Sarcophagus (with Cast/play from graveyard, exile, library)
 - Wheel of Sun and Moon
@@ -4789,7 +4787,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Corpse Appraiser
 - Yawgmoth's Agenda (with you can't cast)
 
-## 232. wording: {m}, {m}, sacrifice: 5 cards (3952 so far)
+## 232. wording: {m}, {m}, sacrifice: 5 cards (3948 so far)
 
 - Mount Doom
 - Toggo, Goblin Weaponsmith
@@ -4797,7 +4795,7 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Great Hall of Starnheim
 - Tomb of Urami (with ~ deals n)
 
-## 233. wording: if you do,: 5 cards (3957 so far)
+## 233. wording: if you do,: 5 cards (3953 so far)
 
 - Conduit of Worlds
 - Jadzi, Oracle of Arcavios // Journey to the Oracle (with Alternative cost "rather than pay this spell's cost")
@@ -4805,21 +4803,21 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 - Shifty Doppelganger
 - Spirit Flare
 
-## 234. wording: target instant or: 4 cards (3961 so far)
+## 234. wording: target instant or: 4 cards (3957 so far)
 
 - Filigree Racer
 - League Guildmage
 - Ogre Battlecaster
 - Resonance Technician
 
-## 235. wording: you lose n: 4 cards (3965 so far)
+## 235. wording: you lose n: 4 cards (3961 so far)
 
 - Dreadhorde Invasion
 - Carnival of Souls
 - Lord of Tresserhorn
 - Davvol, Evincar of Rath
 
-## 236. wording: a player casts: 4 cards (3969 so far)
+## 236. wording: a player casts: 4 cards (3965 so far)
 
 - River Kelpie
 - Eye of the Storm
@@ -4828,35 +4826,35 @@ Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Wel
 
 Also needed by 1 cards that wait for a rule of their own too: The Council of Four
 
-## 237. wording: creatures your opponents: 4 cards (3973 so far)
+## 237. wording: creatures your opponents: 4 cards (3969 so far)
 
 - Glaring Spotlight
 - Blightbeetle
 - Invert the Skies
 - Unnerving Assault
 
-## 238. wording: that creature was: 4 cards (3977 so far)
+## 238. wording: that creature was: 4 cards (3973 so far)
 
 - Endless Evil
 - Uglúk of the White Hand
 - Maarika, Brutal Gladiator
 - Overclocked Electromancer
 
-## 239. wording: for as long: 4 cards (3981 so far)
+## 239. wording: for as long: 4 cards (3977 so far)
 
 - Monk Class
 - Mathas, Fiend Seeker
 - Makeshift Mannequin
 - Giant Oyster
 
-## 240. wording: if this ability: 4 cards (3985 so far)
+## 240. wording: if this ability: 4 cards (3981 so far)
 
 - Dragon Whelp
 - Initiates of the Ebon Hand
 - Nalathni Dragon (with Banding)
 - Farrelite Priest
 
-## 241. wording: you activate a: 4 cards (3989 so far)
+## 241. wording: you activate a: 4 cards (3985 so far)
 
 - Rowan's Talent
 - Elspeth's Talent
@@ -4865,7 +4863,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Council of Fou
 
 Also needed by 1 cards that wait for a rule of their own too: Chandra's Regulator
 
-## 242. wording: exile all cards: 4 cards (3993 so far)
+## 242. wording: exile all cards: 4 cards (3989 so far)
 
 - Worldfire
 - Ashiok, Nightmare Weaver (with put a creature)
@@ -4874,322 +4872,301 @@ Also needed by 1 cards that wait for a rule of their own too: Chandra's Regulato
 
 Also needed by 1 cards that wait for a rule of their own too: Sanctifier en-Vec
 
-## 243. wording: you may reveal: 4 cards (3997 so far)
+## 243. wording: you may reveal: 4 cards (3993 so far)
 
 - Sphinx of Foresight
 - Chancellor of the Spires
 - Chancellor of the Forge
 - Chancellor of the Tangle
 
-## 244. wording: return all creatures: 4 cards (4001 so far)
+## 244. wording: return all creatures: 4 cards (3997 so far)
 
 - Whelming Wave
 - Slinn Voda, the Rising Deep
 - Trial // Error
 - Soulquake
 
-## 245. wording: ~ attacks a: 4 cards (4005 so far)
+## 245. wording: ~ attacks a: 4 cards (4001 so far)
 
 - Owlbear Cub
 - Namor, Atlantean King
 - War-Trained Slasher
 - Thrashing Frontliner
 
-## 246. wording: choose left or: 4 cards (4009 so far)
+## 246. wording: choose left or: 4 cards (4005 so far)
 
 - Aminatou, the Fateshifter
 - Teyo, Geometric Tactician
 - Mystic Barrier (with "Any player may activate / each player may")
 - Order of Succession
 
-## 247. wording: you proliferate: 4 cards (4013 so far)
+## 247. wording: you proliferate: 4 cards (4009 so far)
 
 - Ezuri, Stalker of Spheres
 - Scheming Aspirant
 - Voidwing Hybrid
 - Venser, Corpse Puppet
 
-## 248. wording: it's still a: 4 cards (4017 so far)
+## 248. wording: it's still a: 4 cards (4013 so far)
 
 - Nissa of Shadowed Boughs (with Amounts in more places)
 - Crawling Barrens
 - Embodiment of Insight
 - Embodiment of Fury
 
-## 249. wording: shuffle all creature: 4 cards (4021 so far)
+## 249. wording: shuffle all creature: 4 cards (4017 so far)
 
 - Repopulate
 - Elvish Soultiller
 - Barishi
 - Rooting Kavu
 
-## 250. wording: sacrifice ~ and: 4 cards (4025 so far)
+## 250. wording: sacrifice ~ and: 4 cards (4021 so far)
 
 - Lunar Force
 - Hesitation
 - Preferred Selection
 - Kyscu Drake
 
-## 251. wording: you have n: 4 cards (4029 so far)
+## 251. wording: you have n: 4 cards (4025 so far)
 
 - Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence
 - Transcendence (with you gain n)
 - Battle of Wits
 - Opal Avenger
 
-## 252. wording: put the rest: 4 cards (4033 so far)
+## 252. wording: put the rest: 4 cards (4029 so far)
 
 - Nine-Fingers Keene
 - Memorial to Unity
 - Kruphix's Insight
 - Aethermage's Touch
 
-## 253. wording: return to your: 4 cards (4037 so far)
+## 253. wording: return to your: 4 cards (4033 so far)
 
 - Shadow of the Grave
 - Storrev, Devkarin Lich
 - Fell Shepherd
 - Desecrator Hag
 
-## 254. wording: enchanted land is: 4 cards (4041 so far)
+## 254. wording: enchanted land is: 4 cards (4037 so far)
 
 - Dawn's Reflection
 - Market Festival
 - Goblin Caves
 - Goblin Shrine
 
-## 255. wording: that land is: 4 cards (4045 so far)
+## 255. wording: that land is: 4 cards (4041 so far)
 
 - Xolatoyac, the Smiling Flood
 - Oran-Rief Hydra
 - Aquitect's Will
 - Cyclopean Tomb (with Move and double counters)
 
-## 256. wording: pay {m}: 4 cards (4049 so far)
+## 256. wording: pay {m}: 4 cards (4045 so far)
 
 - Conspiracy Theorist (with you discard one)
 - Banon, the Returners' Leader (with Cast/play from graveyard, exile, library)
 - Greenbelt Rampager
 - Wolf of Devil's Breach
 
-## 257. wording: you chose a: 4 cards (4053 so far)
+## 257. wording: you chose a: 4 cards (4049 so far)
 
 - Gandalf, Friend of the Shire
 - Galadriel of Lothlórien
 - Faramir, Field Commander
 - Aragorn, Company Leader (with put one of)
 
-## 258. wording: if its power: 4 cards (4057 so far)
+## 258. wording: if its power: 4 cards (4053 so far)
 
 - Selvala, Heart of the Wilds (with Mana: "add ... any type / amount")
 - Shelinda, Yevon Acolyte
 - Savage Swipe
 - Sage-Eye Avengers
 
-## 259. wording: a land you: 4 cards (4061 so far)
+## 259. wording: a land you: 4 cards (4057 so far)
 
 - Tiller Engine
 - The Lost and the Damned
 - Sasaya, Orochi Ascendant // Sasaya's Essence (with Reveal until / reveal top card and act on it)
 - The Lady of Otaria
 
-## 260. wording: discard any number: 4 cards (4065 so far)
+## 260. wording: discard any number: 4 cards (4061 so far)
 
 - Nantuko Cultivator
 - Borborygmos and Fblthp
 - Rites of Initiation
 - Mind Maggots
 
-## 261. wording: count the number: 4 cards (4069 so far)
+## 261. wording: count the number: 4 cards (4065 so far)
 
 - Invincible Hymn
 - Chaos Moon
 - Rumbling Ruin
 - Touch of the Eternal
 
-## 262. wording: it gains haste: 4 cards (4073 so far)
+## 262. wording: it gains haste: 4 cards (4069 so far)
 
 - Jaxis, the Troublemaker
 - Firbolg Flutist
 - Flame-Wreathed Phoenix
 - Silumgar Scavenger
 
-## 263. wording: each creature card: 4 cards (4077 so far)
+## 263. wording: each creature card: 4 cards (4073 so far)
 
 - The Grim Captain's Locker
 - Solemn Doomguide
 - Sedris, the Traitor King
 - Ashes of the Fallen
 
-## 264. wording: target player chooses: 4 cards (4081 so far)
+## 264. wording: target player chooses: 4 cards (4077 so far)
 
 - Monomania
 - Petra Sphinx
 - Vexing Arcanix
 - Stunted Growth
 
-## 265. wording: each instant and: 4 cards (4085 so far)
+## 265. wording: each instant and: 4 cards (4081 so far)
 
 - Past in Flames
 - Will of the Jeskai
 - Backdraft Hellkite
 - Niv-Mizzet, Supreme
 
-## 266. wording: put two cards: 4 cards (4089 so far)
+## 266. wording: put two cards: 4 cards (4085 so far)
 
 - Dream Cache
 - Blight Herder
 - Ulamog's Nullifier
 - Sawtooth Loon
 
-## 267. wording: each player returns: 4 cards (4093 so far)
-
-- Balthor the Defiled
-- Fall of the Thran
-- Curfew
-- Parallax Nexus
-
-## 268. wording: the color or: 4 cards (4097 so far)
+## 267. wording: the color or: 4 cards (4089 so far)
 
 - Scuttlemutt
 - Quickchange
 - Swirling Spriggan
 - Prismwake Merrow
 
-## 269. wording: ~ blocks or: 4 cards (4101 so far)
+## 268. wording: ~ blocks or: 4 cards (4093 so far)
 
 - Giant Shark
 - Dwarven Soldier
 - Amphibious Kavu
 - Serra Inquisitors
 
-## 270. wording: a +n/+n counter: 4 cards (4105 so far)
+## 269. wording: a +n/+n counter: 4 cards (4097 so far)
 
 - Fathom Mage
 - Protean Hydra
 - Fairgrounds Trumpeter
 - Bloodcrazed Hoplite
 
-## 271. wording: target opponent may: 4 cards (4109 so far)
+## 270. wording: target opponent may: 4 cards (4101 so far)
 
 - Risk Factor
 - Braids's Frightful Return
 - Gravestorm
 - Covenant of Minds
 
-## 272. wording: if that card: 4 cards (4113 so far)
-
-- Turntimber Symbiosis // Turntimber, Serpentine Wood
-- Warren Pilferers
-- Puppet Master
-- Chaos Harlequin
-
-## 273. wording: you pay {m}: 4 cards (4117 so far)
+## 271. wording: you pay {m}: 4 cards (4105 so far)
 
 - Risen Executioner
 - Phyrexian Marauder
 - Myr Prototype
 - Qal Sisma Behemoth
 
-## 274. wording: choose a player: 4 cards (4121 so far)
+## 272. wording: choose a player: 4 cards (4109 so far)
 
 - The Black Gate
 - Wildfire Devils
 - Strax, Sontaran Nurse
 - Backdraft
 
-## 275. wording: create an n/n: 4 cards (4125 so far)
+## 273. wording: create an n/n: 4 cards (4113 so far)
 
 - Urabrask's Forge
 - Formless Genesis
 - Purphoros's Intervention
 - Godsire
 
-## 276. wording: counter target instant: 4 cards (4129 so far)
+## 274. wording: counter target instant: 4 cards (4117 so far)
 
 - Avoid Fate
 - Burnout
 - Sister of Silence
 - Ring of Immortals
 
-## 277. wording: a permanent you: 4 cards (4133 so far)
+## 275. wording: a permanent you: 4 cards (4121 so far)
 
 - Amulet of Vigor
 - Aetherworks Marvel
 - Cosmic Intervention
 - Guard Dogs
 
-## 278. wording: each player exiles: 4 cards (4137 so far)
+## 276. wording: each player exiles: 4 cards (4125 so far)
 
 - Scrap Mastery
 - Augusta, Order Returned
 - Descent into Madness
 - Mind Swords
 
-## 279. wording: that land: 4 cards (4141 so far)
+## 277. wording: that land: 4 cards (4129 so far)
 
 - Rampaging Growth
 - Noyan Dar, Roil Shaper
 - Wall of Resurgence
 - Cyclone Sire
 
-## 280. wording: exile that many: 4 cards (4145 so far)
+## 278. wording: exile that many: 4 cards (4133 so far)
 
 - Chandra, Legacy of Fire
 - Dream Pillager
 - Fire Giant's Fury
 - Feldon, Ronom Excavator
 
-## 281. wording: at this turn's: 4 cards (4149 so far)
+## 279. wording: at this turn's: 4 cards (4137 so far)
 
 - Triton Tactics
 - Gaze of the Gorgon
 - Venomous Breath
 - Glyph of Doom
 
-## 282. wording: if ~ is: 4 cards (4153 so far)
+## 280. wording: if ~ is: 4 cards (4141 so far)
 
 - Frodo, Adventurous Hobbit
 - Diligent Farmhand
 - Cosmic Horror
 - Pardic Firecat
 
-## 283. wording: a player puts: 4 cards (4157 so far)
+## 281. wording: a player puts: 4 cards (4145 so far)
 
 - Overburden
 - Nature's Wrath
 - Tourach's Chant
 - Thelon's Chant
 
-## 284. wording: that player choose: 4 cards (4161 so far)
+## 282. wording: that player choose: 4 cards (4149 so far)
 
 - Dream Tides
 - Mudslide
 - Magnetic Mountain
 - Thelon's Curse
 
-## 285. wording: return target creature: 4 cards (4165 so far)
+## 283. wording: return target creature: 4 cards (4153 so far)
 
 - Thwart the Grave
 - Peel from Reality
 - Rise // Fall (with target player reveals)
 - Churning Eddy
 
-## 286. wording: ~ is also: 4 cards (4169 so far)
+## 284. wording: ~ is also: 4 cards (4157 so far)
 
 - Burakos, Party Leader
 - Stonework Packbeast
 - Tajuru Paragon (with put a card)
 - Veteran Adventurer
 
-## 287. wording: if it's an: 4 cards (4173 so far)
-
-- Oriq Loremage
-- Defy Death
-- Return Upon the Tide
-- Planeswalker's Mischief
-
-## 288. wording: a condition on: 4 cards (4177 so far)
+## 285. wording: a condition on: 4 cards (4161 so far)
 
 - Level Up
 - What Must Be Done
@@ -5198,149 +5175,149 @@ Also needed by 1 cards that wait for a rule of their own too: Sanctifier en-Vec
 
 Also needed by 1 cards that wait for a rule of their own too: Auntie Ool, Cursewretch
 
-## 289. wording: if the discarded: 4 cards (4181 so far)
+## 286. wording: if the discarded: 4 cards (4165 so far)
 
 - Moria Scavenger
 - Leonardo da Vinci
 - Necromancer's Stockpile
 - Land's Edge
 
-## 290. wording: each of those: 4 cards (4185 so far)
+## 287. wording: each of those: 4 cards (4169 so far)
 
 - Ezuri's Predation
 - Polukranos, World Eater
 - Ever After
 - Dread Wight
 
-## 291. wording: you get that: 4 cards (4189 so far)
+## 288. wording: you get that: 4 cards (4173 so far)
 
 - Sphinx of the Revelation
 - Aurora Shifter (with Copies)
 - Peema Trailblazer
 - Empyreal Voyager
 
-## 292. wording: target player shuffles: 4 cards (4193 so far)
+## 289. wording: target player shuffles: 4 cards (4177 so far)
 
 - Lantern of Insight
 - Loaming Shaman
 - Soldier of Fortune
 - Boggart Forager
 
-## 293. wording: discard one of: 3 cards (4196 so far)
+## 290. wording: discard one of: 3 cards (4180 so far)
 
 - Casting of Bones
 - Krovikan Sorcerer
 - Soldevi Sage
 
-## 294. wording: you have shroud.: 3 cards (4199 so far)
+## 291. wording: you have shroud.: 3 cards (4183 so far)
 
 - Solitary Confinement
 - True Believer
 - Ivory Mask
 
-## 295. wording: that player or: 3 cards (4202 so far)
+## 292. wording: that player or: 3 cards (4186 so far)
 
 - Chain of Plasma
 - Flames of the Blood Hand
 - Flaming Gambit
 
-## 296. wording: target spell that: 3 cards (4205 so far)
+## 293. wording: target spell that: 3 cards (4189 so far)
 
 - Muck Drubb
 - Torchling
 - Rebound
 
-## 297. wording: equipped creature has: 3 cards (4208 so far)
+## 294. wording: equipped creature has: 3 cards (4192 so far)
 
 - Rune of Sustenance
 - Rune of Mortality
 - Rune of Flight
 
-## 298. wording: you control creatures: 3 cards (4211 so far)
+## 295. wording: you control creatures: 3 cards (4195 so far)
 
 - Tower Worker
 - Mine Worker
 - Power Plant Worker
 
-## 299. wording: spend only black: 3 cards (4214 so far)
+## 296. wording: spend only black: 3 cards (4198 so far)
 
 - Consume Spirit
 - Drain Life (with Amounts in more places)
 - Soul Burn (with Amounts in more places)
 
-## 300. wording: enchanted creature's controller: 3 cards (4217 so far)
+## 297. wording: enchanted creature's controller: 3 cards (4201 so far)
 
 - Indomitable Might
 - Parasitic Implant
 - Brand of Ill Omen
 
-## 301. wording: target player loses: 3 cards (4220 so far)
+## 298. wording: target player loses: 3 cards (4204 so far)
 
 - Lich Lord of Unx
 - Devouring Greed (with Additional costs (kicker kin, buyback, splice))
 - Thoughtcutter Agent
 
-## 302. wording: destroy target artifact: 3 cards (4223 so far)
+## 299. wording: destroy target artifact: 3 cards (4207 so far)
 
 - Parapet Thrasher
 - Overload
 - Relic Crush
 
-## 303. wording: you can't play: 3 cards (4226 so far)
+## 300. wording: you can't play: 3 cards (4210 so far)
 
 - Aggressive Mining
 - Experimental Frenzy
 - Rock Jockey (with you can't cast)
 
-## 304. wording: an n/n elemental: 3 cards (4229 so far)
+## 301. wording: an n/n elemental: 3 cards (4213 so far)
 
 - Destiny Spinner
 - Obuun, Mul Daya Ancestor
 - Vastwood Animist
 
-## 305. wording: ~ is enchanted: 3 cards (4232 so far)
+## 302. wording: ~ is enchanted: 3 cards (4216 so far)
 
 - Timber Paladin
 - Kitsune Mystic // Autumn-Tail, Kitsune Sage
 - Novice Knight
 
-## 306. wording: put ~ and: 3 cards (4235 so far)
+## 303. wording: put ~ and: 3 cards (4219 so far)
 
 - Gomazoa
 - Vortex Elemental
 - Void Stalker
 
-## 307. wording: your life total: 3 cards (4238 so far)
+## 304. wording: your life total: 3 cards (4222 so far)
 
 - Platinum Emperion
 - Resolute Archangel
 - Elderscale Wurm (with as long as)
 
-## 308. wording: target creature and: 3 cards (4241 so far)
+## 305. wording: target creature and: 3 cards (4225 so far)
 
 - Echoing Courage
 - Bile Blight
 - Echoing Decay
 
-## 309. wording: counter target activated: 3 cards (4244 so far)
+## 306. wording: counter target activated: 3 cards (4228 so far)
 
 - Green Slime
 - Emerald Dragon // Dissonant Wave
 - Interdict
 
-## 310. wording: if an instant: 3 cards (4247 so far)
+## 307. wording: if an instant: 3 cards (4231 so far)
 
 - Dryad Militant
 - Check for Traps
 - Forethought Amulet
 
-## 311. wording: return target card: 3 cards (4250 so far)
+## 308. wording: return target card: 3 cards (4234 so far)
 
 - Rootcoil Creeper
 - Niko Defies Destiny (with "Spend this mana only on ..."; you gain n)
 - Holistic Wisdom
 
-## 312. wording: return a card: 3 cards (4253 so far)
+## 309. wording: return a card: 3 cards (4237 so far)
 
 - Gustha's Scepter (with Face-down cards (disguise, megamorph, cloak, manifest); Gain/exchange control)
 - Recall
@@ -5348,85 +5325,85 @@ Also needed by 1 cards that wait for a rule of their own too: Auntie Ool, Cursew
 
 Also needed by 1 cards that wait for a rule of their own too: Bane Alley Broker
 
-## 313. wording: an n/n green: 3 cards (4256 so far)
+## 310. wording: an n/n green: 3 cards (4240 so far)
 
 - Lair of the Hydra
 - Cactus Preserve
 - Jolrael, Voice of Zhalfir
 
-## 314. wording: you control artifacts: 3 cards (4259 so far)
+## 311. wording: you control artifacts: 3 cards (4243 so far)
 
 - Throne of Empires
 - Scepter of Empires
 - Crown of Empires
 
-## 315. wording: your opponents control: 3 cards (4262 so far)
+## 312. wording: your opponents control: 3 cards (4246 so far)
 
 - Chevill, Bane of Monsters
 - Kezzerdrix
 - Erebos's Titan (with Opponent chooses / divides piles)
 
-## 316. wording: shuffle the cards: 3 cards (4265 so far)
+## 313. wording: shuffle the cards: 3 cards (4249 so far)
 
 - Whirlpool Warrior
 - Whirlpool Rider
 - Whirlpool Drake
 
-## 317. wording: put the top: 3 cards (4268 so far)
+## 314. wording: put the top: 3 cards (4252 so far)
 
 - Soldevi Digger
 - Bone Dancer
 - Crown of Convergence (with as long as)
 
-## 318. wording: choose one. if: 3 cards (4271 so far)
+## 315. wording: choose one. if: 3 cards (4255 so far)
 
 - Inscription of Abundance
 - Inscription of Insight
 - Inscription of Ruin
 
-## 319. wording: a player loses: 3 cards (4274 so far)
+## 316. wording: a player loses: 3 cards (4258 so far)
 
 - Ramses, Assassin Lord
 - Elbrus, the Binding Blade // Withengar Unbound (with Transform wordings (disturb, day/night, converted))
 - Blood Tyrant (with put a +n/+n)
 
-## 320. wording: nonland permanents you: 3 cards (4277 so far)
+## 317. wording: nonland permanents you: 3 cards (4261 so far)
 
 - Encroaching Mycosynth
 - Secret Arcade // Dusty Parlor
 - Celestial Dawn (with Mana: "add ... any type / amount")
 
-## 321. wording: target player returns: 3 cards (4280 so far)
+## 318. wording: target player returns: 3 cards (4264 so far)
 
 - Leadership Vacuum
 - Obscura Confluence
 - Linessa, Zephyr Mage
 
-## 322. wording: investigate that many: 3 cards (4283 so far)
+## 319. wording: investigate that many: 3 cards (4267 so far)
 
 - Piper Wright, Publick Reporter
 - Lonis, Genetics Expert
 - Inquisitor Eisenhorn (with you may reveal)
 
-## 323. wording: card type n: 3 cards (4286 so far)
+## 320. wording: card type n: 3 cards (4270 so far)
 
 - The Eternal Wanderer
 - The Wanderer
 - The Unluckiest Planeswalker
 
-## 324. wording: has myriad: 3 cards (4289 so far)
+## 321. wording: has myriad: 3 cards (4273 so far)
 
 - Blade of Selves
 - Cybermen Squadron
 - Legion Loyalty
 
-## 325. wording: when ~ leaves: 3 cards (4292 so far)
+## 322. wording: when ~ leaves: 3 cards (4276 so far)
 
 - Merieke Ri Berit
 - War Barge
 - Phantasmal Mount
 
-## 326. wording: return target permanent: 3 cards (4295 so far)
+## 323. wording: return target permanent: 3 cards (4279 so far)
 
 - Aether Tradewinds
 - Obelisk of Undoing
@@ -5434,31 +5411,31 @@ Also needed by 1 cards that wait for a rule of their own too: Bane Alley Broker
 
 Also needed by 1 cards that wait for a rule of their own too: Time Elemental
 
-## 327. wording: they don't untap: 3 cards (4298 so far)
+## 324. wording: they don't untap: 3 cards (4282 so far)
 
 - Tamiyo, Field Researcher (with "Until your next turn"; you get an)
 - Kiora Bests the Sea God
 - Illithid Harvester // Plant Tadpoles (with Face-down cards (disguise, megamorph, cloak, manifest))
 
-## 328. wording: you have exactly: 3 cards (4301 so far)
+## 325. wording: you have exactly: 3 cards (4285 so far)
 
 - Triskaidekaphile
 - Near-Death Experience
 - The Biblioplex
 
-## 329. wording: gravestorm: 3 cards (4304 so far)
+## 326. wording: gravestorm: 3 cards (4288 so far)
 
 - Ominous Harvest
 - Follow the Bodies
 - Bitter Ordeal
 
-## 330. wording: if you can't: 3 cards (4307 so far)
+## 327. wording: if you can't: 3 cards (4291 so far)
 
 - Egon, God of Death // Throne of Death
 - Xathrid Demon
 - Infernal Denizen
 
-## 331. wording: doesn't untap during: 3 cards (4310 so far)
+## 328. wording: doesn't untap during: 3 cards (4294 so far)
 
 - Cocoon (with if you can't)
 - Venarian Gold
@@ -5466,139 +5443,145 @@ Also needed by 1 cards that wait for a rule of their own too: Time Elemental
 
 Also needed by 1 cards that wait for a rule of their own too: Merseine
 
-## 332. wording: exile all creatures: 3 cards (4313 so far)
+## 329. wording: exile all creatures: 3 cards (4297 so far)
 
 - Everything Comes to Dust
 - Ultimate Nullification
 - Shadows' Verdict
 
-## 333. wording: if a spell: 3 cards (4316 so far)
+## 330. wording: if a spell: 3 cards (4300 so far)
 
 - Rain of Gore
 - Plated Pegasus
 - Silhouette
 
-## 334. wording: the next creature: 3 cards (4319 so far)
+## 331. wording: the next creature: 3 cards (4303 so far)
 
 - Savage Summoning
 - Sloppity Bilepiper
 - Insist
 
-## 335. wording: {m}, exile two: 3 cards (4322 so far)
+## 332. wording: {m}, exile two: 3 cards (4306 so far)
 
 - Night Soil
 - Despoiler of Souls
 - Zombie Assassin
 
-## 336. wording: target player draws: 3 cards (4325 so far)
+## 333. wording: target player draws: 3 cards (4309 so far)
 
 - Pact of the Serpent
 - Commander's Insight
 - Krav, the Unredeemed
 
-## 337. wording: you control an: 3 cards (4328 so far)
+## 334. wording: you control an: 3 cards (4312 so far)
 
 - Urza's Tower
 - Urza's Mine
 - Urza's Power Plant
 
-## 338. wording: if that land: 3 cards (4331 so far)
+## 335. wording: if that land: 3 cards (4315 so far)
 
 - Molten Rain
 - Helldozer
 - Choking Sands
 
-## 339. wording: put a land: 3 cards (4334 so far)
+## 336. wording: put a land: 3 cards (4318 so far)
 
 - Dread Tiller
 - Riveteers Confluence
 - Definitely Not a Turtle
 
-## 340. wording: ~ crews a: 3 cards (4337 so far)
+## 337. wording: ~ crews a: 3 cards (4321 so far)
 
 - Speedway Fanatic
 - Gearshift Ace
 - Veteran Motorist
 
-## 341. wording: destroy target land: 3 cards (4340 so far)
+## 338. wording: destroy target land: 3 cards (4324 so far)
 
 - Boom // Bust
 - Ravager Wurm
 - The Fall of Kroog
 
-## 342. wording: return ~ from: 3 cards (4343 so far)
+## 339. wording: return ~ from: 3 cards (4327 so far)
 
 - Phoenix Chick
 - Prized Amalgam
 - Mister Immortal
 
-## 343. wording: you cast another: 3 cards (4346 so far)
+## 340. wording: you cast another: 3 cards (4330 so far)
 
 - Edgar Markov
 - Slitherwisp
 - Kasla, the Broken Halo
 
-## 344. wording: destroy up to: 3 cards (4349 so far)
+## 341. wording: destroy up to: 3 cards (4333 so far)
 
 - Sorin, Lord of Innistrad
 - Callidus Assassin
 - Midnight Arsonist
 
-## 345. wording: choose target non-wall: 3 cards (4352 so far)
+## 342. wording: if that card: 3 cards (4336 so far)
+
+- Warren Pilferers
+- Puppet Master
+- Chaos Harlequin
+
+## 343. wording: choose target non-wall: 3 cards (4339 so far)
 
 - Norritt
 - Nettling Imp
 - Arcum's Whistle
 
-## 346. wording: target player sacrifices: 3 cards (4355 so far)
+## 344. wording: target player sacrifices: 3 cards (4342 so far)
 
 - Rakdos Riteknife
 - Structural Collapse
 - Exile into Darkness
 
-## 347. wording: lands you control: 3 cards (4358 so far)
+## 345. wording: lands you control: 3 cards (4345 so far)
 
 - Dune Chanter
 - Rootpath Purifier
 - Natural Emergence
 
-## 348. wording: target creature's controller: 3 cards (4361 so far)
+## 346. wording: target creature's controller: 3 cards (4348 so far)
 
 - Mercy Killing
 - Sarkhan the Mad (with Amounts in more places)
 - Friendly Fire
 
-## 349. wording: pay one or: 3 cards (4364 so far)
+## 347. wording: pay one or: 3 cards (4351 so far)
 
 - Rampaging Aetherhood
 - Localized Destruction
 - Territorial Aetherkite
 
-## 350. wording: if at least: 3 cards (4367 so far)
+## 348. wording: if at least: 3 cards (4354 so far)
 
 - Desecrate Reality
 - Liliana, Untouched by Death
 - Renegade Reaper
 
-## 351. wording: target creature gets: 3 cards (4370 so far)
+## 349. wording: target creature gets: 3 cards (4357 so far)
 
 - Liliana of the Dark Realms
 - Might of the Nephilim
 - Plow Through Reito
 
-## 352. wording: this mana can't: 3 cards (4373 so far)
+## 350. wording: this mana can't: 3 cards (4360 so far)
 
 - Karn, Legacy Reforged
 - Thran Turbine
 - Karolina Dean, Runaway
 
-## 353. wording: a player: 3 cards (4376 so far)
+## 351. wording: a player: 3 cards (4363 so far)
 
 - Spectral Searchlight
 - Stadium Vendors
 - Valleymaker
 
-## 354. wording: exile it with: 3 cards (4379 so far)
+## 352. wording: exile it with: 3 cards (4366 so far)
 
 - Mari, the Killing Quill (with Food, Clue, Treasure in new places)
 - Grolnok, the Omnivore
@@ -5606,19 +5589,19 @@ Also needed by 1 cards that wait for a rule of their own too: Merseine
 
 Also needed by 1 cards that wait for a rule of their own too: Livio, Oathsworn Sentinel
 
-## 355. wording: destroy that creature: 3 cards (4382 so far)
+## 353. wording: destroy that creature: 3 cards (4369 so far)
 
 - Loyal Sentry
 - Aggression
 - Toxic Stench
 
-## 356. wording: colour colorless: 3 cards (4385 so far)
+## 354. wording: colour colorless: 3 cards (4372 so far)
 
 - Horizon Stone
 - Kruphix, God of Horizons
 - Omnath, Locus of the Void (with Amounts in more places)
 
-## 357. wording: x can't be: 3 cards (4388 so far)
+## 355. wording: x can't be: 3 cards (4375 so far)
 
 - Open the Way (with Reveal until / reveal top card and act on it)
 - Mortarion, Daemon Primarch
@@ -5626,31 +5609,31 @@ Also needed by 1 cards that wait for a rule of their own too: Livio, Oathsworn S
 
 Also needed by 1 cards that wait for a rule of their own too: Ertai's Meddling
 
-## 358. wording: each player puts: 3 cards (4391 so far)
+## 356. wording: each player puts: 3 cards (4378 so far)
 
 - Promise of Loyalty
 - Crypt Champion
 - Sadistic Augermage
 
-## 359. wording: sacrifice that many: 3 cards (4394 so far)
+## 357. wording: sacrifice that many: 3 cards (4381 so far)
 
 - Phyrexian Negator
 - Lich (with Amounts in more places; if you would)
 - Phyrexian Totem
 
-## 360. wording: starting with you,: 3 cards (4397 so far)
+## 358. wording: starting with you,: 3 cards (4384 so far)
 
 - Druid of Purification
 - The Horus Heresy (with draw a card)
 - Grenzo's Rebuttal
 
-## 361. wording: creature cards in: 3 cards (4400 so far)
+## 359. wording: creature cards in: 3 cards (4387 so far)
 
 - Grafdigger's Cage
 - Kunoros, Hound of Athreos
 - Embalmer's Tools
 
-## 362. wording: you choose which: 3 cards (4403 so far)
+## 360. wording: you choose which: 3 cards (4390 so far)
 
 - Odric, Master Tactician
 - Master Warcraft
@@ -5658,25 +5641,25 @@ Also needed by 1 cards that wait for a rule of their own too: Ertai's Meddling
 
 Also needed by 1 cards that wait for a rule of their own too: Melee
 
-## 363. wording: tap enchanted creature: 3 cards (4406 so far)
+## 361. wording: tap enchanted creature: 3 cards (4393 so far)
 
 - Nature's Chosen
 - Veteran's Voice
 - Krovikan Plague
 
-## 364. wording: each opponent loses: 3 cards (4409 so far)
+## 362. wording: each opponent loses: 3 cards (4396 so far)
 
 - Debt to the Deathless
 - One Ring to Rule Them All (with Amounts in more places)
 - Polluted Cistern // Dim Oubliette
 
-## 365. wording: the final chapter: 3 cards (4412 so far)
+## 363. wording: the final chapter: 3 cards (4399 so far)
 
 - Narci, Fable Singer
 - Tom Bombadil
 - Historian's Boon
 
-## 366. wording: ~ is exiled: 3 cards (4415 so far)
+## 364. wording: ~ is exiled: 3 cards (4402 so far)
 
 - Senu, Keen-Eyed Protector
 - Cosima, God of the Voyage // The Omenkeel (with that player exiles)
@@ -5684,55 +5667,55 @@ Also needed by 1 cards that wait for a rule of their own too: Melee
 
 Also needed by 1 cards that wait for a rule of their own too: All Hallow's Eve
 
-## 367. wording: put that many: 3 cards (4418 so far)
+## 365. wording: put that many: 3 cards (4405 so far)
 
 - Woodland Champion
 - Voracious Brood
 - Rakshasa Vizier
 
-## 368. wording: you control three: 3 cards (4421 so far)
+## 366. wording: you control three: 3 cards (4408 so far)
 
 - Sceptre of Eternal Glory
 - Endless Atlas
 - Littjara Kinseekers
 
-## 369. wording: subtype creature: 3 cards (4424 so far)
+## 367. wording: subtype creature: 3 cards (4411 so far)
 
 - Changeling Berserker
 - Changeling Titan
 - Changeling Hero
 
-## 370. wording: defending player may: 3 cards (4427 so far)
+## 368. wording: defending player may: 3 cards (4414 so far)
 
 - Shakedown Heavy
 - Shrouded Serpent
 - Mtenda Lion
 
-## 371. wording: you play a: 3 cards (4430 so far)
+## 369. wording: you play a: 3 cards (4417 so far)
 
 - Recycle
 - Null Profusion
 - Juju Bubble
 
-## 372. wording: target unblocked attacking: 3 cards (4433 so far)
+## 370. wording: target unblocked attacking: 3 cards (4420 so far)
 
 - Curtain of Light
 - Trap Runner
 - Dazzling Beauty
 
-## 373. wording: each opponent's maximum: 3 cards (4436 so far)
+## 371. wording: each opponent's maximum: 3 cards (4423 so far)
 
 - Jin-Gitaxias, Core Augur
 - Gnat Miser
 - Locust Miser
 
-## 374. wording: its controller creates: 3 cards (4439 so far)
+## 372. wording: its controller creates: 3 cards (4426 so far)
 
 - Contraband Livestock
 - Druid's Call
 - Seed the Land
 
-## 375. wording: a creature deals: 3 cards (4442 so far)
+## 373. wording: a creature deals: 3 cards (4429 so far)
 
 - Liliana's Talent
 - The Beast, Deathless Prince
@@ -5740,73 +5723,73 @@ Also needed by 1 cards that wait for a rule of their own too: All Hallow's Eve
 
 Also needed by 2 cards that wait for a rule of their own too: Curse of Hospitality; Tephraderm
 
-## 376. wording: you win the: 3 cards (4445 so far)
+## 374. wording: you win the: 3 cards (4432 so far)
 
 - Twenty-Toed Toad
 - Coalition Victory
 - Hedron Alignment
 
-## 377. wording: damage that would: 3 cards (4448 so far)
+## 375. wording: damage that would: 3 cards (4435 so far)
 
 - Selfless Squire
 - Malignus (with Amounts in more places)
 - Excruciator
 
-## 378. wording: each opponent can't: 3 cards (4451 so far)
+## 376. wording: each opponent can't: 3 cards (4438 so far)
 
 - Lavinia, Azorius Renegade
 - Azor, the Lawbringer
 - Sphinx's Decree
 
-## 379. wording: return a creature: 3 cards (4454 so far)
+## 377. wording: return a creature: 3 cards (4441 so far)
 
 - Black Sun's Twilight
 - Death's Oasis
 - Kheru Lich Lord
 
-## 380. wording: your team controls: 3 cards (4457 so far)
+## 378. wording: your team controls: 3 cards (4444 so far)
 
 - Bull-Rush Bruiser
 - Aurora Champion
 - Sickle Dancer
 
-## 381. wording: starting with the: 3 cards (4460 so far)
+## 379. wording: starting with the: 3 cards (4447 so far)
 
 - Sadistic Shell Game
 - Rejoin the Fight
 - Manifold Insights
 
-## 382. wording: they gain haste: 3 cards (4463 so far)
+## 380. wording: they gain haste: 3 cards (4450 so far)
 
 - In the Darkness Bind Them
 - Molten Primordial
 - Mass Mutiny
 
-## 383. wording: destroy each creature: 3 cards (4466 so far)
+## 381. wording: destroy each creature: 3 cards (4453 so far)
 
 - Iridian Maelstrom
 - Heat Stroke
 - Sanguine Praetor
 
-## 384. wording: spells and abilities: 3 cards (4469 so far)
+## 382. wording: spells and abilities: 3 cards (4456 so far)
 
 - Ashiok, Dream Render
 - Sigarda, Host of Herons
 - Tajuru Preserver
 
-## 385. wording: there are no: 3 cards (4472 so far)
+## 383. wording: there are no: 3 cards (4459 so far)
 
 - Mana Vortex
 - Gorilla Titan
 - Task Mage Assembly
 
-## 386. wording: destroy the creature: 3 cards (4475 so far)
+## 384. wording: destroy the creature: 3 cards (4462 so far)
 
 - Porphyry Nodes (with there are no)
 - Drop of Honey (with there are no)
 - Dark Temper
 
-## 387. wording: ~ and at: 3 cards (4478 so far)
+## 385. wording: ~ and at: 3 cards (4465 so far)
 
 - Goldbug, Humanity's Ally // Goldbug, Scrappy Scout
 - Invasion of Kylem // Valor's Reach Tag Team
@@ -5814,55 +5797,55 @@ Also needed by 2 cards that wait for a rule of their own too: Curse of Hospitali
 
 Also needed by 1 cards that wait for a rule of their own too: Enkira, Hostile Scavenger
 
-## 388. wording: if damage would: 3 cards (4481 so far)
+## 386. wording: if damage would: 3 cards (4468 so far)
 
 - Phyrexian Vindicator
 - Gatta and Luzzu
 - Immortal Coil (with there are no)
 
-## 389. wording: those creatures don't: 3 cards (4484 so far)
+## 387. wording: those creatures don't: 3 cards (4471 so far)
 
 - Sleep
 - Icy Blast
 - Clinging Mists
 
-## 390. wording: you put a: 3 cards (4487 so far)
+## 388. wording: you put a: 3 cards (4474 so far)
 
 - Persistent Constrictor
 - Extract from Darkness
 - Path of the Schemer
 
-## 391. wording: that player untaps: 3 cards (4490 so far)
+## 389. wording: that player untaps: 3 cards (4477 so far)
 
 - Hokori, Dust Drinker
 - Karona, False God
 - Rising Waters
 
-## 392. wording: the first spell: 3 cards (4493 so far)
+## 390. wording: the first spell: 3 cards (4480 so far)
 
 - Wild-Magic Sorcerer
 - Maelstrom Nexus
 - The Twelfth Doctor (with Copies)
 
-## 393. wording: choose a counter: 3 cards (4496 so far)
+## 391. wording: choose a counter: 3 cards (4483 so far)
 
 - Ichormoon Gauntlet
 - Animation Module
 - Aven Courier
 
-## 394. wording: destroy the other: 3 cards (4499 so far)
+## 392. wording: destroy the other: 3 cards (4486 so far)
 
 - Venomous Fangs
 - Venom
 - Infinite Authority
 
-## 395. wording: tap all untapped: 3 cards (4502 so far)
+## 393. wording: tap all untapped: 3 cards (4489 so far)
 
 - Angel's Trumpet
 - Faces of the Past
 - Monsoon
 
-## 396. wording: creature spells you: 3 cards (4505 so far)
+## 394. wording: creature spells you: 3 cards (4492 so far)
 
 - Domri, Anarch of Bolas
 - Zinnia, Valley's Voice (with Amounts in more places)
@@ -5870,19 +5853,19 @@ Also needed by 1 cards that wait for a rule of their own too: Enkira, Hostile Sc
 
 Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Gang
 
-## 397. wording: gets +n/+n, where: 3 cards (4508 so far)
+## 395. wording: gets +n/+n, where: 3 cards (4495 so far)
 
 - Carrion Grub
 - Greven, Predator Captain (with Amounts in more places)
 - Hedron Matrix
 
-## 398. wording: a card exiled: 3 cards (4511 so far)
+## 396. wording: a card exiled: 3 cards (4498 so far)
 
 - Duplicant
 - Urborg Scavengers
 - Muse Vessel
 
-## A wording of their own: 1637 cards
+## A wording of their own: 1643 cards
 
 - Arcane Denial: `draw up to two cards`
 - Idol of Oblivion: `you created a token this turn`
@@ -6117,6 +6100,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Sauron, Lord of the Rings: `amass Orcs 5, mill five cards`
 - Storm of Souls: `each of them is a 1/1 Spirit with flying in addition to its other types`
 - Instill Energy: `can attack as though it had haste`
+- Oriq Loremage: `if it's an instant or sorcery card, put a +1/+1 counter on ~`
 - Arcane Heist: `that spell would be put into their graveyard`
 - Robe of the Archmagi: `Equip Shaman, Warlock, or Wizard {1}`
 - Bigger on the Inside: `target player adds two mana of any one color`
@@ -6278,6 +6262,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - The Red Terror: `a red source you control deals damage to one or more permanents and/or players`
 - Confusion in the Ranks: `its controller chooses target permanent another player controls that shares a card type wi`
 - Eumidian Wastewaker: `you and defending player each discard a card or sacrifice a permanent`
+- Howlpack Piper // Wildsong Howler: `card type Wolf`
 - Ezio Auditore da Firenze: `Assassin spells you cast have freerunning {B}{B}.`
 - Blaster Hulk: `costs less for each {E} you've paid or lost this turn`
 - Razorfield Ripper: `Reconfigure—Pay {2} or {E}{E}{E}.`
@@ -6375,6 +6360,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Gollum, Scheming Guide: `put them back in any order`
 - Awaken the Erstwhile: `creates that many 2/2 black Zombie creature tokens`
 - Nahiri, the Lithomancer: `create a colorless Equipment artifact token named Stoneforged Blade`
+- Balthor the Defiled: `each player returns all black and all red creature cards from their graveyard to the battl`
 - Optimus Prime, Hero // Optimus Prime, Autobot Leader: `when that creature deals combat damage to a player this turn, transform ~`
 - Flux: `each player discards any number of cards`
 - Curse of Bounty: `each opponent attacking that player untaps all nonland permanents they control`
@@ -7071,6 +7057,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Hedron-Field Purists: `LEVEL 1-4`
 - Might Makes Right: `you control each creature on the battlefield with the greatest power`
 - Damping Engine: `A player who controls more permanents than each other player can't play lands or cast arti`
+- Writ of Passage: `its power is 2 or less`
 - Boarded Window: `you were dealt 4 or more damage this turn`
 - Hazezon Tamar: `X is the number of lands you control at that time`
 - Flame Channeler // Embodiment of Flame: `a spell you control deals damage`
@@ -7149,6 +7136,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Dong Zhou, the Tyrant: `that player`
 - Jokulmorder: `you play an Island`
 - Tawnos's Coffin: `note the number and kind of counters that were on that creature`
+- Planeswalker's Mischief: `if it's an instant or sorcery card, exile it`
 - Underworld Cerberus: `exile it and each player returns all creature cards from their graveyard to their hand`
 - Warped Devotion: `a permanent is returned to a player's hand`
 - Inspired Idea: `[Your maximum hand size is reduced by three for the rest of the game.]`
@@ -7380,6 +7368,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Vizier of the True: `You may exert ~ as it attacks.`
 - Banshee: `~ deals half X damage, rounded down, to any target, and half X damage, rounded up, to you`
 - Swimmer in Nightmares: `there are ten or more cards in a single graveyard`
+- Parallax Nexus: `each player returns to their hand all cards they own exiled with it`
 - Voodoo Doll: `x is the number of pin counters on ~`
 - Butcher Orgg: `You may assign ~'s combat damage divided as you choose among defending player and/or any n`
 - Chain of Silence: `sacrifice a land of their choice`
