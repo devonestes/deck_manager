@@ -1,0 +1,362 @@
+Abby, Merciless Soldier {1}{R}{G}
+Legendary Creature — Human Survivor 4/4
+When you cast this spell, create a number of 1/1 black Fungus Zombie creature tokens named Cordyceps Infected equal to the amount of mana spent to cast it.
+Abby enters under the control of an opponent of your choice.
+Partner—Survivors (You can have two commanders if both have this ability.)
+
+Aether Snap {3}{B}{B}
+Sorcery
+Remove all counters from all permanents and exile all tokens.
+
+Akoum Hellkite {4}{R}{R}
+Creature — Dragon 4/4
+Flying
+Landfall — Whenever a land you control enters, this creature deals 1 damage to any target. If that land is a Mountain, this creature deals 2 damage instead.
+
+Arcee, Sharpshooter {1}{R}{W}
+Legendary Artifact Creature — Robot 2/2
+More Than Meets the Eye {R}{W} (You may cast this card converted for {R}{W}.)
+First strike
+{1}, Remove one or more +1/+1 counters from Arcee: It deals that much damage to target creature. Convert Arcee.
+//
+Arcee, Acrobatic Coupe
+Legendary Artifact — Vehicle 2/2
+Color indicator: {R}{W}
+Living metal (During your turn, this Vehicle is also a creature.)
+Whenever you cast a spell that targets one or more creatures or Vehicles you control, put that many +1/+1 counters on Arcee. Convert Arcee.
+
+Ascendant Spirit {U}
+Snow Creature — Spirit 1/1
+{S}{S}: This creature becomes a Spirit Warrior with base power and toughness 2/3.
+{S}{S}{S}: If this creature is a Warrior, put a flying counter on it and it becomes a Spirit Warrior Angel with base power and toughness 4/4.
+{S}{S}{S}{S}: If this creature is an Angel, put two +1/+1 counters on it and it gains "Whenever this creature deals combat damage to a player, draw a card."
+
+Auriok Survivors {5}{W}
+Creature — Human Soldier 4/6
+When this creature enters, you may return target Equipment card from your graveyard to the battlefield. If you do, you may attach it to this creature.
+
+Bathe in Light {1}{W}
+Instant
+Radiance — Choose a color. Target creature and each other creature that shares a color with it gain protection from the chosen color until end of turn.
+
+Bill the Pony {3}{W}
+Legendary Creature — Horse 1/4
+When Bill the Pony enters, create two Food tokens. (They're artifacts with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Sacrifice a Food: Until end of turn, target creature you control assigns combat damage equal to its toughness rather than its power.
+
+Blizzard {G}{G}
+Enchantment
+Cast this spell only if you control a snow land.
+Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+Creatures with flying don't untap during their controllers' untap steps.
+
+Bridge from Below {B}{B}{B}
+Enchantment
+Whenever a nontoken creature is put into your graveyard from the battlefield, if this card is in your graveyard, create a 2/2 black Zombie creature token.
+When a creature is put into an opponent's graveyard from the battlefield, if this card is in your graveyard, exile this card.
+
+Chani, Blade of Sietch Tabr {3}{R}{G}
+Legendary Creature — Human Warrior 3/3
+Double strike
+You may play an additional land on each of your turns.
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature. If that land is a Desert, that creature gains vigilance, hexproof, and haste until end of turn.
+
+Chaosphere {2}{R}
+World Enchantment
+Creatures with flying can block only creatures with flying.
+Creatures without flying have reach. (They can block creatures with flying.)
+
+Curfew {U}
+Instant
+Each player returns a creature they control to its owner's hand.
+
+Deathbringer Liege {2}{W/B}{W/B}{W/B}
+Creature — Horror 3/4
+Other white creatures you control get +1/+1.
+Other black creatures you control get +1/+1.
+Whenever you cast a white spell, you may tap target creature.
+Whenever you cast a black spell, you may destroy target creature if it's tapped.
+
+Defy Death {3}{W}{W}
+Sorcery
+Return target creature card from your graveyard to the battlefield. If it's an Angel, put two +1/+1 counters on it.
+
+Disharmony {2}{R}
+Instant
+Cast this spell only during combat before blockers are declared.
+Untap target attacking creature and remove it from combat. Gain control of that creature until end of turn.
+
+Dwarven Armory {2}{R}{R}
+Enchantment
+{2}, Sacrifice a land: Put a +2/+2 counter on target creature. Activate only during any upkeep step.
+
+Elder Pine of Jukai {2}{G}
+Creature — Spirit 2/1
+Whenever you cast a Spirit or Arcane spell, reveal the top three cards of your library. Put all land cards revealed this way into your hand and the rest on the bottom of your library in any order.
+Soulshift 2 (When this creature dies, you may return target Spirit card with mana value 2 or less from your graveyard to your hand.)
+
+Electrosiphon {U}{U}{R}
+Instant
+Counter target spell. You get an amount of {E} (energy counters) equal to its mana value.
+
+Endling {2}{B}{B}
+Creature — Zombie Shapeshifter 3/3
+{B}: This creature gains menace until end of turn.
+{B}: This creature gains deathtouch until end of turn.
+{B}: This creature gains undying until end of turn. (When this creature dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control with a +1/+1 counter on it.)
+{1}: This creature gets +1/-1 or -1/+1 until end of turn.
+
+Essence Flux {U}
+Instant
+Exile target creature you control, then return that card to the battlefield under its owner's control. If it's a Spirit, put a +1/+1 counter on it.
+
+Eternal of Harsh Truths {2}{U}
+Creature — Zombie Cleric 1/3
+Afflict 2 (Whenever this creature becomes blocked, defending player loses 2 life.)
+Whenever this creature attacks and isn't blocked, draw a card.
+
+Eye of Nidhogg {2}{B}
+Legendary Enchantment — Aura
+Enchant creature
+Enchanted creature is a black Dragon with base power and toughness 4/2, has flying and deathtouch, and is goaded. (It attacks each combat if able and attacks a player other than you if able.)
+When Eye of Nidhogg is put into a graveyard from the battlefield, return it to its owner's hand.
+
+Fall of the Thran {5}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Destroy all lands.
+II, III — Each player returns two land cards from their graveyard to the battlefield.
+
+Fearsome Awakening {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield. If it's a Dragon, put two +1/+1 counters on it.
+
+Fire Juggler {2}{R}
+Creature — Goblin Shaman 2/2
+Whenever this creature becomes blocked, clash with an opponent. If you win, this creature deals 4 damage to each creature blocking it. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
+
+Frostwalk Bastion
+Snow Land
+{T}: Add {C}.
+{1}{S}: Until end of turn, this land becomes a 2/3 Construct artifact creature. It's still a land. ({S} can be paid with one mana from a snow source.)
+Whenever this land deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.
+
+Garruk, Savage Herald {4}{G}{G}
+Legendary Planeswalker — Garruk 5
+[+1]: Reveal the top card of your library. If it's a creature card, put it into your hand. Otherwise, put it on the bottom of your library.
+[−2]: Target creature you control deals damage equal to its power to another target creature.
+[−7]: Until end of turn, creatures you control gain "You may have this creature assign its combat damage as though it weren't blocked."
+
+General's Kabuto {4}
+Artifact — Equipment
+Equipped creature has shroud. (It can't be the target of spells or abilities.)
+Prevent all combat damage that would be dealt to equipped creature.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Glorious Gale {1}{U}
+Instant
+Counter target creature spell. If it was a legendary spell, the Ring tempts you.
+
+Gravity Sphere {2}{R}
+World Enchantment
+All creatures lose flying.
+
+Guardian of Tazeem {3}{U}{U}
+Creature — Sphinx 4/5
+Flying
+Landfall — Whenever a land you control enters, tap target creature an opponent controls. If that land is an Island, that creature doesn't untap during its controller's next untap step.
+
+Icefall Regent {3}{U}{U}
+Creature — Dragon 4/3
+Flying
+When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's untap step for as long as you control this creature.
+Spells your opponents cast that target this creature cost {2} more to cast.
+
+Incite Hysteria {2}{R}
+Sorcery
+Radiance — Until end of turn, target creature and each other creature that shares a color with it gain "This creature can't block."
+
+Jace's Defeat {1}{U}
+Instant
+Counter target blue spell. If it was a Jace planeswalker spell, scry 2.
+
+Justiciar's Portal {1}{W}
+Instant
+Exile target creature you control, then return that card to the battlefield under its owner's control. It gains first strike until end of turn.
+
+Lethal Vapors {2}{B}{B}
+Enchantment
+Whenever a creature enters, destroy it.
+{0}: Destroy this enchantment. You skip your next turn. Any player may activate this ability.
+
+Living Plane {2}{G}{G}
+World Enchantment
+All lands are 1/1 creatures that are still lands.
+
+Lurking Skirge {1}{B}
+Enchantment
+When a creature is put into an opponent's graveyard from the battlefield, if this permanent is an enchantment, it becomes a 3/2 Phyrexian Imp creature with flying.
+
+Magebane Armor {3}
+Artifact — Equipment
+Equipped creature gets +2/+4 and loses flying.
+Prevent all noncombat damage that would be dealt to equipped creature.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Martha Jones {2}{U}
+Legendary Creature — Human Cleric 3/2
+Woman Who Walked the Earth — When Martha Jones enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Whenever you sacrifice a Clue, Martha Jones and up to one other target creature can't be blocked this turn.
+Doctor's companion (You can have two commanders if the other is the Doctor.)
+
+Maular, the Next Evolution {5}{G}{G}
+Legendary Creature — Dinosaur Mutant 10/10
+Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards.
+Whenever a creature you control with mana value 7 or greater attacks, double its power and toughness until end of turn.
+
+Mirko, Obsessive Theorist {1}{U}{B}
+Legendary Creature — Vampire Detective 1/3
+Flying, vigilance
+Whenever you surveil, put a +1/+1 counter on Mirko.
+At the beginning of your end step, you may return target creature card with power less than Mirko's from your graveyard to the battlefield with a finality counter on it. (If it would die, exile it instead.)
+
+Nalia de'Arnise {1}{W}{B}
+Legendary Creature — Human Rogue 3/3
+You may look at the top card of your library any time.
+You may cast Cleric, Rogue, Warrior, and Wizard spells from the top of your library.
+At the beginning of combat on your turn, if you have a full party, put a +1/+1 counter on each creature you control and those creatures gain deathtouch until end of turn.
+
+Nath's Elite {4}{G}
+Creature — Elf Warrior 4/2
+All creatures able to block this creature do so.
+When this creature enters, clash with an opponent. If you win, put a +1/+1 counter on this creature. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
+
+Nessian Boar {3}{G}{G}
+Creature — Boar 10/6
+All creatures able to block this creature do so.
+Whenever this creature becomes blocked by a creature, that creature's controller draws a card.
+
+Nimble Trapfinder {1}{U}
+Creature — Human Rogue 2/1
+This creature can't be blocked if you had another Cleric, Rogue, Warrior, or Wizard enter the battlefield under your control this turn.
+At the beginning of combat on your turn, if you have a full party, creatures you control gain "Whenever this creature deals combat damage to a player, draw a card" until end of turn.
+
+Okaun, Eye of Chaos {4}{R}
+Legendary Creature — Cyclops Berserker 3/3
+Partner with Zndrsplt, Eye of Wisdom (When this creature enters, target player may put Zndrsplt into their hand from their library, then shuffle.)
+At the beginning of combat on your turn, flip a coin until you lose a flip.
+Whenever a player wins a coin flip, double Okaun's power and toughness until end of turn.
+
+Phantasmagorian {5}{B}{B}
+Creature — Horror 6/6
+When you cast this spell, any player may discard three cards. If a player does, counter Phantasmagorian.
+Discard three cards: Return this card from your graveyard to your hand.
+
+Prismatic Boon {X}{W}{U}
+Instant
+Choose a color. X target creatures gain protection from the chosen color until end of turn.
+
+Promise of Tomorrow {2}{W}
+Enchantment
+Whenever a creature you control dies, exile it.
+At the beginning of each end step, if you control no creatures, sacrifice this enchantment and return all cards exiled with it to the battlefield under your control.
+
+Proud Wildbonder {2}{R/G}{R/G}
+Creature — Human Warrior 4/3
+Trample
+Creatures you control with trample have "You may have this creature assign its combat damage as though it weren't blocked."
+
+Return Upon the Tide {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield. If it's an Elf, create two 1/1 green Elf Warrior creature tokens.
+Foretell {3}{B} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Rimescale Dragon {5}{R}{R}
+Snow Creature — Dragon 5/5
+Flying
+{2}{S}: Tap target creature and put an ice counter on it. ({S} can be paid with one mana from a snow source.)
+Creatures with ice counters on them don't untap during their controllers' untap steps.
+
+Rousing Refrain {3}{R}{R}
+Sorcery
+Add {R} for each card in target opponent's hand. Until end of turn, you don't lose this mana as steps and phases end. Exile Rousing Refrain with three time counters on it.
+Suspend 3—{1}{R} (Rather than cast this card from your hand, you may pay {1}{R} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+
+Sentry Oak {4}{W}
+Creature — Treefolk Warrior 3/5
+Defender
+At the beginning of combat on your turn, you may clash with an opponent. If you win, this creature gets +2/+0 and loses defender until end of turn. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
+
+Serra Aviary {3}{W}
+World Enchantment
+Creatures with flying get +1/+1.
+
+Skrelv, Defector Mite {W}
+Legendary Artifact Creature — Phyrexian Mite 1/1
+Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)
+Skrelv can't block.
+{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn. ({W/P} can be paid with either {W} or 2 life.)
+
+Stalking Yeti {2}{R}{R}
+Snow Creature — Yeti 3/3
+When this creature enters, if it's on the battlefield, it deals damage equal to its power to target creature an opponent controls and that creature deals damage equal to its power to this creature.
+{2}{S}: Return this creature to its owner's hand. Activate only as a sorcery. ({S} can be paid with one mana from a snow source.)
+
+Stinkdrinker Bandit {3}{B}
+Creature — Goblin Rogue 2/1
+Prowl {1}{B} (You may cast this for its prowl cost if you dealt combat damage to a player this turn with a Goblin or Rogue.)
+Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1 until end of turn.
+
+Stunning Strike {2}{U}
+Enchantment — Aura
+Flash
+Enchant creature
+When this Aura enters, tap enchanted creature and remove it from combat.
+As long as enchanted creature isn't legendary, it doesn't untap during its controller's untap step.
+
+Taunt from the Rampart {3}{R}{W}
+Sorcery
+Goad all creatures your opponents control. Until your next turn, those creatures can't block. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)
+
+Treefolk Mystic {3}{G}
+Creature — Treefolk 2/4
+Whenever this creature blocks or becomes blocked by a creature, destroy all Auras attached to that creature.
+
+Turntimber Symbiosis {4}{G}{G}{G}
+Sorcery
+Look at the top seven cards of your library. You may put a creature card from among them onto the battlefield. If that card has mana value 3 or less, it enters with three additional +1/+1 counters on it. Put the rest on the bottom of your library in a random order.
+//
+Turntimber, Serpentine Wood
+Land
+As this land enters, you may pay 3 life. If you don't, it enters tapped.
+{T}: Add {G}.
+
+Visions of Duplicity {2}{U}
+Sorcery
+Exchange control of two target creatures you don't control.
+Flashback {8}{U}{U}. This spell costs {X} less to cast this way, where X is the greatest mana value of a commander you own on the battlefield or in the command zone. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Wandering Troubadour {3}{G}
+Creature — Dragon Bard 4/2
+At the beginning of your end step, if you had a land enter the battlefield under your control this turn, venture into the dungeon. (Enter the first room or advance to the next room.)
+
+Warden of the Wall {3}
+Artifact
+This artifact enters tapped.
+{T}: Add {C}.
+During turns other than yours, this artifact is a 2/3 Gargoyle artifact creature with flying.
+
+Wildfire Eternal {3}{R}
+Creature — Zombie Jackal Cleric 1/4
+Afflict 4 (Whenever this creature becomes blocked, defending player loses 4 life.)
+Whenever this creature attacks and isn't blocked, you may cast an instant or sorcery spell from your hand without paying its mana cost.
+
+Wolverine, Claws Out {3}{G}
+Legendary Creature — Mutant Berserker Hero 2/5
+You may have Wolverine assign his combat damage as though he weren't blocked.
+Whenever a Mutant you control attacks, double its power until end of turn.
+
+Zombie Musher {3}{B}
+Snow Creature — Zombie 2/3
+Snow landwalk (This creature can't be blocked as long as defending player controls a snow land.)
+{S}: Regenerate this creature. ({S} can be paid with one mana from a snow source.)

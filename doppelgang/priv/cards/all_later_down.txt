@@ -197,11 +197,6 @@ Declare Dominance {3}{G}{G}
 Sorcery
 Target creature gets +3/+3 until end of turn. All creatures able to block it this turn do so.
 
-Delaying Shield {3}{W}
-Enchantment
-If damage would be dealt to you, put that many delay counters on this enchantment instead.
-At the beginning of your upkeep, remove all delay counters from this enchantment. For each delay counter removed this way, you lose 1 life unless you pay {1}{W}.
-
 Dense Canopy {1}{G}
 Enchantment
 Creatures with flying can block only creatures with flying.

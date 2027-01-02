@@ -9,12 +9,29 @@ defmodule Doppelgang.AllReadableTest do
   alias Doppelgang.{Card, Oracle, State}
 
   describe "read as printed, or not at all" do
-    test "each player choosing one of their own isn't read" do
-      for text <- [
-            "Test {U}\nInstant\nEach player returns a creature they control to its owner's hand.",
-            "Test {U}\nSorcery\nEach player returns two land cards from their graveyard to the battlefield."
-          ],
-          do: assert({:error, "Test", _} = Oracle.parse(text))
+    test "each player choosing one of their own: each picks among their own" do
+      assert {:ok, %{spell: %{targets: [], effects: effects}}, _} =
+               Oracle.parse(
+                 "Test {U}\nInstant\nEach player returns a creature they control to its owner's hand."
+               )
+
+      own = {:creature, [controller: :you]}
+
+      assert effects == [
+               {:pick_some, {1, 1}, own, :you},
+               {:pick_some, {1, 1}, own, :each_opponent},
+               {:each, {:permanent, [ids: :picked]}, [return_to_hand: :each]}
+             ]
+
+      lands = {:card_in_your_graveyard, [:land], []}
+
+      assert {:ok, %{spell: %{targets: [], effects: effects}}, _} =
+               Oracle.parse(
+                 "Test {U}\nSorcery\nEach player returns two land cards from their graveyard to the battlefield."
+               )
+
+      assert [{:pick_some, {2, 2}, ^lands, :you}, {:pick_some, {2, 2}, ^lands, :each_opponent}, _] =
+               effects
     end
 
     test "a spell is not the permanent it speaks of" do

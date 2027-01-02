@@ -1145,9 +1145,12 @@ defmodule Doppelgang.Oracle.Conditions do
            {:word, "controls"} | rest
          ])
 
-  # "Its power is 4 or greater", of the ability's source.
-  defp clause_of([{:word, "its"}, {:word, "power"} | rest]),
-    do: clause_of([:self, {:word, "'s"}, {:word, "power"} | rest])
+  # "Its power is 4 or greater", of what "it" is (`is_state/1`).
+  defp clause_of([{:word, "its"}, {:word, "power"} | rest]) do
+    with {:ok, {:source_is, state}, rest} <-
+           clause_of([:self, {:word, "'s"}, {:word, "power"} | rest]),
+         do: {:ok, {:it_is, state}, rest}
+  end
 
   # "An opponent controls three or more creatures".
   defp clause_of([
@@ -1194,9 +1197,9 @@ defmodule Doppelgang.Oracle.Conditions do
   defp clause_of([:self, {:word, "is"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
 
-  # "as long as it's untapped": "it" is the permanent with the ability.
+  # "as long as it's untapped", "if it's renowned": of what "it" is.
   defp clause_of([{:word, "it's"}, {:word, state} | rest]) when is_map_key(@states, state),
-    do: {:ok, {:source_is, @states[state]}, rest}
+    do: {:ok, {:it_is, @states[state]}, rest}
 
   # "Three or more sources you controlled dealt damage this turn."
   defp clause_of([

@@ -2640,7 +2640,10 @@ defmodule Doppelgang.Triggers do
   defp mentions?(_term, _atoms), do: false
 
   defp put_one(s, t, rest, p) do
-    source = t.source && State.permanent(s, t.source)
+    # (As it last was, if it's gone: 603.10a.)
+    source =
+      t.source && (State.permanent(s, t.source) || get_in(s.last_known, [t.source, :object]))
+
     targets = x_targets(s, t, source)
 
     object = %Object{
@@ -2649,9 +2652,13 @@ defmodule Doppelgang.Triggers do
       owner: t.controller,
       controller: t.controller,
       # 107.3m: X in an enters ability is the X its permanent was cast with.
-      # (Or, turned face up for a cost with X in it, that X.)
+      # (Or, turned face up for a cost with X in it, that X; 701.37c: the X it became monstrous with.)
       x:
-        if(match?({e, :self, _} when e in [:enters, :turned_face_up], t.trigger.when),
+        if(
+          match?(
+            {e, :self, _} when e in [:enters, :turned_face_up, :becomes_monstrous],
+            t.trigger.when
+          ),
           do: source && source.x
         ),
       ability: %{

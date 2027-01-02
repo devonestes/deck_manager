@@ -760,9 +760,11 @@ defmodule Doppelgang.Rules do
                   fn _kind, a, b -> a + b end
                 ),
               tapped:
-                o.tapped or Map.get(choice, :tapped, false) or
-                  State.enters_tapped?(s, p, card) or
-                  State.others_enter_tapped?(s, copy),
+                (o.tapped or Map.get(choice, :tapped, false) or
+                   State.enters_tapped?(s, p, card) or
+                   State.others_enter_tapped?(s, copy)) and
+                  not State.others_enter_untapped?(s, copy),
+              enters_choices: State.enters_choices(s, copy),
               pay_life_or_tap: State.pay_life_or_tap(card),
               # "Until end of turn."
               copy_until: choice[:until],

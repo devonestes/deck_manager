@@ -675,6 +675,15 @@ defmodule Doppelgang.Target do
     Doppelgang.Resolution.amount_for(game, caster, source, amount)
   end
 
+  # 113.7a: a permanent's power, as it last was once it's gone ("Sacrifice ~: Creatures with lesser
+  # power ...").
+  defp power_of(game, id) do
+    case id && State.permanent(game, id) do
+      nil -> with({n, _} <- get_in(game.last_known, [id, :power_toughness]), do: n)
+      permanent -> Characteristics.power(game, permanent)
+    end
+  end
+
   # "With mana value less than or equal to ~'s power": the source's power now, or as it last
   # existed on the battlefield (608.2h).
   defp resolved_filters(game, filters, source, caster) do
@@ -685,6 +694,18 @@ defmodule Doppelgang.Target do
                (State.permanent(game, source) || get_in(game.last_known, [source, :object])) do
           %{chosen_type: type} -> {:subtypes, List.wrap(type)}
           _ -> {:subtypes, []}
+        end
+
+      # Another card than the source, or than what it became (400.7).
+      :another ->
+        {:not_ids, [source, get_in(game.last_known, [source, :id])]}
+
+      # A card "with power less than ~'s".
+      {:power_than_source, than} ->
+        case {power_of(game, source), than} do
+          {nil, _} -> {:max_power, -1}
+          {own, :less} -> {:max_power, own - 1}
+          {own, :greater} -> {:min_power, own + 1}
         end
 
       # "With the chosen name", "of the chosen quality": the filter chosen (`Object.chosen_type`).
@@ -996,6 +1017,7 @@ defmodule Doppelgang.Target do
   def card_holds?(_card, :another), do: true
 
   defp card_holds?(_game, object, {:ids, ids}) when is_list(ids), do: object.id in ids
+  defp card_holds?(_game, object, {:not_ids, ids}) when is_list(ids), do: object.id not in ids
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
 
   defp card_holds?(game, object, {:put_there_this_turn, from}),
@@ -1339,14 +1361,7 @@ defmodule Doppelgang.Target do
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
   defp holds?(game, o, {:power_than_source, than}, _caster, source) do
-    # 113.7a: as it last was, once it's gone ("Sacrifice ~: Creatures with lesser power ...").
-    own =
-      case source && State.permanent(game, source) do
-        nil -> with({n, _} <- get_in(game.last_known, [source, :power_toughness]), do: n)
-        source -> Characteristics.power(game, source)
-      end
-
-    case own do
+    case power_of(game, source) do
       nil ->
         false
 
@@ -1509,6 +1524,8 @@ defmodule Doppelgang.Target do
   end
 
   defp holds?(_game, o, :suspected, _caster, _source), do: o.suspected
+  defp holds?(_game, o, :renowned, _caster, _source), do: o.renowned
+  defp holds?(_game, o, :monstrous, _caster, _source), do: o.monstrous
 
   # Face up, with disguise.
   defp holds?(_game, o, :disguised, _caster, _source),
@@ -1611,7 +1628,7 @@ defmodule Doppelgang.Target do
     game
     |> Doppelgang.State.this_turn()
     |> Enum.any?(fn
-      {kind, id, _target, n} when kind in [:damage, :combat_damage] -> id == o.id and n > 0
+      {:deals_damage, id, n, _kind} -> id == o.id and n > 0
       _ -> false
     end)
   end

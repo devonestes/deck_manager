@@ -1402,9 +1402,11 @@ defmodule Doppelgang.State do
     end)
   end
 
-  # What `object`'s controller chooses for it to enter with: its own choice, and what other
-  # permanents say (riot, 702.136).
-  defp enters_choices(s, object) do
+  @doc """
+  What `object`'s controller chooses for it to enter with: its own choice, and what other
+  permanents say (riot, 702.136).
+  """
+  def enters_choices(s, object) do
     others =
       for o <- Characteristics.saying(s, :others_enter_choosing),
           o.id != object.id,
@@ -1423,6 +1425,15 @@ defmodule Doppelgang.State do
       s
       |> update_player(p, &%{&1 | poison: &1.poison + n})
       |> event({:player_counters, p, :poison, n, by})
+
+  @doc "702.33: how often a cost of that kind was paid for it: each of its kickers counts."
+  def times_paid(%{paid: paid}, kind) do
+    case paid do
+      %{^kind => n} -> n
+      %{kickers: paid} when kind == :multikicker -> length(paid)
+      _ -> 0
+    end
+  end
 
   @doc "122.1f: `p` pays n energy counters."
   def pay_energy(s, _p, 0), do: s
@@ -2244,7 +2255,7 @@ defmodule Doppelgang.State do
     do: if(object, do: Enum.count(object.delved, &Enum.any?(types, fn t -> t in &1 end)), else: 0)
 
   defp entering_amount({:amount, {:times_paid, kind}}, object, _s, _p),
-    do: if(object, do: Map.get(object.paid, kind, 0), else: 0)
+    do: if(object, do: times_paid(object, kind), else: 0)
 
   # 614.12: counted just before it enters, so a card entering from that graveyard still counts
   # (as what enters from there with it does, `before_entering/2`).
