@@ -6,7 +6,7 @@ defmodule Mix.Tasks.Doppelgang.Improve do
       mix doppelgang.improve on_a_stick --decks 1 --scale 0.5
       mix doppelgang.improve neo --only WU,UR --hours 8
 
-  Teaches every network of every deck of the environment from the same practice games, gives the deck that won least a
+  Teaches every network of every deck of the environment from the same practice games, gives one deck after the other a
   search for its best cards besides, and keeps each deck as it is now, as a whole, unless it does clearly worse than
   before (`Doppelgang.DeckImprove`); then the next turn. The environment's deck types need their networks first:
   `mix doppelgang.train <env> --bootstrap`.

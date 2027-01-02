@@ -7,9 +7,10 @@ defmodule Doppelgang.DeckImprove do
   Each turn:
 
     1. practice drafts of all decks, the seats being all sorts of people, whose games teach every network of every deck;
-    2. the deck that won least (or several, `searches:`) gets more: which cards win in it is found by playing whole decks of its colours against
+    2. one deck (or several, `searches:`) gets more: which cards win in it is found by playing whole decks of its colours against
        a fixed field (`Doppelgang.DeckSearch`), and its deck judge learns the practice games again with what was found.
-       It rests a turn or more afterwards, so that others get theirs;
+       Every deck gets its turn equally often, whatever it wins: with more for the weak ones all decks end up alike, and
+       what the cards themselves make of a deck is no longer seen (Star Trek, 2 January 2027);
     3. each deck as it is now against as it was, alone among the others as they were, in the same seats of the same
        drafts. A deck stays as it is now, with everything, unless it is clearly worse; then all of it goes back. If all
        decks together are, only those stay that clearly gained. Every third check the decks are held
@@ -111,7 +112,7 @@ defmodule Doppelgang.DeckImprove do
 
     say(
       cfg,
-      "\n## #{cfg.name}, #{DateTime.utc_now() |> DateTime.truncate(:second)}: improving the worst deck, #{cfg.hours} hours"
+      "\n## #{cfg.name}, #{DateTime.utc_now() |> DateTime.truncate(:second)}: improving all decks, #{cfg.hours} hours"
     )
 
     loop(cfg, state, cfg.clock.() + round(cfg.hours * 3600), state.turn)
@@ -267,11 +268,11 @@ defmodule Doppelgang.DeckImprove do
     say(cfg, "- play networks of all types together: #{learned.play_note}")
 
     judges = Map.new(learned.decks, fn {id, parts} -> {id, parts.build.deck_value} end)
-    searched = worst(state, only(rates, bots, cfg.only), cfg.searches)
+    searched = next(state, only(rates, bots, cfg.only), cfg.searches)
 
     decks =
       Enum.reduce(searched, learned.decks, fn id, decks ->
-        say(cfg, "\nworst: #{label(bots, id)}, looking for its best cards")
+        say(cfg, "\n#{label(bots, id)}, looking for its best cards")
         Map.update!(decks, id, &search(cfg, bots, id, &1, {lessons, judges}, turn))
       end)
 
@@ -293,9 +294,10 @@ defmodule Doppelgang.DeckImprove do
     state
     |> Map.merge(%{standing: rates, unchecked: Map.get(state, :unchecked, 0) + 1})
     # (When the networks last changed, for what saved drafts still say of them.)
+    # (A turn that broke counts in `turn`, not here.)
+    |> Map.put(:finished, Map.get(state, :finished, length(Map.get(state, :ended, []))) + 1)
     |> Map.update(:ended, [now()], &Enum.take([now() | &1], 100))
     |> Map.update(:searched, by(searched, turn), &(&1 ++ by(searched, turn)))
-    |> then(&Enum.reduce(searched, &1, fn id, state -> rest(state, id) end))
     |> then(&weed(cfg, &1, bots, pods))
   end
 
@@ -524,16 +526,21 @@ defmodule Doppelgang.DeckImprove do
   end
 
   @doc """
-  The `count` types to work on, the worst first: the lowest win rates among those that aren't resting. A type rests one turn
-  after a gain and three after none, whether or not its new networks stayed (`state.types`: `%{id => %{rest_until: turn}}`).
+  The `count` types whose turn it is to have their cards searched: those that had it least often, then those that had it
+  longest ago. What they win doesn't matter, so the time a deck was given says nothing of its strength.
   """
-  def worst(state, rates, count) do
-    awake = Enum.reject(rates, &((get_in(state.types, [&1.id, :rest_until]) || 0) >= state.turn))
+  def next(state, rates, count) do
+    waiting = Map.get(state, :searched, [])
 
-    if(awake == [], do: rates, else: awake)
-    |> Enum.sort_by(&{&1.rate, &1.id})
-    |> Enum.take(count)
-    |> Enum.map(& &1.id)
+    had = fn id ->
+      turns = for {^id, turn} <- waiting, do: turn
+      was = Map.get(state.types, id, %{})
+
+      {Map.get(was, :turns, 0) + length(turns), Enum.max(turns, fn -> Map.get(was, :last, 0) end),
+       :erlang.phash2({id, state.turn})}
+    end
+
+    rates |> Enum.map(& &1.id) |> Enum.sort_by(had) |> Enum.take(count)
   end
 
   defp by(ids, turn), do: for(id <- ids, do: {id, turn})
@@ -567,7 +574,7 @@ defmodule Doppelgang.DeckImprove do
     now = %{
       turns: was.turns + 1,
       gains: was.gains + if(gained?, do: 1, else: 0),
-      rest_until: turn + if(gained?, do: 1, else: 3)
+      last: turn
     }
 
     line =
@@ -576,12 +583,6 @@ defmodule Doppelgang.DeckImprove do
       |> Map.merge(%{id: id, turn: turn})
 
     %{state | types: Map.put(state.types, id, now), history: state.history ++ [line]}
-  end
-
-  # Until a check says what a search gave, its type rests a turn, as after a gain.
-  defp rest(state, id) do
-    was = Map.get(state.types, id, %{turns: 0, gains: 0})
-    %{state | types: Map.put(state.types, id, Map.put(was, :rest_until, state.turn + 1))}
   end
 
   ## The bots as they are
