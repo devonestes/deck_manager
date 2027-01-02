@@ -3,672 +3,350 @@
 Every real Magic card the parser can't read yet, under the rule it needs. Rules come in the order that brings the most
 cards; a card stands under the last rule it needs, and within a rule the most played (Commander) come first.
 
-- in the engine: 6560, readable: 15228, waiting: 10706
+- in the engine: 26236, readable: 110, waiting: 6148
 - The parser says only where it stops first in a line, so a card can turn out to need more.
-- Made by `data/all_cards` (`cards.py`, `stops.exs`, `write_list.py`), 31 December 2026. Make it again after each rule.
+- Made by `data/all_cards` (`cards.py`, `stops.exs`, `write_list.py`), 2 January 2027. Make it again after each rule.
 
-## 1. Amounts in more places: 952 cards (952 so far)
+## 1. Amounts in more places: 480 cards (480 so far)
 
-- War Room
 - Nykthos, Shrine to Nyx
-- Windfall
-- Psychosis Crawler
-- Imp's Mischief
 - Sea Gate Restoration // Sea Gate, Reborn
-- Opal Palace
 - Breach the Multiverse
-- Curse of the Swine
 - Well of Lost Dreams
 - Nightscape Familiar
-- Kambal, Profiteering Mayor
+- Neheb, the Eternal
 - Peer into the Abyss
 - Cavern-Hoard Dragon
-- Cleric Class
-- Drown in the Loch
 - Invasion of Ikoria // Zilortha, Apex of Ikoria
-- Terastodon
-- Creeping Bloodsucker
 - Morophon, the Boundless
-- Crypt of Agadeem
-- The Skullspore Nexus
-- Daxos, Blessed by the Sun
+- Call the Coppercoats
 - Nyx Lotus
-- Bronze Guardian
 - Arwen, Weaver of Hope
-- Righteous Valkyrie
-- Jace's Archivist
 - Defense Grid
-- Wound Reflection
 - Nighthawk Scavenger
-- Kor Spiritdancer
-- Quartzwood Crasher
-- Will of the Mardu
-- Birthing Pod
-- Body of Knowledge
+- Tempt with Bunnies
 - Hagra Mauling // Hagra Broodpit
-- Verdant Sun's Avatar
+- Sepulchral Primordial
+- Lier, Disciple of the Drowned
 - Toxrill, the Corrosive
-- Ancestral Mask
-- Bruenor Battlehammer
+- Fighter Class
 - Starfield of Nyx
 - Neoform
-- Pantlaza, Sun-Favored
-- Harvest Season
-- Doc Aurlock, Grizzled Genius
 - Ancient Cellarspawn
-- Haughty Djinn
+- Tempt with Vengeance
 - Lifestream's Blessing
-- Artifact Mutation
 - Chandra's Incinerator
 - The Ur-Dragon
 - Thalisse, Reverent Medium
-- Rionya, Fire Dancer
-- Heroes' Podium
 - Tragic Arrogance
-- Sword of War and Peace
 - Aetherspouts
-- Aura Mutation
-- Price of Progress
-- Oswald Fiddlebender
-- Fraying Sanity
-- Beseech the Queen
 - Canopy Gargantuan
-- Trostani, Selesnya's Voice
-- Karametra's Acolyte
-- Heartless Hidetsugu
-- Necrogoyf
+- Redoubled Stormsinger
 - Master Biomancer
-- Ovika, Enigma Goliath
-- Mjölnir, Storm Hammer
-- Kellan, the Fae-Blooded // Birthright Boon
-- Rampant Rejuvenator
-- Chittering Witch
-- Stinging Study
-- Soul's Majesty
 - Inventory Management
 - Eidolon of Countless Battles
-- Heliod, the Radiant Dawn // Heliod, the Warped Eclipse
-- Ikra Shidiqi, the Usurper
-- Lord of Extinction
-- Blood for the Blood God!
 - Minds Aglow
 - Omnath, Locus of Mana
-- Dread Summons
 - Bureau Headmaster
 - Hobgoblin Bandit Lord
-- Astarion, the Decadent
 - Diluvian Primordial
-- Access Denied
-- Astarion's Thirst
-- Eumidian Hatchery
-- Deadly Tempest
 - Felothar the Steadfast
-- Cactus Preserve
 - Afterlife from the Loam
-- Windswift Slice
-- Unlicensed Hearse
-- Molten Psyche
 - Mana Echoes
-- Nahiri's Lithoforming
-- Children of Korlis
-- Canoptek Scarab Swarm
 - Sword of the Squeak
 - Kopala, Warden of Waves
-- Ethereal Investigator
-- Wall of Reverence
-- Murmuration
 - Benthic Anomaly
 - Zur, Eternal Schemer
 - Endless Foot Assault
+- Notorious Throng
 - Within Range
 - Walking Bulwark
-- Kaya's Wrath
 - Knollspine Dragon
-- Uchuulon
 - Guff Rewrites History
 - Collective Voyage
-- Entrapment Maneuver
 - V.A.T.S.
 - Pyre of Heroes
 - Hammerhead Tyrant
 - Felisa, Fang of Silverquill
-- Brotherhood Vertibird
+- Paladin Class
 - Shadow of Mortality
 - Stoneforge Masterwork
-- Aligned Heart
-- Betor, Ancestor's Voice
+- Toralf, God of Fury // Toralf's Hammer
 - Iridescent Hornbeetle
 - Agility Bobblehead
 - Shredder, Shadow Master
 - Death's Presence
-- Doran, the Siege Tower
 - Prophet of the Scarab
-- Rakdos, the Muscle
-- Cruel Somnophage // Can't Wake Up
+- Gollum, Obsessed Stalker
 - Wave of Reckoning
 - March of Progress
-- Rot Hulk
-- Silverwing Squadron
-- Jaheira's Respite
-- Engulf the Shore
 - Illuminor Szeras
-- Quintorius Kand
-- Squirrel Mob
 - Expand the Sphere
-- Geralf, Visionary Stitcher
 - Rampant Frogantua
 - Great Unclean One
-- Agatha of the Vile Cauldron
-- Ayli, Eternal Pilgrim
 - Into the Story
-- Magebane Lizard
-- Tishana, Voice of Thunder
 - Cemetery Prowler
 - Vastwood Hydra
 - Hollowhenge Overlord
-- Welcome to . . . // Jurassic Park
-- Shard of the Nightbringer
-- Mortivore
 - Aether Vial
 - Soldevi Adnate
 - Kratos, God of War
 - Avatar of Woe
-- Desmond Miles
-- Squirming Emergence
-- Rise of the Dread Marn
 - Shriekwood Devourer
 - Endurance Bobblehead
 - Hex Parasite
-- Majestic Genesis
 - Arcades, the Strategist
-- Will, Scion of Peace
 - Elvish Mariner
 - Aminatou, Veil Piercer
-- The Mycotyrant
-- Tangled Colony
 - Heartless Conscription
-- Boundless Realms
 - Bladehold War-Whip
 - Ruxa, Patient Professor
-- Corpse Augur
-- Bighorner Rancher
-- Visions of Glory
+- Jubilant Skybonder
 - Sunscape Familiar
-- Blood Tribute
-- Big Apple, 3 a.m.
 - Oreskos Explorer
 - Octavia, Living Thesis
-- Blazing Sunsteel
 - Pir's Whim
-- The Mouth of Sauron
-- Dire Tactics
 - Disorienting Choice
-- Earthshape
-- Battle at the Helvault
-- Eccentric Pestfinder // Turn Stones
-- Regal Bunnicorn
 - Sapling of Colfenor
-- Kyler, Sigardian Emissary
-- Industrial Advancement
 - Profane Transfusion
 - Stormscape Familiar
-- Boss's Chauffeur
 - Empty the Laboratory
-- Company Commander
 - Soul Partition
-- Field-Tested Frying Pan
-- Darksteel Splicer
 - Imposing Grandeur
-- Prime Speaker Vannifar
 - Elrond, Master of Healing
 - Eris, Roar of the Storm
 - Zimone, Infinite Analyst
 - Grothama, All-Devouring
-- Slime Against Humanity
+- Nissa, Steward of Elements
 - Oversimplify
-- Knight of New Alara
 - Welcome the Dead
 - Belt of Giant Strength
+- Jace, Architect of Thought
 - Red Sun's Twilight
-- Warlock Class
 - Henzie "Toolbox" Torre
 - The Mimeoplasm
 - Mr. Foxglove
-- Golem-Skin Gauntlets
-- Starving Revenant
 - Umbris, Fear Manifest
-- Clamavus
-- Anzrag's Rampage
 - Ultimate Magic: Meteor
 - Behemoth of Vault 0
-- Mausoleum Secrets
-- Velomachus Lorehold
-- Serra Avatar
 - Hate Mirage
 - Skycat Sovereign
-- Radagast the Brown
-- Alena, Kessig Trapper
-- Overwhelming Victory
 - Altaïr Ibn-La'Ahad
-- Tip the Scales
-- Rampage of the Clans
+- The Akroan War
+- Callaphe, Beloved of the Sea
+- Fast Forward
 - Symmetry Matrix
 - Confiscation Coup
 - Blood on the Snow
-- Uurg, Spawn of Turg
 - Lich's Mastery
 - Commander Liara Portyr
-- Rite of Consumption
-- Ferrafor, Young Yew
-- Dreamborn Muse
-- Officious Interrogation
 - Amzu, Swarm's Hunger
 - Locket of Yesterdays
 - Puca's Covenant
-- Wintermoor Commander
-- Visions of Dominance
-- Miren, the Moaning Well
 - In Search of Greatness
 - Surveyor's Scope
-- Iron Maiden
-- Ice Out
 - Genesis of the Daleks
 - Energy Tap
-- Filigree Attendant
-- Knowledge Is Power
-- Yisan, the Wanderer Bard
 - Hulking Metamorph
-- Gempalm Polluter
 - God-Eternal Kefnet
+- The Ruinous Powers
 - Fluctuator
 - Game Over
-- Commander's Insignia
 - Faerie Slumber Party
 - Riders of the Mark
-- Venerable Warsinger
-- Lhurgoyf
 - Tainted Sigil
-- Vivien on the Hunt
 - Plate Armor
 - Chaos Mutation
-- Plagon, Lord of the Beach
-- Geyser Drake
 - Kaza, Roil Chaser
-- Bearded Axe
 - Alpha Status
 - Elminster
-- Rowan, Scion of War
-- Wight of Precinct Six
 - Impending Flux
 - Mysterious Stranger
-- Ugin's Insight
-- Thorin, King of Durin's Folk
+- Convert to Slime
 - Vulpine Harvester
-- Swarm of Rats
 - Vaevictis Asmadi, the Dire
 - Chalice of the Void
-- Syphon Flesh
 - Scrambleverse
-- Auramancer's Guise
 - Furygale Flocking
 - Neriv, Crackling Vanguard
-- Treefolk Umbra
 - Dead Man's Chest
 - Ertai's Scorn
 - The Kenriths' Royal Funeral
-- Soul of Eternity
 - Shellshock
-- Keening Stone
-- Stormbreath Dragon
 - Silver Scrutiny
 - Power Artifact
 - Khorvath's Fury
-- Fateful Handoff
-- Mana Cannons
-- Sorin, Grim Nemesis
-- Fell Beast of Mordor
-- Mister Gutsy
 - Even the Score
-- Hoard-Smelter Dragon
-- Rowdy Research
 - Counterpoint
 - Rootha, Mastering the Moment
 - Ghouls' Night Out
-- Prossh, Skyraider of Kher
 - Estinien Varlineau
-- Deny the Witch
 - Wolfcaller's Howl
-- Sivriss, Nightmare Speaker
 - The Ur-Sphinx
 - Isildur's Fateful Strike
-- Corrupt
-- Animal Friend
 - Desperate Plea
-- Bone Devourer
 - Ravenous Slime
 - Ezzaroot Channeler
-- Angrath, the Flame-Chained
+- Curse of Surveillance
 - Aloy, Savior of Meridian
-- Munitions Expert
-- Vanguard of the Restless
+- Argentum Masticore
 - Engulfing Slagwurm
-- Show of Confidence
-- Crystal, Inhuman Princess
-- Duelist of the Mind
 - Willowdusk, Essence Seer
-- Viseling
-- Sage of Ancient Lore // Werewolf of Ancient Hunger
-- Dimension X Pizzasaur
-- Deepwood Denizen
+- Curse of Thirst
 - Caller of the Claw
-- Ceaseless Conflict
 - Mavinda, Students' Advocate
-- Invasion of New Phyrexia // Teferi Akosa of Zhalfir
-- Tri-Sentinel, Act of Vengeance
 - Tuktuk Scrapper
-- Naiad of Hidden Coves
-- Curious Herd
 - Investigator's Journal
-- Righteous Authority
-- Pandemonium
-- Tymaret, Chosen from Death
 - Friendly Rivalry
-- Shambling Suit
-- Sheltering Word
 - Solar Blaze
 - Goldwardens' Gambit
-- Centaur Vinecrasher
-- The Binding of the Titans
 - Valiant Changeling
 - Tangleweave Armor
 - Discontinuity
-- Reap
-- Pestilence Rats
-- Lay Down Arms
 - Graven Lore
 - Arcade Gannon
-- Dakkon, Shadow Slayer
-- Anathemancer
 - Vile Redeemer
-- Necron Monolith
 - Araumi of the Dead Tide
 - Obsidian Charmaw
-- Robobrain War Mind
-- Feed the Pack
 - Luminate Primordial
-- Mask of the Schemer
 - Falkenrath Gorger
-- Aura Gnarlid
 - Bohn, Beguiling Balladeer
 - Alliance of Arms
 - Power Surge
-- All-Seeing Arbiter
 - Judgment of Alexander
-- Seven Dwarves
-- Krenko's Buzzcrusher
-- Enter the God-Eternals
-- Royal Talon Fighter Jet
 - Arcane Melee
-- Eldritch Pact
+- Wernog, Rider's Chaplain
 - Blessing of Frost
 - Heidegger, Shinra Executive
-- Starlit Sanctum
 - Curse of Silence
 - Tales of the Ancestors
-- Loot, the Key to Everything
 - Lumbering Megasloth
-- Vedalken Shackles
-- Vicious Shadows
 - Reckless Crew
-- Karn, Silver Golem
 - Slobad, Iron Goblin
-- The Frightful Four
-- Rowan, Scholar of Sparks // Will, Scholar of Frost
 - Convergence of Dominion
 - Skanos Dragonheart
-- Orchard Warden
-- Grisly Spectacle
-- Beguiler of Wills
 - Mogg Infestation
-- Dovescape
 - Fresh Meat
-- Disciple of Griselbrand
-- Towering Gibbon
-- Dominating Vampire
-- Grey Host Reinforcements
-- Gauntlets of Light
 - Exquisite Archangel
 - Ziatora's Envoy
 - Lorcan, Warlock Collector
-- Monstrous Onslaught
 - Pia Nalaar, Chief Mechanic
-- Terravore
+- Arm-Mounted Anchor
 - From the Ashes
-- Cerebral Vortex
-- Celebrate the Harvest
-- Gutter Grime
 - Cosmos Charger
+- Whtz, the Bibliophile
 - Kaya, Orzhov Usurper
-- Monkey Cage
-- Inspired Sphinx
-- Consuming Vapors
 - Virtus's Maneuver
 - Font of Magic
-- Kydele, Chosen of Kruphix
 - Path of Bravery
 - Scholarship Sponsor
-- Cephalopod Sentry
 - Soulless One
 - Jirina Kudro
-- Age of Ultron
 - Spectral Arcanist
-- Descent of the Dragons
 - Priest of the Blessed Graf
-- Dauntless Dourbark
-- Melek, Reforged Researcher
 - Knight-Errant of Eos
 - Catalyst Stone
 - Band Together
-- Diregraf Rebirth
-- Treacherous Terrain
-- Severed Strands
-- Reckless One
 - Gnoll War Band
 - Ellyn Harbreeze, Busybody
 - Fade Away
-- Hew the Entwood
-- Tolarian Contempt
-- Dazzling Reflection
-- Sturmgeist
-- Rootwire Amalgam
-- Tribute to Hunger
 - Impact Resonance
 - Scythe Specter
 - Opalescence
 - Over the Top
-- Viashino Heretic
-- Hawkeye, Trick Shot
 - Duskmantle Seer
 - Delif's Cone
 - Moonshae Pixie // Pixie Dust
-- Porcuparrot
-- Uril, the Miststalker
 - Stitcher Geralf
 - Dragonkin Berserker
 - Gideon, Champion of Justice
 - Highcliff Felidar
 - No One Left Behind
 - Avenge
-- Study the Classics
 - Khalni Hydra
-- Tempest Djinn
 - Structural Assault
-- Triumphant Chomp
 - Lukka, Bound to Ruin
 - Battlefield Thaumaturge
-- King Solomon's Frogs
 - Reign of the Pit
-- Yavimaya Enchantress
 - General Tazri
-- Vhal, Candlekeep Researcher
-- Devout Invocation
-- Enigma Drake
 - Smelting Vat
-- Phthisis
-- Chimeric Mass
-- March of the Machines
 - Happily Ever After
-- Predator's Rapport
-- Niambi, Esteemed Speaker
-- Drove of Elves
 - Orca, Siege Demon
 - Zndrsplt's Judgment
-- Invasion of Kaladesh // Aetherwing, Golden-Scale Flagship
-- Sydri, Galvanic Genius
 - Regna's Sanction
-- Infernal Genesis
 - Waking the Trolls
-- Licia, Sanguine Tribune
 - Discerning Taste
-- Duggan, Private Detective
+- Nyxathid
 - Hurkyl, Master Wizard
-- Hurska Sweet-Tooth
-- Eriette, the Beguiler
-- Moira Brown, Guide Author
+- Geometric Nexus
 - Hollow One
-- Ancient Ooze
-- Daredevil, Fearless Fighter
 - First Family
-- Scourge of Skola Vale
-- Runeflare Trap
-- Witchstalker Frenzy
-- Delightful Discovery
 - Thunderscape Familiar
-- Bushmeat Poacher
-- Spellheart Chimera
 - Lady Loki, Agent of Chaos
 - Centaur Omenreader
 - High Sentinels of Arashin
-- Wing Storm
 - Solid Footing
-- Goblin Gaveleer
-- Flay Essence
+- Oppressive Rays
 - Synthesis Pod
 - Storm of Forms
 - Moonlight Bargain
-- Walker of the Wastes
 - Swans of Bryn Argoll
-- Deliver from Chaos
 - Glissa Sunseeker
-- Purity
-- Goma Fada Vanguard
-- Krovikan Mist
 - Geistlight Snare
-- Mindshrieker
 - Zenith Flare
-- Cloudkill
-- Hagra Diabolist
-- Ian the Reckless
-- Heedless One
-- Swampbenders
-- Zendikar Incarnate
-- Civic Saber
 - Perrie, the Pulverizer
 - Titania's Song
-- Sharpshooter Elf
-- Simulacrum
 - Spellwild Ouphe
-- Ride the Avalanche
 - Incite Rebellion
-- Join the Collective
 - Dimir Strandcatcher
+- Fiery Encore
 - Aisha of Sparks and Smoke
 - Graveyard Trespasser // Graveyard Glutton
 - Ghastly Demise
 - Magnigoth Treefolk
-- Orim's Thunder
 - All Suns' Dawn
 - Mirror Match
-- Diamond Valley
 - Blast of Genius
 - Mega Flare
-- Soul's Grace
 - Refuse // Cooperate
 - Loreseeker's Stone
 - Avatar of Fury
 - Chancellor of the Dross
-- Allosaurus Rider
 - Trench Gorger
-- Gleam of Authority
 - Exotic Pets
-- Assimilate the Wounded
-- Surrakar Spellblade
+- Angrath, Minotaur Pirate
 - Tibalt, the Fiend-Blooded
-- Tetsuo, Imperial Champion
-- Blessing of the Nephilim
 - Thought Sponge
-- Wheel of Torture
-- Overbeing of Myth
-- Tyranid Invasion
+- Oketra's Last Mercy
 - Takeno, Samurai General
-- Proper Burial
-- Springjack Shepherd
-- Immortus, Master of Eternity
-- Adipose Offspring
 - Hurkyl's Final Meditation
 - Korvold, Gleeful Glutton
-- Magnivore
 - Hour of Eternity
 - Freelance Muscle
 - Nahiri's Wrath
 - Nahiri, Storm of Stone
-- Beast of Burden
-- Death-Rattle Oni
 - Voracious Dragon
 - Thornscape Familiar
-- Overwhelming Intellect
+- Mind Bomb
 - The Caves of Androzani
-- Illumination
-- Faerie Swarm
-- Faith Healer
-- Multani, Maro-Sorcerer
-- Ruin Raider
-- Kagemaro, First to Suffer
-- Rhizome Lurcher
-- Kinsbaile Borderguard
-- Thunder Salvo
 - Rogues' Gallery
 - Pack Attack
 - Liberated Livestock
 - Roiling Terrain
-- Mystic Genesis
-- Nightmares and Daydreams
 - Stormwing Entity
-- March of Souls
-- Essence Backlash
 - Spoils of Evil
-- Search Warrant
-- Information Dealer
-- Reverse Damage
 - Brain in a Jar
 - Cruel Grimnarch
 - Restore Balance
 - The Weaver King
 - Celestial Judgment
 - Shared Trauma
-- Sudden Impact
 - Mana-Charged Dragon
-- Sumala Rumblers
-- Foul Renewal
 - Radiant, Archangel
 - Bounty of the Hunt
-- Primalcrux
 - Unleash the Inferno
 - Archery Training
-- Kinetic Augur
 - Tandem Takedown
-- Food Fight
-- Vraska, Regal Gorgon
 - Stampede Surfer
 - Seeds of Innocence
 - Dream Salvage
@@ -676,369 +354,195 @@ cards; a card stands under the last rule it needs, and within a rule the most pl
 - Starfleet Communicator
 - Quarantine Field
 - Revoke Demise
-- Nantuko Shrine
-- Animal Boneyard
-- Doomgape
 - Closing Statement
-- Soramaro, First to Dream
-- Bounteous Kirin
-- Toil // Trouble
-- Undergrowth Scavenger
 - Grim Contest
+- Colossal Clone Master
 - Vile Manifestation
 - Shai-Hulud
-- Moonrager's Slash
-- Death Mutation
-- Bala Ged Thief
-- Aether Mutation
-- Adamaro, First to Desire
+- Ayesha Tanaka, Armorer
 - Synchronized Eviction
-- Nephilim Epochal
-- Altar Golem
 - Soul of Emancipation
 - Ghostfire Blade
 - Lullmage's Domination
-- Toymaker
 - Woodcaller Automaton
 - Revival Experiment
 - Kaboom!
 - Xenic Poltergeist
 - Flesh // Blood
-- Treefolk Seedlings
-- Cabal Conditioning
 - Maga, Traitor to Mortals
-- Storm Seeker
-- Gaze of Adamaro
 - Elemental Resonance
 - Devour Flesh
 - Spawnbroker
 - Sphere of Annihilation
-- Undercity Upheaval
-- Horde of Boggarts
 - Balancing Act
 - Bribe Taker
-- Parting Thoughts
-- Myr Adapter
-- Wilderness Elemental
 - Priest of Yawgmoth
-- Kithkin Rabble
-- Death Watch
-- Freedom Fighter Recruit
-- Masumaro, First to Live
 - Eidolon of Obstruction
-- Goblin Tinkerer
 - Kaervek's Torch
-- Ironroot Warlord
 - Wire Surgeons
 - Oath of Lim-Dûl
-- Death's Approach
-- Bat Colony
-- Disturbing Conversion
-- Hankyu
-- Doubtless One
-- Induce Paranoia
-- Kiyomaro, First to Stand
+- Custodi Soulcaller
 - Laquatus's Creativity
+- Blue, Loyal Raptor
 - Vengeful Rebirth
-- The Mary Janes
-- Shriveling Rot
-- Laccolith Rig
 - Soul Separator
 - Spark Rupture
-- Enigmatic Incarnation
-- Worthy Cause
-- Weight of Spires
-- Aven Shrine
 - Charmed Pendant
-- Meglonoth
 - Maelstrom Muse
-- Mire's Toll
-- Maro
 - Own the Day
 - Master Symmetrist
-- Banewasp Affliction
-- Tribune of Rot
-- Reward the Faithful
-- Kolaghan Forerunners
 - Jagged Poppet
 - Dark Suspicions
-- Dead Reckoning
-- Crumble
 - Skullslither Worm
 - Hum of the Radix
 - Unified Strike
-- Morgue Burst
 - Dragon Man, Reformed Robot
 - Tundra Fumarole
-- Earthshaker Khenra
 - The Beacon of Kahless
-- Natural Balance
-- Tormented Thoughts
-- Johann's Stopgap
-- Specter of Mortality
-- Crusading Knight
-- Watchful Blisterzoa
+- Barrel Down Sokenzan
 - Final Punishment
-- Bind the Monster
-- Copperhoof Vorrac
 - Light from Within
-- Rotfeaster Maggot
-- Rackling
-- Descendant of Soramaro
 - Astral Confrontation
 - Rite of Ascension
-- Life Chisel
-- Graceblade Artisan
-- Hamlet Glutton
-- Magus of the Mind
-- Coiling Woodworm
 - Cinderslash Ravager
-- Hellhole Rats
-- Dakmor Sorceress
 - Alexander, Ship's Fool
 - Sanity Grinding
-- Territorial Maro
 - Kindle the Carnage
-- Agonizing Demise
-- Disciple of Phenax
-- Jaws of Stone
-- Embereth Skyblazer
-- Heal the Scars
 - Alabaster Leech
 - Angry Mob
-- Graceful Takedown
 - Gaze of Pain
-- Keldon Warlord
 - Gloom
 - Streetwise Negotiator
 - Sentinel
-- Accumulated Knowledge
-- Maraxus of Keld
-- Cyclops Gladiator
 - Chameleon Spirit
 - Naya Soulbeast
 - Obscura Ascendancy
 - High Seas
-- Gatherer of Graces
 - Balance of Power
-- Scourge of Geier Reach
 - Imminent Doom
 - Bladecoil Serpent
 - Torrent Sculptor // Flamethrower Sonata
-- Reclusive Artificer
 - Stand or Fall
-- Blazing Hope
+- Avatar of Hope
 - Hellfire
 - La Forge, Thoughtful as Ever
-- Ruination Rioter
-- Loxodon Punisher
 - Bioplasm
-- Nantuko Blightcutter
-- Revered Unicorn
-- Outrage Shaman
-- Heed the Mists
-- Slag Fiend
 - Kyren Toy
 - Heretic's Punishment
 - Animate Artifact
 - Shambling Swarm
 - Exert Influence
 - Old Man of the Sea
-- Primordial Ooze
-- Kheru Dreadmaw
+- Camouflage
 - Enemy of Enlightenment
-- Nameless One
-- Sins of the Father
 - Tobias, Doomed Conqueror
-- Builder's Bane
 - Stench of Evil
 - Warbringer
 - Whipkeeper
-- Laccolith Whelp
-- Volcanic Wind
 - Umbra Stalker
-- Mwonvuli Ooze
 - Bulwark
-- Manaforce Mace
 - Parallectric Feedback
-- Plague Rats
-- Heartlash Cinder
-- Catacomb Dragon
-- Pure Reflection
-- Gaea's Avenger
-- Flunk
+- Entropic Specter
 - Living Inferno
-- Karn's Touch
-- Dripping-Tongue Zubera
-- Marauding Knight
-- Steadfast Armasaur
-- Creature Bond
+- Cyclone
+- Corrosion
 - Glyph of Delusion
 - Sewer Crocodile
-- Cho-Arrim Alchemist
-- Monsoon
+- Power Leak
 - Avatar of Will
-- Commando Raid
 - Combo Attack
-- Flesh Allergy
+- Rock Hydra
 - Impelled Giant
 - Sirocco
-- Gargantuan Leech
 - Kaervek's Purge
-- Crowd of Cinders
-- Cognivore
 - Blademane Baku
-- Sylvan Yeti
 - Cragganwick Cremator
 - Sapphire Leech
 - Cinder Cloud
 - Irini Sengir
-- Vigorous Charge
-- Sima Yi, Wei Field Marshal
-- Planeswalker's Favor
 - Halfdane
-- Hit // Run
-- Living Armor
-- Volcanic Eruption
 - Malignant Growth
+- Keldon Battlewagon
 - Tidal Flats
 - Ruby Leech
+- Veiled Sentry
 - Riptide Mangler
-- Yavimaya Kavu
-- Exotic Curse
-- Aven Trailblazer
-- Aether Burst
-- Ember-Fist Zubera
 - Wall of Tombstones
-- Martyr's Cry
 - Eye of Yawgmoth
-- Soulsurge Elemental
 - Dichotomancy
-- Aysen Crusader
-- Rabid Wombat
-- Kavu Scout
-- Undead Servant
+- Farrel's Mantle
 - Errant Minion
-- Joven and Chandler
-- Timberpack Wolf
-- Cantivore
-- Strength of Unity
 - Mount Velus Manticore
 - Reverse Polarity
-- Typhoon
-- Planeswalker's Scorn
-- Magmatic Core
-- Bone Mask
 - Nimbus Champion
 - Andradite Leech
-- People of the Woods
-- Cephalid Shrine
-- Muscle Burst
-- Laccolith Titan
-- An-Havva Constable
 - Blazing Effigy
 - Rumbling Aftershocks
 - Superior Numbers
 - Derelor
 - Fiery Bombardment
-- Wayfaring Giant
-- Feast of Flesh
 - Ironclaw Curse
-- Cabal Shrine
-- Laccolith Warrior
-- Mogg Squad
 - Unerring Sling
 - Inquisition
 - Jade Leech
-- Laccolith Grunt
-- Nightstalker Engine
-- Flame Burst
-- Dwarven Shrine
-- Jovial Evil
 - Sound the Call
-- Kindle
+- Haunting Apparition
 - Cut the Tethers
 - Word of Blasting
-- Mind Burst
-- Kjeldoran War Cry
 
-Also needed by 44 cards that wait for a rule of their own too: Call Forth the Tempest; Lier, Disciple of the Drowned; The Chain Veil; Strong Back; Luxior, Giada's Gift; Shadowgrange Archfiend; Elturel Survivors; Olórin's Searing Light; Dream Devourer; Abomination of Llanowar; Fblthp, Lost on the Range; Gornog, the Red Reaper; Sewer Nemesis; Katilda, Dawnhart Martyr // Katilda's Rising Dawn; Valki, God of Lies // Tibalt, Cosmic Impostor; Nissa, Steward of Elements; Birth of the Imperium; Blaster Hulk; Razorfield Ripper; Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant; Curie, Emergent Intelligence; Myth Unbound; Tombstone Stairwell; Thrasta, Tempest's Roar; Niv-Mizzet, Guildpact; Scourge of the Skyclaves; Arm-Mounted Anchor; Whtz, the Bibliophile; Will Kenrith; Ashiok, Wicked Manipulator; Soundwave, Sonic Spy // Soundwave, Superior Captain; Vault 13: Dweller's Journey; Fires of Invention; Capricious Hellraiser; Majestic Myriarch; Soulgorger Orgg; Smoldering Stagecoach; Bell Borca, Spectral Sergeant; The Archimandrite; The Curse of Fenric; Hazezon Tamar; Bound // Determined; Gaea's Liege; Xeketh, Revenist Faithful
+Also needed by 25 cards that wait for a rule of their own too: Call Forth the Tempest; The Chain Veil; Strong Back; Shadowgrange Archfiend; Olórin's Searing Light; Dream Devourer; Sewer Nemesis; Katilda, Dawnhart Martyr // Katilda's Rising Dawn; Valki, God of Lies // Tibalt, Cosmic Impostor; Blaster Hulk; Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant; Curie, Emergent Intelligence; Tombstone Stairwell; Scourge of the Skyclaves; Will Kenrith; Fires of Invention; Capricious Hellraiser; Boneyard Mycodrax; Soulgorger Orgg; Smoldering Stagecoach; Demilich; Bell Borca, Spectral Sergeant; Hazezon Tamar; Gaea's Liege; Xeketh, Revenist Faithful
 
-## 2. Opponent chooses / divides piles: 208 cards (1160 so far)
+## 2. Opponent chooses / divides piles: 151 cards (631 so far)
 
-- Bloodletter of Aclazotz
-- Kediss, Emberclaw Familiar
 - Vorinclex, Monstrous Raider
 - Balefire Dragon
 - Pollywog Prodigy
 - Treasure Nabber
 - Tergrid, God of Fright // Tergrid's Lantern
 - Vorinclex, Voice of Hunger
-- Talion, the Kindly Lord
 - Deep Gnome Terramancer
 - Plargg and Nassari
 - Valgavoth, Harrower of Souls
 - Runic Armasaur
 - Harsh Mentor
 - Cunning Rhetoric
-- Tectonic Giant
-- See Double
-- Fiendish Duo
 - Skullwinder
 - Aboleth Spawn
-- Karmic Justice
-- Viridian Revel
+- Karazikar, the Eye Tyrant
 - Alms Collector
-- Mechanized Warfare
 - Lolth, Spider Queen
 - Captain N'ghathrod
-- Spiked Corridor // Torture Pit
-- Faramir, Prince of Ithilien
-- Sylvan Offering
-- Helm of the Ghastlord
+- Nelly Borca, Impulsive Accuser
 - Nicol Bolas, God-Pharaoh
+- Infesting Radroach
 - Rith, Liberated Primeval
-- Thaumatic Compass // Spires of Orazca
 - Vampire Socialite
 - Make an Example
 - The Watcher in the Water
-- Isengard Unleashed
 - Kalitas, Traitor of Ghet
 - Reidane, God of the Worthy // Valkmira, Protector's Shield
 - Legions to Ashes
-- Benevolent Offering
 - Tainted Remedy
-- Warkite Marauder
 - Plague Drone
-- Hylda of the Icy Crown
 - Territorial Hellkite
-- Fall of Cair Andros
-- Jace, Architect of Thought (with Amounts in more places)
 - Wizened Mentor
 - Intellectual Offering
 - Spelltwine
 - Dragonlord Kolaghan
 - Immolation Shaman
 - Tasigur, the Golden Fang
-- Jace's Phantasm
+- The Valeyard
+- Geth, Lord of the Vault
 - Arena
 - Grell Philosopher
-- Blackbloom Rogue // Blackbloom Bog
 - Ever-Watching Threshold
-- Relic Golem
 - Archfiend of Spite
-- Thieves' Guild Enforcer
-- Merfolk Windrobber
 - Compost
 - Avalanche of Sector 7 (with Amounts in more places)
 - Nephalia Academy
-- Evolutionary Escalation
 - Isolated Watchtower
 - Boreas Charger
-- Reality Smasher
 - Leyline of Combustion
-- Volcanic Offering
-- Soaring Thought-Thief
 - Crafty Cutpurse
 - Anya, Merciless Angel (with Amounts in more places)
 - Mana Web
@@ -1046,112 +550,86 @@ Also needed by 44 cards that wait for a rule of their own too: Call Forth the Te
 - Gahiji, Honored One
 - Dragon Turtle
 - Wilt-Leaf Liege
-- Thor, Asgard's Avenger
 - Cephalid Constable
+- The Master, Gallifrey's End
 - Fervent Mastery
 - Aegar, the Freezing Flame
 - Dawnbreak Reclaimer
 - Brilliant Ultimatum
-- Infernal Offering
-- Anticognition
-- Mordant Dragon
 - Jailbreak
 - Boneyard Parley
-- Nurgle's Conscription
 - Pain Magnification
 - Zevlor, Elturel Exile
 - Oath of Kaya
 - Psychic Surgery
-- Goblin Goliath (with Amounts in more places)
 - Whims of the Fates
 - Devastating Mastery
 - Do or Die
 - Anafenza, the Foremost
-- Nyxathid (with Amounts in more places)
 - Kosei, Penitent Warlord
 - Prince of Thralls
-- Swarm Shambler
 - Deputy of Detention
 - Lightning Phoenix
 - Cosi's Trickster
+- Callous Oppressor
 - Tahngarth, First Mate
 - Gather Specimens
-- Cuombajj Witches
 - U.S.S. Prometheus, Prototype
+- Fight or Flight
 - Lucius the Eternal
-- Sorcerous Spyglass
 - Satyr Firedancer
 - Blood Baron of Vizkopa
-- Survival Cache
 - Amulet of Safekeeping
 - Nihiloor (with Amounts in more places)
-- Glorious Enforcer
 - Death or Glory
-- Grim Feast
 - Tunnel Ignus
 - Bloodfeather Phoenix
 - Olinda the Oblivious
-- Invasion of Lorwyn // Winnowing Forces
 - The Madcap Jester
 - Void Attendant
 - Ruin Processor
 - Misinformation
-- Quiet Contemplation
 - Guul Draz Specter
 - Bend or Break
 - Cinderheart Giant
 - Sacred Ground
 - Raging River
-- Malicious Eclipse
-- Feudkiller's Verdict
 - Wake to Slaughter
-- Hostility
 - Unnatural Aggression
 - Timely Reinforcements
-- Guardian Seraph
 - Land Equilibrium
 - Powerleech
-- Magus of the Bridge
 - Library of Lat-Nam
 - Talon of Pain
-- Murmurs from Beyond
 - Mind Carver
 - Split the Spoils
 - Obstinate Baloth
 - Grime Gorger
 - Teferi's Response
 - Ajani's Last Stand
-- Wormfang Crab
 - Loxodon Smiter
 - Bargaining Table
-- Tenured Oilcaster
 - Wasteland Strangler
-- False Orders
 - Oracle of Dust
 - Landscaper Colos
 - Ulamog's Reclaimer
-- Animal Magnetism
 - Fatal Lore
-- Skirk Commando
 - Mind Raker
 - Skulking Killer
 - Echo Chamber
-- Protection of the Hekma
 - Murk Strider
 - Magus of the Arena
 - Circle of Confinement
 - Sanctimony
 - T'Pring, Never Parted
-- Entropic Specter (with Amounts in more places)
 - Cryptic Cruiser
-- Skyshroud War Beast (with Amounts in more places)
 - Legion's End
 - Dunerider Outlaw
 - Canker Abomination
 - Benthic Explorers
 - Misfortune
-- Mausoleum Turnkey
 - Guerrilla Tactics
+- Spoils of War
 - Pure Intentions
 - Psychic Purge
 - Dodecapod
@@ -1161,23 +639,16 @@ Also needed by 44 cards that wait for a rule of their own too: Call Forth the Te
 - Scab-Clan Giant
 - Spiritual Focus
 - Escaped Shapeshifter
-- Nimana Skitter-Sneak
 - Rekindled Flame
-- Lost Order of Jarkeld (with Amounts in more places)
-- Pallimud (with Amounts in more places)
 - Mangara's Blessing
 - Quagnoth
-- Snapping Thragg
 - Sand Golem
-- Lurking Skirge
 - Discordant Spirit
 - Warden of the Beyond
-- Haunting Apparition (with Amounts in more places)
-- Ivory Guardians
 
-Also needed by 10 cards that wait for a rule of their own too: Sauron, Lord of the Rings; Orvar, the All-Form; Undead Alchemist; Mila, Crafty Companion // Lukka, Wayward Bonder; Fated Clash; Triarch Stalker; Patron of the Nezumi; Beckoning Will-o'-Wisp; Cursed Rack; Booby Trap
+Also needed by 7 cards that wait for a rule of their own too: Sauron, Lord of the Rings; Orvar, the All-Form; Undead Alchemist; Mila, Crafty Companion // Lukka, Wayward Bonder; Fated Clash; Patron of the Nezumi; Booby Trap
 
-## 3. Face-down cards (disguise, megamorph, cloak, manifest): 197 cards (1357 so far)
+## 3. Face-down cards (disguise, megamorph, cloak, manifest): 97 cards (728 so far)
 
 - Reality Shift
 - Ugin, the Ineffable
@@ -1185,49 +656,32 @@ Also needed by 10 cards that wait for a rule of their own too: Sauron, Lord of t
 - Praetor's Grasp
 - Rev, Tithe Extractor
 - Yedora, Grave Gardener
-- Decadent Dragon // Expensive Taste
-- Hooded Hydra (with Amounts in more places)
 - Orochi Soul-Reaver
 - Scroll of Fate
-- Siphon Insight
-- Bayek of Siwa
 - Ugin's Mastery
-- Outrageous Robbery
 - Sauron's Ransom
 - Cyber Conversion
-- Gudul Lurker
 - Edward Kenway
 - Ixhel, Scion of Atraxa
 - Cybership
 - Whisperwood Elemental
-- Trail of Mystery
 - Blightwing Bandit
 - Zimone, Mystery Unraveler
-- Hunted Bonebrute
 - Dream-Thief's Bandana
 - Unexplained Absence
 - Hostile Negotiations
 - Gift of Doom
-- Den Protector
-- Arno Dorian
 - Primordial Mist
-- Ainok Survivalist
 - Deathmist Raptor
 - Vesuvan Shapeshifter
-- Aveline de Grandpré
-- Branch of Vitu-Ghazi
 - Predators' Hour
 - Ixidron
 - The Cyber-Controller
 - Kheru Spellsnatcher
 - Gonti, Canny Acquisitor (with Amounts in more places)
 - Experiment Twelve
-- Stratus Dancer
-- Vannifar, Evolved Enigma
-- Temur War Shaman
 - Printlifter Ooze
 - Omarthis, Ghostfire Initiate
-- Etrata, Deadly Fugitive
 - Ethereal Valkyrie
 - Panoptic Projektor
 - The Foretold Soldier
@@ -1235,899 +689,175 @@ Also needed by 10 cards that wait for a rule of their own too: Sauron, Lord of t
 - Become Anonymous
 - Scarlet Witch, Chaotic Avenger
 - Boltbender
-- Brine Elemental
 - Glitch Interpreter
 - Kadena's Silencer
-- Hide in Plain Sight
+- Petty Larceny
 - Apple of Eden, Isu Relic
-- Essence of Antiquity
-- Ixidor, Reality Sculptor
 - Ghastly Conscription
-- Obscuring Aether
 - Intet, the Dreamer
-- Flourishing Bloom-Kin
+- Jacob Hauken, Inspector // Hauken's Insight
 - Ashcloud Phoenix
-- Pyrotechnic Performer
-- Yarus, Roar of the Old Gods
-- Salt Road Ambushers
 - Atris, Oracle of Half-Truths
-- Nervous Gardener
-- Kadena, Slinking Sorcerer
 - Arbiter of the Ideal
 - Spy Network
 - Showstopping Surprise
 - Inverter of Truth
-- Ruthless Ripper
 - Triumph of Saint Katherine
-- Mischievous Quanar
-- Dream Chisel
 - Parallel Thoughts (with Opponent chooses / divides piles)
 - Extract Power
-- Exit Specialist
 - Fortune's Favor
-- Greenbelt Radical
 - Klaw, Master of Sound
 - Timebender
 - Cryptic Pursuit
-- Unyielding Gatekeeper
 - Veiled Ascension
-- Hidden Dragonslayer
-- Vengeful Creeper
-- Expose the Culprit
 - The Celestial Toymaker (with Opponent chooses / divides piles)
 - Kaust, Eyes of the Glade
-- True Identity
-- Aven Sunstriker
 - Proteus Machine
 - Expert-Level Safe
-- Dragon's Eye Savants
 - Wall of Mourning
-- Temur Charger
-- Mistway Spy
 - Cloudform
 - Jeskai Infiltrator
 - Lens of Clarity
-- Fugitive Codebreaker
+- Induced Amnesia
 - Weaver of Lies
 - Primal Whisperer
-- Fathom Seer
 - Write into Being
 - Phyrexian Portal
-- Karlov Watchdog
-- Tribal Forcemage
 - Lightform
 - Sash and Waistcoat, Unmen
-- Riftburst Hellion
-- Forum Familiar
-- Bubble Smuggler
-- Belltoll Dragon
-- Master of the Veil
-- Skirk Alarmist
-- Acid-Spewer Dragon
-- Concealed Weapon
-- Sanguine Savior
-- Basilica Stalker
-- Crowd-Control Warden
-- Tin Street Gossip
-- Herdchaser Dragon
-- Wall of Deceit
-- Silumgar Spell-Eater
-- Bolrac-Clan Basher
-- Backslide
-- Ire Shaman
-- Dog Walker
-- Culvert Ambusher
-- Faerie Snoop
+- Tezzeret, Cruel Machinist
 - Qarsi Deceiver
-- Rakish Scoundrel
-- Marang River Skeleton
 - Moonring Mirror
-- Shieldhide Dragon
 - Arashin War Beast
 - Revealing Wind
-- Undercover Crocodelf
-- Stormwing Dragon
-- Granite Witness
 - Keeper of the Lens
 - Illusionary Mask
-- Alley Assailant
 - Ignorant Bliss
-- Monastery Loremaster
-- Horde Ambusher
-- Gadget Technician
-- Aerie Bowmasters
 - Rageform
-- Guardian Shield-Bearer
-- Offender at Large
-- Ethereal Ambush
-- Kolaghan Stormsinger
 - Three Wishes
 - Suppress
 - Aquamorph Entity
-- Segmented Krotiq
 - Dermoplasm
-- Skittish Valesk
-- Nightdrinker Moroii
-- Shaper Parasite
-- Dirgur Nemesis
-- Museum Nightwatch
-- Lumbering Laundry
-- Shady Informant
-- Atarka Efreet
+- Shorecrasher Elemental
 - Maelstrom Djinn
-- Stormcrag Elemental
-- Defenestrated Phantom
-- Watcher of the Roost
-- Gathan Raiders
-- Marsh Hulk
-- Ojutai Interceptor
 - Agent of Acquisitions
-- Misthoof Kirin
-- Skirk Volcanist
 - Whispergear Sneak
-- Zombie Cutthroat
-- Raven Guild Initiate
 - Archdemon of Paliano
-- Unstable Hulk
-- Putrid Raptor
-- Break Open
 - Aven Soulgazer
-- Sandstorm Charger
 - Exiled Doomsayer
 - Illusionary Informant
 - Smoke Teller
 
-Also needed by 7 cards that wait for a rule of their own too: Asmodeus the Archfiend; Death in Heaven; Missy; Pyxis of Pandemonium; Flamewar, Brash Veteran // Flamewar, Streetwise Operative; Jester's Scepter; Grimoire Thief
+Also needed by 9 cards that wait for a rule of their own too: Asmodeus the Archfiend; Death in Heaven; Missy; Pyxis of Pandemonium; Flamewar, Brash Veteran // Flamewar, Streetwise Operative; Bottled Cloister; Jester's Scepter; Grimoire Thief; Bane Alley Broker
 
-## 4. Damage prevention shields ("prevent the next N", "prevent all damage"): 183 cards (1540 so far)
+## 4. "Sacrifice it unless you..." / unless payments: 82 cards (810 so far)
 
-- Mutational Advantage
-- Surge of Salvation
-- Eiganjo Castle
-- Kor Haven
-- Pack Leader
-- Dromoka's Command
-- Ethereal Haze
-- Gideon, Ally of Zendikar
-- Haze Frog
-- Kurbis, Harvest Celebrant
-- Terrifying Presence
-- Bandage
-- Chant of Vitu-Ghazi
-- Repel the Abominable
-- Consulate Surveillance
-- Djeru's Resolve
-- Barbed Wire
-- Thwart the Enemy
-- Avacyn, Guardian Angel
-- Gideon, Martial Paragon
-- Barrenton Medic
-- Boros Fury-Shield
-- Temporal Isolation
-- Rith's Charm
-- Hallow
-- Candletrap
-- Harvestguard Alseids
-- Prahv, Spires of Order
-- Squee's Toy
-- Acolyte's Reward
-- Divine Deflection
-- Palliation Accord
-- Remedy
-- Hunter's Ambush
-- Healing Salve
-- Oasis
-- Pay No Heed
-- Shieldmage Advocate
-- D'Avenant Healer
-- Inspire Awe
-- Serene Sunset
-- Gossamer Chains
-- Pollen Remedy
-- Frontline Strategist
-- Kitsune Healer
-- Alabaster Potion
-- Defang
-- Abuna's Chant
-- Healing Grace
-- Heal
-- Embolden
-- Divine Light
-- Burrenton Forge-Tender
-- Battlefield Medic
-- Soul Parry
-- Atalya, Samite Master
-- Ajani's Aid
-- Enshrouding Mist
-- Scarecrow
-- Festival of the Guildpact
-- Abuna Acolyte
-- Master Apothecary
-- Dawnfluke
-- Protective Sphere
-- Vengeful Archon
-- Auriok Replica
-- Alabaster Wall
-- Jhessian Balmgiver
-- Chameleon Blur
-- Orim, Samite Healer
-- Reinforced Bulwark
-- Field Surgeon
-- Split-Tail Miko
-- Candles' Glow
-- Ursine Fylgja
-- Horn of Deafening
-- Al-abara's Carpet
-- Hold at Bay
-- Falling Timber
-- Kitsune Palliator
-- Scars of the Veteran
-- Shieldmage Elder
-- Trained Pronghorn
-- Mourner's Shield
-- Healing Leaves
-- Test of Faith
-- Anoint
-- Serra's Hymn
-- Restrain
-- Benevolent Ancestor
-- Rock Hydra (with Amounts in more places)
-- Troubled Healer
-- Resistance Fighter
-- Inquisitor's Snare
-- Muzzle
-- Caregiver
-- Aurora Eidolon
-- Fend Off
-- Demonic Torment
-- Benalish Missionary
-- Martyrs' Tomb
-- Lady Evangela
-- Decorated Griffin
-- Lithomancer's Focus
-- Samite Archer
-- Amulet of Kroog
-- Security Blockade
-- Ethereal Champion
-- Telekinesis
-- Loxodon Anchorite
-- Samite Healer
-- Radiant Kavu
-- Goblin Legionnaire
-- Warning
-- Leap of Faith
-- Redeem
-- Master Healer
-- Chain of Silence
-- Aven Redeemer
-- Kithkin Healer
-- Luminesce
-- Hallowed Healer
-- Temper
-- Wellgabber Apothecary
-- Clergy en-Vec
-- Ivory Charm
-- Refraction Trap
-- Sewers of Estark
-- Orim's Cure
-- Swift Maneuver
-- Mending Hands
-- Healer's Headdress
-- Hypochondria
-- Stand // Deliver
-- Fylgja
-- Samite Sanctuary
-- Withstand
-- Panacea
-- Flowering Field
-- Godtoucher
-- Kei Takahashi
-- Samite Censer-Bearer
-- Sanctum Custodian
-- Samite Pilgrim
-- Guardian Angel
-- Recuperate
-- Shield of the Ages
-- Sacred Boon
-- Combat Medic
-- Femeref Healer
-- Rakalite
-- Balm of Restoration
-- Shieldmate's Blessing
-- Sunfire Balm
-- Wojek Apothecary
-- Safeguard
-- Esper Battlemage
-- Serra Paladin
-- Argivian Blacksmith
-- Daru Healer
-- Kry Shield
-- Militant Monk
-- Subdue
-- Pearl Shard
-- Hot Springs
-- Defender en-Vec
-- Conservator
-- Samite Alchemist
-- Necra Disciple
-- Ignoble Soldier
-- Orim's Touch
-- Elvish Healer
-- Treefolk Healer
-- Noble Vestige
-- Goblin Furrier
-- Ordruun Commando
-- Soldevi Heretic
-- Stonewise Fortifier
-- Raka Disciple
-- Revered Elder
-- Heroism
-- Loafing Giant
-- Indentured Oaf
-
-Also needed by 3 cards that wait for a rule of their own too: Angel of Salvation; Rasputin Dreamweaver; Wandering Mage
-
-## 5. "Sacrifice it unless you..." / unless payments: 182 cards (1722 so far)
-
-- Propaganda
-- Ghostly Prison
-- Sphere of Safety
-- The Gitrog Monster
 - Tainted Pact
-- Windborn Muse
 - Norn's Annex
-- Archangel of Tithes
-- Temple of the Dragon Queen
-- Baird, Steward of Argive
-- Athreos, God of Passage
-- Thirst for Discovery
-- Nils, Discipline Enforcer (with Amounts in more places)
-- Unsettled Mariner
+- Nils, Discipline Enforcer
 - Indulgent Tormentor
-- Spell Stutter
-- Diffusion Sliver
-- Compulsive Research
 - Tromokratis
 - Arvinox, the Mind Flail (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Karoo
-- Coral Atoll
+- Sauron, the Necromancer
 - Killing Wave
-- Onakke Oathkeeper
-- Jungle Basin
 - Whirlwind Denial
-- Collective Restraint
 - Thassa's Intervention
-- Archon of Absolution
 - Galactus, Devourer of Worlds
-- Quickling
 - Tithe Taker
 - Demanding Dragon
 - Tainted Indulgence
-- Dormant Volcano
-- Crosis's Catacombs
 - Phyrexian Dreadnought
-- Dromar's Cavern
 - Sivitri, Dragon Master
-- Rith's Grove
 - Chancellor of the Annex
-- Frost Titan
-- Dwarven Scorcher
 - Enchanter's Bane
-- Everglades
-- Treva's Ruins
+- Reality Smasher
 - Wonderscape Sage
-- Darigaaz's Caldera
 - Read the Runes
-- Custody Battle
 - War Cadence
-- Fortified Beachhead
-- Rhystic Tutor
 - Suppression Field
-- Practical Research
-- Decoy Gambit
-- Faerie Impostor
-- Blood Funnel
 - Breathstealer's Crypt
-- Apocalypse Demon
 - Damping Matrix
 - War Tax
-- Oppressive Rays (with Amounts in more places)
-- Forbidding Spirit
 - Bound in Gold
-- Steamcore Scholar
+- Become the Pilot
 - Lim-Dûl's Hex
-- Blazing Salvo
-- Molten Influence
 - Crimson Honor Guard
 - Skullcage
-- Dwarven Driller
-- Tragic Lesson
-- Anointed Peacekeeper (with Opponent chooses / divides piles)
+- Arboria
+- Anointed Peacekeeper
 - Torment of Venom
-- Chisei, Heart of Oceans
 - Awesome Presence
-- Bellowing Mauler
-- Withercrown
 - Grip of Amnesia
-- Sacred Mesa
-- Cosmic Larva
-- Divert
+- In the Eye of Chaos
 - Furnace Punisher
-- Magmatic Sprinter
 - Cowed by Wisdom
-- Thrull Wizard
-- Glint Hawk
 - Katara, Seeking Revenge
 - Steel Exemplar
-- Wrench Mind
 - Cleansing
-- Brainwash
 - Remorseless Punishment
 - Urza's Tome
-- Lava Blister
 - Sword-Point Diplomacy
-- Polygraph Orb
 - Aether Rift
 - Flooded Woodlands
 - Wormfang Drake
-- Minion of Leshrac
 - Shuriken
-- Anurid Scavenger
 - Tariff
-- Seizures
-- Hecatomb
 - Timeline Inquiry
-- Mundungu
 - Tresserhorn's Lord, Returned
-- Avatar of Discord
-- Ogre Marauder
 - Demonic Hordes
-- Unnatural Hunger
 - Antagonism
-- Plague Fiend
-- Essence Vortex
 - Pipsqueak, Rebel Strongarm
-- Essence Leak
 - Rhystic Lightning
-- Cyclone
-- Scythe Tiger
 - Soul Strings
 - Hipparion
 - Harvest Wurm
 - Reclamation
-- Endless Wurm
+- Erosion
 - Insubordination
+- Heat Wave
 - Glass Asp
-- Drake Familiar
-- Tyrannize
-- Scarwood Bandits
-- Psychic Allergy
-- Icy Prison
-- Barrow Ghoul
 - Rune Snag
-- Balduvian Horde
-- Vapor Snare
 - Dead Ringers
-- Skullscorch
-- Wild Might
+- Curse Artifact
 - Nafs Asp
-- Rhystic Syphon
-- Living Tsunami
-- Vectis Dominator
+- Barbarian Bully
 - Giant Albatross
 - Rhystic Shield
-- Nakaya Shade
-- Thing from the Deep
-- Soul Charmer
-- Reckless Cohort
-- Junk Golem
-- Rogue Elephant
-- Minotaur Explorer
-- Disruption Aura
+- Carrion Wurm
+- Cephalid Shrine
 - Tainted Specter
-- Bull Elephant
-- Bog Elemental
-- Phantasmal Sphere
-- Elder Spawn
-- Primeval Force
 - Erg Raiders
 - Goblin Flotilla
-- Pillaging Horde
-- Marauding Maulhorn
 - Quenchable Fire
-- Rathi Dragon
-- Rotting Giant
-- Lithophage
 - Heroic Defiance
-- Waterspout Djinn
-- Mold Demon
-- Vulshok War Boar
 - Hotheaded Giant
-- Plant Elemental
-- Fettergeist
-- Treacherous Vampire
 - Graxiplon
-- Extravagant Spirit
 - Ogre Enforcer
-- Megatherium
 - Lurker
 
-Also needed by 5 cards that wait for a rule of their own too: Become the Pilot; Jokulmorder; Circling Vultures; Deep Spawn; Gurzigost
-
-## 6. Reveal until / reveal top card and act on it: 163 cards (1885 so far)
-
-- Abundance
-- Wild Magic Surge
-- Selvala, Explorer Returned
-- Descendants' Path
-- Hermit Druid
-- Kindred Summons
-- Gishath, Sun's Avatar
-- Lurking Predators
-- Songbirds' Blessing
-- Counterbalance
-- Karumonix, the Rat King
-- Rashmi, Eternities Crafter
-- Metalworker
-- Old Stickfingers
-- Doors of Durin
-- Omnath, Locus of All
-- Proteus Staff
-- Mind Grind
-- Elven Farsight
-- Green Sun's Twilight
-- Sméagol, Helpful Guide
-- Ajani, Sleeper Agent
-- The Ring Goes South
-- Keranos, God of Storms
-- Sin Prodder
-- Polymorph
-- Yennett, Cryptic Sovereign
-- Matter Reshaper
-- Sorin the Mirthless
-- Synthetic Destiny
-- Neera, Wild Mage
-- Mass Polymorph
-- Hei Bai, Forest Guardian
-- Nessian Wanderer
-- Atemsis, All-Seeing
-- Quandrix Apprentice
-- Trepanation Blade
-- Harper Recruiter
-- Transmogrify
-- Kethek, Crucible Goliath
-- Mind Funeral
-- Aspiring Champion
-- Baneful Omen
-- Vesuvan Drifter
-- Unexpected Results
-- Deceiver of Form
-- Depala, Pilot Exemplar
-- Goblin Charbelcher
-- Mirko Vosk, Mind Drinker
-- Druidic Satchel
-- Phabine, Boss's Confidant
-- Jhoira, Weatherlight Corsair
-- Retraced Image
-- Director Nick Fury
-- Aid from the Cowl
-- Gate to the Aether
-- Manabond
-- Dakra Mystic
-- Momir Vig, Simic Visionary
-- Guided Passage
-- Epiphany at the Drownyard
-- Balustrade Spy
-- Gandalf, Westward Voyager
-- Thunderous Debut
-- Undercity Informer
-- Nightshade Assassin
-- Fireflux Squad
-- Lead the Stampede
-- Interpret the Signs
-- Gamekeeper
-- Sifter Wurm
-- Kellan, Daring Traveler // Journey On
-- Shifting Shadow
-- Dreamshaper Shaman
-- Haunting Imitation
-- Forging the Anchor
-- Track Down
-- Treasure Hunt
-- Truth or Tale
-- Armored Kincaller
-- Nascent Metamorph
-- Commander Spock
-- Nissa's Revelation
-- Riddle of Lightning
-- Hans Eriksson
-- Scent of Ivy
-- Invasion of the Giants (with Amounts in more places)
-- Gift of Perfection
-- Rofellos's Gift
-- Djinn of Wishes
-- Priest of the Wakening Sun
-- Telemin Performance
-- Destroy the Evidence
-- Guild Feud
-- Calibrated Blast
-- Bloodline Shaman
-- Rousing of Souls
-- Lost in the Woods
-- Thicket Elemental
-- Riptide Shapeshifter
-- Glint Raker
-- Rowen
-- Llanowar Empath
-- Pavel Chekov, First Posting
-- Clear the Land
-- Blessed Reincarnation
-- Foster
-- Break Out
-- Countryside Crusher
-- Ambassador K'Ehleyr
-- Call of the Wild
-- Silhana Wayfinder
-- Avenging Druid
-- Skirk Drill Sergeant
-- Overgrown Pest
-- Gift of the Gargantuan
-- Swindler's Scheme
-- Selvala's Charge
-- Cerebral Eruption
-- Temporal Aperture
-- Primitive Etchings
-- Uncovered Clues
-- Judge Unworthy
-- Amplifire
-- Bamboozle
-- Selvala's Enforcer
-- Erratic Explosion
-- Scent of Brine
-- Zoologist
-- B'Elanna Torres, Scrapper
-- Sacellum Godspeaker
-- Brine Seer
-- Shapeshifter's Marrow
-- Spellshift
-- Game Preserve
-- Woodvine Elemental
-- Explosive Revelation
-- Fathom Trawl
-- Scent of Jasmine
-- Hedron Alignment
-- Rakdos Augermage
-- Prophecy
-- Killer Instinct
-- Thought Dissector
-- Candles of Leng
-- Assembly Hall
-- Sacred Guide
-- Aven Windreader
-- Scent of Nightshade
-- Impromptu Raid
-- Hired Torturer
-- Stormchaser Chimera
-- Erratic Mutation
-- Scent of Cinder
-- Goblin Machinist
-- Phosphorescent Feast
-- Balshan Beguiler
-- Cinder Seer
-- Jasmine Seer
-- Paroxysm
-- Nightshade Seer
-- Ivy Seer
-- Putrid Cyclops
-
-Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
-
-## 7. Cast/play from graveyard, exile, library: 155 cards (2040 so far)
-
-- Rishkar's Expertise
-- Emergence Zone
-- Gravecrawler
-- Borne Upon a Wind
-- Alchemist's Refuge
-- Electrodominance
-- Exploration Broodship
-- Case of the Locked Hothouse
-- Sunbird's Invocation
-- Crystal Skull, Isu Spyglass
-- One with the Multiverse
-- Everybody Lives!
-- Squee, the Immortal
-- The Indomitable
-- The Immortal Sun
-- Mind's Dilation
-- Folio of Fancies (with Amounts in more places)
-- Summer Bloom
-- Rivaz of the Claw
-- Thundermane Dragon
-- Kess, Dissident Mage
-- Geode Golem
-- Ignite the Future
-- Neyali, Suns' Vanguard
-- Fortune Teller's Talent
-- Baral's Expertise
-- Evendo Brushrazer
-- Gisa and Geralf
-- Titania, Nature's Force
-- Chandra, Hope's Beacon
-- Tasha, the Witch Queen (with Amounts in more places)
-- Rundvelt Hordemaster
-- Assemble the Players
-- Theater of Horrors
-- Sword of Once and Future
-- Kellan, the Kid
-- Angel of Jubilation
-- Gale, Waterdeep Prodigy
-- Anvil of Bogardan
-- Danitha, New Benalia's Light
-- Press the Enemy
-- Nahiri, Forged in Fury
-- Yasharn, Implacable Earth
-- Raul, Trouble Shooter
-- Verge Rangers
-- Fevered Suspicion
-- Finale of Promise
-- Kaya the Inexorable
-- Intrepid Paleontologist
-- Perception Bobblehead
-- Horde of Notions
-- Kagha, Shadow Archdruid
-- Dosan the Falling Leaf
-- Eruth, Tormented Prophet
-- Hurl Through Hell
-- Epic Experiment
-- Chandra, Dressed to Kill
-- Chaos Channeler
-- Great Intelligence's Plan
-- Sram's Expertise
-- Elsha of the Infinite
-- Kari Zev's Expertise
-- Falco Spara, Pactweaver
-- Haakon, Stromgald Scourge
-- Zask, Skittering Swarmlord
-- Leonin Arbiter
-- Winding Canyons
-- Demonic Embrace
-- Ranger Class
-- Chiss-Goria, Forge Tyrant
-- Final-Word Phantom
-- Ashes of the Abhorrent
-- Diviner of Mist
-- Radha, Heart of Keld
-- Yahenni's Expertise
-- Kiora, Sovereign of the Deep
-- Sorcerous Squall
-- Model of Unity
-- Nightveil Specter
-- Complete the Circuit
-- Edgar, Master Machinist
-- Jaya Ballard
-- Journey of Discovery
-- Calamity's Wake
-- Reinterpret
-- Herald of Amity
-- Galvanic Relay
-- Maralen of the Mornsong
-- Skullcrack
-- Talent of the Telepath (with Reveal until / reveal top card and act on it)
-- Brazen Cannonade
-- Oskar, Rubbish Reclaimer (with Amounts in more places)
-- Karador, Ghost Chieftain
-- Jacob Hauken, Inspector // Hauken's Insight (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Guile
-- Mindclaw Shaman
-- Price of Knowledge (with Amounts in more places)
-- Panglacial Wurm
-- Cemetery Illuminator
-- Johann, Apprentice Sorcerer
-- City of Solitude
-- Mezzio Mugger
-- Karn's Sylex
-- Izzet Chemister
-- Jeleva, Nephalia's Scourge
-- Epistolary Librarian
-- Gandalf, Party Guest
-- Jace's Mindseeker
-- Upwelling
-- Wizened Snitches
-- Defend the Hearth
-- Commencement of Festivities
-- Flotsam // Jetsam
-- Vision, Spectral Synthezoid
-- Precognition Field
-- Whispersteel Dagger
-- Call In a Professional
-- Qasali Ambusher
-- Spelljack
-- Kheru Mind-Eater (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Skyway Robber
-- Maestros Ascendancy
-- Muse Vortex
-- Hedonist's Trove
-- Patrician's Scorn
-- Mana Maze
-- Kaho, Minamo Historian
-- Cherished Hatchling
-- Mindlock Orb
-- Shadow of Doubt
-- Cmdr. Troi, Outgoing Empath
-- Helbrute
-- Boros Strike-Captain
-- Wandering Eye
-- Saprazzan Legate
-- Victor Mancha, Runaway
-- Lieutenant Nyota Uhura
-- Shell of the Last Kappa
-- Meeting of the Five
-- Kylox's Voltstrider
-- Pick Up the Pace
-- Rootwater Shaman
-- Rona, Disciple of Gix
-- Deepwood Legate
-- Twinning Glass
-- Goblin Researcher
-- Cornered Market
-- Kyren Legate
-- Cho-Arrim Legate
-- Foul Emissary
-- Territorial Dispute (with "Sacrifice it unless you..." / unless payments)
-- Rushwood Legate
-- Elkin Bottle
-- Stabilizer
-- Hungering Yeti
-
-Also needed by 8 cards that wait for a rule of their own too: Soulless Jailer; Solemnity; The Blue Spirit; Weathered Runestone; The Temporal Anchor; Rod of Absorption; Worms of the Earth; Case of the Lost Witness
-
-## 8. Search for unusual cards: 136 cards (2176 so far)
+## 5. Search for unusual cards: 82 cards (892 so far)
 
 - Myriad Landscape
-- Worldly Tutor
-- Gamble
-- Archdruid's Charm
-- Riveteers Overlook
-- Imperial Recruiter
 - Eldritch Evolution
 - Tempt with Discovery
 - Sword of Hearth and Home
-- Field of Ruin
-- Cabaretti Courtyard
 - Aven Mindcensor
-- Maestros Theater
-- Brokers Hideout
-- Gifts Ungiven
 - Moonsilver Key
-- Obscura Storefront
 - Scheming Symmetry
-- Claim Jumper
-- Intuition
 - Ringsight
 - Protean Hulk
 - Scholar of New Horizons
-- Final Parting
 - Tiamat
-- Fertilid
-- Goblin Recruiter
 - Nissa's Pilgrimage
 - Transmute Artifact
 - Stonehewer Giant
-- Realms Uncharted
 - Burning-Rune Demon
 - Long-Term Plans
 - Loyal Inventor
-- Jarad's Orders
 - Scion of the Ur-Dragon
 - Pattern of Rebirth
-- Congregation at Dawn
-- Conflux
-- Threats Undetected
-- Diabolic Revelation
 - Rushed Rebirth
 - Tithe
-- Dwarven Recruiter
 - Curse of Misfortunes
 - Increasing Ambition
 - Sphinx Ambassador
@@ -2135,356 +865,374 @@ Also needed by 8 cards that wait for a rule of their own too: Soulless Jailer; S
 - Signal the Clans
 - Sovereigns of Lost Alara
 - Wild Pair
-- Life's Finale
 - Insidious Dreams
-- Avatar of Growth (with Amounts in more places)
 - Quiet Speculation
 - Stoic Farmer
-- Ecological Appreciation
 - Bitterheart Witch
 - Chandra, Heart of Fire
 - Verdant Mastery
-- Jester's Cap
 - Firemind's Foresight
+- Knowledge Exploitation
 - Reclaim the Wastes
 - Mwonvuli Beast Tracker
-- Surgical Extraction
 - Nazahn, Revered Bladesmith
-- Fertilid's Favor
-- Spoils of Victory
 - Uncage the Menagerie
-- Demonic Bargain
 - Nissa's Triumph
 - Renowned Weaponsmith
-- Extract
 - Auditore Ambush
 - The Five Doctors
 - Myr Incubator
 - Arachnus Spinner
-- Sadistic Sacrament
 - Shaun & Rebecca, Agents
 - Wild Research
-- Peregrination
+- Quest for the Holy Relic
 - Auratouched Mage
-- Infernal Tutor (with Reveal until / reveal top card and act on it)
 - Rootless Yew
-- Fork in the Road
 - Slimefoot's Survey
-- Gem of Becoming
+- Disciple of Deceit
+- Grozoth
 - Test of Talents
-- Scouting Trek
-- Shard Convergence
-- Rootwater Thief
 - Captain Kirk, Boldly Going
 - Boonweaver Giant
 - Doubling Chant
 - Verdant Succession
 - Grinning Totem
 - Hide // Seek
-- Extirpate
 - Nightmare Incursion
-- Denying Wind
-- Supreme Inquisitor
 - Bogbrew Witch
 - Sun-Blessed Mount
 - Runed Crown
 - Mishra, Artificer Prodigy
-- The End
 - Ruin in Their Wake
-- Calmwater Mentor
-- Agency Outfitter
-- Eradicate
 - Pack Hunt
 - Mask of the Mimic
 - Invasive Surgery
 - Hela, Mistress of Darkness // Dark Tutor
-- Splinter
 - Tallowisp
 - Verdant Crescendo
-- Cranial Extraction
 - Hiveheart Shaman
-- Slaughter Games
-- Counterbore
 - Nissa's Encouragement
-- Gaea's Balance
-- Memoricide
 - Pattern Matcher
 - Mimeofacture
-- Stain the Mind
 - Bifurcate
-- Crumble to Dust
 - Frostpyre Arcanist
 - Journey for the Elixir
-- Sowing Salt
 - Grim Reminder
-- Quash
-- Scour
 - Smuggler Captain (with Face-down cards (disguise, megamorph, cloak, manifest))
 
-Also needed by 2 cards that wait for a rule of their own too: River Song; Kasmina, Enigma Sage
+Also needed by 3 cards that wait for a rule of their own too: Sanctum of All; River Song; Kasmina, Enigma Sage
 
-## 9. Can't attack or block (new conditions): 118 cards (2294 so far)
+## 6. Reveal until / reveal top card and act on it: 82 cards (974 so far)
 
-- Bident of Thassa
-- Champion of Lambholt
-- Kardur, Doomscourge
-- Legion Warboss
-- Port Razer
-- There and Back Again
-- Bloodthirster
-- Eriette of the Charmed Apple
-- Ensnaring Bridge
-- War's Toll (with Opponent chooses / divides piles)
-- Varchild, Betrayer of Kjeldor
-- Blazing Archon
-- Vow of Duty
-- Magus of the Moat
-- Avatar of Slaughter
-- The Akroan War (with Amounts in more places)
-- Vow of Lightning
-- Opportunistic Dragon
-- Bower Passage
-- Vow of Torment
-- Trench Behemoth
-- Elephant Grass (with "Sacrifice it unless you..." / unless payments)
-- Gwafa Hazid, Profiteer
-- Ravener
-- Vow of Wildness
-- Thantis, the Warweaver
-- Public Enemy
-- Gideon Jura (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Silumgar Assassin (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Goblin Diplomats
-- Curse of the Nightly Hunt
-- Vow of Flight
-- The Brothers' War
-- Huatli, Warrior Poet
-- Basandra, Battle Seraph (with Cast/play from graveyard, exile, library)
-- Moat
-- Warmonger Hellkite
-- Extraction Specialist
-- Kraken of the Straits
-- Boldwyr Intimidator
-- Reverence
-- Seeker of Slaanesh
-- Silver Surfer, Galactus's Herald
-- Heliod's Punishment
-- Demotion
-- Spectral Grasp
-- Trove of Temptation
-- Skeletal Swarming
-- Dulcet Sirens
-- Fog on the Barrow-Downs
-- Bonds of Faith
-- Boiling Blood
-- Hellraiser Goblin
-- Sizzling Soloist
-- Kozilek's Pathfinder
-- Alluring Siren
-- Halls of Mist
-- Ballista Watcher // Ballista Wielder
-- Shauku, Endbringer
-- Forgestoker Dragon
-- Edifice of Authority
-- Wave of Indifference
-- Burden of Proof
-- Mishra's Domination
-- Rage Nimbus
-- Aggravate
-- Imaginary Threats
-- Spara's Adjudicators
-- Into the Fray
-- Concussive Bolt
-- Mythos of Vadrok
-- Oriss, Samite Guardian (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Magistrate's Veto
-- Hobble
-- Bullwhip
-- Incite War
-- Grizzled Angler // Grisly Anglerfish
-- Volrath's Curse
-- Kirtar's Desire
-- Sneaky Homunculus
-- Wall of Dust
-- Chemister's Trick
-- Shipwreck Singer
-- Akron Legionnaire
-- Revoke Privileges
-- Fearsome Temper
-- Whirlwind, Killer Cyclone
-- Peace Talks
-- Walking Desecration
-- Imps' Taunt
-- Incite
-- Heat Wave (with "Sacrifice it unless you..." / unless payments)
-- Sightless Brawler
-- Giant Turtle
-- Shrewd Hatchling
-- Stasis Cocoon
-- Heckling Fiends
-- Lost in Thought
-- Hunted Ghoul
-- Taunt
-- Song of Serenity
-- Instigator
-- Flash of Defiance
-- Craven Hulk
-- Sabertooth Alley Cat
-- Suicidal Charge
-- Hinterland Drake
-- Spitfire Handler
-- Duct Crawler
-- Ekundu Cyclops
-- Serra Bestiary
-- Spin Engine
-- Flummoxed Cyclops
-- Gibbering Hyenas
-- Wirecat
-- Orcish Veteran
-- Viashino Bey
-- Screeching Griffin
+- Abundance
+- Wild Magic Surge
+- Selvala, Explorer Returned
+- Descendants' Path
+- Kindred Summons
+- Rashmi, Eternities Crafter
+- Old Stickfingers
+- Omnath, Locus of All
+- Mind Grind
+- Green Sun's Twilight
+- The Ring Goes South
+- Keranos, God of Storms
+- Sin Prodder
+- Radagast the Brown
+- Yennett, Cryptic Sovereign
+- Sorin the Mirthless
+- Synthetic Destiny
+- Mass Polymorph
+- Atemsis, All-Seeing
+- Trepanation Blade
+- Harper Recruiter
+- Kethek, Crucible Goliath
+- Mind Funeral
+- Aspiring Champion
+- Unexpected Results
+- Deceiver of Form
+- Depala, Pilot Exemplar
+- Goblin Charbelcher
+- Phabine, Boss's Confidant
+- Jhoira, Weatherlight Corsair
+- Retraced Image
+- Gate to the Aether
+- Dakra Mystic
+- Guided Passage
+- Epiphany at the Drownyard
+- Gandalf, Westward Voyager
+- Nightshade Assassin
+- Mirror-Mad Phantasm
+- Shifting Shadow
+- Haunting Imitation
+- Truth or Tale
+- Infernal Tutor (with Search for unusual cards)
+- Nascent Metamorph
+- Commander Spock
+- Nissa's Revelation
+- Hans Eriksson
+- Invasion of the Giants (with Amounts in more places)
+- Gift of Perfection
+- Djinn of Wishes
+- Priest of the Wakening Sun
+- Guild Feud
+- Calibrated Blast
+- Riptide Shapeshifter
+- Glint Raker
+- Rowen
+- Pavel Chekov, First Posting
+- Clear the Land
+- Blessed Reincarnation
+- Countryside Crusher
+- Ambassador K'Ehleyr
+- Silhana Wayfinder
+- Overgrown Pest
+- Cerebral Eruption
+- Temporal Aperture
+- Primitive Etchings
+- Amplifire
+- Bamboozle
+- Sacellum Godspeaker
+- Shapeshifter's Marrow
+- Spellshift
+- Game Preserve
+- Fathom Trawl
+- Providence
+- Prophecy
+- Thought Dissector
+- Candles of Leng
+- Assembly Hall
+- Impromptu Raid
+- Hired Torturer
+- Phosphorescent Feast
+- Balshan Beguiler
+- Paroxysm
 
-Also needed by 5 cards that wait for a rule of their own too: Xantcha, Sleeper Agent; Gornog, the Red Reaper; Kaito, Dancing Shadow; Kargan Intimidator; Rowan Kenrith
+Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
 
-## 10. Copies: 117 cards (2411 so far)
+## 7. Imprint and "the exiled card": 67 cards (1041 so far)
 
-- Spark Double
-- Helm of the Host
-- Reflections of Littjara
-- Veyran, Voice of Duality
-- Irenicus's Vile Duplication
-- Twinning Staff
-- Lithoform Engine
-- Auton Soldier
-- Sakashima the Impostor
-- Sarkhan, Soul Aflame
-- Imposter Mech
-- Arcane Bombardment
-- Astral Dragon
-- Twinferno
-- Nalfeshnee
-- Pyromancer's Goggles
-- Redoubled Stormsinger
-- Increasing Vengeance
-- Double Major
-- Storm of Saruman
-- Mnemonic Deluge
-- Will of the Temur
-- Sunfrill Imitator
-- Altered Ego
-- Vesuvan Duplimancy
-- Archmage of Echoes
-- Bramble Sovereign
-- Sunken Palace
-- Cleaver Skaab
-- Bonus Round
-- Tempt with Mayhem
-- Wondrous Crucible
-- Swarm Intelligence
-- Flamerush Rider
-- Scouring Swarm
-- Undercover Operative
-- Narset, Enlightened Exile
-- Sauron, the Necromancer
-- Display of Power
-- Mercurial Spelldancer
-- Esix, Fractal Bloom
-- Wall of Stolen Identity
-- Ivy, Gleeful Spellthief
-- Dino DNA
-- Drafna, Founder of Lat-Nam
-- Cephalid Facetaker
-- Lazav, Dimir Mastermind
-- Owlin Spiralmancer
-- Littjara Mirrorlake
-- Hive Mind
-- Fork
-- Iron Man, Bleeding Edge
-- Myojin of Cryptic Dreams
-- Shiko and Narset, Unified
-- Jaya's Phoenix
-- Ob Nixilis, the Adversary
-- Frontline Heroism
-- Case of the Shifting Visage
-- Curse of Shaken Faith
-- Lazav, the Multifarious
-- Tawnos, the Toymaker
-- Tempt with Reflections
-- Saheeli, Radiant Creator
-- Bygone Marvels
-- Muddle, the Ever-Changing
-- Loki, Lord of Misrule
-- Hunted by The Family
-- Curse of Echoes
-- Deepfathom Echo
-- Kalamax, the Stormsire
-- Donal, Herald of Wings
-- Mishra, Eminent One
-- Lucy MacLean, Positively Armed
-- Jace, Cunning Castaway
-- Mizzix, Replica Rider
-- Augmenter Pugilist // Echoing Equation
-- Dack's Duplicate
-- Spirit of Resilience
-- Precursor Golem
-- Genesis Storm (with Reveal until / reveal top card and act on it)
-- Najal, the Storm Runner
-- Thurid, Mare of Destiny
-- The Mirari Conjecture
-- Cosmic Crucible
-- The Eleventh Hour
-- Skull Storm
-- Renegade Bull
-- Mythos of Illuna
-- Protean Raider
-- Howl of the Horde
-- Dutiful Replicator
-- Absorb Identity
-- Bloodthirsty Adversary
-- Zygon Infiltrator
-- Tzaangor Shaman
-- Hatut Zeraze Strike Force
-- Mentor's Guidance
-- Demilich (with Amounts in more places; Cast/play from graveyard, exile, library)
-- Arcane Proxy
-- Vesuvan Doppelganger
-- Rebuild the City
-- Mage Hunter
-- Permeating Mass
-- Spellweaver Volute
-- Empyrial Storm
-- Gyrus, Waker of Corpses
-- Sea Gate Stormcaller
-- The Ever-Changing 'Dane
-- Psychic Rebuttal
-- Reversal of Fortune
-- Chain of Acid
-- Meletis Charlatan
-- Salinae, the Ocean Mother
-- Voq, Torchbearer
-- Ezri Dax, Newly Joined
-- Essence of the Wild
-- Imperial Mask
+- Tibalt's Trickery
+- Spinerock Knoll
+- Extraplanar Lens
+- Semblance Anvil
+- Mimic Vat
+- Aminatou's Augury
+- Gríma, Saruman's Footman
+- Florian, Voldaren Scion
+- Elder Brain
+- Chaos Wand
+- Surge to Victory
+- Dazzling Sphinx
+- Disorder in the Court
+- Hofri Ghostforge
+- Averna, the Chaos Bloom
+- Soulfire Eruption
+- Cemetery Gatekeeper
+- Voyager Staff
+- Osgir, the Reconstructor
+- Summoner's Sending
+- Strata Scythe
+- Prototype Portal
+- Thieves' Auction
+- Timothar, Baron of Bats
+- Identity Thief
+- Spell Queller
+- Smuggler's Buggy
+- Rashmi and Ragavan
+- Cemetery Protector
+- Saruman of Many Colors
+- Duelist's Flame
+- Resplendent Marshal
+- Soul Foundry
+- Ryan Sinclair
+- Spark of Creativity
+- Dermotaxi
+- Clone Shell (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Drach'Nyen
+- Phyrexian Devourer
+- Summoner's Egg (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Draconic Intervention
+- Wiretapping
+- Massimo, the Magician
+- Nahiri's Warcrafting
+- Unpredictable Cyclone
+- Elite Arcanist
+- Allure of the Unknown
+- Cemetery Desecrator
+- Keldon Flamesage
+- Evolving Door
+- Sudden Disappearance
+- Invader Parasite
+- Ashiok's Erasure
+- Idris, Soul of the TARDIS
+- Howltooth Hollow
+- Spoils of the Vault
+- Dimensional Breach
+- Realm Razer
+- Thought Prison
+- Ixalan's Binding
+- Dubious Challenge
+- Deicide
+- Exclusion Ritual
+- Mirror Golem
+- Gravegouger
+- Pick the Brain
+- Search the City
 
-Also needed by 4 cards that wait for a rule of their own too: Zethi, Arcane Blademaster; Invasion of Alara // Awaken the Maelstrom; Mathise, Surge Channeler; The Fourteenth Doctor
+Also needed by 3 cards that wait for a rule of their own too: River Song's Diary; The Book of Vile Darkness; Day of the Dragons
 
-## 11. Food, Clue, Treasure in new places: 109 cards (2520 so far)
+## 8. Cast/play from graveyard, exile, library: 66 cards (1107 so far)
 
-- Smothering Tithe
+- Exploration Broodship
+- One with the Multiverse
+- Everybody Lives!
+- The Immortal Sun
+- Thundermane Dragon
+- Geode Golem
+- Ignite the Future
+- Fortune Teller's Talent
+- Nahiri's Lithoforming
+- Angel of Jubilation
+- Gale, Waterdeep Prodigy
+- Nahiri, Forged in Fury
+- Yasharn, Implacable Earth
+- Raul, Trouble Shooter
+- Finale of Promise
+- Kaya the Inexorable
+- Horde of Notions
+- Kagha, Shadow Archdruid
+- Eruth, Tormented Prophet
+- Chaos Channeler
+- Great Intelligence's Plan
+- Elsha of the Infinite
+- Haakon, Stromgald Scourge
+- Leonin Arbiter
+- Ranger Class
+- Chiss-Goria, Forge Tyrant
+- Final-Word Phantom
+- Ashes of the Abhorrent
+- Model of Unity
+- Edgar, Master Machinist
+- Calamity's Wake
+- Talent of the Telepath (with Reveal until / reveal top card and act on it)
+- Oskar, Rubbish Reclaimer (with Amounts in more places)
+- Guile
+- Panglacial Wurm
+- The Eighth Doctor
+- Heaven Sent
+- Cecily, Haunted Mage
+- City of Solitude
+- Karn's Sylex
+- Izzet Chemister
+- Founding the Third Path
+- Upwelling
+- Skyclave Shade
+- Vision, Spectral Synthezoid
+- Whispersteel Dagger
+- Qasali Ambusher
+- Spelljack
+- Kheru Mind-Eater (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Skyway Robber
+- Hedonist's Trove
+- Mana Maze
+- Kaho, Minamo Historian
+- Cherished Hatchling
+- Mindlock Orb
+- Shadow of Doubt
+- Cmdr. Troi, Outgoing Empath
+- Meeting of the Five
+- Swindler's Scheme
+- Rootwater Shaman
+- Twinning Glass
+- Goblin Researcher
+- Cornered Market
+- Foul Emissary
+- Thunderblade Charge
+- Stabilizer
+
+Also needed by 6 cards that wait for a rule of their own too: Liberator, Urza's Battlethopter; Gandalf the White; Solemnity; Evercoat Ursine; The Blue Spirit; Chandra Ablaze
+
+## 9. Return an aura/equipment attached, re-attach: 65 cards (1172 so far)
+
+- Gift of Immortality
+- Sage's Reverie (with Amounts in more places)
+- Armored Skyhunter
+- Daybreak Coronet
+- Nim Deathmantle
+- Unfinished Business
+- Ajani's Chosen
+- Umbra Mystic
+- Hateful Eidolon
+- Danitha, Benalia's Hope
+- Brass Knuckles
+- Breath of Fury
+- Balan, Wandering Knight
+- Armory Automaton
+- Scriv, the Obligator
+- O-Naginata
+- Kassandra, Eagle Bearer (with Search for unusual cards)
+- Holy Avenger
+- Flickerform
+- Bruna, Light of Alabaster
+- Face of Divinity
+- Fumble
+- Three Dog, Galaxy News DJ
+- Forum Filibuster
+- Lynde, Cheerful Tormentor
+- Blade of Shared Souls
+- Galea, Kindler of Hope
+- Preston Garvey, Minuteman
+- Nomad Mythmaker
+- End Hostilities
+- Frodo, Determined Hero
+- Witchbane Orb
+- Awaken the Sleeper
+- Selenia, the Cursed Heart
+- Storm Herald
+- Simic Guildmage
+- Artificer's Hex
+- Grip of Phyresis
+- Aura Graft
+- Nettlevine Blight
+- Dawn Evangel
+- Silence the Believers
+- Bride's Gown
+- Enchantment Alteration
+- Groom's Finery
+- Gate Smasher
+- Mark of Eviction
+- Reins of the Vinesteed
+- Gauntlets of Chaos
+- Guardian Beast
+- Academy Researchers
+- Remove Enchantments
+- Iridescent Drake
+- Kudzu
+- Brood Keeper
+- Bramble Elemental
+- Steam Vines
+- Murderous Spoils
+- Evershrike
+- Grifter's Blade
+- Auriok Survivors
+- Ogre Geargrabber
+- Glamer Spinners
+- Unforge
+- Perforator Crocodile
+
+Also needed by 4 cards that wait for a rule of their own too: Ratonhnhaké꞉ton; Konda's Banner; Goblin Morningstar; Estrid, the Masked
+
+## 10. Food, Clue, Treasure in new places: 65 cards (1237 so far)
+
 - Black Market Connections
 - Academy Manufactor
 - Peregrin Took
 - Xorn
-- Descent into Avernus
 - Rain of Riches
 - Smuggler's Share
-- Blood Money
 - Knuckles the Echidna
 - Seize the Spotlight
-- Hit the Mother Lode
-- Alchemist's Talent
 - Beamtown Beatstick
-- The Goose Mother
 - Farmer Cotton
 - Gluntch, the Bestower
 - Master of Ceremonies
@@ -2492,13 +1240,9 @@ Also needed by 4 cards that wait for a rule of their own too: Zethi, Arcane Blad
 - Malcolm, Keen-Eyed Navigator
 - Tempting Contract
 - Rose Room Treasurer
-- Restless Cottage
 - Hoarding Ogre
-- Bloodroot Apothecary
-- Gadrak, the Crown-Scourge
 - Feasting Hobbit
 - Bottle-Cap Blast
-- Kitesail Larcenist
 - Swashbuckler Extraordinaire
 - Kalain, Reclusive Painter
 - Trail of Crumbs
@@ -2506,37 +1250,20 @@ Also needed by 4 cards that wait for a rule of their own too: Zethi, Arcane Blad
 - Gyome, Master Chef
 - Shelob, Child of Ungoliant
 - Pain Distributor
-- Olivia, Opulent Outlaw
 - Lonis, Cryptozoologist
 - Mary Read and Anne Bonny
 - Apothecary White
-- Tangletrove Kelp
 - Gemcutter Buccaneer
-- Vraska, the Silencer
-- Merchant of Truth
 - Furnace Reins
 - Rocco, Street Chef (with Cast/play from graveyard, exile, library)
-- Voracious Fell Beast
-- Killer Service
-- The Belligerent
-- Magmatic Galleon
-- Discerning Financier
-- Tippy-Toe, Terrific Partner
 - Motivated Pony
 - Bilbo, Fellow Conspirator
 - Minimus Containment
-- Visions of Ruin (with Amounts in more places)
-- Bill the Pony
 - Gorbag of Minas Morgul
-- Forsworn Paladin
-- Fae Offering
 - Jared Carthalion (with Amounts in more places)
-- Giant Opportunity
-- Brenard, Ginger Sculptor
 - Rankle and Torbran
 - Smoke Spirits' Aid
-- Cutthroat Negotiator
-- Foreboding Fruit
+- The Fourth Doctor
 - Insatiable Frugivore
 - Vault 21: House Gambit
 - Indulge // Excess
@@ -2546,1016 +1273,196 @@ Also needed by 4 cards that wait for a rule of their own too: Zethi, Arcane Blad
 - Instrument of the Bards
 - Armed with Proof
 - Thorin, Company's Leader
-- In Too Deep
 - Misfortune Teller
-- Oath of the Grey Host
-- Pippin's Bravery
 - You've Been Caught Stealing
 - Kingpin, Wilson Fisk
-- Marut
 - Spiteful Repossession
-- Lazav, Wearer of Faces
-- Price of Loyalty
-- Gluttonous Troll
 - Vazi, Keen Negotiator
-- Patient Naturalist
-- Boneyard Desecrator
-- Covetous Elegy
+- The Fugitive Doctor
 - Culmination of Studies
-- Mine Raider
-- Insatiable Appetite
 - Meatsqueak, Hoard Lord
-- Legacy's Allure
-- Case of the Pilfered Proof
+- Madame Vastra
 - Devour Intellect
 - Nimble Hobbit
-- Bill Ferny, Bree Swindler
 - Casey & Raph, Hotheads
-- Turn into a Pumpkin
-- Grilka, Widowed Warrior
-- Maraleaf Rider
-- Jetmir's Fixer
 - Security Rhox
 - Flitwing, Lyev Detective
 - Spoils of the Hunt
 - Overcooked
 
-Also needed by 10 cards that wait for a rule of their own too: Battle Angels of Tyr; Treasure Chest; Vihaan, Goldwaker; Luxurious Locomotive; Boxing Ring; Spiked Pit Trap; Herald of Hadar; Henry Wu, InGen Geneticist; Jandor, Fortuned Traveler; Devouring Sugarmaw // Have for Dinner
+Also needed by 7 cards that wait for a rule of their own too: Battle Angels of Tyr; Treasure Chest; Boxing Ring; Spiked Pit Trap; Herald of Hadar; Henry Wu, InGen Geneticist; Jandor, Fortuned Traveler
 
-## 12. Damage redirection / "the next time a source": 108 cards (2628 so far)
+## 11. Can't attack or block (new conditions): 63 cards (1300 so far)
 
-- Biomancer's Familiar
-- Pariah's Shield
-- Mystic Reflection
-- Urabrask, Heretic Praetor
-- Martyr's Cause
-- Gandalf's Sanction
-- Saving Grace
-- Ria Ivor, Bane of Bladehold
-- Impulsive Maneuvers
-- Stunning Reversal
-- Protector of the Crown
-- Dark Sphere
-- Heroic Sacrifice
-- Martyrdom
-- Words of Waste
-- Nomads en-Kor
-- Phytohydra
-- Righteous Aura
-- Delaying Shield (with Amounts in more places)
-- Words of Wilding
-- Awe Strike
-- Shaman en-Kor
-- Warrior en-Kor
-- Words of Wind
-- Words of Worship
-- Jade Monolith
-- Forcefield
-- Mirror Strike
-- Blood of the Martyr
-- Opal-Eye, Konda's Yojimbo (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Circle of Protection: White
-- Dralnu, Lich Lord
-- General's Regalia
-- Spirit en-Kor
-- Razia, Boros Archangel
-- Reflect Damage
-- Circle of Protection: Red
-- Story Circle
-- Sivvi's Valor
-- Circle of Protection: Black
-- Kithkin Armor
-- Circle of Protection: Green
-- Treacherous Link
-- Mangara's Tome (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Aegis of Honor
-- Flame Spill
-- Empyrial Archangel
-- Rune of Protection: White
-- Crumbling Sanctuary
-- Circle of Protection: Blue
-- Eye for an Eye
-- Carom
-- Aladdin's Lamp
-- Goblin Psychopath
-- Kor Dirge
-- Circle of Despair
-- Kor Chant
-- Rune of Protection: Red
-- Rune of Protection: Black
-- Words of War
-- Weathered Bodyguards
-- Captain's Maneuver
-- Rune of Protection: Green
-- Shield Dancer
-- Turn the Tables
-- Soltari Guerrillas
-- Honorable Passage
-- Force Bubble
-- Rune of Protection: Blue
-- Lancers en-Kor
-- Samite Blessing
-- Pigment Storm
-- Invulnerability
-- Glarecaster
-- Circle of Protection: Artifacts
-- Kjeldoran Royal Guard
-- Rune of Protection: Artifacts
-- Beacon of Destiny
-- Pentagram of the Ages
-- Circle of Solace
-- Veteran Bodyguard
-- Circle of Protection: Shadow
-- Harm's Way
-- Charm Peddler
-- Karona's Zealot
-- Lichenthrope
-- Kill-Suit Cultist
-- Rune of Protection: Lands
-- Ring of Ma'rûf
-- Reverberation
-- Sanctum Guardian
-- Greater Realm of Preservation
-- Haazda Shield Mate
-- Nova Pentacle
-- Hazduhr the Abbot
-- Vassal's Duty
-- Shadowbane
-- Mirrorwood Treefolk
-- Prismatic Circle
-- Ward of Piety
-- Oracle's Attendants
-- Shimian Night Stalker
-- Daughter of Autumn
-- Pilgrim of Virtue
-- Zealous Inquisitor
-- Pilgrim of Justice
-- Mercenaries
-- Martyrs of Korlis
+- Champion of Lambholt
+- Kardur, Doomscourge
+- Legion Warboss
+- Stormtide Leviathan
+- Orzhov Advokist
+- The Second Doctor
+- Illusionist's Gambit
+- Assault Suit
+- Ensnaring Bridge
+- War's Toll (with Opponent chooses / divides piles)
+- Varchild, Betrayer of Kjeldor
+- Blazing Archon
+- Opportunistic Dragon
+- Trench Behemoth
+- Elephant Grass (with "Sacrifice it unless you..." / unless payments)
+- Public Enemy
+- Gideon Jura
+- Silumgar Assassin
+- The Brothers' War
+- Huatli, Warrior Poet
+- Immovable Rod
+- Extraction Specialist
+- Kraken of the Straits
+- Reverence
+- Seeker of Slaanesh
+- Silver Surfer, Galactus's Herald
+- Heliod's Punishment
+- Demotion
+- Form of the Dragon
+- Trove of Temptation
+- Gelid Shackles
+- Grand Master of Flowers
+- Sizzling Soloist
+- Zagorka, Mother of Sanctum
+- Halls of Mist
+- Shauku, Endbringer
+- Forgestoker Dragon
+- Edifice of Authority
+- Mishra's Domination
+- Mythos of Vadrok
+- Oriss, Samite Guardian
+- Hobble
+- Mark for Death
+- Volrath's Curse
+- Sneaky Homunculus
+- Wall of Dust
+- Katabatic Winds
+- Akron Legionnaire
+- Revoke Privileges
+- Whirlwind, Killer Cyclone
+- Peace Talks
+- Sightless Brawler
+- Giant Turtle
+- Lost in Thought
+- Taunt
+- Craven Hulk
+- Suicidal Charge
+- Spitfire Handler
+- Ekundu Cyclops
+- Serra Bestiary
+- Flummoxed Cyclops
+- Wirecat
+- Viashino Bey
 
-Also needed by 2 cards that wait for a rule of their own too: Megatron, Tyrant // Megatron, Destructive Force; Personal Incarnation
+Also needed by 2 cards that wait for a rule of their own too: Xantcha, Sleeper Agent; Rowan Kenrith
 
-## 13. "All Slivers have..." (every creature of a kind): 102 cards (2730 so far)
+## 12. Copies: 60 cards (1360 so far)
 
-- Stormtide Leviathan (with Can't attack or block (new conditions))
-- Gemhide Sliver
-- Marrow-Gnawer
-- Harmonic Sliver
-- The First Sliver
-- Crystalline Sliver
-- Shifting Sliver
-- Sliver Legion
-- Quick Sliver
-- Necrotic Sliver
-- Sinew Sliver
-- Hibernation Sliver
-- Crypt Sliver
-- Winged Sliver
-- Muscle Sliver
-- Two-Headed Sliver
-- Sliver Gravemother
-- Heart Sliver
-- Root Sliver
-- Hatchery Sliver
-- Virulent Sliver
-- Homing Sliver
-- Horned Sliver
-- Might Sliver
-- Nut Collector
-- Thelonite Hermit
-- Terra Eternal
-- Life and Limb
-- Enchanted Evening
-- Pulmonic Sliver
-- Basal Sliver
-- Ward Sliver
-- Kataki, War's Wage
-- Fury Sliver
-- Dregscape Sliver
-- Firewake Sliver
-- Rukarumel, Biologist
-- Opaline Sliver
-- Bonesplitter Sliver
-- Clot Sliver
-- Night of Souls' Betrayal
-- Spinneret Sliver
-- Humility
-- Sedge Sliver
-- Magma Sliver
-- Battering Sliver
-- Nature's Revolt
-- Fungus Sliver
-- Kormus Bell
-- Hunter Sliver
-- Toxicrene
-- Reflex Sliver
-- Darkheart Sliver
-- Talon Sliver
-- Leyline of Singularity
-- Telekinetic Sliver
-- Blade Sliver
-- Frenetic Sliver
-- Energy Flux
-- Dormant Sliver
-- Darkest Hour
-- Plated Sliver
-- Hivestone
-- Screeching Sliver
-- Living Lands
-- Synchronous Sliver
-- Mesmeric Sliver
-- Lymph Sliver
-- Meishin, the Mind Cage
-- Watcher Sliver
-- Poultice Sliver
-- Mindlash Sliver
-- Shifting Sky
-- Acidic Sliver
-- Frenzy Sliver
-- Quilled Sliver
-- Mnemonic Sliver
-- Ghostflame Sliver
-- Psionic Sliver
-- Koloth, Tribble Hunter
-- Vampiric Sliver
-- Cautery Sliver
-- Victual Sliver
-- Spitting Sliver
-- Dralnu's Crusade
-- Engineered Plague
-- Hanna's Custody
-- Spectral Sliver
-- Mistform Sliver
-- Armor Sliver
-- Barbed Sliver
-- Dementia Sliver
-- Thran Lens
-- Conversion
-- Mindwhip Sliver
-- Disarm
-- Plague Sliver
-- Absolving Lammasu (with Opponent chooses / divides piles)
-- Glaciers
-- Thran Weaponry
-- Fyndhorn Pollen
-- Zealots en-Dal
+- Spark Double
+- Veyran, Voice of Duality
+- Twinning Staff
+- Imposter Mech
+- Arcane Bombardment
+- Nalfeshnee
+- Pyromancer's Goggles
+- Increasing Vengeance
+- Double Major
+- Altered Ego
+- Vesuvan Duplimancy
+- Vizier of Many Faces
+- Bramble Sovereign
+- Sunken Palace
+- Tempt with Mayhem
+- Wondrous Crucible
+- Scouring Swarm
+- Undercover Operative
+- Display of Power
+- Esix, Fractal Bloom
+- Ivy, Gleeful Spellthief
+- Littjara Mirrorlake
+- Shiko and Narset, Unified
+- Jaya's Phoenix
+- Ob Nixilis, the Adversary
+- Frontline Heroism
+- Case of the Shifting Visage
+- Curse of Shaken Faith
+- Panoptic Mirror
+- Tempt with Reflections
+- Loki, Lord of Misrule
+- Hunted by The Family
+- Kalamax, the Stormsire
+- Vesuvan Drifter
+- Mishra, Eminent One
+- Lucy MacLean, Positively Armed
+- Mizzix, Replica Rider
+- Dack's Duplicate
+- Spirit of Resilience
+- Precursor Golem
+- The Eleventh Hour
+- Mythos of Illuna
+- Protean Raider
+- Howl of the Horde
+- Dutiful Replicator
+- Bloodthirsty Adversary
+- Zygon Infiltrator
+- Mentor's Guidance
+- Vesuvan Doppelganger
+- Infinite Reflection (with Return an aura/equipment attached, re-attach)
+- Mage Hunter
+- Paleontologist's Pick-Axe // Dinosaur Headdress (with Return an aura/equipment attached, re-attach)
+- Permeating Mass
+- Spellweaver Volute
+- Sea Gate Stormcaller
+- Psychic Rebuttal
+- Reversal of Fortune
+- Ezri Dax, Newly Joined
+- Essence of the Wild
+- Imperial Mask
 
-## 14. "Until end of turn, ..." first: 100 cards (2830 so far)
+Also needed by 4 cards that wait for a rule of their own too: Zethi, Arcane Blademaster; Mathise, Surge Channeler; The Fourteenth Doctor; Parnesse, the Subtle Brush
 
-- High Tide
-- Arcane Lighthouse
-- Mirror Entity
-- Legolas's Quick Reflexes
-- Sudden Spoiling
-- Bubbling Muck
-- Jolrael, Mwonvuli Recluse
-- Flayer of Loyalties
-- Detection Tower
-- Sephiroth, Fallen Hero
-- Coercive Recruiter
-- Kaya, Geist Hunter (with Amounts in more places)
-- Polymorphist's Jest
-- Paladin Class (with Amounts in more places)
-- Akroma, Vision of Ixidor
-- The Pride of Hull Clade (with Amounts in more places)
-- Sage of the Maze
-- Loki's Scepter
-- Tanuki Transplanter
-- Xanathar, Guild Kingpin
-- Lobelia, Defender of Bag End (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Kamahl's Will
-- Ashnod's Intervention
-- The Ruinous Powers
-- Urianger Augurelt (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Aurelia, Exemplar of Justice
-- Kessig Naturalist // Lord of the Ulvenwald
-- Family's Favor
-- Narset, Enlightened Master
-- Colossal Plow
-- Turn to Frog
-- Rude Awakening
-- Daxos of Meletis
-- Get a Leg Up
-- Fleeting Reflection
-- Grab the Reins
-- Chandra, Flame's Catalyst
-- Water Wings
-- Full Steam Ahead
-- Abeyance
-- Wings of Velis Vel
-- Driven // Despair
-- Eidolon of Astral Winds
-- Mistcaller
-- Vraska, Scheming Gorgon
-- Taranika, Akroan Veteran
-- Sparkshaper Visionary
-- Serpent's Soul-Jar
-- Shackles of Treachery
-- Minsc, Beloved Ranger
-- Volatile Claws
-- Mercurial Transformation
-- Ovinize
-- Oko, the Trickster (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Obscura Confluence
-- Vhati il-Dal
-- King Harald's Revenge
-- Don't Blink
-- Turn // Burn
-- Kayla's Music Box (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Relic's Roar
-- Argivian Avenger
-- Zealous Persecution
-- Chorus of Might
-- Skulduggery
-- Hallowed Moonlight
-- Snakeform
-- Piracy
-- Navigator's Compass
-- Creeperhulk
-- Thran Forge
-- Arm the Cathars
-- Humble
-- Elvish Branchbender
-- Manor Gargoyle
-- Sins of the Past
-- Idol of Endurance
-- Spiritualize
-- Glittering Lynx
-- Prairie Dog
-- Elemental Expressionist
-- Qo'noS Quartermaster
-- Gift of Tusks
-- Bösium Strip
-- Tower Above
-- Nightcreep
-- The Bloodsky Massacre
-- Sigil Blessing
-- Dominaria's Judgment
-- Phantasmal Form
-- Xathrid Slyblade
-- Gargoyle Sentinel
-- Glittering Lion
-- Pale Moon
-- False Dawn
-- Rookie Mistake
-- Harvest Mage
-- Deep Water
-- Autumn Willow
-- Chariot of the Sun
-
-Also needed by 1 cards that wait for a rule of their own too: Greensleeves
-
-## 15. Imprint and "the exiled card": 96 cards (2926 so far)
-
-- Tibalt's Trickery
-- Isochron Scepter
-- Spinerock Knoll
-- Extraplanar Lens
-- Semblance Anvil
-- Mimic Vat (with Copies)
-- Aminatou's Augury
-- Gríma, Saruman's Footman
-- Pit of Offerings
-- Florian, Voldaren Scion
-- Elder Brain
-- Chaos Wand
-- Surge to Victory
-- Dazzling Sphinx
-- Disorder in the Court
-- Worldgorger Dragon
-- Hofri Ghostforge
-- Nexus of Becoming
-- Averna, the Chaos Bloom
-- Smirking Spelljacker
-- Lobelia Sackville-Baggins
-- Watcher for Tomorrow
-- Soulfire Eruption
-- Cemetery Gatekeeper
-- Voyager Staff
-- Osgir, the Reconstructor
-- Summoner's Sending
-- Strata Scythe
-- Prototype Portal
-- Hoarding Dragon
-- Panoptic Mirror (with Copies)
-- Thieves' Auction
-- Timothar, Baron of Bats
-- Identity Thief
-- Spell Queller
-- Smuggler's Buggy
-- Indomitable Creativity
-- Rashmi and Ragavan
-- Cemetery Protector
-- Phantom Steed
-- Venom, Deadly Devourer
-- Duelist's Flame
-- Dollhouse of Horrors
-- Resplendent Marshal
-- Soul Foundry
-- Spark of Creativity
-- Dermotaxi
-- Clone Shell (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Drach'Nyen
-- Aurelia's Vindicator (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Phyrexian Devourer
-- Feral Encounter
-- Spellbinder
-- Corpse Explosion
-- Tawnos, Solemn Survivor
-- Summoner's Egg (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Draconic Intervention
-- Wiretapping
-- Massimo, the Magician
-- Nahiri's Warcrafting
-- Redemptor Dreadnought
-- Unpredictable Cyclone
-- Allure of the Unknown
-- Cemetery Desecrator
-- Kylox, Visionary Inventor
-- Territory Forge
-- Bishop of Binding
-- Induced Amnesia (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Evolving Door
-- Sudden Disappearance
-- Invader Parasite
-- Ashiok's Erasure
-- Collected Conjuring
-- Idris, Soul of the TARDIS
-- Morbid Bloom
-- Howltooth Hollow
-- Hypnox
-- Scour the Desert
-- Spoils of the Vault
-- Dimensional Breach
-- Jade Seedstones // Jadeheart Attendant
-- Dread Defiler
-- Realm Razer
-- Thought Prison
-- Necropolis
-- Ixalan's Binding
-- Dubious Challenge
-- Deicide
-- Exclusion Ritual
-- Mirror Golem
-- Gravegouger
-- Pick the Brain
-- Corpse Lunge
-- Petradon
-- Wormfang Behemoth
-- Search the City
-
-Also needed by 7 cards that wait for a rule of their own too: River Song's Diary; The Enigma Jewel // Locus of Enlightenment; Altar of the Wretched // Wretched Bonemass; Detention Sphere; Saruman of Many Colors; The Book of Vile Darkness; Day of the Dragons
-
-## 16. Partner, Background, Doctors: 96 cards (3022 so far)
-
-- Passionate Archaeologist
-- Agent of the Iron Throne
-- Inspiring Leader
-- Alisaie Leveilleur
-- K-9, Mark I
-- Folk Hero
-- Guild Artisan
-- Alphinaud Leveilleur
-- Noble Heritage
-- Tavern Brawler
-- Pippin, Warden of Isengard
-- Master Chef
-- Haunted One
-- Far Traveler
-- The Thirteenth Doctor
-- Flaming Fist
-- Toothy, Imaginary Friend
-- Merry, Warden of Isengard
-- Agent of the Shadow Thieves
-- Candlekeep Sage
-- Chakram Retriever
-- Sword Coast Sailor
-- Raised by Giants
-- Sam, Loyal Attendant
-- Shabraz, the Skyshark
-- Donatello, the Brains
-- The Sixth Doctor (with Copies)
-- Leonardo, the Balance
-- Michelangelo, the Heart
-- Feywild Visitor
-- Virtus the Veiled
-- Atreus, Impulsive Son
-- Splinter, the Mentor
-- Adric, Mathematical Genius
-- Cazur, Ruthless Stalker
-- Kamber, the Plunderer
-- Cloakwood Hermit
-- Dungeon Delver
-- Popular Entertainer
-- Martha Jones (with Food, Clue, Treasure in new places)
-- Rocksteady, Mutant Marauder
-- Scion of Halaster
-- Bebop, Skull & Crossbones
-- Acolyte of Bahamut
-- Sarah Jane Smith
-- Ukkima, Stalking Shadow
-- The Third Doctor (with Amounts in more places; Food, Clue, Treasure in new places)
-- April O'Neil, Live on the Scene
-- Timin, Youthful Geist
-- The Fourth Doctor (with Food, Clue, Treasure in new places)
-- Dragon Cultist
-- Wernog, Rider's Chaplain (with Amounts in more places)
-- Clan Crafter
-- Veteran Soldier
-- The Eighth Doctor (with Cast/play from graveyard, exile, library)
-- Bjorna, Nightfall Alchemist
-- The Master, Gallifrey's End (with Opponent chooses / divides piles)
-- Cecily, Haunted Mage (with Cast/play from graveyard, exile, library)
-- Tegan Jovanka
-- Laurine, the Diversion
-- Ryan Sinclair (with Imprint and "the exiled card")
-- Criminal Past
-- Elmar, Ulvenwald Informant
-- Street Urchin
-- Nikara, Lair Scavenger
-- Silvar, Devourer of the Free
-- Ley Weaver
-- Graham O'Brien
-- An Unearthly Child
-- Hardy Outlander
-- The Fugitive Doctor (with Food, Clue, Treasure in new places)
-- Kratos, Stoic Father
-- Romana II
-- Jamie McCrimmon
-- Yasmin Khan
-- Jenny Flint
-- Othelm, Sigardian Outcast
-- Hargilde, Kindly Runechanter
-- Trynn, Champion of Freedom
-- Leela, Sevateem Warrior
-- Jenny, Generated Anomaly
-- Madame Vastra (with Food, Clue, Treasure in new places)
-- Yannik, Scavenging Sentinel (with Amounts in more places)
-- Rose Noble
-- Shameless Charlatan
-- Ace, Fearless Rebel
-- Lore Weaver
-- Joel, Resolute Survivor
-- Blue, Loyal Raptor (with Amounts in more places)
-- Blaring Recruiter
-- Blaring Captain
-- Soulblade Corrupter
-- Chakram Slinger
-- Impetuous Protege
-- Proud Mentor
-- Soulblade Renewer
-
-Also needed by 19 cards that wait for a rule of their own too: The Master, Multiplied; The Ninth Doctor; Barbara Wright; Missy; River Song; Rhoda, Geist Avenger; Sylvia Brightspear; Will Kenrith; Rowan Kenrith; Peri Brown; Sophina, Spearsage Deserter; The Fourteenth Doctor; Regna, the Redeemer; The Fifteenth Doctor; Jo Grant; Khorvath Brightflame; Rassilon, the War President; Dan Lewis; Pako, Arcane Retriever
-
-## 17. Move and double counters: 97 cards (3119 so far)
-
-- Forgotten Ancient
-- Resourceful Defense
-- Khalni Heart Expedition
-- Slippery Bogbonder
-- Mage-Ring Network
-- Sin, Unending Cataclysm
-- Moxite Refinery
-- Goldberry, River-Daughter
-- Gavel of the Righteous (with Amounts in more places)
-- Grimoire of the Dead
-- Fire Nation Turret
-- Raphael, the Muscle (with Partner, Background, Doctors)
-- Lily Bowen, Raging Grandma
-- Thrull Parasite
-- Eventide's Shadow
-- Sage of Hours
-- Hexavus
-- Scrounging Bandar
-- Xavier Sal, Infested Captain
-- Sensational Spider-Man
-- Quest for Pure Flame
-- Nexus Mentality
-- Thief of Blood
-- Overseer of Vault 76
-- Bioshift
-- Galloping Lizrog
-- Ugin's Conjurant
-- Goblin Bomb
-- Ashling the Pilgrim
-- Ferropede
-- Simic Manipulator
-- Lavabrink Floodgates
-- Arcbound Fiend
-- Geometric Nexus (with Amounts in more places)
-- Ior Ruin Expedition
-- Portent Tracker
-- Vish Kal, Blood Arbiter
-- Ooze Flux
-- Quest for the Holy Relic
-- Bottomless Vault
-- Aetherborn Marauder
-- Midnight Oil (with Amounts in more places)
-- Dwarven Hold
-- Quest for the Gravelord
-- Sand Silos
-- Geistflame Reservoir
-- Saprazzan Cove
-- Divine Intervention
-- Confront the Past
-- Soul Stair Expedition
-- Sporogenesis (with Amounts in more places)
-- Sekki, Seasons' Guide
-- Cytoplast Root-Kin
-- Sunspring Expedition
-- Immard, the Stormcleaver
-- Quest for Ancient Secrets
-- Fate Transfer
-- Hollow Trees
-- Zektar Shrine Expedition
-- Mine Layer
-- Jar of Eyeballs
-- Rushwood Grove
-- Relic Amulet
-- Oathsworn Knight
-- Subterranean Hangar
-- Icatian Store
-- Clockwork Beetle
-- Magma Pummeler
-- Fountain of Cho
-- Torture Chamber
-- Mercadian Bazaar
-- Ion Storm
-- Clockwork Dragon
-- Spike Cannibal
-- Hellion Crucible
-- Bewitching Leechcraft
-- Plague Boiler
-- Daghatar the Adamant
-- Etched Host Doombringer
-- Heartmender
-- Blue Mana Battery
-- Pestilent Haze
-- Clockwork Vorrac
-- Freyalise's Winds
-- Black Mana Battery
-- Quest for the Gemblades
-- Clockwork Condor
-- Molten Hydra
-- Spinal Parasite
-- Red Mana Battery
-- Corrosion (with Amounts in more places)
-- White Mana Battery
-- Green Mana Battery
-- Medicine Runner
-- Essence Bottle
-- Ventifact Bottle
-- Descendant of Masumaro
-
-Also needed by 5 cards that wait for a rule of their own too: Jetfire, Ingenious Scientist // Jetfire, Air Guardian; Arcee, Sharpshooter // Arcee, Acrobatic Coupe; Combine Guildmage; Rasputin, the Oneiromancer; Temporal Distortion
-
-## 18. Can't be blocked by / except by / can block more: 93 cards (3212 so far)
-
-- Whispersilk Cloak
-- Brotherhood Regalia
-- Changeling Outcast
-- Alpha Authority
-- Tormented Soul
-- Rikku, Resourceful Guardian (with Move and double counters)
-- Prowler's Helm
-- Legion Loyalist
-- Serpent of Yawning Depths
-- Thieves' Tools
-- Vorrac Battlehorns
-- Security Bypass
-- Blitzball Stadium
-- The Balrog, Durin's Bane (with Amounts in more places)
-- Evie Frye (with Partner, Background, Doctors)
-- Dimir Keyrune
-- Deluxe Dragster
-- Open into Wonder
-- Wall of Glare
-- Entangler
-- Departed Deckhand
-- Watcher in the Web
-- Nick Valentine, Private Eye
-- Valor Made Real
-- Akawalli, the Seething Tower
-- Evil Eye of Orms-by-Gore
-- Masako the Humorless
-- Protective Bubble
-- Tadeas, Juniper Ascendant (with "Sacrifice it unless you..." / unless payments)
-- Run for Your Life
-- Lockjaw, Slobbering Teleporter
-- Invisibility
-- Marang River Prowler (with Cast/play from graveyard, exile, library)
-- Hexmark Destroyer
-- Inkfathom Infiltrator
-- Act of Heroism
-- Way of the Thief
-- Palace Guard
-- Infiltrator's Magemark
-- Skyblinder Staff
-- Give No Ground
-- Dust Corona
-- Deathcult Rogue
-- Skyscythe Engulfer
-- Thoughtweft Trio
-- Treetop Bracers
-- Stratus Walk
-- Frost Fair Lure Fish
-- Blazing Torch
-- Anurid Swarmsnapper
-- Amrou Seekers
-- Skirk Shaman
-- Dense Canopy
-- Tower of Coireall
-- Firefright Mage
-- Black Scarab (with Opponent chooses / divides piles)
-- Expedition Lookout
-- White Scarab (with Opponent chooses / divides piles)
-- Blue Scarab (with Opponent chooses / divides piles)
-- Dragon Hunter
-- Avatar of Hope (with Amounts in more places)
-- Green Scarab (with Opponent chooses / divides piles)
-- Red Scarab (with Opponent chooses / divides piles)
-- Air Bladder
-- Kemba's Legion
-- Elven Riders
-- Doorman
-- Minamo Sightbender
-- Dread Warlock
-- Seeker
-- Ironfist Crusher
-- Joven's Tools
-- Dread Charge
-- Temple Thief
-- Rubblebelt Runner
-- Flow of Maggots
-- Pompous Gadabout
-- Street Savvy
-- Mounted Archers
-- Runed Arch
-- Rampart Smasher
-- Greater Stone Spirit
-- Coastline Chimera
-- Kor Castigator
-- Varchild's Crusader
-- Field of Reality
-- Yare
-- Yuan Shao's Infantry
-- Prowling Nightstalker
-- Sacred Knight
-- Luminous Guardian
-- Stone Spirit
-- Gnat Alley Creeper
-
-Also needed by 2 cards that wait for a rule of their own too: Zulaport Enforcer; Artifact Ward
-
-## 19. Additional costs (kicker kin, buyback, splice): 92 cards (3304 so far)
-
-- Cathartic Reunion
-- Replicating Ring
-- Call the Coppercoats (with Amounts in more places)
-- Constant Mists
-- Titan's Presence (with Amounts in more places)
-- Thunderherd Migration
-- Solidarity of Heroes (with Move and double counters)
-- Walk the Aeons
-- Analyze the Pollen (with Search for unusual cards)
-- Tectonic Split
-- Forbid
-- Dargo, the Shipwrecker
-- Hierophant Bio-Titan
-- Exterminate!
-- Souls of the Lost
-- Dusk Mangler
-- Psionic Ritual (with Copies)
-- Deadly Cover-Up (with Opponent chooses / divides piles)
-- Extus, Oriq Overlord // Awaken the Blood Avatar
-- Burn at the Stake (with Amounts in more places)
-- Setessan Tactics
-- Ajani's Presence
-- Silvergill Adept
-- Skeletal Scrying
-- Ian Chesterton (with Partner, Background, Doctors)
-- Hugh, First of Many
-- Slaughter
-- Demonic Collusion
-- Veil of Secrecy
-- Disaster Radius (with Amounts in more places)
-- Surtland Elementalist
-- Djinn Illuminatus
-- Hulk's Thunderclap
-- Lethal Sting
-- Murasa Sproutling
-- Soulblast (with Amounts in more places)
-- Corpse Cobble (with Amounts in more places)
-- Splicer's Skill
-- Everdream
-- Solar Tide
-- Consign to Dust
-- Rouse the Mob
-- Primitive Justice (with Amounts in more places)
-- Caller of the Hunt (with Amounts in more places)
-- Wren's Run Vanquisher
-- Betrayal of Flesh
-- Horobi's Whisper
-- Aerial Formation
-- Kiora's Dismissal
-- Daring Buccaneer
-- Harvest Pyre
-- Blinding Flare
-- Coralhelm Chronicler
-- Threefold Signal
-- Chorus of the Conclave
-- Kaervek's Spite
-- Memory Crystal
-- Sadistic Skymarcher
-- Cruel Feeding
-- Phalanx Formation
-- Scarscale Ritual
-- Goldmeadow Stalwart
-- Hour of Need (with Amounts in more places)
-- Charge of the Forever-Beast (with Amounts in more places)
-- Bite Down on Crime
-- Pegasus Stampede
-- Desperate Stand
-- Hundred-Talon Strike
-- Devouring Rage (with Amounts in more places)
-- Aether Tide
-- Dwarven Landslide
-- Scorched Earth
-- Flowstone Flood
-- Reaping the Rewards
-- Torrent of Stone
-- Induce Despair (with Amounts in more places)
-- Squeaking Pie Sneak
-- Illuminate
-- Processor Assault
-- Acceptable Losses
-- Sonic Seizure
-- Sonic Burst
-- Infernal Harvest
-- Surge of Strength (with Amounts in more places)
-- Flamekin Bladewhirl
-- Living Destiny (with Amounts in more places)
-- Minamo's Meddling
-- Necravolver
-- Ana Battlemage
-- Cetavolver
-- Rakavolver
-- Liquid Fire (with Amounts in more places)
-
-Also needed by 12 cards that wait for a rule of their own too: Twinflame; Calamity of the Titans; Extract a Confession; Harness by Force; Behind the Mask; Polymorphous Rush; Undergrowth; Devastating Dreams; Crimestopper Sprite; Roar of Jukai; Vitu-Ghazi Inspector; Colossal Heroics
-
-## 20. Return an aura/equipment attached, re-attach: 92 cards (3396 so far)
-
-- Gift of Immortality
-- Sage's Reverie (with Amounts in more places)
-- Armored Skyhunter
-- Daybreak Coronet
-- Unfinished Business
-- Ajani's Chosen
-- Umbra Mystic
-- Danitha, Benalia's Hope
-- Brass Knuckles
-- Breath of Fury
-- Balan, Wandering Knight
-- Armory Automaton
-- Scriv, the Obligator
-- Smoke Shroud
-- O-Naginata
-- Kassandra, Eagle Bearer (with Search for unusual cards)
-- Battlefield Improvisation
-- Assimilation Aegis
-- Holy Avenger
-- Flickerform
-- Bruna, Light of Alabaster
-- Heavenly Blademaster (with Amounts in more places)
-- Kemba, Kha Enduring
-- Face of Divinity
-- Fumble
-- Three Dog, Galaxy News DJ
-- Forum Filibuster
-- Lynde, Cheerful Tormentor
-- Blade of Shared Souls
-- Galea, Kindler of Hope
-- Nomad Mythmaker
-- End Hostilities
-- Sokka and Suki
-- Corrosive Ooze
-- Shagrat, Loot Bearer
-- Catti-brie of Mithral Hall (with Move and double counters)
-- Dragon Shadow
-- Witchbane Orb
-- Awaken the Sleeper
-- Infinite Reflection (with Copies)
-- Dragon Breath
-- Rhuk, Hexgold Nabber
-- Selenia, the Cursed Heart
-- Dragon Fangs
-- Portal of Sanctuary
-- Magnetic Snuffler
-- Storm Herald
-- Seedling Charm
-- Simic Guildmage (with Move and double counters)
-- Artificer's Hex
-- Grip of Phyresis
-- Dragon Wings
-- Aura Graft
-- Eaten by Spiders
-- Vulshok Battlemaster
-- Nettlevine Blight
-- Dawn Evangel
-- Silence the Believers (with Additional costs (kicker kin, buyback, splice))
-- Bride's Gown
-- Enchantment Alteration
-- Groom's Finery
-- Hubris
-- Dragon Scales
-- Gate Smasher
-- Mark of Eviction
-- Tawnos's Coffin
-- Crown of the Ages
-- Reins of the Vinesteed
-- Guardian Beast
-- Academy Researchers
-- Remove Enchantments
-- Iridescent Drake
-- Brood Keeper
-- Scarab of the Unseen
-- Word of Undoing
-- Devout Harpist
-- Bramble Elemental
-- Murderous Spoils
-- Evershrike (with Amounts in more places)
-- Strip Bare
-- Grifter's Blade
-- Piety Charm
-- Auriok Survivors
-- Ogre Geargrabber
-- Pyramids
-- Glamer Spinners
-- Soul Nova
-- Unforge
-- Miracle Worker
-- Street Sweeper
-- Perforator Crocodile
-- Savaen Elves
-
-Also needed by 5 cards that wait for a rule of their own too: Ratonhnhaké꞉ton; Konda's Banner; Goblin Morningstar; Estrid, the Masked; Preston Garvey, Minuteman
-
-## 21. Dice and coin flips: 77 cards (3473 so far)
+## 13. Dice and coin flips: 57 cards (1417 so far)
 
 - Ancient Silver Dragon
 - Delina, Wild Mage (with Copies)
 - Ancient Brass Dragon
 - Reckless Endeavor
-- Krark, the Thumbless
 - Vexing Puzzlebox
-- Bucknard's Everfull Purse
 - Chaos Dragon
-- Tavern Scoundrel
-- Barbarian Class
 - Mirror March
-- Wyll, Blade of Frontiers
 - Luck Bobblehead
-- Krark's Thumb
 - Sword of Hours
 - Fractured Powerstone
 - Ral Zarek
 - Neverwinter Hydra
 - Mr. House, President and CEO
-- Brazen Dwarf
 - Rakdos, the Showstopper
 - Fiery Gambit
 - Yusri, Fortune's Flame
-- Chance Encounter
-- Okaun, Eye of Chaos (with Partner, Background, Doctors)
 - Iron Mastiff (with Amounts in more places)
 - Planar Chaos
 - Game of Chaos
 - Goblin Traprunner
 - Mana Clash
 - Ebony Fly
-- Breeches, the Blastmaker
 - Plasma Caster
 - Grave Endeavor
 - Netherese Puzzle-Ward
 - Squee's Revenge
 - Gale's Redirection (with Imprint and "the exiled card")
-- Critical Hit
 - Mutalith Vortex Beast
 - Mogg Assassin
-- Goblin Kaboomist
 - Arcane Endeavor
 - Ichor Elixir
-- Zndrsplt, Eye of Wisdom (with Partner, Background, Doctors)
-- Pixie Guide
-- Vrondiss, Rage of Ancients
 - Valiant Endeavor
-- Setzer, Wandering Gambler
 - Desperate Gambit
 - Risky Move
 - Goblin Assassin
 - Clay Golem
-- Feywild Trickster
 - Fighting Chance
 - Two-Headed Giant
 - Tide of War
@@ -3563,7 +1470,6 @@ Also needed by 5 cards that wait for a rule of their own too: Ratonhnhaké꞉ton
 - Farideh, Devil's Chosen
 - Wild Endeavor
 - Bag of Tricks
-- Goblin Bangchuckers
 - Bag of Devouring
 - Goblin Festival
 - Crazed Firecat
@@ -3571,8 +1477,6 @@ Also needed by 5 cards that wait for a rule of their own too: Ratonhnhaké꞉ton
 - Velukan Dragon
 - Wirefly Hive
 - Chira, All In
-- Mijae Djinn
-- Fickle Efreet
 - Negative Zone Portal
 - Molten Sentry
 - Goblin Lyre
@@ -3583,271 +1487,36 @@ Also needed by 5 cards that wait for a rule of their own too: Ratonhnhaké꞉ton
 
 Also needed by 5 cards that wait for a rule of their own too: Wand of Wonder; The Deck of Many Things; Diviner's Portent; Druid of the Emerald Grove; Loathsome Troll
 
-## 22. Gain/exchange control: 76 cards (3549 so far)
+## 14. Transform wordings (disturb, day/night, converted): 50 cards (1467 so far)
 
-- Homeward Path
-- Alexios, Deimos of Kosmos (with Can't attack or block (new conditions))
-- Emrakul, the Promised End (with Amounts in more places)
-- Tree of Perdition
-- Deadpool, Trading Card
-- Gilded Drake
-- Tree of Redemption
-- Mob Rule
-- Assault Suit (with Can't attack or block (new conditions))
-- Chef's Kiss
-- Admiral Beckett Brass
-- Shifting Grift
-- Call for Aid
-- Role Reversal
-- Modify Memory
-- Mordenkainen (with Amounts in more places)
-- Midnight Crusader Shuttle
-- Subjugate the Hobbits
-- Crown of Doom
-- Puca's Mischief
-- Coveted Falcon (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Trostani Discordant
-- Evra, Halcyon Witness
-- Legate Lanius, Caesar's Ace
-- Axis of Mortality
-- Trove Warden
-- Stardew Valley
-- The Trickster-God's Heist
-- Alicia Masters, Skilled Sculptor
-- Soul Conduit
-- Coffin Queen
-- Rainbow Vale
-- Quicksilver Fountain (with "All Slivers have..." (every creature of a kind))
-- Morality Shift
-- Daring Thief
-- Switcheroo
-- Djinn of Infinite Deceits
-- Helm of Possession
-- Legerdemain
-- Stilt-Man, Towering Terror
-- Witch Hunt
-- Inniaz, the Gale Force
-- Visions of Duplicity (with Amounts in more places)
-- Ray of Command
-- Charisma
-- Yasova Dragonclaw
-- Conjured Currency
-- Starke of Rath
-- Reincarnation
-- Shifting Borders
-- Harness Infinity
-- Serene Master
-- Rubinia Soulsinger
-- Eldrazi Obligator
-- Seasinger
-- Loxodon Peacekeeper
-- Preacher
-- Skyfire Kirin
-- Twist Allegiance
-- Fractured Loyalty
-- Magus of the Unseen
-- Witch Engine
-- Juxtapose
-- Willow Satyr
-- Rootwater Matriarch
-- Tolarian Entrancer
-- Evangelize
-- Sky Swallower
-- Gauntlets of Chaos
-- Brooding Saurian
-- Chaos Lord (with "Sacrifice it unless you..." / unless payments)
-- Hivis of the Scale
-- Planar Overlay
-- Psychic Transfer
-- Duplicity (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Paliano Vanguard (with Face-down cards (disguise, megamorph, cloak, manifest))
-
-Also needed by 5 cards that wait for a rule of their own too: Xantcha, Sleeper Agent; Pendant of Prosperity; Power of Persuasion; Rakdos the Defiler; Wellspring
-
-## 23. Poison, experience, rad, energy: 69 cards (3618 so far)
-
-- Skrelv, Defector Mite
-- Vraska, Betrayal's Sting (with Food, Clue, Treasure in new places)
-- Meren of Clan Nel Toth
-- Skrelv's Hive
-- Struggle for Project Purity
-- Nuclear Fallout
-- Phyresis Outbreak
-- Feral Ghoul
-- Norn's Decree
-- Vexing Radgull
-- Zuko, Firebending Master
-- Infesting Radroach (with Opponent chooses / divides piles)
-- Minthara, Merciless Soul
-- Mariposa Military Base
-- Bloatfly Swarm
-- Mizzix of the Izmagnus
-- Vault 12: The Necropolis
-- Phyrexian Unlife
-- Vishgraz, the Doomhive
-- Necrogen Rotpriest
-- Nightkin Ambusher
-- Noxious Assault
-- Phyrexian Atlas
-- Kalemne, Disciple of Iroas
-- Kelsien, the Plague
-- Contaminated Drink
-- Harold and Bob, First Numens
-- Death Tyrant
-- Megaton's Fate
-- Geth's Summons
-- Daxos the Returned
-- Glissa's Retriever
-- Septic Rats
-- Whispering Specter
-- Feed the Infection
-- The Ghoul, Gunslinger
-- Caress of Phyrexia
-- Ellie, Brick Master (with Partner, Background, Doctors)
-- Reaper of Sheoldred
-- Flensing Raptor
-- Slaughter Singer
-- Azula, Ruthless Firebender
-- Kinzu of the Bleak Coven
-- Survivor's Med Kit
-- Virulent Wound
-- Corrupted Resolve
-- Wurmquake
-- Plague Nurse
-- Monument to Perfection (with Search for unusual cards)
-- Abby, Merciless Soldier (with Gain/exchange control; Partner, Background, Doctors)
-- Goliath Hatchery
-- Decimator Web
-- Viral Spawning
-- Vrock
-- Compleat Devotion
-- Relic Putrescence
-- Porcelain Zealot
-- Mycosynth Fiend
-- Swamp Mosquito
-- Sabertooth Cobra
-- Snake Cult Initiation
-- Maze's Mantle
-- Chained Throatseeker
-- Viridian Betrayers
-- Suq'Ata Assassin
-- Diseased Vermin
-- Hexgold Slash
-- Leeches
-- Crypt Cobra
-
-Also needed by 4 cards that wait for a rule of their own too: Tato Farmer; Glowing One; Strong, the Brutish Thespian; Melira, the Living Cure
-
-## 24. Lure ("all creatures able to block"): 68 cards (3686 so far)
-
-- Fighter Class (with Amounts in more places)
-- Anzrag, the Quake-Mole
-- Khârn the Betrayer (with Gain/exchange control)
-- Breaker of Armies
-- Nemesis Mask
-- Lure
-- Brutal Hordechief
-- Treeshaker Chimera
-- Domineering Will
-- Frodo Baggins
-- Irresistible Prey
-- Grappling Hook
-- Taunting Elf
-- Nacatl War-Pride (with Copies)
-- Ace's Baseball Bat
-- Peema Aether-Seer
-- Ochran Assassin
-- Grand Melee (with Can't attack or block (new conditions))
-- Gorm the Great (with Partner, Background, Doctors)
-- Noble Quarry
-- Enlarge
-- Compelled Duel
-- Shinen of Life's Roar
-- Turntimber Basilisk
-- Impetuous Devils
-- Provoke
-- Predatory Rampage
-- Prized Unicorn
-- Revenge of the Hunted
-- Shessra, Death's Whisper
-- Deadly Allure
-- Indrik Umbra
-- Declare Dominance
-- Golgari Decoy
-- Magnetic Web (with Can't attack or block (new conditions))
-- Disturbed Slumber
-- Tangle Angler
-- Seton's Desire
-- Courtly Provocateur (with Can't attack or block (new conditions))
-- Boros Battleshaper
-- Joraga Invocation
-- Timely Interference
-- Satyr Piper
-- Iron Golem
-- Monstrous Step
-- Relentless Raptor
-- Emergent Growth
-- Vengeant Earth
-- Elvish Bard
-- Elemental Uprising
-- Mortipede
-- Mark for Death
-- Avalanche Tusker
-- Goldenhide Ox
-- Razorgrass Screen
-- Hunt Down
-- Spirespine
-- Culling Mark
-- Slayer's Cleaver
-- Nacatl Hunt-Pride
-- Auriok Siege Sled (with Can't attack or block (new conditions))
-- Feral Contest
-- Lurking Arynx
-- Talruum Piper
-- Giant Ambush Beetle
-- Trumpeting Armodon
-- Rampant Elephant
-- Loathsome Catoblepas
-
-Also needed by 4 cards that wait for a rule of their own too: Invasion Plans; Enkira, Hostile Scavenger; Hustle // Bustle; Marble Priest
-
-## 25. Transform wordings (disturb, day/night, converted): 68 cards (3754 so far)
-
-- Ojer Axonil, Deepest Might // Temple of Power (with Amounts in more places)
-- Urabrask // The Great Work (with "Until end of turn, ..." first)
-- Sheoldred // The True Scriptures
-- Ojer Kaslem, Deepest Growth // Temple of Cultivation (with Reveal until / reveal top card and act on it)
 - Primal Amulet // Primal Wellspring (with Copies)
-- Aclazotz, Deepest Betrayal // Temple of the Dead
-- Treasure Map // Treasure Cove
 - Edgar, Charmed Groom // Edgar Markov's Coffin
-- Search for Azcanta // Azcanta, the Sunken Ruin
 - Journey to Eternity // Atzal, Cave of Eternity
 - Moonmist
 - Liliana, Heretical Healer // Liliana, Defiant Necromancer
 - Hadana's Climb // Winged Temple of Orazca
-- The Celestus
 - Wedding Announcement // Wedding Festivity
 - Tovolar, Dire Overlord // Tovolar, the Midnight Scourge
 - Golden Guardian // Gold-Forge Garrison
-- Arguel's Blood Fast // Temple of Aclazotz (with Amounts in more places)
+- Immerwolf
+- Azor's Gateway // Sanctum of the Sun
 - Huntmaster of the Fells // Ravager of the Fells
 - Progenitor Exarch
 - Conqueror's Galleon // Conqueror's Foothold
 - Havengul Laboratory // Havengul Mystery
-- Enduring Angel // Angelic Enforcer (with Amounts in more places)
+- Enduring Angel // Angelic Enforcer
 - Hostile Hostel // Creeping Inn (with Amounts in more places)
-- Catapult Fodder // Catapult Captain (with Amounts in more places)
+- Catapult Fodder // Catapult Captain
 - Geier Reach Bandit // Vildin-Pack Alpha
-- Unnatural Moonrise
 - Sunder the Gateway
-- Kytheon, Hero of Akros // Gideon, Battle-Forged (with Can't attack or block (new conditions); Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Vadrik, Astral Archmage
-- Into the Night
+- Kytheon, Hero of Akros // Gideon, Battle-Forged (with Can't attack or block (new conditions))
+- Radiant Grace // Radiant Restraints
 - Garruk Relentless // Garruk, the Veil-Cursed
 - Attentive Skywarden
+- Jerren, Corrupted Bishop // Ormendahl, the Corrupter
+- Startled Awake // Persistent Nightmare
 - Waxing Moon
-- Vance's Blasting Cannons // Spitfire Bastion (with Cast/play from graveyard, exile, library)
+- Vance's Blasting Cannons // Spitfire Bastion
 - Afflicted Deserter // Werewolf Ransacker
 - Profane Procession // Tomb of the Dusk Rose
 - Neglected Heirloom // Ashmouth Blade
@@ -3860,501 +1529,28 @@ Also needed by 4 cards that wait for a rule of their own too: Invasion Plans; En
 - Invasion of Pyrulea // Gargantuan Slabhorn (with Reveal until / reveal top card and act on it)
 - Innocent Traveler // Malicious Invader
 - Seedpod Caretaker
-- Elusive Tormentor // Insidious Mist (with Can't be blocked by / except by / can block more)
-- Sunstreak Phoenix
 - Ludevic, Necrogenius // Olag, Ludevic's Hubris
 - Biolume Egg // Biolume Serpent
-- Skin Invasion // Skin Shedder
 - Aberrant Researcher // Perfected Form
-- Brimstone Vandal
-- Obsessive Astronomer
-- Component Collector
-- Gavony Dawnguard
-- Firmament Sage
 - Shipwreck Sifters
 - Phantom Carriage
-- Sunrise Cavalier
 - Voltaic Visionary // Volt-Charged Berserker
 - Oculus Whelp
 - Thraben Exorcism
 - Civilized Scholar // Homicidal Brute
 - Mutagen Connoisseur
-- Loyal Cathar // Unhallowed Cathar
-- Celestus Sanctifier
 
-Also needed by 14 cards that wait for a rule of their own too: Katilda, Dawnhart Martyr // Katilda's Rising Dawn; Optimus Prime, Hero // Optimus Prime, Autobot Leader; Runo Stromkirk // Krothuss, Lord of the Deep; Chandra, Fire of Kaladesh // Chandra, Roaring Flame; Accursed Witch // Infectious Curse; Faithbound Judge // Sinner's Judgment; Radiant Grace // Radiant Restraints; Grasping Shadows // Shadows' Lair; Jerren, Corrupted Bishop // Ormendahl, the Corrupter; Tetzin, Gnome Champion // The Golden-Gear Colossus; Vengeful Strangler // Strangling Grasp; Brine Comber // Brinebound Gift; Alluring Suitor // Deadly Dancer; Flame Channeler // Embodiment of Flame
+Also needed by 7 cards that wait for a rule of their own too: Runo Stromkirk // Krothuss, Lord of the Deep; Chandra, Fire of Kaladesh // Chandra, Roaring Flame; Accursed Witch // Infectious Curse; Tetzin, Gnome Champion // The Golden-Gear Colossus; Vengeful Strangler // Strangling Grasp; Alluring Suitor // Deadly Dancer; Flame Channeler // Embodiment of Flame
 
-## 26. Mana: "add ... any type / amount": 67 cards (3821 so far)
-
-- Command Tower
-- Arcane Signet
-- Exotic Orchard
-- Fellwar Stone
-- Commander's Sphere
-- Rugged Prairie
-- Cascade Bluffs
-- Flooded Grove
-- Fetid Heath
-- Twilight Mire
-- Graven Cairns
-- Mystic Gate
-- Castle Garenbrig
-- Sunken Ruins
-- Fire-Lit Thicket
-- Chromatic Orrery
-- The Grey Havens
-- Wooded Bastion
-- Mycosynth Lattice (with "All Slivers have..." (every creature of a kind))
-- Klauth, Unrivaled Ancient
-- Gond Gate
-- Burnt Offering
-- Hidden Hideout
-- Axebane Guardian
-- Interplanar Beacon
-- Glorious Sunrise
-- Crucible of the Spirit Dragon
-- Vizier of the Menagerie
-- Firemind Vessel
-- Katilda, Dawnhart Prime
-- Star Compass
-- Xenagos, the Reveler
-- Squandered Resources
-- Share the Spoils (with Opponent chooses / divides piles)
-- Grand Warlord Radha
-- Rogue Class (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Oath of Nissa
-- Narset of the Ancient Way
-- Irencrag Feat
-- Fangorn, Tree Shepherd
-- Plaza of Harmony
-- Molten Slagheap
-- The Flux
-- Su-Chi Cave Guard
-- Dreadship Reef
-- Calciform Pools
-- Haldan, Avid Arcanist (with Partner, Background, Doctors)
-- Open the Omenpaths
-- Haruspex
-- Saltcrusted Steppe
-- Photon, Mighty Marvel
-- Guild Globe
-- Nathan Drake, Treasure Hunter (with Cast/play from graveyard, exile, library)
-- Fungal Reaches
-- Prismatic Geoscope
-- The Everforger (with Copies)
-- Conduit of Storms // Conduit of Emrakul
-- Quirion Explorer
-- Seluma, Light of Aysen
-- Lithoform Blight
-- Petalmane Baku
-- Cadaverous Bloom
-- Harvester Druid
-- Mana Seism
-- Valko Indorian
-- Sylvok Explorer
-- North Star
-
-Also needed by 7 cards that wait for a rule of their own too: Jeweled Amulet; Component Pouch; Valki, God of Lies // Tibalt, Cosmic Impostor; Quicksilver Elemental; Intellect Devourer; Cryptic Spires; Case File Auditor
-
-## 27. Suspend, vanishing, fading, time counters: 65 cards (3886 so far)
-
-- As Foretold
-- Delay
-- Rousing Refrain
-- Inspiring Refrain
-- The Millennium Calendar
-- Clockspinning
-- Trenzalore Clocktower
-- Suspended Sentence
-- Dinosaurs on a Spaceship
-- Suspend
-- Deep-Sea Kraken
-- Hourglass of the Lost
-- Jhoira of the Ghitu
-- The Tenth Doctor (with Partner, Background, Doctors)
-- Doom's Time Platform
-- Wibbly-wobbly, Timey-wimey
-- Tangle Wire
-- Greater Gargadon
-- Rotating Fireplace
-- Jhoira's Timebug
-- All of History, All at Once
-- The Eleventh Doctor (with Partner, Background, Doctors)
-- The Parting of the Ways
-- Fury Charm
-- Watcher of Hours
-- Venture Forth
-- Aeon Chronicler (with Amounts in more places)
-- Reality Strobe
-- Charnel Serenade
-- Sinister Concierge
-- The Wedding of River Song
-- Regenerations Restored
-- Ecstatic Beauty
-- Rift Elemental
-- Chronomantic Escape
-- Sibylline Soothsayer
-- Gandalf of the Secret Fire
-- Alaundo the Seer
-- Wilfred Mott
-- Amy Pond (with Partner, Background, Doctors)
-- Curse of the Cabal (with Gain/exchange control)
-- Timecrafting
-- Kang Prime
-- Arc Blade
-- Rory Williams (with Partner, Background, Doctors)
-- Detritivore (with Amounts in more places)
-- Kate Stewart
-- Shivan Sand-Mage
-- Nihilith
-- Benalish Commander
-- Dust of Moments
-- The Face of Boe
-- Rose Tyler (with Partner, Background, Doctors)
-- Infinite Hourglass (with "All Slivers have..." (every creature of a kind))
-- Ravaging Riftwurm
-- Fungal Behemoth (with Amounts in more places)
-- Festering March
-- Veiling Oddity
-- Tidewalker
-- Pardic Dragon
-- Cyclical Evolution
-- Venser's Diffusion
-- Roiling Horror (with Amounts in more places)
-- Rusting Golem
-- Parallax Inhibitor
-
-Also needed by 2 cards that wait for a rule of their own too: Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time; Saproling Burst
-
-## 28. Choose a colour: 63 cards (3949 so far)
-
-- Caged Sun
-- Thriving Isle
-- Thriving Heath
-- Thriving Grove
-- Thriving Bluff
-- Thriving Moor
-- Astral Cornucopia
-- Manor Gate
-- Sea Gate
-- Black Dragon Gate
-- Gauntlet of Power
-- Citadel Gate
-- Cliffgate
-- Brave the Elements
-- Flickering Ward
-- Oona, Queen of the Fae
-- Benevolent Blessing
-- Diamond Mare
-- Kabira Evangel
-- Prism Ring
-- Paradise Plume
-- Pentarch Ward
-- Reverent Mantra
-- Akroma's Blessing
-- Clara Oswald (with Partner, Background, Doctors)
-- Crosis, the Purger
-- Queen's Diamond
-- Sanctuary Blade
-- Diamond Knight
-- Cho-Manno's Blessing
-- Rith, the Awakener
-- Corrupted Grafstone
-- Sudden Demise
-- Bathe in Light
-- Teferi's Moat
-- Sungold Sentinel
-- Curse of Wizardry
-- Rhystic Cave
-- Prismatic Boon
-- Swirl the Mists (with "All Slivers have..." (every creature of a kind))
-- Voice of All
-- Dromar, the Banisher
-- Treva, the Renewer
-- Darigaaz, the Igniter
-- Ward of Lights
-- Riptide Replicator
-- Addle
-- Persecute
-- Floating Shield
-- Order of the Stars
-- Faceless One (with Partner, Background, Doctors)
-- Prismatic Ward
-- Circle of Affliction
-- Aven Warcraft
-- Searing Rays
-- Volrath's Laboratory
-- Chromatic Armor
-- The Prismatic Piper
-- Alloy Golem
-- Call to Arms
-- Harsh Judgment
-- Zombie Boa
-- Jeweled Torque
-
-## 29. Intimidate / fear / skulk: 60 cards (4009 so far)
-
-- Odric, Lunarch Marshal
-- Sepulchral Primordial (with Amounts in more places)
-- Ingenious Prodigy
-- Nim Deathmantle (with Return an aura/equipment attached, re-attach)
-- Behind the Scenes
-- Gollum, Obsessed Stalker (with Amounts in more places)
-- Bellowing Tanglewurm
-- Wharf Infiltrator
-- Vampire Cutthroat
-- Shadow Alley Denizen
-- Nuka-Nuke Launcher (with Poison, experience, rad, energy)
-- Time Beetle (with Suspend, vanishing, fading, time counters)
-- Geth, Lord of the Vault (with Opponent chooses / divides piles)
-- Skeleton Key
-- Aphotic Wisps
-- Rancid Rats
-- Vow of Malice
-- Vela the Night-Clad
-- Cairn Wanderer
-- Gregor, Shrewd Magistrate
-- Korozda Guildmage (with Amounts in more places)
-- Startled Awake // Persistent Nightmare (with Transform wordings (disturb, day/night, converted))
-- Mogis's Marauder
-- Dirge of Dread
-- Executioner's Hood
-- Grisly Transformation
-- Ebony Charm
-- Krenko's Enforcer
-- Flesh Carver
-- Lightning Reaver
-- Academy Raider
-- Blind Zealot
-- Gruesome Deformity
-- Fogwalker
-- Farbog Revenant
-- Gatstaf Shepherd // Gatstaf Howler
-- Dreadbringer Lampads
-- Guul Draz Vampire
-- Brain Weevil
-- Furtive Homunculus
-- Heirs of Stromkirk
-- Uninvited Geist // Unimpeded Trespasser
-- Warchanter of Mogis
-- Cavern Lampad
-- Highborn Ghoul
-- Predator's Gambit
-- Hideous Visage
-- Forlorn Pseudamma
-- Accursed Spirit
-- Pale Rider of Trostad
-- Spectral Rider
-- Bladetusk Boar
-- Halo Hunter
-- Death-Mask Duplicant
-- Akroan Line Breaker
-- Surrakar Marauder
-- Duskwalker
-- Frightshroud Courier
-- Cyclops Tyrant
-- Phobian Phantasm
-
-Also needed by 1 cards that wait for a rule of their own too: Dust Elemental
-
-## 30. "Activate only ..." / "Cast only ..." restrictions: 59 cards (4068 so far)
-
-- Fierce Guardianship
-- Deadly Rollick
-- Flawless Maneuver
-- Obscuring Haze (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Submerge
-- Mogg Salvage
-- Tegwyll's Scouring
-- Necrologia
-- Seedtime
-- Lavinia, Foil to Conspiracy
-- Massacre
-- Twice Upon a Time // Unlikely Meeting
-- Fire-Belly Changeling
-- Reset
-- Feast of Blood
-- Sproutback Trudge
-- Chaotic Strike
-- Panic
-- Syrix, Carrier of the Flame
-- Nemesis Phoenix
-- Gorilla War Cry
-- Grim Wanderer
-- Angus Mackenzie
-- Aleatory
-- Talara's Battalion
-- Sewer Rats
-- Maddening Imp
-- Illusory Angel
-- Roterothopter
-- Norritt
-- Lure of Prey
-- Manaforge Cinder
-- Angelic Favor
-- Festival
-- Vampire Bats
-- Nettling Imp
-- Balduvian Warlord
-- Camouflage (with Amounts in more places)
-- Phyrexian Battleflies
-- General Jarkeld
-- Sivvi's Ruse (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Jabari's Influence (with Gain/exchange control)
-- Arcum's Whistle
-- Trap Runner
-- Surprise Deployment
-- Even the Odds
-- Soul Kiss
-- Dwarven Armory
-- Trade Caravan
-- Refreshing Rain
-- Acidic Dagger
-- Hewed Stone Retainers
-- Dwarven Sea Clan
-- Pit Imp
-- Kongming's Contraptions
-- Grizzled Wolverine
-- Skyshroud Condor
-- Lesser Werewolf
-- Brutal Suppression
-
-Also needed by 6 cards that wait for a rule of their own too: Illusionist's Gambit; Mandate of Peace; Wake the Dead; Curtain of Light; Disharmony; Drought
-
-## 31. "Any player may activate / each player may": 58 cards (4126 so far)
-
-- Kwain, Itinerant Meddler
-- Orzhov Advokist
-- The Second Doctor (with Cast/play from graveyard, exile, library; Partner, Background, Doctors)
-- Tidal Barracuda
-- Veteran Explorer
-- Temporal Extortion
-- Mog, Moogle Warrior
-- Browbeat
-- Aluren
-- Feral Hydra
-- Dash Hopes
-- Step Between Worlds
-- Illicit Auction
-- Noble Benefactor
-- Pain's Reward
-- New Frontiers
-- Shared Fate (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Kamahl's Summons
-- Truce
-- Weird Harvest
-- Saproling Cluster
-- Excavation
-- Vernal Equinox
-- Mind Bomb
-- Armageddon Clock
-- Borderland Explorer
-- Temporary Truce
-- Eager Construct
-- Well of Knowledge
-- Breaking Point
-- Zagorka, Mother of Sanctum
-- Brain Gorgers
-- Liege of the Hollows
-- Oona's Prowler
-- Casey Jones, Asphalt Hooligan
-- Argothian Wurm
-- Carrion Rats
-- Warmonger
-- Book Burning
-- Jungle Wayfinder
-- Deadly Designs
-- Squallmonger
-- Grave Consequences
-- Endbringer's Revel
-- Shivan Wumpus
-- Flailing Soldier
-- Scandalmonger
-- Rhystic Circle
-- Quicksilver Wall
-- Sailmonger
-- Ifh-Bíff Efreet
-- Carrion Wurm
-- Flailing Ogre
-- Flailing Manticore
-- Prowling Pangolin
-- Ribbon Snake
-- Zerapa Minotaur
-- Vintara Elephant
-
-Also needed by 4 cards that wait for a rule of their own too: Storm Cauldron; Phantasmagorian; Volrath's Dungeon; Worms of the Earth
-
-## 32. Dungeons: 56 cards (4182 so far)
-
-- Lozhan, Dragons' Legacy
-- Acererak the Archlich (with "Sacrifice it unless you..." / unless payments)
-- Ravenloft Adventurer (with Opponent chooses / divides piles)
-- Tomb of Horrors Adventurer
-- Nadaar, Selfless Paladin
-- Radiant Solar
-- Thorough Investigation
-- Midnight Pathlighter (with Can't be blocked by / except by / can block more)
-- Sefris of the Hidden Ways
-- Hama Pashar, Ruin Seeker
-- Dungeon Map
-- Dungeon Descent
-- Triumphant Adventurer
-- Fly
-- Candlekeep Inspiration
-- Edgewall Inn
-- Bar the Gate
-- Imoen, Mystic Trickster
-- Barrowin of Clan Undurr
-- Fates' Reversal
-- Eccentric Apprentice
-- Kick in the Door
-- Chancellor of Tales
-- You Find a Cursed Idol
-- Edgewall Innkeeper
-- Displacer Beast
-- Immovable Rod (with Can't attack or block (new conditions))
-- Delver's Torch
-- Yuan-Ti Fang-Blade
-- Secret Door
-- Frantic Firebolt
-- Cloister Gargoyle
-- Beluna Grandsquall // Seek Thrills
-- Sailors' Bane
-- Varis, Silverymoon Ranger
-- Precipitous Drop
-- Sentinel of Lost Lore
-- Fifty Feet of Rope
-- Find the Path
-- Shortcut Seeker
-- Veteran Dungeoneer
-- Planar Ally
-- Wandering Troubadour
-- Gorion, Wise Mentor
-- Ranger's Hawk
-- Zombie Ogre
-- Zalto, Fire Giant Duke
-- Clattering Skeletons
-- Keen-Eared Sentry
-- Dungeon Crawler
-- Intrepid Outlander
-- Mysterious Pathlighter
-- Wandermare
-- Howling Galefang
-- Memory Theft
-- Garenbrig Squire
-
-Also needed by 1 cards that wait for a rule of their own too: Ellywick Tumblestrum
-
-## 33. Alternative cost "rather than pay this spell's cost": 55 cards (4237 so far)
+## 15. Alternative cost "rather than pay this spell's cost": 49 cards (1516 so far)
 
 - Rooftop Storm
 - Darksteel Monolith
-- Demon of Fate's Design (with Amounts in more places)
+- Demon of Fate's Design
 - Invigorate
 - Foil
 - Squee, Dubious Monarch
 - Liesa, Shroud of Dusk
-- Archive Trap
 - Tlincalli Hunter // Retrieve Prey
 - Anrakyr the Traveller
 - Blue Mage's Cane
@@ -4366,11 +1562,9 @@ Also needed by 1 cards that wait for a rule of their own too: Ellywick Tumblestr
 - Marshland Bloodcaster
 - Eye of Duskmantle
 - Dream Halls
-- Abolish
 - New Perspectives
 - Hand of Emrakul
 - Raffine's Guidance
-- Conspiracy Unraveler
 - Blazing Shoal
 - Gavi, Nest Warden
 - Land Grant
@@ -4379,17 +1573,14 @@ Also needed by 1 cards that wait for a rule of their own too: Ellywick Tumblestr
 - Whiplash Trap
 - Cobra Trap
 - Reverent Silence
-- Snag (with Damage prevention shields ("prevent the next N", "prevent all damage"))
 - Summoning Trap
 - Kentaro, the Smiling Cat
 - Sickening Shoal
 - Ravenous Trap
 - Advancing the Spirit
 - Baloth Cage Trap
-- Shining Shoal (with Damage redirection / "the next time a source")
 - Lavaball Trap
 - Nourishing Shoal
-- Flameshot
 - Nemesis Trap
 - Skyshroud Cutter
 - Lethargy Trap
@@ -4400,339 +1591,114 @@ Also needed by 1 cards that wait for a rule of their own too: Ellywick Tumblestr
 - Arrow Volley Trap
 - Pitfall Trap
 - Slingbow Trap
-- Outbreak
 - Worldheart Phoenix
+- Thick-Skinned Goblin
 
-## 34. Snow mana {S}: 55 cards (4292 so far)
+## 16. Suspend, vanishing, fading, time counters: 49 cards (1565 so far)
 
-- Moritte of the Frost
-- Svella, Ice Shaper
-- Faceless Haven
-- Scrying Sheets
-- Arcum's Astrolabe
-- Thermopod
-- Spirit of the Aldergard
-- Glittering Frost
-- Mouth of Ronom
-- Draugr Necromancer (with Opponent chooses / divides piles)
-- Thermal Flux
-- Icebind Pillar
-- Narfi, Betrayer King
-- Frost Augur
-- Ascendant Spirit
-- Abominable Treefolk
-- Rimefeather Owl
-- Jorn, God of Winter // Kaldring, the Rimestaff
-- Pilfering Hawk
-- Rime Transfusion
-- Icehide Golem
-- Hailstorm Valkyrie
-- Gelid Shackles (with Can't attack or block (new conditions))
-- Frostpeak Yeti
-- Winter's Chill (with "Activate only ..." / "Cast only ..." restrictions; Amounts in more places)
-- Icehide Troll
-- Grim Draugr
-- Snow Devil
-- Rimebound Dead
-- Diamond Faerie
-- Chilling Shade
-- Frost Raptor
-- Withering Wisps
-- Adarkar Windform
-- Frostwalla
-- Phyrexian Snowcrusher
-- Drift of the Dead
-- Break the Ice
-- Zombie Musher
-- Boreal Centaur
-- Phyrexian Ironfoot
-- Rimehorn Aurochs
-- Boreal Griffin
-- Snowblind
-- Arctic Foxes
-- Ronom Serpent
-- Arcum's Weathervane
-- Arcum's Sleigh
-- Goblin Rimerunner
-- Stalking Yeti (with Amounts in more places)
-- Ohran Yeti
-- Legions of Lim-Dûl
-- Rime Dryad
-- Ronom Hulk
-- Melting
+- Delay
+- Clockspinning
+- Trenzalore Clocktower
+- Suspended Sentence
+- Suspend
+- Deep-Sea Kraken
+- Hourglass of the Lost
+- Jhoira of the Ghitu
+- The Tenth Doctor
+- Doom's Time Platform
+- Tangle Wire
+- Greater Gargadon
+- Jhoira's Timebug
+- The Eleventh Doctor
+- The Parting of the Ways
+- Fury Charm
+- Watcher of Hours
+- Venture Forth
+- Aeon Chronicler
+- Sinister Concierge
+- The Wedding of River Song
+- Regenerations Restored
+- Ecstatic Beauty
+- Rift Elemental
+- Chronomantic Escape
+- Sibylline Soothsayer
+- Gandalf of the Secret Fire
+- Alaundo the Seer
+- Wilfred Mott
+- Amy Pond
+- Curse of the Cabal
+- The Girl in the Fireplace
+- Timecrafting
+- Kang Prime
+- Rory Williams
+- Detritivore (with Amounts in more places)
+- Shivan Sand-Mage
+- Nihilith
+- Benalish Commander
+- Dust of Moments
+- The Face of Boe
+- Rose Tyler
+- Ravaging Riftwurm
+- Fungal Behemoth
+- Tidewalker
+- Pardic Dragon
+- Venser's Diffusion
+- Roiling Horror (with Amounts in more places)
+- Parallax Inhibitor
 
-Also needed by 3 cards that wait for a rule of their own too: Isu the Abominable; Rimescale Dragon; Viscerid Drone
+Also needed by 1 cards that wait for a rule of their own too: Saproling Burst
 
-## 35. Landwalk forms: 55 cards (4347 so far)
+## 17. Gain/exchange control: 45 cards (1610 so far)
 
-- Trailblazer's Boots
-- Chasm Skulker
-- Hazezon, Shaper of Sand (with Cast/play from graveyard, exile, library)
-- Urborg
-- Hammerheim
-- Jedit Ojanen of Efrava
-- Zombie Trailblazer
-- Nighthaze
-- Streambed Aquitects
-- The Sea Devils
-- Funeral Charm
-- Dryad Sophisticate
-- Piracy Charm
-- Susan Foreman (with Partner, Background, Doctors)
-- Weatherseed Elf
-- Jedit Ojanen, Mercenary
-- Coral Barrier
-- Ayumi, the Last Visitor
-- Bayou Dragonfly
-- Nature's Cloak
-- Vectis Gloves
-- Restless Bones
-- Goblin Scouts
-- Part Water
-- Viscid Lemures
-- Ivy Dancer
-- Dwarven Pony
-- War Barge
-- Excavator
-- Deeptread Merrow
-- Unseen Walker
-- Elvish Pathcutter
-- Sandals of Abdallah
-- Merfolk Assassin
-- Erhnam Djinn
-- Livonya Silone
-- Tattermunge Duo
-- River Merfolk
-- Cave People
-- Veldrane of Sengir
-- Great Wall
-- Gosta Dirk
-- Lord Magnus
-- Enslaved Scout
-- Orbweaver Kumo
-- Ur-Drago
-- Scarwood Hag
-- Staff of the Ages
-- Deadfall
-- Quagmire
-- Crevasse
-- Undertow
-- Wormwood Treefolk
-- Shore Snapper
-- Wormwood Dryad
+- Alexios, Deimos of Kosmos (with Can't attack or block (new conditions))
+- Emrakul, the Promised End
+- Deadpool, Trading Card
+- Gilded Drake
+- Mob Rule
+- Khârn the Betrayer
+- Chef's Kiss
+- Admiral Beckett Brass
+- Call for Aid
+- Midnight Crusader Shuttle
+- Crown of Doom
+- Shield Broker
+- Legate Lanius, Caesar's Ace
+- Axis of Mortality
+- Trove Warden
+- Stardew Valley
+- Soul Conduit
+- Coffin Queen
+- Rainbow Vale
+- Stilt-Man, Towering Terror
+- Witch Hunt
+- Inniaz, the Gale Force
+- Ray of Command
+- Charisma
+- Conjured Currency
+- Reincarnation
+- Serene Master
+- Seasinger
+- Loxodon Peacekeeper
+- Skyfire Kirin
+- Twist Allegiance
+- Fractured Loyalty
+- Magus of the Unseen
+- Witch Engine
+- Juxtapose
+- Rootwater Matriarch
+- Sky Swallower
+- Wellspring
+- Chaos Lord (with "Sacrifice it unless you..." / unless payments)
+- Jabari's Influence
+- The Wretched
+- Planar Overlay
+- Psychic Transfer
+- Duplicity (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Paliano Vanguard (with Face-down cards (disguise, megamorph, cloak, manifest))
 
-Also needed by 1 cards that wait for a rule of their own too: Desert Nomads
+Also needed by 3 cards that wait for a rule of their own too: Jinxed Choker; Power of Persuasion; Rakdos the Defiler
 
-## 36. Goad: 52 cards (4399 so far)
-
-- Disrupt Decorum
-- Shiny Impetus
-- Grenzo, Havoc Raiser
-- Taunt from the Rampart
-- Vengeful Ancestor
-- Bloodthirsty Blade
-- Agitator Ant
-- Spectacular Showdown
-- Geode Rager
-- Bothersome Quasit
-- Take the Bait (with "Activate only ..." / "Cast only ..." restrictions)
-- Eye of Nidhogg
-- Redemption Arc
-- Komainu Battle Armor
-- Karazikar, the Eye Tyrant (with Opponent chooses / divides piles)
-- Baeloth Barrityl, Entertainer
-- Nelly Borca, Impulsive Accuser (with Opponent chooses / divides piles)
-- Life of the Party
-- Mocking Doppelganger
-- Coercive Impetus
-- Red Death, Shipwrecker
-- Hot Pursuit
-- Rendmaw, Creaking Nest
-- Havoc Eater
-- Psychic Impetus
-- Immortal Obligation
-- Fast Forward (with Amounts in more places)
-- Coronation of Chaos
-- Nettling Nuisance
-- Puppet Master, String Puller
-- Acquired Mutation (with Poison, experience, rad, energy)
-- Dack Fayden, Helping Hand
-- Sly Instigator
-- Besmirch
-- Kros, Defense Contractor
-- Kitt Kanto, Mayhem Diva
-- The Beamtown Bullies
-- Vislor Turlough (with Partner, Background, Doctors)
-- Kang Dynasty
-- The Master, Mesmerist (with Intimidate / fear / skulk; Partner, Background, Doctors)
-- The Rani (with Partner, Background, Doctors)
-- Predatory Impetus
-- Day of the Moon
-- Fell Beast's Shriek (with Additional costs (kicker kin, buyback, splice))
-- Incriminating Impetus
-- Maestros Confluence
-- Bhaal, Lord of Murder
-- Kaima, the Fractured Calm
-- Serene Sleuth
-- Balefang the Unslayable
-- Reverend Mother Jessica
-- Kang, Suspicious Captain
-
-Also needed by 5 cards that wait for a rule of their own too: Slicer, Hired Muscle // Slicer, High-Speed Antagonist; The Sound of Drums; Firkraag, Cunning Instigator; The War Games; Seifer, Balamb Rival
-
-## 37. "Defending player controls ..." conditions: 50 cards (4449 so far)
-
-- Aerial Surveyor
-- The Motherlode, Excavator (with Amounts in more places)
-- Vantress Gargoyle
-- Ayesha Tanaka, Armorer (with Amounts in more places)
-- Scrapdiver Serpent
-- Dandân
-- Pirate Ship
-- Serpent of the Endless Sea
-- Ronin Cliffrider
-- Sealock Monster
-- Lurking Green Dragon
-- Blaze of Glory (with "Activate only ..." / "Cast only ..." restrictions)
-- Reaper of Night // Harvest Fear
-- Manta Ray (with Can't be blocked by / except by / can block more)
-- Hammerhead Shark
-- Hazy Homunculus
-- Slipstream Eel
-- Island Fish Jasconius
-- Bouncing Beebles
-- Gorilla Pack
-- Hooded Horror
-- Veteran Brawlers (with Can't attack or block (new conditions))
-- Scalding Salamander
-- Godhunter Octopus
-- Sea Monster
-- Kukemssa Serpent
-- Sea Serpent
-- Slipstream Serpent
-- Floodchaser
-- Tanglewalker
-- Marjhan
-- Neurok Spy
-- Zhou Yu, Chief Commander
-- Bubbling Beebles
-- Armored Galleon
-- Vodalian Knights
-- Dreamwinder
-- Vodalian Serpent
-- Wu Warship
-- Deep-Sea Serpent
-- Bog Serpent
-- Ethereal Whiskergill
-- Steam Frigate
-- Red Cliffs Armada
-- Goblin Mutant
-- Branded Brawlers (with Can't attack or block (new conditions))
-- Cunning Giant
-- Orgg
-- Mogg Jailer
-- Whimwader
-
-Also needed by 1 cards that wait for a rule of their own too: Goblin Rock Sled
-
-## 38. Votes and secret choices: 44 cards (4493 so far)
-
-- Wheel of Misfortune
-- Prisoner's Dilemma
-- Selvala's Stampede
-- Tivit, Seller of Secrets
-- Plea for Power
-- Mob Verdict
-- Split Decision
-- Círdan the Shipwright
-- Trap the Trespassers
-- The Valeyard (with Opponent chooses / divides piles; Partner, Background, Doctors)
-- Illusion of Choice
-- Emissary Green
-- Coercive Portal
-- Capital Punishment
-- Elrond of the White Council
-- Stalking Leonin (with Reveal until / reveal top card and act on it)
-- Sail into the West
-- Magister of Worth
-- Tyrant's Choice
-- Trial of a Time Lord
-- Galadriel, Elven-Queen
-- Path of the Animist
-- Truth or Consequences
-- Erestor of the Council
-- Bite of the Black Rose
-- Ballot Broker
-- Brago's Representative
-- Grudge Keeper
-- Vault 11: Voter's Dilemma (with Amounts in more places)
-- Travel Through Caradhras
-- Malik, Grim Manipulator
-- The Toymaker's Trap
-- Fateful Tempest
-- Messenger Jays
-- Lieutenants of the Guard
-- Path of the Ghosthunter
-- Council Guardian
-- Orchard Elemental
-- Emissary of Grudges (with Reveal until / reveal top card and act on it)
-- Itazura, Lingering Wick
-- Path of the Enigma
-- Call to the Void
-- Guardian Archon (with Reveal until / reveal top card and act on it)
-- Menacing Ogre
-
-Also needed by 1 cards that wait for a rule of their own too: A Killer Among Us
-
-## 39. Extra turns, skipped steps: 43 cards (4536 so far)
-
-- Moraug, Fury of Akoum (with Amounts in more places)
-- Combat Celebrant
-- Notion Thief
-- Hellkite Charger
-- World at War
-- Medomai the Ageless
-- Ugin's Nexus
-- Gerrard's Hourglass Pendant
-- Stasis
-- Stonehorn Dignitary
-- Savor the Moment
-- Last Night Together
-- Yosei, the Morning Star
-- Island Sanctuary
-- Eater of Days
-- Blinding Angel
-- Timesifter
-- Lethal Vapors
-- Magosi, the Waterveil (with Move and double counters)
-- Eon Frolicker
-- Mu Yanling
-- Gibbering Descent
-- Moment of Silence
-- Possessed Portal (with "Sacrifice it unless you..." / unless payments)
-- Dovin, Architect of Law
-- Elfhame Sanctuary
-- Plagiarize
-- False Peace
-- Chronatog Totem
-- Chronatog
-- Shisato, Whispering Hunter
-- Obstinate Familiar
-- Eon Hub
-- Wormfang Manta
-- Meditate
-- Molten Firebird
-- Fatigue
-- Revenant Patriarch
-- Avizoa
-- Fasting
-- Ivory Gargoyle
-- Waterspout Elemental
-- Chronosavant
-
-Also needed by 1 cards that wait for a rule of their own too: Sands of Time
-
-## 40. Banding: 42 cards (4578 so far)
+## 18. Banding: 42 cards (1652 so far)
 
 - Tolaria
 - Baton of Morale
@@ -4752,19 +1718,19 @@ Also needed by 1 cards that wait for a rule of their own too: Sands of Time
 - Cooperation
 - Teremko Griffin
 - Benalish Infantry
-- Icatian Skirmishers (with "All Slivers have..." (every creature of a kind))
 - Formation
 - Timber Wolves
 - Mountain Stronghold
 - War Elephant
 - Icatian Infantry
 - Noble Elephant
+- Battering Ram
 - Errand of Duty
 - Knights of Thorn
 - Kjeldoran Escort
 - Kjeldoran Skycaptain
 - Unholy Citadel
-- Ayesha Tanaka (with "Sacrifice it unless you..." / unless payments)
+- Ayesha Tanaka
 - Seafarer's Quay
 - Wall of Caltrops
 - Nature's Blessing
@@ -4777,97 +1743,140 @@ Also needed by 1 cards that wait for a rule of their own too: Sands of Time
 - Beast Walkers
 - Shelkin Brownie
 
-Also needed by 3 cards that wait for a rule of their own too: Urza's Engine; Battering Ram; Mishra's War Machine
+Also needed by 2 cards that wait for a rule of their own too: Urza's Engine; Mishra's War Machine
 
-## 41. Monarch / initiative / city's blessing: 39 cards (4617 so far)
+## 19. Poison, experience, rad, energy: 40 cards (1692 so far)
 
-- Regal Behemoth
-- Court of Ambition
-- Queen Marchesa
-- Court of Cunning
-- Court of Vantress
-- Court of Locthwain
-- Court of Ardenvale
-- Vona's Hunger
-- Emberwilde Captain
-- Éomer, King of Rohan
-- Champions of Minas Tirith
-- Timestream Navigator
-- Crown of Gondor
-- Radiant Destiny
-- Archon of Coronation
-- From the Catacombs
-- Rasaad yn Bashir
-- Archivist of Gondor
-- Fealty to the Realm (with Can't attack or block (new conditions))
-- Azure Fleet Admiral
-- Tilonalli's Summoner
-- Dungeoneer's Pack
-- Loot Dispute (with Dungeons)
-- Knights of the Black Rose
-- Kumena's Awakening
-- Fight for the Throne
-- Coin of Fate
-- Undercellar Sweep
-- Heart-Shaped Herb (with Opponent chooses / divides piles)
-- Jared Carthalion, True Heir
-- Fall from Favor
-- The Spear of Bashenga
-- Denethor, Stone Seer
-- Queen Mother Ramonda
-- M'Baku, Jabari Chieftain
-- Nakia, Wakandan Operative
-- Golden Demise
-- T'Chaka, Venerable King
-- Crown-Hunter Hireling
+- Vraska, Betrayal's Sting (with Food, Clue, Treasure in new places)
+- Meren of Clan Nel Toth
+- Struggle for Project Purity
+- Nuclear Fallout
+- Phyresis Outbreak
+- Norn's Decree
+- Vexing Radgull
+- Zuko, Firebending Master
+- Minthara, Merciless Soul
+- Mariposa Military Base
+- Bloatfly Swarm
+- Mizzix of the Izmagnus
+- Vault 12: The Necropolis
+- Nightkin Ambusher
+- Nuka-Nuke Launcher
+- Contaminated Drink
+- Harold and Bob, First Numens
+- Death Tyrant
+- Geth's Summons
+- Glissa's Retriever
+- Whispering Specter
+- The Ghoul, Gunslinger
+- Caress of Phyrexia
+- Ellie, Brick Master
+- Reaper of Sheoldred
+- Azula, Ruthless Firebender
+- Kinzu of the Bleak Coven
+- Survivor's Med Kit
+- Virulent Wound
+- Wurmquake
+- Monument to Perfection (with Search for unusual cards)
+- Goliath Hatchery
+- Decimator Web
+- Viral Spawning
+- Sabertooth Cobra
+- Snake Cult Initiation
+- Maze's Mantle
+- Diseased Vermin
+- Hexgold Slash
+- Leeches
 
-Also needed by 1 cards that wait for a rule of their own too: Starscream, Power Hungry // Starscream, Seeker Leader
+Also needed by 1 cards that wait for a rule of their own too: Melira, the Living Cure
 
-## 42. Role, incubate, Blood, Powerstone and other tokens: 38 cards (4655 so far)
+## 20. Additional costs (kicker kin, buyback, splice): 38 cards (1730 so far)
 
-- Not Dead After All
-- Worldwalker Helm
-- Charming Scoundrel
-- Witch's Mark
-- Glass-Cast Heart
-- Old Rutstein
-- Strefan, Maurer Progenitor
-- Excise the Imperfect
-- Anje, Maid of Dishonor
-- Twisted Fealty
-- Spellbook Vendor
-- Markov Enforcer
-- Visions of Phyrexia
-- Storm Fleet Negotiator
-- Twisted Sewer-Witch
-- Arterial Alchemy
-- Thran Spider
-- Gylwain, Casting Director
-- Urza, Powerstone Prodigy
-- Assimilate Essence
-- Tangled Skyline
-- The Witch's Vanity
-- Vantress Transmuter // Croaking Curse
-- Wreck Hunter
-- Odric, Blood-Cursed
-- Become Brutes
-- Gadwick's First Duel
-- Shatter the Oath
-- Splitting the Powerstone
-- Spiteful Hexmage
-- Conceited Witch // Price of Beauty
-- Eriette's Whisper
-- Splashy Spellcaster
-- Living Lectern
-- Cursed Courtier
-- Diminisher Witch
-- Unassuming Sage
-- Sanguine Brushstroke
+- Replicating Ring
+- Titan's Presence (with Amounts in more places)
+- Tectonic Split
+- Dargo, the Shipwrecker
+- Hierophant Bio-Titan
+- Exterminate!
+- Dusk Mangler
+- Psionic Ritual
+- Extus, Oriq Overlord // Awaken the Blood Avatar
+- Burn at the Stake
+- Ian Chesterton
+- Hugh, First of Many
+- Fell Beast's Shriek
+- Djinn Illuminatus
+- Hulk's Thunderclap
+- Murasa Sproutling
+- Soulblast (with Amounts in more places)
+- Corpse Cobble (with Amounts in more places)
+- Splicer's Skill
+- Everdream
+- Primitive Justice (with Amounts in more places)
+- Caller of the Hunt (with Amounts in more places)
+- Devastating Dreams
+- Coralhelm Chronicler
+- Threefold Signal
+- Chorus of the Conclave
+- Kaervek's Spite
+- Memory Crystal
+- Roar of Jukai
+- Devouring Rage
+- Aether Tide
+- Scorched Earth
+- Illuminate
+- Processor Assault
+- Vicious Betrayal
+- Infernal Harvest
+- Minamo's Meddling
+- Liquid Fire (with Amounts in more places)
 
-## 43. Name a card, choose a number or land type: 38 cards (4693 so far)
+Also needed by 3 cards that wait for a rule of their own too: Calamity of the Titans; Dragon's Fire; Undergrowth
+
+## 21. "Until end of turn, ..." first: 38 cards (1768 so far)
+
+- High Tide
+- Arcane Lighthouse
+- Urabrask // The Great Work (with Transform wordings (disturb, day/night, converted))
+- Bubbling Muck
+- Flayer of Loyalties
+- Detection Tower
+- Kaya, Geist Hunter
+- Akroma, Vision of Ixidor
+- Sage of the Maze
+- Xanathar, Guild Kingpin
+- Lobelia, Defender of Bag End (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Urianger Augurelt (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Aurelia, Exemplar of Justice
+- Daxos of Meletis
+- Grab the Reins
+- Chandra, Flame's Catalyst
+- Abeyance
+- Mistcaller
+- Sparkshaper Visionary
+- Mercurial Transformation
+- Vhati il-Dal
+- Don't Blink
+- Kayla's Music Box (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Hallowed Moonlight
+- Piracy
+- Elvish Branchbender
+- Sins of the Past
+- Spiritualize
+- Glittering Lynx
+- Bösium Strip
+- Dominaria's Judgment
+- Glittering Lion
+- Pale Moon
+- False Dawn
+- Harvest Mage
+- Deep Water
+- Autumn Willow
+- Guardian Angel
+
+## 22. Name a card, choose a number or land type: 36 cards (1804 so far)
 
 - Demonic Consultation
-- Expel the Interlopers
 - Psychic Paper (with Return an aura/equipment attached, re-attach)
 - By Invitation Only
 - Sanctum Prelate (with Amounts in more places)
@@ -4883,12 +1892,11 @@ Also needed by 1 cards that wait for a rule of their own too: Starscream, Power 
 - Isperia the Inscrutable
 - Predict
 - Cheering Fanatic
-- Gideon's Intervention
 - Failure // Comply
 - The Stone Brain
 - Void
-- Alpine Moon (with Mana: "add ... any type / amount")
 - Nebuchadnezzar
+- Null Chamber
 - Necromentia
 - Unmoored Ego
 - Cursed Scroll
@@ -4907,198 +1915,45 @@ Also needed by 1 cards that wait for a rule of their own too: Starscream, Power 
 
 Also needed by 1 cards that wait for a rule of their own too: Booby Trap
 
-## 44. Horsemanship: 37 cards (4730 so far)
+## 23. Move and double counters: 35 cards (1839 so far)
 
-- Herald of Hoofbeats
-- Rolling Earthquake
-- Sun Quan, Lord of Wu
-- The Girl in the Fireplace (with Suspend, vanishing, fading, time counters)
-- Lu Xun, Scholar General
-- Xiahou Dun, the One-Eyed
-- Wu Scout
-- Riding the Dilu Horse
-- Wu Light Cavalry
-- Lu Bu, Master-at-Arms
-- Wei Scout
-- Yuan Shao, the Indecisive
-- Zhang Fei, Fierce Warrior
-- Sun Ce, Young Conquerer
-- Broken Dam
-- Wei Night Raiders
-- Yellow Scarves Cavalry
-- Shu Cavalry
-- Liu Bei, Lord of Shu
-- Lady Zhurong, Warrior Queen
-- Lu Meng, Wu General
-- Zhao Zilong, Tiger General
-- Riding Red Hare
-- Shu General
-- Wu Elite Cavalry
-- Borrowing the East Wind
-- Zhang He, Wei General
-- Cao Ren, Wei Commander
-- Ma Chao, Western Warrior (with Can't be blocked by / except by / can block more)
-- Wei Strike Force
-- Shu Elite Companions
-- Barbarian General
-- Wei Elite Companions
-- Yellow Scarves General
-- Zuo Ci, the Mocking Sage
-- Taoist Mystic
-- Trip Wire
+- Forgotten Ancient
+- Sin, Unending Cataclysm
+- Moxite Refinery
+- Goldberry, River-Daughter
+- Gavel of the Righteous
+- Fire Nation Turret
+- Solidarity of Heroes
+- Raphael, the Muscle
+- Lily Bowen, Raging Grandma
+- Eventide's Shadow
+- Sensational Spider-Man
+- Thief of Blood
+- Overseer of Vault 76
+- Galloping Lizrog
+- Jetfire, Ingenious Scientist // Jetfire, Air Guardian
+- Ashling the Pilgrim
+- Ferropede
+- Lavabrink Floodgates
+- Portent Tracker
+- Ooze Flux
+- Midnight Oil (with Amounts in more places)
+- Divine Intervention
+- Confront the Past
+- Sekki, Seasons' Guide
+- Immard, the Stormcleaver
+- Oathsworn Knight
+- Magma Pummeler
+- Ion Storm
+- Bewitching Leechcraft
+- Plague Boiler
+- Etched Host Doombringer
+- Freyalise's Winds
+- Temporal Distortion
+- Ventifact Bottle
+- Descendant of Masumaro
 
-## 45. Phasing: 37 cards (4767 so far)
-
-- Ripples of Potential
-- Galadriel's Dismissal
-- Perch Protection (with Extra turns, skipped steps)
-- Oubliette
-- Out of Time (with Suspend, vanishing, fading, time counters)
-- Change of Plans
-- The War Doctor (with Partner, Background, Doctors; Suspend, vanishing, fading, time counters)
-- Teferi's Veil
-- King of the Oathbreakers
-- Teferi's Reproach
-- The Pandorica
-- Vision, Synthezoid Avenger
-- The Moment (with Suspend, vanishing, fading, time counters)
-- Taniwha
-- U.S.S. Defiant, Mirror Migrant
-- Teferi's Isle
-- Cloak of Invisibility
-- Vision Charm
-- Teferi, Timeless Voyager
-- Divine Smite
-- Disciple of Caelus Nin
-- Spatial Binding
-- Equipoise
-- Teferi's Curse
-- Temporal Firestorm
-- Katabatic Winds (with Can't attack or block (new conditions))
-- Time and Tide
-- Dream Fighter
-- Shimmering Efreet
-- Ertai's Familiar
-- Merfolk Raiders
-- Teferi's Imp
-- Sandbar Crocodile
-- Teferi's Drake
-- Breezekeeper
-- Tolarian Drake
-- Warping Wurm
-
-## 46. Mutate: 35 cards (4802 so far)
-
-- Gemrazer
-- Migratory Greathorn
-- Nethroi, Apex of Death
-- Sawtusk Demolisher
-- Auspicious Starrix
-- Dreamtail Heron
-- Pouncing Shoreshark
-- Glowstone Recluse
-- Boneyard Lurker
-- Dirge Bat
-- Brokkos, Apex of Forever
-- Souvenir Snatcher
-- Chittering Harvester
-- Pollywog Symbiote
-- Insatiable Hemophage
-- Trumpeting Gnarr
-- Archipelagore
-- Cubwarden
-- Illuna, Apex of Wishes
-- Cavern Whisperer
-- Otrimi, the Ever-Playful
-- Mindleecher
-- Mysterious Egg
-- Everquill Phoenix
-- Essence Symbiote
-- Lore Drakkis
-- Necropanther
-- Vulpikeet
-- Vadrok, Apex of Thunder
-- Huntmaster Liger
-- Cloudpiercer
-- Snapdax, Apex of the Hunt
-- Majestic Auricorn
-- Regal Leosaur
-- Zagoth Mamba
-
-## 47. Party: 33 cards (4835 so far)
-
-- Coveted Prize
-- Nalia de'Arnise (with Cast/play from graveyard, exile, library)
-- Stick Together
-- The Destined Black Mage
-- The Destined White Mage
-- Squad Commander
-- Archpriest of Iona
-- The Destined Thief
-- Concerted Defense
-- Malakir Blood-Priest
-- The Destined Warrior
-- Spoils of Adventure
-- Deadly Alliance
-- Journey to Oblivion
-- Tazri, Beacon of Unity
-- Practiced Tactics
-- Skyclave Plunder
-- Sea Gate Colossus
-- Acquisitions Expert
-- Ardent Electromancer
-- Shepherd of Heroes
-- Emeria Captain
-- Allied Assault
-- Grotag Bug-Catcher
-- Cascade Seer
-- Ravager's Mace
-- Drana's Silencer
-- Seafloor Stalker
-- Strength of Solidarity
-- Shatterskull Minotaur
-- Thundering Sparkmage
-- Kabira Outrider
-- Synchronized Spellcraft
-
-Also needed by 2 cards that wait for a rule of their own too: Multiclass Baldric; Linvala, Shield of Sea Gate
-
-## 48. Clash: 32 cards (4867 so far)
-
-- Marvo, Deep Operative
-- Hoarder's Greed
-- Research the Deep
-- Revive the Fallen
-- Broken Ambitions
-- Scattering Stroke
-- Whirlpool Whelm
-- Captivating Glance
-- Pulling Teeth
-- Weed Strangle
-- Ringskipper
-- Recross the Paths
-- Paperfin Rascal
-- Pollen Lullaby
-- Spring Cleaning
-- Gilt-Leaf Ambush
-- Bog Hoodlums
-- Woodland Guidance
-- Redeem the Lost
-- Nath's Elite (with Lure ("all creatures able to block"))
-- Titan's Revenge
-- Adder-Staff Boggart
-- Release the Ants
-- Lash Out
-- Fire Juggler
-- Oaken Brawler
-- Fistful of Force
-- Springjack Knight
-- Sentry Oak
-- Sylvan Echoes
-- Rebellion of the Flamekin
-- Entangling Trap
-
-## 49. "A creature dealt damage by ~ this turn dies": 30 cards (4897 so far)
+## 24. "A creature dealt damage by ~ this turn dies": 32 cards (1871 so far)
 
 - Predator Ooze
 - Zurgo Helmsmasher
@@ -5112,6 +1967,7 @@ Also needed by 2 cards that wait for a rule of their own too: Multiclass Baldric
 - Dread Slaver
 - Vampiric Dragon
 - Abattoir Ghoul
+- Bushi Tenderfoot // Kenzo the Hardhearted
 - Soul Collector
 - Touch of Moonglove
 - Vein Drinker
@@ -5127,87 +1983,121 @@ Also needed by 2 cards that wait for a rule of their own too: Multiclass Baldric
 - Seraph
 - Garza Zol, Plague Queen
 - Axelrod Gunnarson
+- Repentant Vampire
 - Kumano's Blessing
 - Incendiary Oracle
 - Kumano's Pupils
 
-Also needed by 1 cards that wait for a rule of their own too: Bushi Tenderfoot // Kenzo the Hardhearted
+## 25. Goad: 31 cards (1902 so far)
 
-## 50. "Attacks and isn't blocked": 29 cards (4926 so far)
+- Vengeful Ancestor
+- Agitator Ant
+- Spectacular Showdown
+- Geode Rager
+- Bothersome Quasit
+- Take the Bait
+- Komainu Battle Armor
+- Baeloth Barrityl, Entertainer
+- Life of the Party
+- Mocking Doppelganger
+- Red Death, Shipwrecker
+- Hot Pursuit
+- Rendmaw, Creaking Nest
+- Havoc Eater
+- Immortal Obligation
+- Coronation of Chaos
+- Nettling Nuisance
+- Puppet Master, String Puller
+- Dack Fayden, Helping Hand
+- Besmirch
+- Kitt Kanto, Mayhem Diva
+- The Beamtown Bullies
+- Vislor Turlough
+- Kang Dynasty
+- The Rani
+- Day of the Moon
+- Maestros Confluence
+- Kaima, the Fractured Calm
+- Serene Sleuth
+- Balefang the Unslayable
+- Kang, Suspicious Captain
 
-- Senu, Keen-Eyed Protector
-- Guiltfeeder
-- Cybermat (with Intimidate / fear / skulk)
-- Thalakos Deceiver
-- Dauthi Mindripper
-- Bone Dancer
-- Kukemssa Pirates
-- Goblin Vandal
-- Zealot il-Vec
-- Goblin Grenadiers
-- Pygmy Hippo
-- Ophidian
-- Dwarven Vigilantes
-- Mindstab Thrull
-- Abyssal Nightstalker
-- Coral Fighters
-- Orcish Squatters
-- Cloak of Confusion
-- Delif's Cube
-- Merchant Ship (with "Defending player controls ..." conditions)
-- Necrite
-- Lim-Dûl's Paladin
-- Farrel's Mantle
-- Farrel's Zealot
-- Stromgald Spy
-- Rysorian Badger
-- Floral Spuzzem
-- Keeper of Tresserhorn
-- Murk Dwellers
+Also needed by 3 cards that wait for a rule of their own too: Slicer, Hired Muscle // Slicer, High-Speed Antagonist; Firkraag, Cunning Instigator; The War Games
 
-Also needed by 1 cards that wait for a rule of their own too: Master of Cruelties
+## 26. Monarch / initiative / city's blessing: 31 cards (1933 so far)
 
-## 51. Regenerate in new places: 29 cards (4955 so far)
+- Regal Behemoth
+- Court of Cunning
+- Court of Vantress
+- Court of Locthwain
+- Court of Ardenvale
+- Champions of Minas Tirith
+- Timestream Navigator
+- Crown of Gondor
+- Radiant Destiny
+- Archon of Coronation
+- Starscream, Power Hungry // Starscream, Seeker Leader
+- From the Catacombs
+- Rasaad yn Bashir
+- Archivist of Gondor
+- Fealty to the Realm (with Can't attack or block (new conditions))
+- Azure Fleet Admiral
+- Tilonalli's Summoner
+- Dungeoneer's Pack
+- Loot Dispute
+- Knights of the Black Rose
+- Kumena's Awakening
+- Fight for the Throne
+- Coin of Fate
+- Undercellar Sweep
+- Heart-Shaped Herb
+- Jared Carthalion, True Heir
+- Fall from Favor
+- The Spear of Bashenga
+- Queen Mother Ramonda
+- M'Baku, Jabari Chieftain
+- Golden Demise
 
-- Nekrataal
-- Catastrophe
-- Dark Dabbling
-- Disintegrate
-- Debt of Loyalty
-- Spiny Starfish
-- Flamebreak
-- Soldevi Sentry
-- Mephitic Ooze
-- Gravebind
-- Scorching Lava
-- Carbonize
-- Clergy of the Holy Nimbus
-- Whippoorwill
-- Parallax Dementia
-- Engulfing Flames
-- Gore Vassal
-- Rage of Purphoros
-- Stormscape Battlemage
-- Runesword
-- Hurr Jackal
-- Anavolver (with Additional costs (kicker kin, buyback, splice))
-- Matopi Golem
-- Degavolver (with Additional costs (kicker kin, buyback, splice))
-- Lim-Dûl's Cohort
-- Tribal Golem
-- Orcish Healer
-- Furnace Brood
-- Bone Shaman
+## 27. Cumulative upkeep: 31 cards (1964 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Mossbridge Troll
+- Glacial Chasm
+- Braid of Fire
+- Phyrexian Soulgorger
+- Wall of Shards
+- Karplusan Minotaur
+- Sheltering Ancient
+- Herald of Leshrac (with Amounts in more places; Gain/exchange control)
+- Psychic Vortex
+- Hibernation's End
+- Vexing Sphinx
+- Mana Chains
+- Inner Sanctum
+- Jötun Grunt
+- Dystopia
+- Polar Kraken
+- Snowfall
+- Dreams of the Dead
+- Breath of Dreams
+- Jötun Owl Keeper
+- Aboroth
+- Gallowbraid
+- Morinfen
+- Splintering Wind
+- Adarkar Unicorn
+- Balduvian Shaman
+- Heart of Bogardan
+- Arctic Nishoba
+- Decomposition
+- Krovikan Whispers
+- Earthen Goo
+- Balduvian Fallen
 
-## 52. Flanking: 30 cards (4985 so far)
+## 28. Flanking: 30 cards (1994 so far)
 
 - Sidar Kondo of Jamuraa (with Can't attack or block (new conditions))
 - Sidewinder Sliver
-- Outrider en-Kor (with Damage redirection / "the next time a source")
+- Outrider en-Kor
 - Pentarch Paladin
-- Knight of the Holy Nimbus (with Regenerate in new places)
 - Riftmarked Knight
 - Agility
 - Knight of Sursi
@@ -5218,15 +2108,16 @@ Also needed by 1 cards that wait for a rule of their own too: Mossbridge Troll
 - Jabari's Banner
 - Zhalfirin Commander
 - Cadaverous Knight
+- Gustcloak Cavalier
 - Knight of Valor
+- Bogardan Lancer
 - Zhalfirin Knight
 - Femeref Knight
-- Zhalfirin Crusader (with Damage redirection / "the next time a source")
+- Zhalfirin Crusader
 - Burning Shield Askari
 - Mtenda Herder
 - Telim'Tor
 - Searing Spear Askari
-- Knight of the Mists (with Regenerate in new places)
 - Jolrael's Centaur
 - Blazing Blade Askari
 - Fallen Askari
@@ -5234,45 +2125,115 @@ Also needed by 1 cards that wait for a rule of their own too: Mossbridge Troll
 - Skulking Knight
 - Shadow Rider
 
-Also needed by 2 cards that wait for a rule of their own too: Gustcloak Cavalier; Barbed Foliage
+Also needed by 1 cards that wait for a rule of their own too: Barbed Foliage
 
-## 53. Cumulative upkeep: 28 cards (5013 so far)
+## 29. Extra turns, skipped steps: 29 cards (2023 so far)
 
-- Braid of Fire
-- Phyrexian Soulgorger
-- Wall of Shards
-- Karplusan Minotaur (with Dice and coin flips)
-- Sheltering Ancient
-- Herald of Leshrac (with Amounts in more places; Gain/exchange control)
-- Psychic Vortex
-- Hibernation's End
-- Vexing Sphinx
-- Glacial Plating
-- Mana Chains
-- Inner Sanctum
-- Jötun Grunt
-- Dystopia
-- Polar Kraken
-- Snowfall
-- Dreams of the Dead
-- Breath of Dreams
-- Jötun Owl Keeper (with Amounts in more places)
-- Aboroth
-- Gallowbraid
-- Morinfen
-- Splintering Wind
-- Adarkar Unicorn
-- Balduvian Shaman
-- Heart of Bogardan
-- Earthen Goo
-- Balduvian Fallen
+- Moraug, Fury of Akoum (with Amounts in more places)
+- Combat Celebrant
+- Hellkite Charger
+- Overpowering Attack
+- World at War
+- Tifa, Martial Artist
+- Medomai the Ageless
+- Ugin's Nexus
+- Gerrard's Hourglass Pendant
+- Sage of Hours
+- Stasis
+- Savor the Moment
+- Last Night Together
+- Island Sanctuary
+- Eater of Days
+- Timesifter
+- Eon Frolicker
+- Mu Yanling
+- Gibbering Descent
+- Moment of Silence
+- Possessed Portal
+- Elfhame Sanctuary
+- Plagiarize
+- False Peace
+- Second Chance
+- Obstinate Familiar
+- Eon Hub
+- Wormfang Manta
+- Fasting
 
-## 54. Wishes and drafting rules: 27 cards (5040 so far)
+Also needed by 1 cards that wait for a rule of their own too: Sands of Time
 
-- Karn, the Great Creator (with Amounts in more places)
-- Invasion of Arcavios // Invocation of the Founders (with Copies)
-- Nyssa of Traken (with Partner, Background, Doctors)
+## 30. Mana: "add ... any type / amount": 29 cards (2052 so far)
+
+- Chromatic Orrery
+- The Grey Havens
+- Crypt of Agadeem
+- Food Chain
+- Klauth, Unrivaled Ancient
+- Mnemonic Betrayal
+- Burnt Offering
+- Axebane Guardian
+- Metalworker
+- Vizier of the Menagerie
+- Katilda, Dawnhart Prime
+- Xenagos, the Reveler
+- Squandered Resources
+- Share the Spoils (with Opponent chooses / divides piles)
+- Grand Warlord Radha
+- Rogue Class (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Narset of the Ancient Way (with Amounts in more places)
+- Fangorn, Tree Shepherd
+- Haldan, Avid Arcanist
+- Open the Omenpaths
+- Photon, Mighty Marvel
+- Nathan Drake, Treasure Hunter
+- Prismatic Geoscope
+- Conduit of Storms // Conduit of Emrakul
+- Lithoform Blight
+- Command Chair
+- Mana Seism
+- Alpine Moon (with Name a card, choose a number or land type)
+- North Star
+
+Also needed by 6 cards that wait for a rule of their own too: Jeweled Amulet; Summon: Esper Valigarmanda; Valki, God of Lies // Tibalt, Cosmic Impostor; Quicksilver Elemental; Intellect Devourer; Cryptic Spires
+
+## 31. Votes and secret choices: 28 cards (2080 so far)
+
+- Wheel of Misfortune
+- Prisoner's Dilemma
+- Selvala's Stampede
+- Mob Verdict
+- Split Decision
+- Círdan the Shipwright
+- Trap the Trespassers
+- Illusion of Choice
+- Emissary Green
+- Elrond of the White Council
+- Stalking Leonin (with Reveal until / reveal top card and act on it)
+- Sail into the West
+- Trial of a Time Lord
+- Galadriel, Elven-Queen
+- Truth or Consequences
+- Erestor of the Council
+- Grudge Keeper
+- Vault 11: Voter's Dilemma
+- Travel Through Caradhras
+- Malik, Grim Manipulator
+- The Toymaker's Trap
+- Fateful Tempest
+- Council Guardian
+- Emissary of Grudges (with Reveal until / reveal top card and act on it)
+- Itazura, Lingering Wick
+- Call to the Void
+- Guardian Archon (with Reveal until / reveal top card and act on it)
+- Menacing Ogre
+
+## 32. Wishes and drafting rules: 28 cards (2108 so far)
+
+- Karn, the Great Creator
+- Invasion of Arcavios // Invocation of the Founders
+- Spawnsire of Ulamog
+- Nyssa of Traken
 - Vivien, Arkbow Ranger
+- Fae of Wishes // Granted
 - Canal Dredger
 - Wish
 - Deal Broker
@@ -5284,7 +2245,6 @@ Also needed by 2 cards that wait for a rule of their own too: Gustcloak Cavalier
 - Cunning Wish
 - Aether Searcher
 - Glittering Wish
-- Research // Development (with "Sacrifice it unless you..." / unless payments)
 - Arcane Savant (with Copies)
 - Golden Wish
 - Cogwork Spy
@@ -5297,209 +2257,215 @@ Also needed by 2 cards that wait for a rule of their own too: Gustcloak Cavalier
 - Cogwork Grinder (with Face-down cards (disguise, megamorph, cloak, manifest))
 - Garbage Fire (with Amounts in more places)
 
-Also needed by 1 cards that wait for a rule of their own too: Spire Phantasm
+Also needed by 2 cards that wait for a rule of their own too: Research // Development; Spire Phantasm
 
-## 55. Undying / persist given to others: 26 cards (5066 so far)
+## 33. Damage redirection / "the next time a source": 27 cards (2135 so far)
 
-- Mikaeus, the Unhallowed (with Intimidate / fear / skulk)
-- Gleeful Arsonist
-- Undying Evil
-- Cauldron of Souls
-- Flayer of the Hatebound
-- Hancock, Ghoulish Mayor (with Amounts in more places)
-- Young Wolf
-- Butcher Ghoul
-- Geralf's Messenger
-- Cauldron Haze
-- Pyreheart Wolf
-- Witch-king, Sky Scourge (with Amounts in more places)
-- Strangleroot Geist
-- Vorapede
-- Geralf's Mindcrusher
-- Nardole, Resourceful Cyborg (with Partner, Background, Doctors)
-- Treacherous Pit-Dweller
-- Sightless Ghoul
-- Evernight Shade
-- Hound of Griselbrand
-- Demonlord of Ashmouth (with "Sacrifice it unless you..." / unless payments)
-- Howlgeist
-- Vengeful Vampire
-- Stormbound Geist
-- Nearheath Stalker
-- Relentless Skaabs
+- Biomancer's Familiar
+- Mystic Reflection
+- Urabrask, Heretic Praetor
+- Ria Ivor, Bane of Bladehold
+- Stunning Reversal
+- Heroic Sacrifice
+- Soulfire Grand Master
+- Words of Waste
+- Words of Wilding
+- Words of Wind
+- Words of Worship
+- Blood of the Martyr
+- Dralnu, Lich Lord
+- Mangara's Tome (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Aegis of Honor
+- Crumbling Sanctuary
+- Eye for an Eye
+- Aladdin's Lamp
+- Shining Shoal (with Alternative cost "rather than pay this spell's cost")
+- Words of War
+- Captain's Maneuver
+- Whippoorwill
+- Circle of Protection: Shadow
+- Harm's Way
+- Kill-Suit Cultist
+- Ring of Ma'rûf
+- Pyramids
 
-## 56. Soulshift: 25 cards (5091 so far)
+Also needed by 1 cards that wait for a rule of their own too: Personal Incarnation
 
-- Thief of Hope
-- He Who Hungers
-- Kodama of the Center Tree
-- Forked-Branch Garami
-- Promised Kannushi
-- Pus Kami
-- Body of Jukai
-- Kami of the Honored Dead
-- Moonlit Strider
-- Gibbering Kami
-- Kami of Empty Graves
-- Kami of Lunacy
-- Thousand-legged Kami
-- Kami of the Palace Fields
-- Deathknell Kami
-- Nightsoil Kami
-- Scuttling Death
-- Crawling Filth
-- Burr Grafter
-- Hundred-Talon Kami
-- Vine Kami
-- Rootrunner
-- Venerable Kumo
-- Kami of the Tended Garden
-- Torii Watchward
+## 34. Phasing: 27 cards (2162 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Harbinger of Spring
+- Ripples of Potential
+- Galadriel's Dismissal
+- Perch Protection (with Extra turns, skipped steps)
+- Oubliette
+- Out of Time (with Suspend, vanishing, fading, time counters)
+- Change of Plans
+- The War Doctor (with Suspend, vanishing, fading, time counters)
+- The Phasing of Zhalfir
+- Teferi's Reproach
+- The Pandorica
+- Vision, Synthezoid Avenger
+- The Moment
+- Taniwha
+- U.S.S. Defiant, Mirror Migrant
+- Cloak of Invisibility
+- Vision Charm
+- Teferi, Timeless Voyager
+- Divine Smite
+- Disciple of Caelus Nin
+- Spatial Binding
+- Equipoise
+- Teferi's Realm
+- Teferi's Curse
+- Temporal Firestorm
+- Time and Tide
+- Dream Fighter
+- Ertai's Familiar
 
-## 57. Bloodthirst: 24 cards (5115 so far)
+## 35. "All Slivers have..." (every creature of a kind): 26 cards (2188 so far)
 
-- Twins of Discord (with Can't attack or block (new conditions))
-- Indoraptor, the Perfect Hybrid
-- Bloodlord of Vaasgoth
-- Furyborn Hellkite
-- Skarrgan Firebird
-- Carnage Wurm
-- Duskhunter Bat
-- Gorehorn Minotaurs
-- Stormblood Berserker
-- Vampire Outcasts
-- Lurking Crocodile
-- Battering Wurm
-- Skarrgan Pit-Skulk
-- Rabble-Rouser
-- Bloodscale Prowler
-- Scab-Clan Mauler
-- Blood Ogre
-- Gristleback
-- Petrified Wood-Kin
-- Bogardan Lancer (with Flanking)
-- Bloodrage Vampire
-- Skarrgan Skybreaker
-- Burning-Tree Bloodscale (with Can't attack or block (new conditions); Lure ("all creatures able to block"))
-- Ghor-Clan Savage
+- Mycosynth Lattice (with Mana: "add ... any type / amount")
+- The First Sliver
+- Quick Sliver
+- Sliver Gravemother
+- Hatchery Sliver
+- Virulent Sliver
+- Homing Sliver
+- Life and Limb
+- Pulmonic Sliver
+- Dregscape Sliver
+- Rukarumel, Biologist
+- Sedge Sliver
+- Hunter Sliver
+- Quicksilver Fountain (with Gain/exchange control)
+- Frenetic Sliver
+- Mesmeric Sliver
+- Lymph Sliver
+- Frenzy Sliver
+- Koloth, Tribble Hunter
+- Vampiric Sliver
+- Cautery Sliver
+- Icatian Skirmishers (with Banding)
+- Mistform Sliver
+- Dementia Sliver
+- Disarm
+- Zealots en-Dal
 
-## 58. Renown: 21 cards (5136 so far)
+## 36. Choose a colour: 21 cards (2209 so far)
 
-- Aragorn, Hornburg Hero
-- Relic Seeker
-- Constable of the Realm
-- Scab-Clan Berserker
-- Honored Hierarch
-- Outland Colossus
-- Goblin Glory Chaser
-- Consul's Lieutenant
-- Valeron Wardens
-- Kytheon's Irregulars
-- Pharika's Disciple
-- Citadel Castellan
-- Acolyte of the Inferno
-- Topan Freeblade
-- Rhox Maulers
-- Akroan Sergeant
-- Stalwart Aven
-- War Oracle
-- Knight of the Pilgrim's Road
-- Undercity Troll
-- Firefiend Elemental
+- Caged Sun
+- Gauntlet of Power
+- Oona, Queen of the Fae
+- Kabira Evangel
+- Crosis, the Purger
+- Sanctuary Blade
+- Corrupted Grafstone
+- Teferi's Moat
+- Sungold Sentinel
+- Rhystic Cave
+- Swirl the Mists (with "All Slivers have..." (every creature of a kind))
+- Darigaaz, the Igniter
+- Riptide Replicator
+- Addle
+- Persecute
+- Floating Shield
+- Circle of Affliction
+- Aven Warcraft
+- Volrath's Laboratory
+- Chromatic Armor
+- Call to Arms
 
-## 59. Learn (Lessons): 21 cards (5157 so far)
+## 37. Snow mana {S}: 20 cards (2229 so far)
 
-- First Day of Class
-- Eyetwitch
-- Divide by Zero
-- Poet's Quill
-- Sparring Regimen
-- Academic Dispute (with Lure ("all creatures able to block"))
-- Hunt for Specimens
-- Field Trip
-- Overgrown Arch
-- Enthusiastic Study
-- Guiding Voice
-- Gnarled Professor
-- Pop Quiz
-- Dream Strix
-- Study Break
-- Cram Session
-- Arcane Subtraction
-- Igneous Inspiration
-- Retriever Phoenix
-- Professor of Symbology
-- Rise of Extus
+- Moritte of the Frost
+- Svella, Ice Shaper
+- Scrying Sheets
+- Glittering Frost
+- Draugr Necromancer (with Opponent chooses / divides piles)
+- Thermal Flux
+- Narfi, Betrayer King
+- Rimefeather Owl
+- Jorn, God of Winter // Kaldring, the Rimestaff
+- Winter's Chill (with Amounts in more places)
+- Snow Devil
+- Withering Wisps
+- Break the Ice
+- Snowblind
+- Arcum's Weathervane
+- Winter's Night
+- Legions of Lim-Dûl
+- Rime Dryad
+- Ronom Hulk
+- Melting
 
-## 60. "Spend this mana only on ...": 20 cards (5177 so far)
+Also needed by 2 cards that wait for a rule of their own too: Isu the Abominable; Viscerid Drone
 
-- Throne of Eldraine (with Choose a colour)
-- Sorcerer Class (with Amounts in more places)
-- Elementalist's Palette
-- Thieving Varmint
-- Nexos
-- Troyan, Gutsy Explorer
-- Gallifrey Council Chamber
-- Brotherhood Headquarters
-- Corrupted Crossroads
-- Lord of the Forsaken
-- Titans' Nest
-- Base Camp
-- Jasmine Boreal of the Seven (with Can't be blocked by / except by / can block more)
-- Rosheen Meanderer
-- Volshe Tideturner
-- Chandra's Embercat
-- Karfell Harbinger
-- Cultivator Drone
-- Quinjet Technician
-- Altar of the Lost
+## 38. Lure ("all creatures able to block"): 19 cards (2248 so far)
 
-## 61. Untap symbol {Q}: 18 cards (5195 so far)
+- Brutal Hordechief
+- You Look Upon the Tarrasque
+- Domineering Will
+- Frodo Baggins
+- Ace's Baseball Bat
+- Gorm the Great
+- Noble Quarry
+- Gift of the Deity
+- Indrik Umbra
+- Magnetic Web (with Can't attack or block (new conditions))
+- Seton's Desire
+- Boros Battleshaper
+- Blaze of Glory
+- Rimehorn Aurochs
+- Stone-Tongue Basilisk
+- Hunt Down
+- Slayer's Cleaver
+- Talruum Piper
+- Marble Priest
 
-- Umbral Mantle
-- Pili-Pala
-- Farmstead Gleaner
-- Order of Whiteclay
-- Knacksaw Clique
-- Patrol Signaler
-- Hateflayer
-- Gilder Bairn
-- Vikya, Scorching Stalwart
-- Leech Bonder
-- Puresight Merrow
-- Crackleburr
-- Duergar Mine-Captain
-- Silkbind Faerie
-- Merrow Wavebreakers
-- Pale Wayfarer
-- Safehold Sentry
-- Merrow Grimeblotter
+Also needed by 2 cards that wait for a rule of their own too: Nacatl War-Pride; Enkira, Hostile Scavenger
 
-## 62. "Until your next turn": 17 cards (5212 so far)
+## 39. Can't be blocked by / except by / can block more: 17 cards (2265 so far)
 
-- Wrenn and Realmbreaker (with Cast/play from graveyard, exile, library)
-- Hope of Ghirapur
-- Jade Orb of Dragonkind
-- Nissa, Vital Force
-- Sylvan Awakening
-- Vraska the Unseen
-- Kiora, the Crashing Wave
-- Dovin, Hand of Control
-- Arlinn, the Pack's Hope // Arlinn, the Moon's Fury
-- Shapesharer
-- Mass Diminish
-- Innocuous Researcher (with Reveal until / reveal top card and act on it)
-- Memory Vessel
-- Blossoming Calm
-- Blue Dragon
-- Nivix, Aerie of the Firemind
-- Tezzeret, Cruel Machinist (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Legion Loyalist
+- Thieves' Tools
+- Blitzball Stadium
+- Evie Frye
+- Masako the Humorless
+- Tadeas, Juniper Ascendant (with "Sacrifice it unless you..." / unless payments)
+- Run for Your Life
+- Hexmark Destroyer
+- Hundred-Handed One
+- Dragon Hunter
+- Kemba's Legion
+- Ma Chao, Western Warrior
+- Street Savvy
+- Kor Castigator
+- Yare
+- Yuan Shao's Infantry
+- Sacred Knight
 
-Also needed by 1 cards that wait for a rule of their own too: Will Kenrith
+## 40. Regenerate in new places: 17 cards (2282 so far)
 
-## 63. Choose a creature type: 17 cards (5229 so far)
+- Catastrophe
+- Dark Dabbling
+- Debt of Loyalty
+- Spiny Starfish
+- Breaking Point
+- Knight of the Holy Nimbus (with Flanking)
+- Soldevi Sentry
+- Scorching Lava
+- Essence Vortex
+- Clergy of the Holy Nimbus
+- Gore Vassal
+- Necrite
+- Knight of the Mists (with Flanking)
+- Runesword
+- Matopi Golem
+- Tribal Golem
+- Bone Shaman
+
+Also needed by 1 cards that wait for a rule of their own too: Mossbridge Troll
+
+## 41. Choose a creature type: 17 cards (2299 so far)
 
 - Herald's Horn
 - Icon of Ancestry
@@ -5513,22 +2479,64 @@ Also needed by 1 cards that wait for a rule of their own too: Will Kenrith
 - Imagecrafter
 - Xenograft
 - Brass Herald
-- Callous Oppressor (with Opponent chooses / divides piles)
 - Standardize
+- Bloodline Shaman
 - Mistform Mutant
 - Phantasmal Terrain
 - Convincing Mirage
 
 Also needed by 2 cards that wait for a rule of their own too: Thran Portal; Eye of Ojer Taq // Apex Observatory
 
-## 64. Soulbond: 17 cards (5246 so far)
+## 42. "Spend this mana only on ...": 17 cards (2316 so far)
+
+- Throne of Eldraine (with Choose a colour)
+- Sorcerer Class
+- Elementalist's Palette
+- Thieving Varmint
+- Nexos
+- Gallifrey Council Chamber
+- Brotherhood Headquarters
+- Corrupted Crossroads
+- Titans' Nest
+- Base Camp
+- Jasmine Boreal of the Seven (with Can't be blocked by / except by / can block more)
+- Rosheen Meanderer
+- Queen's Diamond
+- Karfell Harbinger
+- Cultivator Drone
+- Quinjet Technician
+- Altar of the Lost
+
+Also needed by 1 cards that wait for a rule of their own too: Ice Cauldron
+
+## 43. Role, incubate, Blood, Powerstone and other tokens: 17 cards (2333 so far)
+
+- Glass-Cast Heart
+- Old Rutstein
+- Ellivere of the Wild Court
+- Strefan, Maurer Progenitor
+- Excise the Imperfect
+- Anje, Maid of Dishonor
+- Markov Enforcer
+- Visions of Phyrexia
+- Arterial Alchemy
+- Urza, Powerstone Prodigy
+- Assimilate Essence
+- Tangled Skyline
+- Wreck Hunter
+- Odric, Blood-Cursed
+- Become Brutes
+- Splitting the Powerstone
+- Sanguine Brushstroke
+
+## 44. Soulbond: 17 cards (2350 so far)
 
 - Deadeye Navigator
 - Mirage Phalanx
 - Wingcrafter
 - Breathkeeper Seraph
 - Silverblade Paladin
-- Donna Noble (with Partner, Background, Doctors)
+- Donna Noble
 - Nightshade Peddler
 - Lightning Mauler
 - Elgaud Shieldmate
@@ -5541,103 +2549,68 @@ Also needed by 2 cards that wait for a rule of their own too: Thran Portal; Eye 
 - Geist Trappers
 - Flowering Lumberknot
 
-## 65. Awaken: 16 cards (5262 so far)
+## 45. "Any player may activate / each player may": 17 cards (2367 so far)
 
-- Part the Waterveil
-- Planar Outburst
-- Liege of the Tangle
-- Boiling Earth
-- Halimar Tidecaller
-- Scatter to the Winds
-- Ruinous Path
-- Clutch of Currents
-- Earthen Arms
-- Coastal Discovery
-- Rush of Ice
-- Ondu Rising
-- Sheer Drop
-- Roil Spout
-- Rising Miasma
-- Mire's Malice
+- Kwain, Itinerant Meddler
+- Tidal Barracuda
+- Aluren
+- Illicit Auction
+- Noble Benefactor
+- Pain's Reward
+- New Frontiers
+- Shared Fate (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Kamahl's Summons
+- Truce
+- Weird Harvest
+- Vernal Equinox
+- Temporary Truce
+- Mana Cache
+- Liege of the Hollows
+- Grave Consequences
+- Raiding Party
 
-Also needed by 1 cards that wait for a rule of their own too: Encircling Fissure
+Also needed by 2 cards that wait for a rule of their own too: Storm Cauldron; Worms of the Earth
 
-## 66. Quoted abilities given with base sizes: 16 cards (5278 so far)
+## 46. Damage prevention shields ("prevent the next N", "prevent all damage"): 16 cards (2383 so far)
 
-- Graaz, Unstoppable Juggernaut (with Can't be blocked by / except by / can block more)
-- Vronos, Masked Inquisitor
-- Hulkbuster Armor
-- Tanazir Quandrix
-- Almost Perfect
-- Belligerent Yearling
-- Octopus Umbra
-- Eldrazi Mimic
-- Draconic Destiny
-- Swashbuckler's Whip
-- Arni Brokenbrow
-- Myth Realized
-- Master of Winds
-- Exuberant Wolfbear
-- Unruly Krasis
-- Gigantiform
+- Caduceus, Staff of Hermes
+- Mutational Advantage
+- Terrifying Presence
+- Avacyn, Guardian Angel
+- Gideon's Intervention
+- Inspire Awe
+- Pollen Remedy
+- Well-Laid Plans
+- Light of Sanction
+- Protective Sphere
+- Kitsune Palliator
+- Mourner's Shield
+- Energy Storm
+- Sewers of Estark
+- Orim's Touch
+- Heroism
 
-## 67. Assist: 15 cards (5293 so far)
+## 47. Dungeons: 15 cards (2398 so far)
 
-- Game Plan
-- Play of the Game
-- Out of Bounds
-- Yume, Chronicler of Valor
-- The Crowd Goes Wild
-- Huddle Up
-- Vampire Charmseeker
-- Skystreamer
-- Bring Down
-- Bloodborn Scoundrels
-- Lava-Field Overlord
-- Fan Favorite (with "Any player may activate / each player may")
-- Charging Binox
-- Magma Hellion
-- Spellweaver Duo
+- Acererak the Archlich (with "Sacrifice it unless you..." / unless payments)
+- Ravenloft Adventurer (with Opponent chooses / divides piles)
+- Tomb of Horrors Adventurer
+- Hama Pashar, Ruin Seeker
+- Candlekeep Inspiration
+- Imoen, Mystic Trickster
+- Kick in the Door
+- Edgewall Innkeeper
+- Sailors' Bane
+- Precipitous Drop
+- Keen-Eared Sentry
+- Mysterious Pathlighter
+- Wandermare
+- Memory Theft
+- Garenbrig Squire
 
-Also needed by 1 cards that wait for a rule of their own too: Dwarven Lightsmith
+Also needed by 1 cards that wait for a rule of their own too: Ellywick Tumblestrum
 
-## 68. World enchantments: 14 cards (5307 so far)
-
-- Concordant Crossroads
-- Koskun Falls (with "Sacrifice it unless you..." / unless payments)
-- Forsaken Wastes
-- Nether Void (with "Sacrifice it unless you..." / unless payments)
-- Field of Dreams (with Cast/play from graveyard, exile, library)
-- Living Plane (with "All Slivers have..." (every creature of a kind))
-- Arboria (with "Sacrifice it unless you..." / unless payments)
-- In the Eye of Chaos (with "Sacrifice it unless you..." / unless payments)
-- Revelation (with Cast/play from graveyard, exile, library)
-- Teferi's Realm (with Phasing)
-- Mystic Decree (with Landwalk forms)
-- Null Chamber (with Name a card, choose a number or land type)
-- Storm World (with Amounts in more places)
-- Winter's Night (with Snow mana {S})
-
-Also needed by 5 cards that wait for a rule of their own too: Tombstone Stairwell; The Abyss; Gravity Sphere; Eye of Singularity; Bazaar of Wonders
-
-## 69. Unleash: 14 cards (5321 so far)
-
-- Tesak, Judith's Hellhound
-- Thrill-Kill Assassin
-- Exava, Rakdos Blood Witch
-- Rakdos Cackler
-- Chaos Imps
-- Grim Roustabout
-- Carnival Hellsteed
-- Hellhole Flailer
-- Bloodfray Giant
-- Rakdos Drake
-- Splatter Thug
-- Gore-House Chainwalker
-- Dead Reveler
-- Spawn of Rix Maadi
-
-## 70. Rampage: 14 cards (5335 so far)
+## 48. Rampage: 14 cards (2412 so far)
 
 - Varchild's War-Riders (with Cumulative upkeep)
 - Gorilla Berserkers
@@ -5652,90 +2625,192 @@ Also needed by 5 cards that wait for a rule of their own too: Tombstone Stairwel
 - Balduvian War-Makers
 - Hunding Gjornersen
 - Frost Giant
-- Rapid Fire (with "Activate only ..." / "Cast only ..." restrictions)
+- Rapid Fire
 
-## 71. Shadow: 13 cards (5348 so far)
+## 49. "Until your next turn": 10 cards (2422 so far)
+
+- Hope of Ghirapur
+- Jade Orb of Dragonkind
+- Cone of Cold
+- Vraska the Unseen
+- Arlinn, the Pack's Hope // Arlinn, the Moon's Fury
+- Shapesharer
+- Innocuous Researcher (with Reveal until / reveal top card and act on it)
+- Crystalline Resonance
+- Blossoming Calm
+- Nivix, Aerie of the Firemind
+
+## 50. Quoted abilities given with base sizes: 10 cards (2432 so far)
+
+- Vronos, Masked Inquisitor
+- Tanazir Quandrix
+- Eldrazi Mimic
+- Draconic Destiny
+- Curse of Conformity
+- Arni Brokenbrow
+- Myth Realized
+- Master of Winds
+- Exuberant Wolfbear
+- Unruly Krasis
+
+## 51. Shadow: 8 cards (2440 so far)
 
 - Minas Morgul, Dark Fortress
-- Shadow Sliver
 - Dauthi Warlord
 - Spirit en-Dal
 - Aether Web
 - Stronghold Overseer
-- Maze of Shadows
 - Phyrexian Splicer
 - Jodah's Avenger
-- Aetherflame Wall
-- Traitor's Clutch
-- Wall of Diffusion
-- Heartwood Dryad
+- Urborg Panther
 
-## 72. Cipher: 12 cards (5360 so far)
+## 52. Mutate: 8 cards (2448 so far)
 
-- Whispering Madness (with Amounts in more places)
-- Hidden Strings
-- Stolen Identity
-- Writ of Return
-- Voidwalk
-- Hands of Binding
-- Paranoid Delusions
-- Last Thoughts
-- Call of the Nightwing
-- Midnight Recovery
-- Shadow Slice
-- Mental Vapors
+- Nethroi, Apex of Death
+- Auspicious Starrix
+- Brokkos, Apex of Forever
+- Pollywog Symbiote
+- Archipelagore
+- Illuna, Apex of Wishes
+- Otrimi, the Ever-Playful
+- Mindleecher
 
-Also needed by 2 cards that wait for a rule of their own too: Arcane Heist; Undercity Plague
+## 53. Landwalk forms: 8 cards (2456 so far)
 
-## 73. wording: ~ deals n: 86 cards (5446 so far)
+- Hazezon, Shaper of Sand
+- Urborg
+- Hammerheim
+- Susan Foreman
+- Vectis Gloves
+- Excavator
+- Desert Nomads
+- Erhnam Djinn
+
+## 54. "Activate only ..." / "Cast only ..." restrictions: 7 cards (2463 so far)
+
+- Tegwyll's Scouring
+- Urza Assembles the Titans
+- Sproutback Trudge
+- Syrix, Carrier of the Flame
+- Maddening Imp
+- Grizzled Wolverine
+- Brutal Suppression
+
+Also needed by 1 cards that wait for a rule of their own too: Drought
+
+## 55. Clash: 7 cards (2470 so far)
+
+- Hoarder's Greed
+- Whirlpool Whelm
+- Captivating Glance
+- Pollen Lullaby
+- Gilt-Leaf Ambush
+- Rebellion of the Flamekin
+- Entangling Trap
+
+## 56. "Defending player controls ..." conditions: 5 cards (2475 so far)
+
+- The Motherlode, Excavator (with Amounts in more places)
+- Goblin Vandal
+- Hooded Horror
+- Tanglewalker
+- Cunning Giant
+
+## 57. Bloodthirst: 4 cards (2479 so far)
+
+- Twins of Discord (with Can't attack or block (new conditions))
+- Indoraptor, the Perfect Hybrid
+- Bloodlord of Vaasgoth
+- Petrified Wood-Kin
+
+## 58. Intimidate / fear / skulk: 4 cards (2483 so far)
+
+- Odric, Lunarch Marshal
+- Cairn Wanderer
+- Predator's Gambit
+- Death-Mask Duplicant
+
+## 59. Awaken: 2 cards (2485 so far)
+
+- Liege of the Tangle
+- Halimar Tidecaller
+
+## 60. Party: 2 cards (2487 so far)
+
+- Stick Together
+- The Destined Black Mage
+
+## 61. Undying / persist given to others: 2 cards (2489 so far)
+
+- Cauldron of Souls
+- Cauldron Haze
+
+## 62. Partner, Background, Doctors: 2 cards (2491 so far)
+
+- An Unearthly Child
+- Rose Noble
+
+## 63. Renown: 1 cards (2492 so far)
+
+- Aragorn, Hornburg Hero
+
+## 64. Learn (Lessons): 1 cards (2493 so far)
+
+- Retriever Phoenix
+
+## 65. "Attacks and isn't blocked": 1 cards (2494 so far)
+
+- Delif's Cube
+
+Also needed by 2 cards that wait for a rule of their own too: Master of Cruelties; Melee
+
+## 66. Unleash: 1 cards (2495 so far)
+
+- Tesak, Judith's Hellhound
+
+## 67. Soulshift: 1 cards (2496 so far)
+
+- Kodama of the Center Tree
+
+## 68. Horsemanship: 1 cards (2497 so far)
+
+- Riding the Dilu Horse
+
+## 69. Assist: 1 cards (2498 so far)
+
+- Yume, Chronicler of Valor
+
+## 70. wording: ~ deals n: 54 cards (2552 so far)
 
 - Shatterskull Smashing // Shatterskull, the Hammer Pass
 - Spiteful Visions
-- Thornbite Staff
 - Thunderbreak Regent
-- Zo-Zu the Punisher
 - Snort
-- Fireball (with Amounts in more places)
-- Ankh of Mishra
-- Gimli, Counter of Kills
+- Fireball
 - Needle Drop
 - Ayara, Widow of the Realm // Ayara, Furnace Queen
 - Fear, Fire, Foes!
-- Lavalanche
 - Let the Galaxy Burn
 - Firestorm
-- Bonfire of the Damned
-- Dingus Staff
-- Smash to Smithereens
+- Curse of the Pierced Heart
 - Chandra, Pyromaster (with Copies)
-- Chandra Nalaar
 - Syphon Soul
 - Meteor Swarm
 - Dingus Egg
-- Ellie, Vengeful Hunter (with Partner, Background, Doctors)
-- Chandra, Pyrogenius
-- Coward // Killer (with Can't attack or block (new conditions); Suspend, vanishing, fading, time counters)
-- Chandra's Fury
+- Ellie, Vengeful Hunter
+- Coward // Killer (with Can't attack or block (new conditions))
 - Meteor Blast
-- Angrath, Minotaur Pirate (with Amounts in more places)
-- Arc Spitter
-- Neonate's Rush
+- Searing Blaze
 - Magnetic Mine
-- Brightflame
 - Lyzolda, the Blood Witch
 - Assembled Alphas
 - Rakdos Ickspitter
-- Wolfhunter's Quiver
 - Iron Fist, Hero for Hire
-- Wojek Embermage
+- Burning-Tree Shaman
 - Firespout
-- Flame Wave
-- Detonate
 - Arrow Storm
-- Melt Terrain
 - Cone of Flame
 - Reveka, Wizard Savant
-- Impending Doom
 - Meteor Shower
 - Flames of the Raze-Boar
 - Inflame
@@ -5744,199 +2819,38 @@ Also needed by 2 cards that wait for a rule of their own too: Arcane Heist; Unde
 - Sizzling Barrage
 - Winter Blast
 - Dwarven Catapult
-- Icequake
-- Cleansing Beam
 - Serpentine Spike
 - Goblin Test Pilot
-- Cryoclasm
 - Lightning Surge
 - Hail Storm
 - The Fallen
-- Sunflare Shaman
-- Poison the Well
+- Gremlin Infestation
 - Lava Storm
 - Tropical Storm
 - Eternal Flame
-- Peak Eruption
 - Coalborn Entity
-- Godo's Irregulars
 - Shower of Coals
 - Purging Scythe
 - Kaervek's Hex
-- Bellowing Fiend
 - Fire and Brimstone
-- Warpath
 - Retromancer
 - Disorder
-- Suffocation (with "Activate only ..." / "Cast only ..." restrictions)
-- Reckless Embermage
-- Psionic Entity
-- Burning Palm Efreet
 - Kamahl's Sledge
-- Sawtooth Ogre
-- Flowstone Salamander
 
-## 74. wording: put a +n/+n: 62 cards (5508 so far)
+Also needed by 1 cards that wait for a rule of their own too: Suffocation
 
-- Unbreakable Formation
-- Crime Novelist
-- Brokers Ascendancy
-- Elspeth Conquers Death (with Amounts in more places)
-- Ramos, Dragon Engine
-- Ajani, the Greathearted
-- Filigree Vector
-- Ancient Animus
-- Ring of Valkas
-- Elspeth Resplendent
-- Ring of Xathrid
-- Ring of Evos Isle
-- Valentin, Dean of the Vein // Lisette, Dean of the Root
-- Ring of Kalonia
-- Slurrk, All-Ingesting
-- Kutzil's Flanker
-- Ring of Thune
-- Invasion of New Capenna // Holy Frazzle-Cannon
-- Drillworks Mole
-- The Fifth Doctor (with Partner, Background, Doctors)
-- Ich-Tekik, Salvage Splicer
-- Emergent Sequence
-- Arcbound Overseer
-- Tui and La, Moon and Ocean
-- Urge to Feed
-- Shaile, Dean of Radiance // Embrose, Dean of Shadow
-- Dwarven Armorer
-- Trygon Prime
-- Cradle of Vitality
-- Duel for Dominance
-- Soul Exchange
-- Venerated Loxodon
-- Jean-Luc Picard, Luminary
-- Sigil of Myrkul
-- Frostweb Spider
-- Incremental Growth
-- Zar Ojanen, Scion of Efrava
-- Ent-Draught Basin
-- Colossal Badger // Dig Deep
-- Favored Hoplite
-- Swallow Whole
-- Wall of Resistance
-- Skyrider Patrol
-- Asmira, Holy Avenger
-- River Heralds' Boon
-- Shape of the Wiitigo
-- Deadly Complication
-- Aku Djinn
-- Nature's Panoply (with Additional costs (kicker kin, buyback, splice))
-- Armor Thrull
-- Furious Spinesplitter
-- Coral Reef
-- Consuming Ferocity
-- Flowstone Sculpture
-- Iron-Heart Chimera
-- Wiitigo
-- Lead-Belly Chimera
-- Brass-Talon Chimera
-- Tin-Wing Chimera
-- Fungus Elemental
-- Beta Ray Bill
-- Erithizon
+## 71. wording: as ~ enters,: 38 cards (2590 so far)
 
-Also needed by 4 cards that wait for a rule of their own too: King Darien XLVIII; Shang-Chi and the Ten Rings; Flamewar, Brash Veteran // Flamewar, Streetwise Operative; Kianne, Dean of Substance // Imbraham, Dean of Theory
-
-## 75. wording: as long as: 61 cards (5569 so far)
-
-- Champion's Helm
-- Arixmethes, Slumbering Isle
-- Combat Research
-- Mirri, Weatherlight Duelist (with Can't attack or block (new conditions))
-- Quest for Renewal
-- Winter Orb
-- Steel of the Godhead (with Can't be blocked by / except by / can block more)
-- Hero's Heirloom
-- Shield of the Oversoul
-- Trinisphere
-- Static Orb
-- Rune of Sustenance
-- Clout of the Dominus
-- Archmage Ascension
-- Favor of the Overbeing
-- Rune of Might
-- Siege Behemoth
-- Archelos, Lagoon Mystic
-- Rune of Mortality
-- Gimli's Axe
-- Gideon of the Trials (with "Until your next turn"; Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Sanwell, Avenger Ace (with Cast/play from graveyard, exile, library)
-- Rune of Speed
-- Asmoranomardicadaistinaculdacar (with Food, Clue, Treasure in new places)
-- Butcher's Cleaver
-- Runes of the Deus
-- Edge of the Divinity
-- Rune of Flight
-- Nature's Embrace
-- Auriok Steelshaper (with Amounts in more places)
-- Spirit of Resistance
-- Dearly Departed
-- Fists of the Demigod
-- Siege Modification
-- Bladed Bracers
-- Goddric, Cloaked Reveler
-- Gift of the Deity (with Lure ("all creatures able to block"))
-- Harvest Hand // Scrounged Scythe (with Transform wordings (disturb, day/night, converted))
-- Grand Master of Flowers (with Can't attack or block (new conditions))
-- Scourge of the Nobilis
-- Woolly Razorback
-- Warmonger's Chariot
-- Aerial Modification
-- Hope Against Hope
-- True-Faith Censer
-- Wardscale Dragon
-- Sharpened Pitchfork
-- Silver-Inlaid Dagger
-- Lavamancer's Skill
-- Karsus Depthguard
-- Bronze Horse
-- Camel (with Banding)
-- Homicidal Seclusion
-- Watchdog (with Lure ("all creatures able to block"))
-- Heavy Mattock
-- Equestrian Skill
-- Deadly Wanderings
-- Repentant Vampire (with "A creature dealt damage by ~ this turn dies")
-- Tidal Influence (with "Activate only ..." / "Cast only ..." restrictions)
-- Torrent of Lava
-- Noble Banneret (with Face-down cards (disguise, megamorph, cloak, manifest))
-
-Also needed by 1 cards that wait for a rule of their own too: Crown of Convergence
-
-## 76. wording: as ~ enters,: 55 cards (5624 so far)
-
-- Choked Estuary
-- Foreboding Ruins
-- Port Town
-- Frostboil Snarl
-- Fortified Village
-- Furycalm Snarl
-- Game Trail
-- Shineshadow Snarl
-- Necroblossom Snarl
-- Vineglimmer Snarl
 - Cloud Key
-- Murmuring Bosk
-- Flamekin Village
-- Gilt-Leaf Palace
-- Secluded Glen
-- Primal Beyond
 - Pramikon, Sky Rampart (with "Any player may activate / each player may")
 - Sigarda's Splendor (with Amounts in more places)
+- Stenn, Paranoid Partisan
 - Phyrexian Processor (with Amounts in more places)
 - Tablet of the Guilds (with Choose a colour)
 - Deification (with Damage redirection / "the next time a source")
-- Auntie's Hovel
+- Indominus Rex, Alpha
 - Archon of Valor's Reach (with Choose a creature type)
-- Ancient Amphitheater
 - Seal of the Guildpact (with Amounts in more places)
-- Wanderwine Hub
 - Metamorphic Alteration (with Copies)
 - Traveler's Cloak (with Choose a creature type)
 - Urborg Lhurgoyf
@@ -5945,7 +2859,6 @@ Also needed by 1 cards that wait for a rule of their own too: Crown of Convergen
 - Ulamog's Despoiler
 - Dragon's Disciple
 - Overlaid Terrain
-- Rustic Clachan
 - Sarpadian Empires, Vol. VII (with Choose a colour)
 - Rescuer Sphinx
 - Primal Clay
@@ -5969,10 +2882,52 @@ Also needed by 1 cards that wait for a rule of their own too: Crown of Convergen
 
 Also needed by 3 cards that wait for a rule of their own too: Sower of Discord; Greymond, Avacyn's Stalwart; Archangel of Strife
 
-## 77. wording: look at the: 43 cards (5667 so far)
+## 72. wording: put a +n/+n: 36 cards (2626 so far)
+
+- Elspeth Conquers Death (with Amounts in more places)
+- Ramos, Dragon Engine
+- Ancient Animus
+- Ring of Valkas
+- Elspeth Resplendent
+- Kibo, Uktabi Prince
+- Ring of Xathrid
+- Ring of Evos Isle
+- Ring of Kalonia
+- Slurrk, All-Ingesting
+- Ring of Thune
+- Invasion of New Capenna // Holy Frazzle-Cannon
+- Drillworks Mole
+- The Fifth Doctor
+- Emergent Sequence
+- Arcbound Overseer
+- Tui and La, Moon and Ocean
+- Urge to Feed
+- Shaile, Dean of Radiance // Embrose, Dean of Shadow
+- Dwarven Armorer
+- Cradle of Vitality
+- Duel for Dominance
+- Soul Exchange
+- Venerated Loxodon
+- Zar Ojanen, Scion of Efrava
+- Ent-Draught Basin
+- Swallow Whole
+- Asmira, Holy Avenger
+- Shape of the Wiitigo
+- Aku Djinn
+- Nature's Panoply
+- Furious Spinesplitter
+- Flowstone Sculpture
+- Wiitigo
+- Beta Ray Bill
+- Erithizon
+
+Also needed by 4 cards that wait for a rule of their own too: King Darien XLVIII; Shang-Chi and the Ten Rings; Flamewar, Brash Veteran // Flamewar, Streetwise Operative; Kianne, Dean of Substance // Imbraham, Dean of Theory
+
+## 73. wording: look at the: 33 cards (2659 so far)
 
 - Portent
 - Cream of the Crop
+- Industrial Advancement
 - For the Ancestors
 - Quest for Ula's Temple
 - Planar Atlas
@@ -5980,191 +2935,141 @@ Also needed by 3 cards that wait for a rule of their own too: Sower of Discord; 
 - Fertile Thicket
 - Leaf-Crowned Elder
 - Call to the Kindred
-- Marchesa, Dealer of Death
+- Dimir Machinations
 - Galvanoth
-- Wolf-Skull Shaman
-- Farsight Ritual
-- Sensation Gorger
 - Thoughtpicker Witch
 - Medomai's Prophecy (with Name a card, choose a number or land type)
 - Case the Joint
 - Munda, Ambush Leader
 - Orcish Spy
 - Architects of Will
-- Nightshade Schemers
 - Second Sight
-- Wandering Graybeard
-- Mudbutton Clanger
-- Kithkin Zephyrnaut
-- Ink Dissolver
-- Waterspout Weavers
-- Squeaking Pie Grubfellows
-- Winnower Patrol
 - Visions
-- Cruel Deceiver (with Reveal until / reveal top card and act on it)
+- Cruel Deceiver
+- Coral Fighters
 - Natural Selection
 - Tahngarth's Glare
 - Elemental Augury
 - Ransack
 - Sealed Fate
 - Wu Spy
-- Pyroclast Consul
 - Cruel Fate
-- Brutal Deceiver (with Reveal until / reveal top card and act on it)
-- Callous Deceiver (with Reveal until / reveal top card and act on it)
-- Feral Deceiver (with Reveal until / reveal top card and act on it)
+- Brutal Deceiver
+- Callous Deceiver
+- Feral Deceiver
 - Harsh Deceiver (with Reveal until / reveal top card and act on it)
 
-## 78. wording: ~ enters with: 39 cards (5706 so far)
+## 74. wording: one or more: 30 cards (2689 so far)
 
-- Diregraf Colossus
-- Prime Speaker Zegana
+- Danny Pink
+- Emet-Selch of the Third Seat
+- Crawling Sensation
+- Frontier Warmonger
+- Esior, Wardwing Familiar
+- The Wise Mothman
+- Mirelurk Queen
+- Screeching Scorchbeast
+- Hordewing Skaab
+- Neyith of the Dire Hunt (with Lure ("all creatures able to block"))
+- Ob Nixilis, Captive Kingpin
+- Celes, Rune Knight
+- Breeches, Brazen Plunderer
+- Professor Hojo (with Amounts in more places)
+- Zurzoth, Chaos Rider
+- Killian, Decisive Mentor
+- Kotis, Sibsig Champion
+- Zurgo and Ojutai
+- Chandra, Fire Artisan
+- Hero of Bretagard
+- Dennick, Pious Apprentice // Dennick, Pious Apparition
+- Bioessence Hydra
+- Touch of Darkness
+- Heaven's Gate
+- Cloaked Cadet
+- Stonebinder's Familiar
+- Sea Kings' Blessing
+- Sylvan Paradise
+- Dwarven Song
+- City in a Bottle (with Cast/play from graveyard, exile, library)
+
+Also needed by 1 cards that wait for a rule of their own too: Ranar the Ever-Watchful
+
+## 75. wording: as long as: 27 cards (2716 so far)
+
+- Arixmethes, Slumbering Isle
+- Mirri, Weatherlight Duelist (with Can't attack or block (new conditions))
+- Quest for Renewal
+- Winter Orb
+- Trinisphere
+- Static Orb
+- Archmage Ascension
+- Siege Behemoth
+- Archelos, Lagoon Mystic
+- Gideon of the Trials
+- Sanwell, Avenger Ace
+- Asmoranomardicadaistinaculdacar (with Food, Clue, Treasure in new places)
+- Auriok Steelshaper (with Amounts in more places)
+- Spirit of Resistance
+- Dearly Departed
+- Siege Modification
+- Woolly Razorback
+- Warmonger's Chariot
+- Aerial Modification
+- Wardscale Dragon
+- Karsus Depthguard
+- Bronze Horse
+- Camel (with Banding)
+- Homicidal Seclusion
+- Deadly Wanderings
+- Torrent of Lava
+- Noble Banneret (with Face-down cards (disguise, megamorph, cloak, manifest))
+
+Also needed by 1 cards that wait for a rule of their own too: Tidal Influence
+
+## 76. wording: ~ enters with: 24 cards (2740 so far)
+
 - Banquet Guests
-- Towering Titan
 - Jeska, Thrice Reborn (with "Until your next turn")
+- Primo, the Unbounded (with one or more)
 - Unbreathing Horde (with Move and double counters)
 - Ancient Imperiosaur
-- Agent's Toolkit (with Move and double counters)
-- Realm Seekers
+- Agent's Toolkit
 - Apocalypse Hydra
 - Ferocious Tigorilla
-- Ascendant Acolyte
 - Gluttonous Hellkite
-- Polukranos, Unchained (with Move and double counters)
+- Polukranos, Unchained
 - Ambitious Dragonborn
 - Ulasht, the Hate Seed
-- The Swarmlord
-- Custodi Soulbinders
 - Embodiment of Agonies
-- Sheriff of Safe Passage
 - Cryptborn Horror
-- Hamlet Vanguard
-- Verazol, the Split Current (with Copies)
-- Academy Elite
-- Stag Beetle
-- Voracious Wurm
+- Verazol, the Split Current
 - Boot Nipper
 - Inferno Project
-- Ignition Team
 - Clay Champion (with Amounts in more places)
 - Wingfold Pteron
-- Drakestown Forgotten
-- Storm Entity
 - Glinting Creeper
 - Helica Glider
-- Vodalian Mindsinger (with Gain/exchange control)
 - Flycatcher Giraffid
 - Lurking Automaton (with Wishes and drafting rules)
 - Pyretic Hunter (with Wishes and drafting rules)
 
-Also needed by 2 cards that wait for a rule of their own too: Eternity Vessel; Denry Klin, Editor in Chief
+Also needed by 1 cards that wait for a rule of their own too: Denry Klin, Editor in Chief
 
-## 79. wording: if ~ would: 36 cards (5742 so far)
+## 77. wording: draw a card: 23 cards (2763 so far)
 
-- Lunarch Veteran // Luminous Phantom (with Transform wordings (disturb, day/night, converted))
-- Mirrorhall Mimic // Ghastly Mimicry (with Copies; Transform wordings (disturb, day/night, converted))
-- Malevolent Hermit // Benevolent Geist (with Transform wordings (disturb, day/night, converted))
-- Sokrates, Athenian Teacher
-- Lake of the Dead
-- Scorched Ruins
-- Lotus Vale
-- Primeval Spawn
-- Mischievous Catgeist // Catlike Curiosity (with Transform wordings (disturb, day/night, converted))
-- Twinblade Geist // Twinblade Invocation (with Transform wordings (disturb, day/night, converted))
-- Kjeldoran Outpost
-- Lantern Bearer // Lanterns' Lift (with Transform wordings (disturb, day/night, converted))
-- Soldevi Excavations
-- Charging Tuskodon
-- Chaplain of Alms // Chapel Shieldgeist (with Transform wordings (disturb, day/night, converted))
-- Can't Stay Away
-- Balduvian Trading Post
-- Szadek, Lord of Secrets
-- Kindly Ancestor // Ancestor's Embrace (with Transform wordings (disturb, day/night, converted))
-- Nissa's Chosen
-- Lava Burst
-- Distracting Geist // Clever Distraction (with Transform wordings (disturb, day/night, converted))
-- Drogskol Infantry // Drogskol Armaments (with Transform wordings (disturb, day/night, converted))
-- Covetous Castaway // Ghostly Castigator (with Transform wordings (disturb, day/night, converted))
-- Overwhelmed Archivist // Archive Haunt (with Transform wordings (disturb, day/night, converted))
-- Heart of Yavimaya
-- Beloved Beggar // Generous Soul (with Transform wordings (disturb, day/night, converted))
-- Baithook Angler // Hook-Haunt Drifter (with Transform wordings (disturb, day/night, converted))
-- Devoted Grafkeeper // Departed Soulkeeper (with Transform wordings (disturb, day/night, converted))
-- Binding Geist // Spectral Binding (with Transform wordings (disturb, day/night, converted))
-- Covert Cutpurse // Covetous Geist (with Transform wordings (disturb, day/night, converted))
-- Mourning Patrol // Morning Apparition (with Transform wordings (disturb, day/night, converted))
-- Sheltered Valley
-- Gravebane Zombie
-- Galedrifter // Waildrifter (with Transform wordings (disturb, day/night, converted))
-- Firestorm Phoenix
-
-Also needed by 5 cards that wait for a rule of their own too: Katilda, Dawnhart Martyr // Katilda's Rising Dawn; Weeping Angel; Faithbound Judge // Sinner's Judgment; Darigaaz Reincarnated; Brine Comber // Brinebound Gift
-
-## 80. wording: the beginning of: 35 cards (5777 so far)
-
-- Pact of Negation
-- Summoner's Pact
-- Citadel Siege
-- Slaughter Pact
-- Jace, Multiverse Architect
-- Curse of Unbinding
-- Torment of Scarabs
-- Cruel Reality
-- Curse of Obsession
-- Curse of Surveillance
-- Overencumbered (with Food, Clue, Treasure in new places)
-- Curse of Thirst
-- Glorious End
-- Black Vise (with Opponent chooses / divides piles)
-- Web of Inertia
-- Curse of the Pierced Heart
-- Curse of the Bloody Tome
-- Curse of Leeches // Leeching Lurker
-- Intervention Pact (with Amounts in more places)
-- Fight or Flight
-- The Rack (with Opponent chooses / divides piles)
-- Curse of Oblivion
-- Pact of the Titan
-- Sentinel of the Eternal Watch
-- Soul Tithe
-- Siren's Call (with "Activate only ..." / "Cast only ..." restrictions; Can't attack or block (new conditions))
-- Cursed Land
-- Power Taint
-- Power Leak
-- Erosion
-- Feedback
-- Numbing Dose
-- Energy Vortex (with Opponent chooses / divides piles)
-- Warp Artifact
-- Curse Artifact
-
-Also needed by 6 cards that wait for a rule of their own too: Tenuous Truce; Well of Ideas; Accursed Witch // Infectious Curse; Ertai's Meddling; The Noble Serpent; Orcish Mine
-
-## 81. wording: draw a card: 33 cards (5810 so far)
-
-- Tidus, Yuna's Guardian
 - Tevesh Szat, Doom of Fools (with Gain/exchange control)
-- Scroll of Isildur
 - Pact Weapon (with Return an aura/equipment attached, re-attach)
-- Lock and Load
 - Jace, Mirror Mage (with Copies)
 - Marcus, Mutant Mayor
 - Surge of Brilliance
-- Borrowing 100,000 Arrows
 - Abzan Beastmaster
-- Guild Summit
-- Reprocess
-- Indominus Rex, Alpha (with as ~ enters,)
 - Oblivion's Hunger
+- Nexus Mentality
 - Voice of Many
-- Theft of Dreams
 - Laboratory Drudge
-- Golden Ratio
-- Minas Tirith Garrison (with Amounts in more places)
 - Amber Gristle O'Maul
 - Skullmulcher
 - Moonveil Regent
-- Floating-Dream Zubera
 - Barbed Sextant
 - Biomantic Mastery
 - Park Heights Pegasus
@@ -6178,66 +3083,20 @@ Also needed by 6 cards that wait for a rule of their own too: Tenuous Truce; Wel
 
 Also needed by 2 cards that wait for a rule of their own too: Staff of Eden, Vault's Key; Volo, Itinerant Scholar
 
-## 82. wording: one or more: 32 cards (5842 so far)
+## 78. wording: you cast a: 21 cards (2784 so far)
 
-- Danny Pink
-- Emet-Selch of the Third Seat
-- Crawling Sensation
-- Frontier Warmonger
-- Esior, Wardwing Familiar
-- The Wise Mothman (with Poison, experience, rad, energy)
-- Mirelurk Queen (with Poison, experience, rad, energy)
-- Screeching Scorchbeast (with Poison, experience, rad, energy)
-- Hordewing Skaab
-- Neyith of the Dire Hunt (with Lure ("all creatures able to block"))
-- Ob Nixilis, Captive Kingpin
-- Celes, Rune Knight
-- Breeches, Brazen Plunderer
-- Professor Hojo (with Amounts in more places)
-- Zurzoth, Chaos Rider
-- Killian, Decisive Mentor (with Goad)
-- Kotis, Sibsig Champion (with Cast/play from graveyard, exile, library)
-- Primo, the Unbounded (with ~ enters with)
-- Chandra, Fire Artisan
-- Extraordinary Journey (with Amounts in more places)
-- Hero of Bretagard
-- Kaya, Spirits' Justice (with Amounts in more places)
-- Bioessence Hydra (with ~ enters with)
-- Touch of Darkness
-- Heaven's Gate
-- Cloaked Cadet
-- Stonebinder's Familiar
-- Clandestine Meddler
-- Sea Kings' Blessing
-- Sylvan Paradise
-- Dwarven Song
-- City in a Bottle (with Cast/play from graveyard, exile, library)
-
-Also needed by 1 cards that wait for a rule of their own too: Ranar the Ever-Watchful
-
-## 83. wording: you cast a: 30 cards (5872 so far)
-
-- Brass's Tunnel-Grinder // Tecutlan, the Searing Rift (with Transform wordings (disturb, day/night, converted))
-- Faldorn, Dread Wolf Herald
 - Aurora Phoenix
-- The Everflowing Well // The Myriad Pools
 - Sarkhan's Unsealing
-- Geralf, the Fleshwright (with put a +n/+n)
 - Magus Lucea Kane
 - Voracious Bibliophile
-- Ancient Cornucopia
 - Neerdiv, Devious Diver
-- Staff of the Death Magus
 - Volo, Guide to Monsters
 - Arcbound Tracker
-- Staff of the Sun Magus
-- The First Doctor (with Partner, Background, Doctors)
+- The First Doctor
 - Invasion of Ravnica // Guildpact Paragon (with Opponent chooses / divides piles)
 - Saint Traft and Rem Karolus
+- Soundwave, Sonic Spy // Soundwave, Superior Captain (with Amounts in more places)
 - Feather, Radiant Arbiter
-- Staff of the Flame Magus
-- Staff of the Wild Magus
-- Staff of the Mind Magus
 - Joyful Stormsculptor
 - Glava, Five-Advents Mage
 - Battlegate Mimic
@@ -6248,200 +3107,7 @@ Also needed by 1 cards that wait for a rule of their own too: Ranar the Ever-Wat
 - Rage Extractor
 - Riverfall Mimic
 
-Also needed by 1 cards that wait for a rule of their own too: Soundwave, Sonic Spy // Soundwave, Superior Captain
-
-## 84. wording: you gain n: 29 cards (5901 so far)
-
-- Aetherflux Reservoir
-- Titania's Command
-- Search for Glory
-- Klothys, God of Destiny
-- Feast of the Victorious Dead
-- Bounding Felidar
-- Plunge into Darkness
-- Honor the Fallen
-- Gorging Vulture
-- Drag the Canal
-- Gerrard Capashen
-- Paraselene
-- Renounce
-- Divine Congregation
-- Dawnglow Infusion
-- Multani's Decree
-- Harmony of Nature
-- Marrow Chomper
-- An-Havva Inn
-- Jaddi Lifestrider
-- Honorable Scout
-- Vitalizing Cascade
-- Kithkin Zealot
-- Marshaling the Troops
-- Silent-Chant Zubera
-- Taste of Paradise (with Additional costs (kicker kin, buyback, splice))
-- Arctic Nishoba (with Cumulative upkeep)
-- Starlight
-- Renewing Dawn
-
-Also needed by 2 cards that wait for a rule of their own too: Tolsimir, Friend to Wolves; Benediction of Moons
-
-## 85. wording: creatures you control: 27 cards (5928 so far)
-
-- Maskwood Nexus
-- Halvar, God of Battle // Sword of the Realms (with Return an aura/equipment attached, re-attach)
-- On Wings of Gold
-- Laughing Jasper Flint (with Amounts in more places)
-- Biotransference
-- Rammas Echor, Ancient Shield
-- Darksteel Angel
-- Afterlife Insurance
-- Runadi, Behemoth Caller
-- Chance for Glory
-- Lena, Selfless Champion
-- Huatli, Poet of Unity // Roar of the Fifth People
-- Bleeding Effect
-- Wakestone Gargoyle
-- Melira, Sylvok Outcast (with Poison, experience, rad, energy)
-- Garland, Royal Kidnapper (with Monarch / initiative / city's blessing)
-- Hexgold Hoverwings
-- Veilstone Amulet
-- The Flesh Is Weak
-- Spare from Evil
-- Chong and Lily, Nomads
-- Light of Sanction
-- Samite Elder
-- Guardian's Magemark
-- Fencer's Magemark
-- Spellbane Centaur
-- Teroh's Vanguard
-
-## 86. wording: ~ is in: 24 cards (5952 so far)
-
-- Anger
-- Wonder
-- Brawn
-- Filth
-- Oloro, Ageless Ascetic
-- Genesis
-- Master of Death
-- Riftstone Portal
-- Glory
-- Valor
-- Skyclave Shade
-- Bridge from Below (with Opponent chooses / divides piles)
-- Blood Operative
-- Firemane Angel
-- Pyrewild Shaman
-- Carrionette
-- Gigapede
-- Moss-Pit Skeleton
-- Nether Shadow
-- Ichorid
-- Death Spark
-- Krovikan Horror
-- Pyre Zombie
-- Thunderblade Charge
-
-## 87. wording: a creature you: 24 cards (5976 so far)
-
-- Reyav, Master Smith
-- Nicanzil, Current Conductor
-- Thieving Amalgam (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Hooded Blightfang
-- Reyhan, Last of the Abzan
-- Jon Irenicus, Shattered One (with Goad)
-- Ultron, Unlimited
-- Iron Monger, Sadistic Tycoon
-- Dogmeat, Ever Loyal
-- Merfolk Cave-Diver
-- Foe-Razer Regent
-- Zagras, Thief of Heartbeats (with Party)
-- Arni Metalbrow
-- Duskana, the Rage Mother (with draw a card)
-- Reckless Blaze
-- Wild Defiance
-- Wildgrowth Walker
-- Edea, Possessed Sorceress
-- Sculpted Sunburst
-- Shadowed Caravel
-- Skull Skaab
-- Beastmaster's Magemark (with creatures you control)
-- Mirror-Shield Hoplite
-- Lurking Chupacabra
-
-Also needed by 1 cards that wait for a rule of their own too: Colonel Autumn
-
-## 88. wording: return it to: 23 cards (5999 so far)
-
-- Charming Prince
-- Grave Betrayal
-- Wall of Junk
-- Venser, the Sojourner
-- Stenn, Paranoid Partisan (with as ~ enters,)
-- Phytotitan
-- Obzedat, Ghost Council
-- Presumed Dead
-- Noctis, Heir Apparent (with a creature you)
-- Aetherling
-- Ojutai Exemplars
-- Homura, Human Ascendant // Homura's Essence
-- Ghost Council of Orzhova
-- Argent Sphinx
-- Meandering Towershell
-- Fleeting Spirit
-- Bob, Reluctant HYDRA Agent
-- Djinn of the Fountain
-- Dragon Mask
-- Quicksilver Behemoth
-- Hikari, Twilight Guardian
-- Phantom Whelp
-- Windscouter
-
-## 89. wording: you have n: 20 cards (6019 so far)
-
-- Serra Ascendant
-- Caduceus, Staff of Hermes
-- Felidar Sovereign
-- Angel of Vitality
-- Test of Endurance
-- Bilbo, Birthday Celebrant
-- Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence
-- Divinity of Pride
-- Thraben Doomsayer
-- Gather the Townsfolk
-- Twinblade Paladin
-- Transcendence (with you gain n)
-- Battle of Wits
-- Honor Troll
-- Second Chance
-- Convalescent Care
-- Gavony Ironwright
-- Convalescence
-- Opal Avenger
-- Village Survivors
-
-## 90. wording: destroy that creature: 19 cards (6038 so far)
-
-- Ohran Viper
-- Gorgon Recluse
-- Sosuke, Son of Seshiro
-- Loyal Sentry
-- Tangle Asp
-- Abomination
-- Stone-Tongue Basilisk (with Lure ("all creatures able to block"))
-- Cockatrice
-- Aggression
-- Deathgazer
-- Simic Basilisk
-- Infernal Medusa
-- Serpentine Basilisk
-- Toxic Stench
-- Venomous Dragonfly
-- Thicket Basilisk
-- Dread Specter
-- Lowland Basilisk
-- Rock Basilisk
-
-## 91. wording: you choose a: 19 cards (6057 so far)
+## 79. wording: you choose a: 19 cards (2803 so far)
 
 - Call of the Ring
 - Pelakka Predation // Pelakka Caverns
@@ -6452,7 +3118,7 @@ Also needed by 1 cards that wait for a rule of their own too: Colonel Autumn
 - Appetite for Brains
 - Memory Leak
 - Psychic Intrusion
-- Lifebane Zombie (with Intimidate / fear / skulk)
+- Lifebane Zombie
 - Transgress the Mind
 - Never Happened
 - Shimian Specter
@@ -6463,264 +3129,54 @@ Also needed by 1 cards that wait for a rule of their own too: Colonel Autumn
 - Talara's Bane
 - Lost Hours
 
-## 92. wording: its controller loses: 19 cards (6076 so far)
+## 80. wording: a creature you: 18 cards (2821 so far)
 
-- Parasitic Impetus (with Goad)
-- Revenge of Ravens
-- Marchesa's Decree
-- Archfiend of the Dross
-- Vicious Battlerager
-- Blood Reckoning
-- Visions of Brutality
-- Ragged Veins
-- Sinister Possession
-- Contaminated Bond
-- Carnage Gladiator
-- Gloom Sower
-- Mage Hunters' Onslaught
-- Flayed Nim
-- Nettling Curse (with Can't attack or block (new conditions))
-- Poisonbelly Ogre
-- Soul Reap
-- Death Charmer
-- Decomposition (with Cumulative upkeep)
+- Thieving Amalgam (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Hooded Blightfang
+- Reyhan, Last of the Abzan
+- Jon Irenicus, Shattered One (with Goad)
+- Ultron, Unlimited
+- Iron Monger, Sadistic Tycoon
+- Sakashima's Will
+- Glorious Purpose
+- Foe-Razer Regent
+- Zagras, Thief of Heartbeats
+- Arni Metalbrow
+- Duskana, the Rage Mother (with draw a card)
+- Reckless Blaze
+- Edea, Possessed Sorceress
+- Sculpted Sunburst
+- Skull Skaab
+- Beastmaster's Magemark
+- Mirror-Shield Hoplite
 
-## 93. wording: if a creature: 18 cards (6094 so far)
+Also needed by 1 cards that wait for a rule of their own too: Colonel Autumn
 
-- Gratuitous Violence
-- Uncivil Unrest
-- Felix Five-Boots
-- Topography Tracker
-- Recommission
-- Wayta, Trainer Prodigy
-- Ironscale Hydra
-- Twists and Turns // Mycoid Maze (with Reveal until / reveal top card and act on it)
-- Deathgorge Scavenger
-- Burn from Within
-- Orbs of Warding
-- Mysterious Limousine
-- Soulflayer
-- Cover of Winter (with Cumulative upkeep; Snow mana {S})
-- Thunderstaff
-- Pious Kitsune
-- Provoke the Trolls
-- Necromancer's Magemark (with creatures you control)
+## 81. wording: if ~ would: 17 cards (2838 so far)
 
-## 94. wording: destroy target creature: 18 cards (6112 so far)
+- Sokrates, Athenian Teacher
+- Lake of the Dead
+- Scorched Ruins
+- Lotus Vale
+- Weeping Angel
+- Primeval Spawn
+- Kjeldoran Outpost
+- Soldevi Excavations
+- Can't Stay Away
+- Balduvian Trading Post
+- Szadek, Lord of Secrets
+- Nissa's Chosen
+- Lava Burst
+- Heart of Yavimaya
+- Sheltered Valley
+- Gravebane Zombie
+- Firestorm Phoenix
 
-- Spear of Heliod
-- Evil Twin
-- Aryel, Knight of Windgrace
-- Firja's Retribution
-- You Cannot Pass!
-- Banewhip Punisher
-- Giltspire Avenger
-- Cromat
-- Killing Glare
-- Gang Up (with Assist)
-- Knight of Dusk
-- Tsabo's Assassin
-- Wall of Corpses
-- Padishah Emperor Shaddam IV
-- Unliving Psychopath
-- Urborg Panther (with Shadow)
-- Soul Rend
-- Wretched Banquet
-
-Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escort
-
-## 95. wording: return up to: 18 cards (6130 so far)
-
-- Dance of the Manse
-- Reconstruct History
-- Colfenor, the Last Yew
-- Danse Macabre (with Dice and coin flips)
-- Orcus, Prince of Undeath
-- Excava, the Risen Past
-- Druidic Ritual
-- Restoration Specialist
-- Crop Sigil
-- Shreds of Sanity
-- Retrieve
-- Celestial Gatekeeper
-- Pull from the Deep
-- Aphetto Dredging
-- Uncle's Musings
-- Sacred Excavation
-- Kazandu Stomper
-- Relive the Past
-
-## 96. wording: if a source: 18 cards (6148 so far)
-
-- Gisela, Blade of Goldnight (with Opponent chooses / divides piles)
-- Temple Altisaur
-- Ajani Steadfast (with put a +n/+n)
-- Sawhorn Nemesis
-- Curse of Bloodletting
-- Djeru, With Eyes Open
-- Goldnight Castigator
-- Bitter Feud (with as ~ enters,)
-- Battletide Alchemist
-- Hyperion, Supreme Hero
-- Shield of the Avatar
-- Urza's Armor
-- Divine Presence
-- Shield of the Realm
-- Lashknife Barrier
-- Ghosts of the Innocent
-- Daunting Defender
-- Callous Giant
-
-Also needed by 1 cards that wait for a rule of their own too: Hedron-Field Purists
-
-## 97. wording: each player chooses: 17 cards (6165 so far)
-
-- Patriarch's Bidding
-- Single Combat
-- Selective Obliteration
-- Divine Reckoning
-- Consuming Tide
-- Planetary Annihilation
-- Fall of the First Civilization
-- Harsh Mercy
-- Grave Sifter
-- Cataclysm
-- Urza's Sylex
-- Conundrum Sphinx
-- Razia's Purification
-- Global Ruin
-- Eye of Doom
-- Worldpurge
-- Stronghold Gambit
-
-## 98. wording: ~ is an: 17 cards (6182 so far)
-
-- Hidden Gibbons
-- Hidden Spider
-- Hidden Guerrillas
-- Hidden Ancients
-- Hidden Predators
-- Veiled Serpent
-- Veil of Birds
-- Hidden Herd
-- Veiled Sentry
-- Opal Archangel
-- Opal Titan
-- Opal Gargoyle
-- Opal Guardian
-- Opal Caryatid
-- Opal Champion
-- Veiled Apparition
-- Lurking Jackals
-
-Also needed by 2 cards that wait for a rule of their own too: Hidden Stag; Opal Acrolith
-
-## 99. wording: they have «n»: 17 cards (6199 so far)
-
-- Skittering Invasion
-- Spawning Bed
-- Ribtruss Roaster
-- Emrakul's Hatcher
-- Mitotic Slime
-- Brood Monitor
-- Eyeless Watcher
-- Rapacious One
-- Kozilek's Predator
-- Spawnsire of Ulamog (with Wishes and drafting rules)
-- Call the Scions
-- Dance with Devils
-- Devils' Playground
-- Birthing Hulk
-- Dread Drone
-- Corpsehatch
-- Essence Feed
-
-Also needed by 1 cards that wait for a rule of their own too: Drowner of Hope
-
-## 100. wording: have target creature: 17 cards (6216 so far)
-
-- Fourth Bridge Prowler
-- Blightcaster
-- Caustic Crawler
-- Battle-Rattle Shaman
-- Hazoret's Favor
-- Thorntooth Witch
-- Junkyo Bell
-- Dreamspoiler Witches
-- Death Match
-- Primal Boost
-- Kinsbaile Balloonist
-- Death Pulse
-- Painsmith
-- Resilient Khenra
-- Cankerous Thirst
-- Undead Executioner
-- Kinscaer Harpoonist
-
-## 101. wording: crash: 16 cards (6232 so far)
-
-- Stitch Together
-- Linvala, Keeper of Silence
-- Cursed Totem
-- Summons of Saruman (with Cast/play from graveyard, exile, library)
-- Retribution of the Ancients
-- Doomsday Confluence
-- Saradoc, Master of Buckland
-- Bronzehide Lion
-- Vault 101: Birthday Party (with Food, Clue, Treasure in new places)
-- Quick Draw
-- Epicenter
-- Taigam, Sidisi's Hand
-- Necropolis Fiend
-- Realmwright
-- Blitz Leech
-- Jean-Luc, Mon Capitaine
-
-## 102. wording: put a creature: 16 cards (6248 so far)
-
-- Cryptic Gateway
-- Kiora, Master of the Depths
-- Garruk's Harbinger
-- Bane, Lord of Darkness
-- Sludge Titan
-- In the Presence of Ages
-- Vivien's Arkbow
-- Treacherous Urge
-- Benefaction of Rhonas
-- Relentless Pursuit
-- Next of Kin
-- Aetherplasm
-- Swift Warkite
-- Mercadian Lift
-- Nulltread Gargantuan
-- Metathran Aerostat
-
-## 103. wording: if you control: 16 cards (6264 so far)
-
-- Ilysian Caryatid
-- Den of the Bugbear
-- Hall of Storm Giants
-- Serra the Benevolent
-- Hive of the Eye Tyrant
-- Cave of the Frost Dragon
-- Worship
-- Peer Pressure
-- Helm of Kaldra
-- Brood Birthing
-- Dust Animus
-- Outlaws' Fury
-- Stensia Uprising
-- Black Tom Cassidy
-- Advice from the Fae
-- Avid Reclaimer
-
-Also needed by 2 cards that wait for a rule of their own too: Lair of the Hydra; Altar of the Pantheon
-
-## 104. wording: if you would: 16 cards (6280 so far)
+## 82. wording: if you would: 16 cards (2854 so far)
 
 - Lae'zel, Vlaakith's Champion
 - Underrealm Lich
-- Out of the Tombs (with Amounts in more places)
+- Out of the Tombs
 - Jinnie Fay, Jetmir's Second
 - The Golden Throne
 - Phial of Galadriel
@@ -6730,120 +3186,50 @@ Also needed by 2 cards that wait for a rule of their own too: Lair of the Hydra;
 - Lich's Mirror
 - Nefarious Lich (with Damage redirection / "the next time a source")
 - Blood Scrivener
-- Enduring Renewal (with Cast/play from graveyard, exile, library)
+- Enduring Renewal
 - Tomorrow, Azami's Familiar
 - Pursuit of Knowledge
 - Sages of the Anima
 
-Also needed by 2 cards that wait for a rule of their own too: Ormos, Archive Keeper; Ashiok, Wicked Manipulator
+Also needed by 1 cards that wait for a rule of their own too: Ormos, Archive Keeper
 
-## 105. wording: if at least: 16 cards (6296 so far)
+## 83. wording: if a creature: 15 cards (2869 so far)
 
-- Desecrate Reality
-- Liliana, Untouched by Death (with Cast/play from graveyard, exile, library)
-- Renegade Reaper
-- Once and Future
-- Rally for the Throne
-- Outmuscle
-- Silverflame Ritual
-- Unexplained Vision
-- Sundering Stroke
-- Ardenvale Paladin
-- Searing Barrage
-- Henge Walker
-- Locthwain Paladin
-- Garenbrig Paladin
-- Embereth Paladin
-- Vantress Paladin
+- Wulfgar of Icewind Dale
+- Felix Five-Boots
+- Doors of Durin
+- Topography Tracker
+- Recommission
+- Wayta, Trainer Prodigy
+- Ironscale Hydra
+- Deathgorge Scavenger
+- Burn from Within
+- Mysterious Limousine
+- Soulflayer
+- Cover of Winter
+- Pious Kitsune
+- Provoke the Trolls
+- Necromancer's Magemark
 
-## 106. wording: {m}, discard a: 15 cards (6311 so far)
+## 84. wording: creatures you control: 15 cards (2884 so far)
 
-- Sanctum of Shattered Heights
-- Krovikan Sorcerer
-- Amok
-- Pyromancy
-- Knollspine Invocation
-- Pyromania
-- Pardic Swordsmith
-- Stormbind
-- Slumbering Tora
-- Coral Helm
-- Ogre Shaman
-- Stormscale Anarch
-- Mage il-Vec
-- Frenetic Ogre
-- Canyon Drake
+- Maskwood Nexus
+- On Wings of Gold
+- Angelic Field Marshal
+- Biotransference
+- Darksteel Angel
+- Afterlife Insurance
+- Runadi, Behemoth Caller
+- Chance for Glory
+- Bleeding Effect
+- Wakestone Gargoyle
+- Melira, Sylvok Outcast (with Poison, experience, rad, energy)
+- Garland, Royal Kidnapper (with Monarch / initiative / city's blessing)
+- Spare from Evil
+- Samite Elder
+- Charge Across the Araba
 
-## 107. wording: and dealt by: 15 cards (6326 so far)
-
-- Maze of Ith
-- Fog Bank
-- Statecraft
-- Cephalid Illusionist
-- Energy Arc
-- Ith, High Arcanist
-- Goblin Snowman (with ~ deals n)
-- Ghostly Possession
-- Gaseous Form
-- Elvish Scout
-- Ebony Horse
-- Foxfire
-- Heart of Light
-- Sandskin
-- Soratami Cloud Chariot
-
-## 108. wording: have it deal: 14 cards (6340 so far)
-
-- Gempalm Incinerator
-- Vexing Devil
-- Goblin Arsonist
-- Slice and Dice
-- Aether Charge
-- Deem Worthy
-- Karplusan Wolverine
-- Solar Blast
-- Longhorn Firebeast
-- Geistcatcher's Rig
-- Clash of Realities (with "All Slivers have..." (every creature of a kind))
-- Wicked Guardian
-- Jund Sojourners
-- Igneous Elemental
-
-## 109. wording: that creature's controller: 14 cards (6354 so far)
-
-- Rapid Hybridization
-- Genesis Chamber
-- Amphin Mutineer
-- Riddlekeeper
-- Incubation // Incongruity
-- Nin, the Pain Artist
-- Nessian Boar (with Lure ("all creatures able to block"))
-- Burning Sands
-- String of Disappearances
-- Chain Stasis
-- Ovinomancer (with "Sacrifice it unless you..." / unless payments)
-- Traveling Plague
-- Basalt Golem
-- Earthlink
-
-## 110. wording: target opponent chooses: 14 cards (6368 so far)
-
-- Extract Brain
-- Sakashima's Will
-- Tyrant of Discord
-- Choice of Damnations
-- Shrouded Lore
-- Oracle en-Vec
-- Goblin War Cry
-- Wei Assassins
-- Thran Tome
-- Forgotten Lore
-- Scrounge
-- Phyrexian Grimoire
-- Imperial Edict
-- Eunuchs' Intrigues
-
-## 111. wording: counter target spell: 14 cards (6382 so far)
+## 85. wording: counter target spell: 14 cards (2898 so far)
 
 - Pyroblast
 - Wash Away
@@ -6853,235 +3239,158 @@ Also needed by 2 cards that wait for a rule of their own too: Ormos, Archive Kee
 - Jaded Response
 - Equinox
 - Prohibit
-- Suffocating Blast
 - Second Guess
 - Hisoka, Minamo Sensei
 - Mistfolk
 - Laquatus's Disdain
+- Mindreaver
 - Ertai's Trickery
 
-## 112. wording: ~ can't be: 14 cards (6396 so far)
+## 86. wording: return it to: 14 cards (2912 so far)
 
-- Banefire
-- Hithlain Rope (with Gain/exchange control)
-- Thrun, Breaker of Silence
-- Shanna, Sisay's Legacy
-- Fiendslayer Paladin
-- Gaea's Revenge
-- Exquisite Firecraft
-- Suq'Ata Firewalker
-- Goblin Brawler
-- Mercenary Informer
-- Bartel Runeaxe
-- Rebel Informer
-- Karplusan Strider
-- Raiding Party (with "Any player may activate / each player may")
+- Nezahal, Primal Tide
+- Charming Prince
+- Grave Betrayal
+- Venser, the Sojourner
+- Phytotitan
+- Obzedat, Ghost Council
+- Noctis, Heir Apparent (with a creature you)
+- Ojutai Exemplars
+- Homura, Human Ascendant // Homura's Essence
+- Argent Sphinx
+- Meandering Towershell
+- Bob, Reluctant HYDRA Agent
+- Dragon Mask
+- Hikari, Twilight Guardian
 
-Also needed by 1 cards that wait for a rule of their own too: Tetsuo Umezawa
+## 87. wording: ~ is in: 13 cards (2925 so far)
 
-## 113. wording: embalm {m}: 14 cards (6410 so far)
+- Anger
+- Wonder
+- Brawn
+- Filth
+- Oloro, Ageless Ascetic
+- Riftstone Portal
+- Glory
+- Valor
+- Firemane Angel
+- Carrionette
+- Nether Shadow
+- Death Spark
+- Krovikan Horror
 
-- Vizier of Many Faces (with Copies)
-- Sacred Cat
-- Angel of Sanctions
-- Aven Wind Guide
-- Anointer Priest
-- Honored Hydra
-- Heart-Piercer Manticore
-- Temmet, Vizier of Naktamun
-- Oketra's Attendant
-- Trueheart Duelist
-- Aven Initiate
-- Unwavering Initiate
-- Labyrinth Guardian
-- Tah-Crop Skirmisher
+## 88. wording: create a n/n: 13 cards (2938 so far)
 
-## 114. wording: has protection from: 14 cards (6424 so far)
+- Kher Keep
+- Brimaz, King of Oreskos
+- Soaring Lightbringer
+- Torens, Fist of the Angels
+- Inquisitorial Rosette
+- Dragon Broodmother
+- Sigiled Sword of Valeron
+- Seraphic Greatsword
+- Flash Foliage
+- Rasputin, the Oneiromancer
+- The Hive
+- Hornet Cannon
+- Giant Caterpillar
 
-- Lord of the Nazgûl
-- Spectra Ward
-- Rebbec, Architect of Ascension
-- Guildscorn Ward
-- Haktos the Unscarred (with as ~ enters,)
-- Black Ward
-- Pledge of Loyalty
-- Blue Ward
-- Red Ward
-- Green Ward
-- Lavabrink Venturer
-- White Ward
-- Empty-Shrine Kannushi
-- Tattoo Ward
+Also needed by 1 cards that wait for a rule of their own too: Fugitive of the Judoon
 
-Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
+## 89. wording: return that card: 13 cards (2951 so far)
 
-## 115. wording: you control two: 13 cards (6437 so far)
+- Kaya's Ghostform
+- Athreos, Shroud-Veiled
+- Gilraen, Dúnedain Protector
+- Shirei, Shizo's Caretaker
+- Astral Drift
+- Sivriss, Nightmare Speaker
+- Oathkeeper, Takeno's Daisho
+- Astral Slide
+- Rescue from the Underworld
+- Vanish into Memory
+- Portcullis
+- The Guardian of Forever
+- Sentinel of the Pearl Trident
 
-- Sunken Hollow
-- Cinder Glade
-- Smoldering Marsh
-- Prairie Stream
-- Canopy Vista
-- Vernal Fen
-- Radiant Summit
-- Sodden Verdure
-- Scorched Geyser
-- Eclipsed Steppe
-- Duergar Hedge-Mage
-- Gwyllion Hedge-Mage
-- Chrome Replicator
+## 90. wording: draw that many: 12 cards (2963 so far)
 
-## 116. wording: it deals n: 13 cards (6450 so far)
+- Tolarian Winds
+- Forgotten Creation
+- Neheb, Dreadhorde Champion
+- Path of the Pyromancer
+- Decaying Time Loop
+- Invasion of Kaldheim // Pyre of the World Tree
+- Fateful Showdown
+- Heartwarming Redemption
+- Queen Kayla bin-Kroog
+- Shattered Perception
+- Give // Take
+- Soratami Seer
 
-- Tinder Wall
-- Rolling Hamsphere
-- Brallin, Skyshark Rider (with Partner, Background, Doctors)
-- Trailblazer's Torch
-- Lotleth Giant
-- Volatile Arsonist // Dire-Strain Anarchist
-- Goblin Javelineer
-- Siege Dragon
-- Battle-Scarred Goblin
-- Knight Rampager
-- Chainer's Torment
-- Ravenous Gigantotherium
-- Soul of Shandalar (with ~ deals n)
+## 91. wording: it deals that: 12 cards (2975 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Invasion of Regatha // Disciples of the Inferno
+- Kediss, Emberclaw Familiar
+- Super State
+- Stuffy Doll
+- Wrathful Red Dragon
+- Wrathful Raptors
+- Vincent, Vengeful Atoner
+- Hydra Omnivore
+- Arcbond
+- Saskia the Unyielding
+- Amarant Coral
+- Coalhauler Swine
+- Grenzo's Ruffians
 
-## 117. wording: each creature you: 13 cards (6463 so far)
+## 92. wording: crash: 12 cards (2987 so far)
 
-- Coin of Mastery
-- Don Andres, the Renegade
-- Scale Up
-- Raggadragga, Goreguts Boss (with a creature you)
-- Howlpack Resurgence
-- Henrika Domnathi // Henrika, Infernal Seer
-- Moonlight Hunt
-- Arlinn, Voice of the Pack
-- Vivien's Stampede (with the beginning of)
-- Jurin, Leading the Charge
-- Pallid Mycoderm
-- Nissa's Judgment
-- Shade's Breath
+- Stitch Together
+- Retribution of the Ancients
+- Demonlord Belzenlok
+- Doomsday Confluence
+- Bronzehide Lion
+- Vault 101: Birthday Party
+- Epicenter
+- Realmwright
+- Thunderstaff
+- Fang of the Pack
+- Blitz Leech
+- Jean-Luc, Mon Capitaine
 
-Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
+## 93. wording: that creature's power: 12 cards (2999 so far)
 
-## 118. wording: doesn't untap during: 13 cards (6476 so far)
-
-- Cloudcrest Lake
-- Lantern-Lit Graveyard
-- Waterveil Cavern
-- Tranquil Garden
-- Cinder Marsh
-- Arbalest Elite
-- Rootwater Depths
-- Thalakos Lowlands
-- Pinecrest Ridge
-- Mogg Hollows
-- Vec Townships
-- Venarian Gold
-- Tangle Kelp
-
-Also needed by 1 cards that wait for a rule of their own too: Merseine
-
-## 119. wording: each opponent may: 13 cards (6489 so far)
-
-- Braids, Arisen Nightmare
-- Tempt with Bunnies
-- Tempt with Vengeance
-- Fandaniel, Telophoroi Ascian
-- Rootweaver Druid
-- Zoyowa Lava-Tongue
-- Kaya, Intangible Slayer (with Copies)
-- Boldwyr Heavyweights
-- Myr Custodian
-- Tempting Wurm
-- Tempt with Immortality
-- Tempt with Glory
-- Old-Growth Dryads
-
-## 120. wording: transmute {m}: 13 cards (6502 so far)
-
-- Muddle the Mixture
-- Drift of Phantasms
-- Tolaria West
-- Perplex (with "Sacrifice it unless you..." / unless payments)
-- Dimir Infiltrator
-- Dimir House Guard
-- Dizzy Spell
-- Dimir Machinations (with look at the)
-- Brainspoil (with destroy target creature)
-- Clutch of the Undercity
-- Netherborn Phalanx
-- Ethereal Usher
-- Grozoth (with Search for unusual cards)
-
-## 121. wording: that creature's power: 13 cards (6515 so far)
-
-- Xenagos, God of Revels
-- Thickest in the Thicket
+- Disciple of Bolas
 - Shadowheart, Dark Justiciar
 - Brightmare
 - Infested Thrinax
-- Soul's Might
 - Falkenrath Aristocrat
 - Pelt Collector
 - First Responder
 - Rupture
 - Falkenrath Torturer
-- Nantuko Mentor
+- Agonizing Demise
 - Twisted Justice
+- Ebon Praetor
 
-## 122. wording: you control your: 13 cards (6528 so far)
+## 94. wording: each player chooses: 12 cards (3011 so far)
 
-- Loyal Apprentice
-- Thunderfoot Baloth
-- Siege-Gang Lieutenant
-- Loyal Guardian
-- Angelic Field Marshal
-- Tyrant's Familiar
-- Loyal Subordinate
-- Loyal Drake
-- Ironwill Forger
-- Stormsurge Kraken
-- Loyal Unicorn
-- Ancestral Communion
-- Demon of Wailing Agonies
+- Patriarch's Bidding
+- Single Combat
+- Selective Obliteration
+- Consuming Tide
+- Harsh Mercy
+- Grave Sifter
+- Cataclysm
+- Conundrum Sphinx
+- Global Ruin
+- Eye of Doom
+- Worldpurge
+- Stronghold Gambit
 
-## 123. wording: choose a card: 12 cards (6540 so far)
+## 95. wording: has all activated: 12 cards (3023 so far)
 
-- Deadbridge Chant
-- Omenpath Journey (with Search for unusual cards)
-- Master of Predicaments
-- Alrund, God of the Cosmos // Hakka, Whispering Raven (with Amounts in more places)
-- The Seventh Doctor (with Partner, Background, Doctors)
-- Gorex, the Tombshell (with Additional costs (kicker kin, buyback, splice))
-- Skyship Weatherlight
-- Fertile Imagination
-- World Queller
-- Blood Oath
-- Vigean Intuition
-- Volatile Chimera (with Wishes and drafting rules)
-
-## 124. wording: a creature dealt: 12 cards (6552 so far)
-
-- Anger of the Gods
-- Ghired's Belligerence
-- Gallifrey Falls // No More
-- Red Sun's Zenith
-- Demonfire (with ~ can't be)
-- Crush the Weak
-- Annihilating Fire
-- Pillar of Flame
-- Incendiary Flow
-- Yamabushi's Storm
-- Touch of the Void
-- Yamabushi's Flame
-
-## 125. wording: has all activated: 12 cards (6564 so far)
-
-- Drana and Linvala (with crash)
+- Drana and Linvala
 - Necrotic Ooze
 - Myr Welder
 - Trazyn the Infinite
@@ -7096,39 +3405,22 @@ Also needed by 1 cards that wait for a rule of their own too: Merseine
 
 Also needed by 1 cards that wait for a rule of their own too: Mairsil, the Pretender
 
-## 126. wording: target creature you: 12 cards (6576 so far)
+## 96. wording: put a creature: 12 cards (3035 so far)
 
-- Eldritch Immunity
-- Corporeal Projection
-- Barroom Brawl
-- Triumph of Gerrard (with put a +n/+n)
-- Crypsis
-- Wolf Strike
-- Joust
-- Symmetry Sage
-- Hisoka's Guard
-- Stone Giant
-- Ashnod's Battle Gear
-- Cycle of Life
+- Cryptic Gateway
+- Garruk's Harbinger
+- Bane, Lord of Darkness
+- Vivien's Arkbow
+- Treacherous Urge
+- Next of Kin
+- Aetherplasm
+- Swift Warkite
+- Gift of the Gargantuan
+- Mercadian Lift
+- Nulltread Gargantuan
+- Metathran Aerostat
 
-## 127. wording: you pay {m}: 12 cards (6588 so far)
-
-- Saproling Symbiosis
-- Rout
-- Asinine Antics (with Role, incubate, Blood, Powerstone and other tokens)
-- Harbinger of the Tides
-- Twilight's Call
-- Risen Executioner
-- Phyrexian Marauder
-- Mystical Tether
-- Ghitu Fire
-- Oakshade Stalker // Moonlit Ambusher
-- Myr Prototype
-- Qal Sisma Behemoth
-
-Also needed by 1 cards that wait for a rule of their own too: Breaking Wave
-
-## 128. wording: casualty n: 12 cards (6600 so far)
+## 97. wording: casualty n: 12 cards (3047 so far)
 
 - Cut Your Losses
 - Rob the Archives
@@ -7138,221 +3430,35 @@ Also needed by 1 cards that wait for a rule of their own too: Breaking Wave
 - Make Disappear
 - Dig Up the Body
 - Xander's Pact (with Alternative cost "rather than pay this spell's cost")
-- Flawless Forgery (with Copies)
+- Flawless Forgery
 - Rooftop Nuisance
 - Join the Maestros
 - Light 'Em Up
 
 Also needed by 2 cards that wait for a rule of their own too: Audacious Swap; Grisly Sigil
 
-## 129. wording: during your turn,: 12 cards (6612 so far)
+## 98. wording: if it's a: 12 cards (3059 so far)
 
-- Grand Abolisher
-- Myrel, Shield of Argive
-- Anara, Wolvid Familiar
-- At Knifepoint
-- Abaddon the Despoiler
-- Return the Past
-- Long-Lost Lances
-- Frodo, Determined Hero (with Return an aura/equipment attached, re-attach)
-- Guardian Naga // Banishing Coils
-- Gruul Spellbreaker
-- Circle of the Moon Druid
-- Personal Sanctuary
-
-Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
-
-## 130. wording: create a n/n: 12 cards (6624 so far)
-
-- Kher Keep
-- Brimaz, King of Oreskos
-- Torens, Fist of the Angels
-- Inquisitorial Rosette
-- Dragon Broodmother
-- Sigiled Sword of Valeron
-- Seraphic Greatsword
-- Necromaster Dragon
-- Flash Foliage (with "Activate only ..." / "Cast only ..." restrictions)
-- The Hive
-- Hornet Cannon
-- Giant Caterpillar
-
-Also needed by 2 cards that wait for a rule of their own too: Fugitive of the Judoon; Rasputin, the Oneiromancer
-
-## 131. wording: you cast your: 11 cards (6635 so far)
-
-- Wavebreak Hippocamp
-- Alela, Cunning Conqueror
-- Nymris, Oona's Trickster
-- Discreet Retreat (with "Spend this mana only on ...")
-- Skyfire Phoenix
-- Stinging Lionfish
-- Mischievous Chimera
-- Gustha Ebbasdotter
-- Dreamstalker Manticore
-- Arena Trickster
-- Sapphire Collector
-
-## 132. wording: it deals that: 11 cards (6646 so far)
-
-- Super State (with Quoted abilities given with base sizes)
-- Stuffy Doll (with ~ deals n)
-- Wrathful Red Dragon
-- Wrathful Raptors
-- Vincent, Vengeful Atoner
-- Hydra Omnivore
-- Arcbond
-- Saskia the Unyielding
-- Amarant Coral
-- Coalhauler Swine
-- Spiteful Shadows
-
-## 133. wording: change the text: 11 cards (6657 so far)
-
-- New Blood
-- Whim of Volrath
-- Artificial Evolution
-- Trait Doctoring (with Cipher)
-- Glamerdye
-- Alter Reality
-- Mind Bend
-- Sleight of Mind
-- Spectral Shift
-- Crystal Spray
-- Magical Hack
-
-## 134. wording: step declare attackers: 11 cards (6668 so far)
-
-- Assassin's Blade
-- Rally the Troops
-- Command of Unsummoning
-- Champion's Victory
-- Scorching Winds
-- Warrior's Stand
-- Eightfold Maze
-- Remove
-- Defiant Stand
-- Treetop Defense
-- Just Fate
-
-Also needed by 1 cards that wait for a rule of their own too: Harsh Justice
-
-## 135. wording: target player reveals: 11 cards (6679 so far)
-
-- Ignite Memories
-- Psychotic Episode
-- Blackmail
-- Thieving Sprite
-- Cabal Interrogator
-- Pulse of the Dross
-- Brain Pry
-- Singe-Mind Ogre
+- Howlpack Piper // Wildsong Howler
+- Primal Surge
+- Fishing Gear
+- Kenessos, Priest of Thassa (with if you would)
+- Omen Machine
+- Wild Evocation
+- Fearsome Awakening
+- Merciful Mandate
+- Lim-Dûl the Necromancer
+- Bison Whistle
+- Scars of the Veteran
 - Wand of Ith
-- River's Grasp
-- Thought Hemorrhage
 
-## 136. wording: counter target activated: 11 cards (6690 so far)
+Also needed by 1 cards that wait for a rule of their own too: Kianne, Dean of Substance // Imbraham, Dean of Theory
 
-- Green Slime
-- Emerald Dragon // Dissonant Wave
-- Azorius Guildmage
-- Bind
-- Rimewind Cryomancer
-- Voidmage Husher
-- Squelch
-- Interdict
-- Brown Ouphe
-- Rust
-- Ouphe Vandals
+## 99. wording: ~ loses this: 12 cards (3071 so far)
 
-## 137. wording: if ~ was: 11 cards (6701 so far)
-
-- Approach of the Second Sun
-- Transpose
-- Apex of Power (with "Until end of turn, ..." first)
-- Poison the Cup
-- Pouncing Wurm
-- Kavu Titan
-- Faerie Squadron
-- Pouncing Kavu
-- Prison Barricade
-- Benalish Lancer
-- Dralnu's Pet (with Additional costs (kicker kin, buyback, splice))
-
-## 138. wording: freerunning {m}: 11 cards (6712 so far)
-
-- Overpowering Attack (with Extra turns, skipped steps)
-- Eagle Vision
-- Restart Sequence
-- Viewpoint Synchronization (with Search for unusual cards)
-- Achilles Davenport
-- Chain Assassination
-- Petty Larceny (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Merciless Harlequin
-- Distract the Guards
-- Brotherhood Ambushers
-- Monastery Raid (with Imprint and "the exiled card")
-
-## 139. wording: the basic land: 11 cards (6723 so far)
-
-- Shimmering Mirage
-- Jinx
-- Tideshaper Mystic
-- Unstable Frontier
-- Reef Shaman
-- Moonbow Illusionist
-- Pixie Illusionist
-- Mystic Compass
-- Dream Thrush
-- Grixis Illusionist
-- Sea Snidd
-
-## 140. wording: target player shuffles: 11 cards (6734 so far)
-
-- Blessed Respite
-- Lantern of Insight (with Cast/play from graveyard, exile, library)
-- Primal Command
-- Clear the Mind
-- Learn from the Past
-- Loaming Shaman
-- Cranial Archive
-- Reminisce
-- Thran Foundry
-- Soldier of Fortune
-- Boggart Forager
-
-## 141. wording: n mana of: 11 cards (6745 so far)
-
-- Sanctum Weaver
-- Matzalantli, the Great Door // The Core (with Transform wordings (disturb, day/night, converted))
-- Food Chain
-- Baldur's Gate
-- Arbor Adherent
-- Wirewood Channeler
-- Harabaz Druid
-- Accomplished Alchemist
-- Azor's Gateway // Sanctum of the Sun (with Transform wordings (disturb, day/night, converted))
-- Deathbloom Ritualist
-- Command Chair
-
-## 142. wording: destroy all creatures: 11 cards (6756 so far)
-
-- Damning Verdict
-- In Garruk's Wake
-- Fell the Mighty
-- Winds of Rath
-- Mandate of Abaddon
-- Slash the Ranks
-- Extinction
-- Abu Ja'far
-- Retaliate
-- Endemic Plague
-- Glyph of Reincarnation (with "Activate only ..." / "Cast only ..." restrictions)
-
-## 143. wording: ~ loses this: 11 cards (6767 so far)
-
-- Tempting Licid (with Lure ("all creatures able to block"))
+- Tempting Licid
 - Dominating Licid
+- Transmogrifying Licid
 - Nurturing Licid
 - Convulsing Licid
 - Corrupting Licid
@@ -7363,53 +3469,99 @@ Also needed by 1 cards that wait for a rule of their own too: Harsh Justice
 - Quickening Licid
 - Gliding Licid
 
-Also needed by 1 cards that wait for a rule of their own too: Transmogrifying Licid
+## 100. wording: change the text: 11 cards (3082 so far)
 
-## 144. wording: put up to: 11 cards (6778 so far)
+- New Blood
+- Whim of Volrath
+- Artificial Evolution
+- Trait Doctoring
+- Glamerdye
+- Alter Reality
+- Mind Bend
+- Sleight of Mind
+- Spectral Shift
+- Crystal Spray
+- Magical Hack
 
-- Ugin, the Spirit Dragon
-- Worldsoul's Rage
-- Tooth and Nail
-- The Gitrog, Ravenous Ride
-- Rowan's Grim Search
-- Bounty of Skemfar
-- Lodestone Bauble
-- Hoarding Recluse
-- Gather the Pack
-- Lt. Arex, Ever-Adapting
-- Nael, Avizoa Aeronaut
+## 101. wording: it deals n: 11 cards (3093 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Patron of the Moon
+- Rolling Hamsphere
+- Brallin, Skyshark Rider
+- Vexing Devil
+- Volatile Arsonist // Dire-Strain Anarchist
+- Siege Dragon
+- Knight Rampager
+- Chainer's Torment
+- Ravenous Gigantotherium
+- Soul of Shandalar (with ~ deals n)
+- Longhorn Firebeast
+- Wicked Guardian
 
-## 145. wording: exile target creature: 10 cards (6788 so far)
+Also needed by 1 cards that wait for a rule of their own too: Invasion of Regatha // Disciples of the Inferno
 
-- Calix, Destiny's Hand (with Reveal until / reveal top card and act on it)
-- Soul Snare
-- Declaration in Stone
-- Nahiri, the Unforgiving (with Can't attack or block (new conditions))
-- Sisters of Stone Death (with Lure ("all creatures able to block"))
-- Reciprocate
-- Triad of Fates
-- Vizier of Deferment
-- Grip of Desolation
-- Time to Reflect
+## 102. wording: choose a card: 11 cards (3104 so far)
 
-## 146. wording: discard all the: 10 cards (6798 so far)
+- Deadbridge Chant
+- Master of Predicaments
+- Alrund, God of the Cosmos // Hakka, Whispering Raven (with Amounts in more places)
+- The Seventh Doctor
+- Gorex, the Tombshell (with Additional costs (kicker kin, buyback, splice))
+- Skyship Weatherlight
+- Fertile Imagination
+- World Queller
+- Blood Oath
+- Vigean Intuition
+- Volatile Chimera (with Wishes and drafting rules)
 
-- Tolarian Winds
-- Forgotten Creation (with Intimidate / fear / skulk)
-- Path of the Pyromancer (with Votes and secret choices)
-- Decaying Time Loop
-- Fateful Showdown
-- Heartwarming Redemption
-- Queen Kayla bin-Kroog
-- Shattered Perception
-- Soratami Seer
-- Book Devourer
+## 103. wording: a creature dealt: 11 cards (3115 so far)
 
-## 147. wording: that player loses: 10 cards (6808 so far)
+- Anger of the Gods
+- Ghired's Belligerence
+- Gallifrey Falls // No More
+- Red Sun's Zenith
+- Crush the Weak
+- Annihilating Fire
+- Pillar of Flame
+- Incendiary Flow
+- Yamabushi's Storm
+- Touch of the Void
+- Yamabushi's Flame
 
-- Rug of Smothering
+## 104. wording: each player who: 11 cards (3126 so far)
+
+- Plaguecrafter
+- Ethersworn Canonist
+- Fade from History
+- Mog, Moogle Warrior
+- Shatter the Sky
+- Depopulate
+- Desolation
+- Borderland Explorer
+- Tectonic Hellion
+- Natural Balance
+- Strongarm Tactics
+
+Also needed by 1 cards that wait for a rule of their own too: Gor Muldrak, Amphinologist
+
+## 105. wording: return up to: 11 cards (3137 so far)
+
+- Dance of the Manse
+- Colfenor, the Last Yew
+- Danse Macabre (with Dice and coin flips)
+- Orcus, Prince of Undeath
+- Excava, the Risen Past
+- Druidic Ritual
+- Celestial Gatekeeper
+- Aphetto Dredging
+- Uncle's Musings
+- Sacred Excavation
+- Kazandu Stomper
+
+Also needed by 1 cards that wait for a rule of their own too: Bound // Determined
+
+## 106. wording: that player loses: 10 cards (3147 so far)
+
+- Trespasser's Curse
 - Etrata, the Silencer
 - Dalek Drone
 - Frodo, Sauron's Bane
@@ -7420,104 +3572,59 @@ Also needed by 1 cards that wait for a rule of their own too: Patron of the Moon
 - False Cure
 - Carrion Locust
 
-## 148. wording: a player attacks: 10 cards (6818 so far)
+## 107. wording: target opponent chooses: 10 cards (3157 so far)
 
-- Aurelia, the Law Above
-- Breena, the Demagogue
-- Avatar Roku, Firebender
-- Combat Calligrapher
-- Suppressor Skyguard
-- Curse of Shallow Graves
-- Mirkwood Trapper
-- Curse of Chaos
-- Curse of Inertia
-- Total War
+- Extract Brain
+- Tyrant of Discord
+- Choice of Damnations
+- Shrouded Lore
+- Oracle en-Vec
+- Goblin War Cry
+- Thran Tome
+- Forgotten Lore
+- Phyrexian Grimoire
+- Eunuchs' Intrigues
 
-Also needed by 1 cards that wait for a rule of their own too: Archnemesis
+## 108. wording: return those cards: 10 cards (3167 so far)
 
-## 149. wording: you cast an: 10 cards (6828 so far)
+- Brago, King Eternal
+- Displace
+- Lae'zel's Acrobatics
+- Nahiri's Resolve
+- Illusionist's Stratagem
+- Revivify (with Dice and coin flips)
+- Deliver Unto Evil
+- Once and Future
+- Song of Inspiration (with Amounts in more places; Dice and coin flips)
+- Planar Guide
 
-- Thousand Moons Smithy // Barracks of the Thousand
-- Unbound Flourishing (with you cast a)
-- Zada, Hedron Grinder
-- Double Down
-- Repeated Reverberation
-- Melek, Izzet Paragon (with Cast/play from graveyard, exile, library)
-- Pyromancer Ascension (with Copies)
-- Beamsplitter Mage
-- Bill Potts (with Partner, Background, Doctors)
-- Reflective Golem
-
-## 150. wording: enlist: 10 cards (6838 so far)
-
-- Yavimaya Steelcrusher
-- Keldon Flamesage (with Imprint and "the exiled card")
-- Coalition Warbrute
-- Argivian Cavalier
-- Hexbane Tortoise
-- Balduvian Berserker
-- Linebreaker Baloth
-- Coalition Skyknight
-- Benalish Faithbonder
-- Barkweave Crusher
-
-Also needed by 2 cards that wait for a rule of their own too: Aradesh, the Founder; Guardian of New Benalia
-
-## 151. wording: target relation: 10 cards (6848 so far)
-
-- Shred Memory (with transmute {m})
-- Protector of the Wastes
-- Pestilent Cauldron // Restorative Burst
-- Digsite Conservator
-- Scarab Feast
-- Serene Remembrance
-- Carrion Beetles
-- Rapid Decay
-- Rag Dealer
-- Decompose
-
-## 152. wording: mana ability cost: 10 cards (6858 so far)
+## 109. wording: mana ability cost: 10 cards (3177 so far)
 
 - Simian Spirit Guide
 - Elvish Spirit Guide
 - Skirge Familiar
 - Hazel of the Rootbloom (with Copies)
+- Pili-Pala
 - Bog Witch
 - Grinning Ignus
 - Springjack Pasture
 - Overeager Apprentice
 - Jack-o'-Lantern
-- Cryptex
 
-## 153. wording: put one of: 10 cards (6868 so far)
+## 110. wording: put up to: 10 cards (3187 so far)
 
-- Colossal Grave-Reaver
-- Telling Time
-- Diabolic Vision
-- Back for Seconds
-- Mitotic Manipulation
-- Chrome Courier
-- Orazca Puzzle-Door
-- Voda Sea Scavenger
-- Reviving Vapors
-- Browse
+- Bounty of Skemfar
+- The World Spell
+- Lodestone Bauble
+- Hoarding Recluse
+- Gather the Pack
+- Nael, Avizoa Aeronaut
+- Clockwork Steed
+- Clockwork Beast
+- Clockwork Avian
+- Clockwork Swarm
 
-## 154. wording: conspire: 10 cards (6878 so far)
-
-- Rally the Galadhrim
-- Gleeful Sabotage
-- Mine Excavation
-- Memory Sluice
-- Ghastly Discovery
-- Disturbing Plot
-- Aethertow
-- Barkshell Blessing
-- Giantbaiting
-- Burn Trail
-
-Also needed by 1 cards that wait for a rule of their own too: Traitor's Roar
-
-## 155. wording: {m}, reveal ~: 10 cards (6888 so far)
+## 111. wording: {m}, reveal ~: 10 cards (3197 so far)
 
 - Skyscribing
 - Tetzimoc, Primal Death
@@ -7530,22 +3637,7 @@ Also needed by 1 cards that wait for a rule of their own too: Traitor's Roar
 - Paladin of Prahv
 - Steeling Stance
 
-## 156. wording: each other creature: 10 cards (6898 so far)
-
-- Martial Impetus (with Goad)
-- Too Greedily, Too Deep
-- Immerwolf (with Intimidate / fear / skulk; Transform wordings (disturb, day/night, converted))
-- Mayor of Avabruck // Howlpack Alpha
-- Bloodspore Thrinax
-- Bess, Soul Nourisher (with one or more)
-- Arcus Acolyte
-- Spirit of the Hunt
-- Alpha Brawl
-- Public Execution
-
-Also needed by 1 cards that wait for a rule of their own too: Brothers Yamazaki
-
-## 157. wording: ~ deals combat: 10 cards (6908 so far)
+## 112. wording: ~ deals combat: 10 cards (3207 so far)
 
 - Archpriest of Shadows
 - Cartographer's Hawk
@@ -7558,240 +3650,103 @@ Also needed by 1 cards that wait for a rule of their own too: Brothers Yamazaki
 - Miss Highwater
 - Electryte
 
-## 158. wording: if it's a: 10 cards (6918 so far)
+## 113. wording: destroy all creatures: 10 cards (3217 so far)
 
-- Howlpack Piper // Wildsong Howler
-- Primal Surge
-- Fishing Gear
-- Kenessos, Priest of Thassa (with if you would)
-- Omen Machine (with Cast/play from graveyard, exile, library)
-- Fearsome Awakening
-- Bruse Tarl, Roving Rancher
-- Merciful Mandate
-- Lim-Dûl the Necromancer
-- Bison Whistle
+- Damning Verdict
+- In Garruk's Wake
+- Winds of Rath
+- Mandate of Abaddon
+- Extinction
+- Abu Ja'far
+- Mageta the Lion
+- Retaliate
+- Endemic Plague
+- Glyph of Reincarnation
 
-Also needed by 2 cards that wait for a rule of their own too: Narset Transcendent; Kianne, Dean of Substance // Imbraham, Dean of Theory
+## 114. wording: you gain n: 10 cards (3227 so far)
 
-## 159. wording: return any number: 10 cards (6928 so far)
+- Search for Glory
+- Feast of the Victorious Dead
+- Dawnglow Infusion
+- Marrow Chomper
+- An-Havva Inn
+- Scent of Jasmine
+- Vitalizing Cascade
+- Taste of Paradise (with Additional costs (kicker kin, buyback, splice))
+- Rysorian Badger
+- Jasmine Seer
 
-- Reunion of the House
-- Seasons Past
-- Technomancer
-- Herald of the Forgotten
-- Moorland Rescuer
-- Rambling Possum
-- Barrel Down Sokenzan
-- Charge Across the Araba
-- Sink into Takenuma
-- Plow Through Reito
+Also needed by 1 cards that wait for a rule of their own too: Benediction of Moons
 
-## 160. wording: you have two: 10 cards (6938 so far)
+## 115. wording: destroy target creature: 10 cards (3237 so far)
 
-- Morphic Pool
-- Rejuvenating Springs
-- Training Center
-- Luxury Suite
-- Sea of Clouds
-- Spectator Seating
-- Vault of Champions
-- Undergrowth Stadium
-- Spire Garden
-- Bountiful Promenade
+- Spear of Heliod
+- Evil Twin
+- You Cannot Pass!
+- Banewhip Punisher
+- Brainspoil
+- Giltspire Avenger
+- Tsabo's Assassin
+- Padishah Emperor Shaddam IV
+- Soul Rend
+- Wretched Banquet
 
-## 161. wording: you may have: 10 cards (6948 so far)
+Also needed by 1 cards that wait for a rule of their own too: Otherworldly Escort
 
-- Proud Wildbonder
-- Imaryll, Elfhame Elite
-- Spinebiter
-- Tornado Elemental
-- Thorn Elemental
-- Lone Wolf
-- Deathcoil Wurm
-- Rhox
-- Pride of Lions
-- Wolf Pack
+## 116. wording: exile target creature: 9 cards (3246 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Garruk, Savage Herald
+- Calix, Destiny's Hand
+- Soul Snare
+- Declaration in Stone
+- Nahiri, the Unforgiving (with Can't attack or block (new conditions))
+- Reciprocate
+- Triad of Fates
+- Vizier of Deferment
+- Grip of Desolation
+- Time to Reflect
 
-## 162. wording: if that creature: 9 cards (6957 so far)
+## 117. wording: that player exiles: 9 cards (3255 so far)
 
-- Andúril, Flame of the West
-- Taborax, Hope's Demise
-- Venom, Eddie Brock
-- Isareth the Awakener
-- Kalitas, Bloodchief of Ghet
-- Gruesome Encore
-- Overgrowth Elemental
-- Gloomwidow's Feast
-- Gloomlance
+- Possibility Storm
+- Knowledge Pool
+- Ashiok, Nightmare Muse (with Cast/play from graveyard, exile, library)
+- Ian Malcolm, Chaotician (with Mana: "add ... any type / amount")
+- Curse of Oblivion
+- Fiend of the Shadows
+- Dragon's Smile (with Alternative cost "rather than pay this spell's cost")
+- Elkin Lair
+- Struggle for Sanity
 
-## 163. wording: ~ is enchanted: 9 cards (6966 so far)
-
-- Timber Paladin
-- Dreampod Druid
-- Kitsune Mystic // Autumn-Tail, Kitsune Sage (with Return an aura/equipment attached, re-attach)
-- Novice Knight
-- Thran Golem
-- Gate Hound
-- Freewind Equenaut
-- Pillar of War
-- Flaring Flame-Kin
-
-## 164. wording: end of combat: 9 cards (6975 so far)
-
-- Rose, Cutthroat Raider
-- Heat Stroke
-- Daredevil Dragster
-- The Wretched
-- Joven's Ferrets
-- Kjeldoran Home Guard
-- Greater Werewolf
-- Dread Wight
-- Kjeldoran Frostbeast
-
-## 165. wording: you activate an: 9 cards (6984 so far)
-
-- Rings of Brighthearth
-- Ertha Jo, Frontier Mentor
-- Verrak, Warped Sengir
-- Ashnod the Uncaring
-- Crackdown Construct
-- Kurkesh, Onakke Ancient
-- Sarkhan's Whelp
-- Vizier of the Anointed (with Search for unusual cards)
-- Ceaseless Searblades
-
-Also needed by 1 cards that wait for a rule of their own too: The Enigma Jewel // Locus of Enlightenment
-
-## 166. wording: each player who: 9 cards (6993 so far)
-
-- Plaguecrafter
-- Ethersworn Canonist
-- Fade from History
-- Shatter the Sky
-- Depopulate
-- No Witnesses
-- Desolation
-- Tectonic Hellion
-- Strongarm Tactics
-
-## 167. wording: ingest: 9 cards (7002 so far)
-
-- Fathom Feeder
-- Benthic Infiltrator
-- Mist Intruder
-- Ruination Guide
-- Salvage Drone
-- Vile Aggregate (with Amounts in more places)
-- Dominator Drone
-- Sludge Crawler
-- Culling Drone
-
-## 168. wording: melee: 9 cards (7011 so far)
-
-- Skyhunter Strike Force (with you control your)
-- Tifa, Martial Artist (with Extra turns, skipped steps)
-- Wulfgar of Icewind Dale (with if a creature)
-- Grenzo's Ruffians (with it deals that)
-- Custodi Soulcaller (with Amounts in more places)
-- Wings of the Guard
-- Ferocious Colonist
-- Deputized Protester
-- Menagerie Liberator
-
-## 169. wording: return those cards: 9 cards (7020 so far)
-
-- Brago, King Eternal
-- Displace
-- Lae'zel's Acrobatics
-- Nahiri's Resolve
-- Illusionist's Stratagem
-- Revivify (with Dice and coin flips)
-- Deliver Unto Evil
-- Song of Inspiration (with Amounts in more places; Dice and coin flips)
-- Planar Guide
-
-## 170. wording: gets +n/+n as: 9 cards (7029 so far)
-
-- Toralf, God of Fury // Toralf's Hammer (with Opponent chooses / divides piles)
-- Gift of Fangs
-- Sea Legs
-- Tahngarth's Rage
-- Kamahl's Desire
-- Clutch of Undeath
-- Serra's Boon
-- Nyx Infusion
-- Phyrexian Boon
-
-## 171. wording: choose a creature: 9 cards (7038 so far)
+## 118. wording: choose a creature: 9 cards (3264 so far)
 
 - Last One Standing
 - Tariel, Reckoner of Souls
 - The Nipton Lottery
 - Path of Mettle // Metzali, Tower of Triumph (with Transform wordings (disturb, day/night, converted); it deals n)
-- Cauldron's Gift (with if at least)
+- Cauldron's Gift
 - Gruesome Menagerie
 - Wood Sage
 - Infectious Rage
 - Infinite Obliteration
 
-## 172. wording: have target player: 9 cards (7047 so far)
+## 119. wording: your opponents can't: 9 cards (3273 so far)
 
-- Ob Nixilis, the Fallen
-- Jace's Erasure
-- Iceberg Cancrix
-- Dire Undercurrents
-- Extractor Demon
-- Cloudhoof Kirin
-- Hollowsage
-- Hag Hedge-Mage
-- Quill-Slinger Boggart
+- Silence
+- Void Winnower (with Can't attack or block (new conditions))
+- Marisi, Breaker of the Coil (with Goad)
+- Atarka's Command
+- Stranglehold
+- Megatron, Tyrant // Megatron, Destructive Force (with Amounts in more places; Damage redirection / "the next time a source")
+- Flamescroll Celebrant // Revel in Silence
+- Dovin Baan (with "Until your next turn")
+- Circu, Dimir Lobotomist
 
-## 173. wording: each opponent sacrifices: 9 cards (7056 so far)
+Also needed by 4 cards that wait for a rule of their own too: Roiling Vortex; Mandate of Peace; Godsend; Tomik, Distinguished Advokist
 
-- Crackling Doom
-- Professor Onyx (with each opponent may)
-- Witch-king of Angmar
-- Szat's Will
-- Myrkul's Edict (with Opponent chooses / divides piles)
-- Martyr's Bond
-- Malfegor
-- Clip Wings
-- Perilous Predicament
-
-## 174. wording: afflict n: 9 cards (7065 so far)
-
-- Neheb, the Eternal (with Amounts in more places)
-- Ammit Eternal
-- Wildfire Eternal (with "Attacks and isn't blocked")
-- Eternal of Harsh Truths (with "Attacks and isn't blocked")
-- Spellweaver Eternal
-- Frontline Devastator
-- Khenra Eternal
-- Merciless Eternal
-- Manticore Eternal
-
-Also needed by 1 cards that wait for a rule of their own too: Lost Monarch of Ifnir
-
-## 175. wording: any number of: 9 cards (7074 so far)
-
-- Priest of Forgotten Gods
-- Will of the Abzan
-- Communal Brewing
-- Jace, Memory Adept
-- Wheel and Deal
-- Launch the Fleet (with Additional costs (kicker kin, buyback, splice))
-- Cultural Exchange
-- Turtle Tracks
-- Hunters' Feast
-
-Also needed by 1 cards that wait for a rule of their own too: Depthshaker Titan
-
-## 176. wording: that creature is: 9 cards (7083 so far)
+## 120. wording: that creature is: 9 cards (3282 so far)
 
 - Liliana, Death's Majesty
-- Chainer, Dementia Master (with "All Slivers have..." (every creature of a kind))
+- Chainer, Dementia Master
 - Éowyn, Lady of Rohan (with Amounts in more places)
 - Rise from the Grave
 - Ascent of the Worthy (with a creature you)
@@ -7800,130 +3755,94 @@ Also needed by 1 cards that wait for a rule of their own too: Depthshaker Titan
 - Lightning Dart
 - Ether Well
 
-## 177. wording: put a card: 9 cards (7092 so far)
+## 121. wording: each opponent who: 9 cards (3291 so far)
 
-- Enter the Infinite
-- Conjurer's Mantle
-- Penance
-- Endless Horizons
-- Foreboding Steamboat (with each player chooses)
-- Hidden Retreat
-- Conch Horn
-- Survivor of the Unseen
-- Leashling
+- Fandaniel, Telophoroi Ascian
+- Papalymo Totolymo
+- Angelic Arbiter (with Can't attack or block (new conditions))
+- Liliana, Waker of the Dead
+- Kynaios and Tiro of Meletis
+- Davros, Dalek Creator
+- Ward of Bones
+- Creeping Dread
+- Thornbow Archer
 
-Also needed by 1 cards that wait for a rule of their own too: Void Maw
+Also needed by 1 cards that wait for a rule of their own too: Nicol Bolas, Dragon-God
 
-## 178. wording: put any number: 9 cards (7101 so far)
+## 122. wording: if you control: 9 cards (3300 so far)
 
-- Last March of the Ents
-- Ghalta, Stampede Tyrant
-- Oblivion Sower
-- Kamahl's Druidic Vow
-- Blex, Vexing Pest // Search for Blex
-- Jadzi, Oracle of Arcavios // Journey to the Oracle (with Alternative cost "rather than pay this spell's cost")
-- Myojin of Life's Web
-- Knickknack Ouphe
-- Drafna's Restoration
+- Ilysian Caryatid
+- Modify Memory
+- Peer Pressure
+- Helm of Kaldra
+- Brood Birthing
+- Stensia Uprising
+- Black Tom Cassidy
+- Advice from the Fae
+- Avid Reclaimer
 
-Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
+Also needed by 1 cards that wait for a rule of their own too: Altar of the Pantheon
 
-## 179. wording: return that card: 9 cards (7110 so far)
+## 123. wording: if that creature: 8 cards (3308 so far)
 
-- Athreos, Shroud-Veiled
-- Gilraen, Dúnedain Protector
-- Shirei, Shizo's Caretaker
-- Oathkeeper, Takeno's Daisho
-- Rescue from the Underworld
-- Vanish into Memory
-- Portcullis
-- The Guardian of Forever
-- Sentinel of the Pearl Trident
+- Andúril, Flame of the West
+- Taborax, Hope's Demise
+- Venom, Eddie Brock
+- Isareth the Awakener
+- Kalitas, Bloodchief of Ghet
+- Gruesome Encore
+- Overgrowth Elemental
+- Consuming Ferocity
 
-## 180. wording: ~: 9 cards (7119 so far)
+## 124. wording: each creature you: 8 cards (3316 so far)
 
-- Charix, the Raging Isle
-- Jubilant Skybonder
-- Callaphe, Beloved of the Sea (with Amounts in more places)
-- Mowu, Loyal Companion
-- Syr Elenora, the Discerning (with Amounts in more places)
-- Pursued Whale
-- Elderwood Scion
-- Sphinx of New Prahv
-- Boreal Elemental
+- Coin of Mastery
+- Don Andres, the Renegade
+- Raggadragga, Goreguts Boss (with a creature you)
+- Henrika Domnathi // Henrika, Infernal Seer
+- Kamahl's Will
+- Moonlight Hunt
+- Jurin, Leading the Charge
+- Nissa's Judgment
 
-Also needed by 1 cards that wait for a rule of their own too: Accursed Witch // Infectious Curse
+Also needed by 1 cards that wait for a rule of their own too: Lukka, Coppercoat Outcast
 
-## 181. wording: you draw a: 9 cards (7128 so far)
+## 125. wording: a player attacks: 8 cards (3324 so far)
 
-- Tataru Taru (with Food, Clue, Treasure in new places)
-- Cut a Deal
-- Brass Infiniscope
-- Patient Rebuilding
-- Coerced Confession
-- Baleful Stare
-- Armistice
-- Withering Gaze
-- Fungal Shambler
+- Breena, the Demagogue
+- Avatar Roku, Firebender
+- Combat Calligrapher
+- Suppressor Skyguard
+- Curse of Shallow Graves
+- Mirkwood Trapper
+- Curse of Chaos
+- Curse of Inertia
 
-## 182. wording: tap that creature: 9 cards (7137 so far)
+Also needed by 1 cards that wait for a rule of their own too: Archnemesis
 
-- Frostwalk Bastion (with Snow mana {S})
-- Matsu-Tribe Sniper
-- Kashi-Tribe Elite
-- Kashi-Tribe Reaver
-- Orochi Ranger
-- Code of Constraint
-- Matsu-Tribe Decoy (with Lure ("all creatures able to block"))
-- Matsu-Tribe Birdstalker
-- Kashi-Tribe Warriors
+## 126. wording: each opponent may: 8 cards (3332 so far)
 
-## 183. wording: target creature gets: 9 cards (7146 so far)
+- Braids, Arisen Nightmare
+- Rootweaver Druid
+- Kaya, Intangible Slayer
+- Boldwyr Heavyweights
+- Myr Custodian
+- Tempting Wurm
+- Tempt with Immortality
+- Tempt with Glory
 
-- Liliana of the Dark Realms
-- Alchemist's Gift
-- Might of the Nephilim
-- Endoskeleton
-- Vicious Betrayal (with Additional costs (kicker kin, buyback, splice))
-- Zelyon Sword
-- Spirit Shield
-- Tawnos's Weaponry
-- Flowstone Armor
+## 127. wording: target creature you: 8 cards (3340 so far)
 
-## 184. wording: {m}, discard two: 8 cards (7154 so far)
+- Corporeal Projection
+- Barroom Brawl
+- Triumph of Gerrard (with put a +n/+n)
+- Crypsis
+- Joust
+- Chemister's Trick
+- Stone Giant
+- Cycle of Life
 
-- Solphim, Mayhem Dominus (with Opponent chooses / divides piles)
-- Pumpkin Bombs
-- Haunted Dead
-- Fae of Wishes // Granted (with Wishes and drafting rules)
-- Advanced Stitchwing
-- Stitchwing Skaab
-- Ghoulsteed
-- Meteor Storm
-
-## 185. wording: put a -n/-n: 8 cards (7162 so far)
-
-- Shield Sphere
-- Incremental Blight
-- Serrated Biskelion
-- Takklemaggot (with that creature's controller)
-- Wicker Warcrawler
-- Ebon Praetor (with Move and double counters)
-- Essence Flare
-- Spirit Shackle
-
-## 186. wording: return them to: 8 cards (7170 so far)
-
-- Eerie Interlude
-- Ghostway
-- Another Round
-- Continue?
-- Waterbender's Restoration
-- Golden Argosy
-- Gandalf, Shadow's Foe
-- Silver Surfer, Cosmic Voyager
-
-## 187. wording: put that card: 8 cards (7178 so far)
+## 128. wording: put that card: 8 cards (3348 so far)
 
 - It That Betrays
 - Nazgûl Battle-Mace
@@ -7934,76 +3853,29 @@ Also needed by 1 cards that wait for a rule of their own too: Accursed Witch // 
 - Lurking Informant
 - Eye Spy
 
-## 188. wording: enchanted land becomes: 8 cards (7186 so far)
+## 129. wording: you cast an: 8 cards (3356 so far)
 
-- Chronic Flooding
-- Spreading Algae
-- Blight
-- Psychic Venom
-- Corrupted Roots
-- Kudzu
-- Steam Vines
-- Uncontrolled Infestation
+- Unbound Flourishing (with you cast a)
+- Zada, Hedron Grinder
+- Repeated Reverberation
+- Melek, Izzet Paragon
+- Pyromancer Ascension
+- Beamsplitter Mage
+- Bill Potts
+- Reflective Golem
 
-Also needed by 1 cards that wait for a rule of their own too: Pooling Venom
+## 130. wording: at the beginning: 8 cards (3364 so far)
 
-## 189. wording: that creature doesn't: 8 cards (7194 so far)
+- Final Fortune
+- Last Chance
+- Faramir, Prince of Ithilien
+- Legion's Initiative
+- Warrior's Oath
+- Umaro, Raging Yeti
+- Concord with the Kami
+- Sacred Boon
 
-- Merchant Raiders
-- Icefall Regent (with ~)
-- Dungeon Geists
-- Neko-Te
-- Tidebinder Mage
-- Thalakos Dreamsower
-- Sand Squid
-- Somnophore
-
-## 190. wording: read ahead: 8 cards (7202 so far)
-
-- The Cruelty of Gix
-- The Weatherseed Treaty
-- Love Song of Night and Day
-- The Elder Dragon War
-- The World Spell (with put up to)
-- The Phasing of Zhalfir (with Amounts in more places; Phasing)
-- Urza Assembles the Titans (with "Activate only ..." / "Cast only ..." restrictions; Reveal until / reveal top card and act on it)
-- Founding the Third Path (with Cast/play from graveyard, exile, library; Copies)
-
-## 191. wording: ~ deals that: 9 cards (7211 so far)
-
-- Ingenious Artillerist
-- Repercussion
-- Last-Ditch Effort
-- Human Torch
-- Yotia Declares War (with create a n/n; read ahead)
-- Binding Agony
-- Backfire
-- Gargantos, the Endbringer
-- Landslide
-
-## 192. wording: your life total: 8 cards (7219 so far)
-
-- Platinum Emperion
-- Captive Audience (with Gain/exchange control)
-- Resolute Archangel
-- Elderscale Wurm (with as long as)
-- Angel of Grace
-- Form of the Dragon (with Can't attack or block (new conditions))
-- Providence (with Reveal until / reveal top card and act on it)
-- Form of the Dinosaur (with Opponent chooses / divides piles)
-
-## 193. wording: amplify n: 8 cards (7227 so far)
-
-- Kilnmouth Dragon
-- Feral Throwback
-- Aven Warhawk
-- Ghastly Remains (with ~ is in)
-- Canopy Crawler
-- Zombie Brute
-- Daru Stinger
-- Glowering Rogon
-
-## 194. wording: the creature type: 8 cards (7235 so far)
+## 131. wording: the creature type: 8 cards (3372 so far)
 
 - Trickery Charm
 - Mistform Warchief (with Amounts in more places)
@@ -8016,81 +3888,44 @@ Also needed by 1 cards that wait for a rule of their own too: Pooling Venom
 
 Also needed by 2 cards that wait for a rule of their own too: Mistform Wall; Mistform Wakecaster
 
-## 195. wording: sacrifice ~ and: 8 cards (7243 so far)
-
-- Impending Disaster
-- Promise of Tomorrow
-- Planar Collapse
-- Lunar Force
-- Hesitation
-- Brink of Madness
-- Preferred Selection
-- Kyscu Drake
-
-## 196. wording: exile the top: 8 cards (7251 so far)
+## 132. wording: exile the top: 8 cards (3380 so far)
 
 - Brainstealer Dragon (with Opponent chooses / divides piles)
 - Stolen Strategy
 - Thought Lash (with Cumulative upkeep)
 - Evelyn, the Covetous (with Mana: "add ... any type / amount")
-- Scrib Nibblers
 - Necratog
+- Magus of the Mind
+- Hazoret's Undying Fury
 - Zombie Scavengers
-- Mindreaver (with counter target spell)
 
-Also needed by 2 cards that wait for a rule of their own too: Fire Lord Ozai; Mohiam, Imperial Truthsayer
+Also needed by 3 cards that wait for a rule of their own too: Fire Lord Ozai; Uvilda, Dean of Perfection // Nassari, Dean of Expression; Mohiam, Imperial Truthsayer
 
-## 197. wording: surge {m}: 8 cards (7259 so far)
+## 133. wording: each opponent sacrifices: 8 cards (3388 so far)
 
-- Fall of the Titans
-- Overwhelming Denial
-- Comparative Analysis
-- Goblin Freerunner
-- Grip of the Roil
-- Containment Membrane
-- Jwar Isle Avenger
-- Boulder Salvo
+- Crackling Doom
+- Witch-king of Angmar
+- Szat's Will
+- Myrkul's Edict
+- Martyr's Bond
+- Malfegor
+- Clip Wings
+- Perilous Predicament
 
-Also needed by 3 cards that wait for a rule of their own too: Crush of Tentacles; Reckless Bushwhacker; Tyrant of Valakut
+Also needed by 1 cards that wait for a rule of their own too: Professor Onyx
 
-## 198. wording: your opponents can't: 8 cards (7267 so far)
+## 134. wording: put one of: 8 cards (3396 so far)
 
-- Silence
-- Void Winnower (with Can't attack or block (new conditions))
-- Marisi, Breaker of the Coil (with Goad)
-- Atarka's Command
-- Stranglehold
-- Flamescroll Celebrant // Revel in Silence (with Opponent chooses / divides piles)
-- Dovin Baan (with "Until your next turn")
-- Circu, Dimir Lobotomist (with exile the top)
+- Colossal Grave-Reaver
+- Telling Time
+- Diabolic Vision
+- Mitotic Manipulation
+- Chrome Courier
+- Voda Sea Scavenger
+- Reviving Vapors
+- Browse
 
-Also needed by 5 cards that wait for a rule of their own too: Roiling Vortex; Mandate of Peace; Godsend; Tomik, Distinguished Advokist; Megatron, Tyrant // Megatron, Destructive Force
-
-## 199. wording: each opponent who: 8 cards (7275 so far)
-
-- Papalymo Totolymo
-- Angelic Arbiter (with Can't attack or block (new conditions))
-- Liliana, Waker of the Dead
-- Kynaios and Tiro of Meletis
-- Davros, Dalek Creator
-- Ward of Bones
-- Creeping Dread
-- Thornbow Archer
-
-Also needed by 1 cards that wait for a rule of their own too: Nicol Bolas, Dragon-God
-
-## 200. wording: it doesn't untap: 8 cards (7283 so far)
-
-- Origin of Iron Man
-- Spectral Bears
-- Rust Tick
-- Spectral Force
-- Deserter's Quarters
-- Mole Worms
-- Mana Leech
-- Phyrexian Gremlins
-
-## 201. wording: exile any number: 8 cards (7291 so far)
+## 135. wording: exile any number: 8 cards (3404 so far)
 
 - Abdel Adrian, Gorion's Ward
 - Glorious Protector
@@ -8101,128 +3936,49 @@ Also needed by 1 cards that wait for a rule of their own too: Nicol Bolas, Drago
 - Tetravus (with Move and double counters)
 - Grind // Dust
 
-## 202. wording: look at target: 8 cards (7299 so far)
+## 136. wording: if that player: 8 cards (3412 so far)
 
-- Word of Command
-- Abandon Hope
-- Painful Memories
-- Thrull Surgeon
-- Agonizing Memories
-- Mind Warp
-- Discordant Dirge
-- Extortion
+- Power Sink
+- Doom Foretold
+- Nezumi Shortfang // Stabwhisker the Odious (with that player loses)
+- Pulse of the Forge
+- Pulse of the Dross
+- Lumengrid Augur
+- Pillar Tombs of Aku
+- Self-Inflicted Wound
 
-Also needed by 1 cards that wait for a rule of their own too: Seer's Vision
+## 137. wording: exile up to: 8 cards (3420 so far)
 
-## 203. wording: that player chooses: 8 cards (7307 so far)
-
-- Archfiend of Depravity
-- Fatespinner
-- Oath of Lieges
-- Hall of Gemstone (with World enchantments)
-- Oath of Ghouls
-- Oath of Scholars
-- Oath of Mages
-- Mist of Stagnation
-
-## 204. wording: exile up to: 8 cards (7315 so far)
-
-- Angel of Serenity (with Imprint and "the exiled card")
+- Angel of Serenity
 - Froghemoth
 - Erebos's Intervention
-- Jacob Frye (with Partner, Background, Doctors)
+- Jacob Frye
 - The Animus (with "Until your next turn")
 - Chaotic Transformation
 - Lara Croft, Tomb Raider (with Food, Clue, Treasure in new places)
 - Nashi, Moon's Legacy
 
-## 205. wording: that player exiles: 8 cards (7323 so far)
+## 138. wording: what "it" or: 7 cards (3427 so far)
 
-- Possibility Storm
-- Knowledge Pool
-- Ashiok, Nightmare Muse (with Cast/play from graveyard, exile, library)
-- Ian Malcolm, Chaotician (with Mana: "add ... any type / amount")
-- Fiend of the Shadows
-- Dragon's Smile (with Alternative cost "rather than pay this spell's cost")
-- Elkin Lair (with World enchantments)
-- Struggle for Sanity
+- Remembrance
+- Rhuk, Hexgold Nabber
+- Harness the Storm
+- Breaking // Entering
+- Joraga Invocation
+- Underworld Fires
+- Baki's Curse
 
-Also needed by 1 cards that wait for a rule of their own too: Cosima, God of the Voyage // The Omenkeel
+## 139. wording: return them to: 7 cards (3434 so far)
 
-## 206. wording: ~ is monstrous: 8 cards (7331 so far)
+- Eerie Interlude
+- Ghostway
+- Continue?
+- Waterbender's Restoration
+- Golden Argosy
+- Gandalf, Shadow's Foe
+- Silver Surfer, Cosmic Voyager
 
-- Colossus of Akros
-- Fleecemane Lion
-- Hundred-Handed One
-- Domesticated Hydra
-- Skittering Crustacean
-- Sinuous Vermin
-- Chillerpillar (with Snow mana {S})
-- Polis Crusher
-
-Also needed by 1 cards that wait for a rule of their own too: Swarmborn Giant
-
-## 207. wording: if you don't: 7 cards (7338 so far)
-
-- Cosmic Rebirth
-- N'Yami-Class Mother Ship
-- Lantern of Revealing
-- Vivien's Grizzly
-- Bucolic Ranch
-- Cabaretti Ascendancy
-- Gargantuan Gorilla
-
-## 208. wording: you lose n: 7 cards (7345 so far)
-
-- Dreadhorde Invasion
-- Carnival of Souls
-- Lord of Tresserhorn
-- Phyrexian Etchings
-- Davvol, Evincar of Rath
-- Krovikan Whispers (with Cumulative upkeep)
-- Embalmed Brawler (with amplify n)
-
-## 209. wording: defending player sacrifices: 7 cards (7352 so far)
-
-- Kibo, Uktabi Prince (with put a +n/+n)
-- Witch-king, Bringer of Ruin
-- Thraximundar
-- Gisa's Favorite Shovel
-- Labyrinth Raptor
-- Nefarox, Overlord of Grixis
-- Thresher Beast
-
-## 210. wording: a player cycles: 7 cards (7359 so far)
-
-- Astral Slide
-- Lightning Rift
-- Invigorating Boon
-- Stoic Champion
-- Withering Hex
-- Warped Researcher
-- Fleeting Aven
-
-## 211. wording: {m}, {m}, discard: 7 cards (7366 so far)
-
-- Jolrael, Empress of Beasts
-- Mageta the Lion
-- Alexi, Zephyr Mage
-- Greel, Mind Raker
-- Latulla, Keldon Overseer
-- Jandor's Ring
-- Draconian Cylix
-
-## 212. wording: target spell or: 7 cards (7373 so far)
-
-- Moonlace
-- Thoughtlace
-- Deathlace
-- Chaoslace
-- Purelace
-- Silver Wyvern
-- Lifelace
-
-## 213. wording: {m}, exile the: 7 cards (7380 so far)
+## 140. wording: {m}, exile the: 7 cards (3441 so far)
 
 - Alms
 - Whirling Catapult
@@ -8232,99 +3988,47 @@ Also needed by 1 cards that wait for a rule of their own too: Swarmborn Giant
 - Seasoned Tactician
 - Storm Elemental (with Imprint and "the exiled card")
 
-## 214. wording: ~ by creatures: 7 cards (7387 so far)
+## 141. wording: if the player: 7 cards (3448 so far)
 
-- Wall of Shadows (with ~ can't be)
-- Armored Transport
-- Wall of Vapor
-- Istvan, Butcher of Eln
-- Uncle Istvan
-- Champion Lancer
-- Tresserhorn Skyknight
+- Cruel Reality
+- Wasitora, Nekoru Queen
+- Urgoros, the Empty One
+- Woebringer Demon
+- Apathy
+- Basalt Golem
+- Skullknocker Ogre
 
-## 215. wording: each player sacrifices: 7 cards (7394 so far)
+## 142. wording: ~ can't be: 7 cards (3455 so far)
 
-- All Is Dust
-- Bringer of the Last Gift
-- Wave of Vitriol
-- Keldon Firebombers
-- Thoughts of Ruin
-- Catch // Release
-- Omen of Fire
+- Banefire
+- Hithlain Rope
+- Demonfire (with a creature dealt)
+- Exquisite Firecraft
+- Dragonlord's Prerogative
+- Wall of Shadows
+- Goblin Brawler
 
-## 216. wording: deals n damage: 7 cards (7401 so far)
+## 143. wording: that creature's controller: 7 cards (3462 so far)
 
-- Stonesplitter Bolt
-- Torch the Tower (with "A creature dealt damage by ~ this turn dies")
-- Urza's Rage
-- Galvanize
-- Fight with Fire
-- Purifying Dragon
-- Bring Low
+- Genesis Chamber
+- Burning Sands
+- String of Disappearances
+- Chain Stasis
+- Takklemaggot
+- Traveling Plague
+- Earthlink
 
-## 217. wording: exile that many: 7 cards (7408 so far)
+## 144. wording: each other creature: 7 cards (3469 so far)
 
-- Virtue of Courage // Embereth Blaze
-- Chandra, Legacy of Fire
-- Expedited Inheritance
-- Dream Pillager
-- Thor, Guardian of Midgard
-- Fire Giant's Fury
-- Feldon, Ronom Excavator
+- Martial Impetus
+- Too Greedily, Too Deep
+- Bloodspore Thrinax
+- Bess, Soul Nourisher (with one or more)
+- Arcus Acolyte
+- Alpha Brawl
+- Public Execution
 
-## 218. wording: that player discards: 7 cards (7415 so far)
-
-- Dr. Eggman
-- Compelling Deterrence
-- Barbed Shocker
-- Shocker
-- Frightful Delusion
-- Flay
-- Hint of Insanity
-
-## 219. wording: craft with artifact: 7 cards (7422 so far)
-
-- Unstable Glyphbridge // Sandswirl Wanderglyph (with Amounts in more places; Opponent chooses / divides piles; each opponent who)
-- Clay-Fired Bricks // Cosmium Kiln
-- Inverted Iceberg // Iceberg Titan
-- Spring-Loaded Sawblades // Bladewheel Chariot (with crash)
-- Lodestone Needle // Guidestone Compass
-- Oteclan Landmark // Oteclan Levitator
-- Idol of the Deep King // Sovereign's Macuahuitl
-
-Also needed by 2 cards that wait for a rule of their own too: Braided Net // Braided Quipu; Dire Flail // Dire Blunderbuss
-
-## 220. wording: another target creature: 7 cards (7429 so far)
-
-- Pippin, Guard of the Citadel
-- Duke Ulder Ravengard
-- Breaking of the Fellowship
-- Mutiny
-- Invasion of Muraganda // Primordial Plasm
-- Kitesail Skirmisher
-- Fang of the Pack (with melee)
-
-## 221. wording: conjure a card: 7 cards (7436 so far)
-
-- Rusko, Clockmaker
-- Euru, Acorn Scrounger
-- Jet Collector
-- Pearl Collector (with another target creature)
-- Ruby Collector
-- Emerald Collector
-- Sigardian Evangel
-
-## 222. wording: if that player: 7 cards (7443 so far)
-
-- Power Sink
-- Doom Foretold
-- Nezumi Shortfang // Stabwhisker the Odious (with that player loses)
-- Pulse of the Forge
-- Lumengrid Augur
-- Pillar Tombs of Aku (with World enchantments)
-- Self-Inflicted Wound
-
-## 223. wording: choose one: 7 cards (7450 so far)
+## 145. wording: choose one: 7 cards (3476 so far)
 
 - Aetheric Amplifier
 - SOLDIER Military Program
@@ -8334,121 +4038,57 @@ Also needed by 2 cards that wait for a rule of their own too: Braided Net // Bra
 - Gnostro, Voice of the Crags
 - Triassic Egg
 
-## 224. wording: sacrifice it at: 7 cards (7457 so far)
+## 146. wording: that player chooses: 7 cards (3483 so far)
 
-- Dorothea, Vengeful Victim // Dorothea's Retribution (with Transform wordings (disturb, day/night, converted); if ~ would)
-- Crumbling Colossus
-- Stoic Ephemera
-- Keldon Battlewagon (with Amounts in more places)
-- Runaway Carriage
-- Fog Elemental
-- Mardu Blazebringer
+- Fatespinner
+- Oath of Lieges
+- Hall of Gemstone
+- Oath of Ghouls
+- Oath of Scholars
+- Oath of Mages
+- Mist of Stagnation
 
-## 225. wording: a permanent you: 7 cards (7464 so far)
+## 147. wording: if a source: 7 cards (3490 so far)
 
-- Amulet of Vigor
-- Aetherworks Marvel
-- Cosmic Intervention
-- Pegasus Guardian // Rescue the Foal
-- Lulu, Loyal Hollyphant
-- Shortcut to Mushrooms
-- Guard Dogs
+- Sawhorn Nemesis
+- Curse of Bloodletting
+- Goldnight Castigator
+- Bitter Feud (with as ~ enters,)
+- Battletide Alchemist
+- Divine Presence
+- Callous Giant
 
-## 226. wording: those creatures don't: 7 cards (7471 so far)
-
-- Sleep
-- Cone of Cold
-- Icy Blast
-- Shipbreaker Kraken
-- Breaching Leviathan
-- Send to Sleep
-- Sudden Storm
-
-## 227. wording: destroy up to: 7 cards (7478 so far)
-
-- Sorin, Lord of Innistrad
-- Necron Deathmark
-- Callidus Assassin
-- Convert to Slime (with Amounts in more places)
-- Midnight Arsonist
-- Boom Box
-- Urgent Necropsy (with Additional costs (kicker kin, buyback, splice))
-
-## 228. wording: if a land: 7 cards (7485 so far)
+## 148. wording: if a land: 7 cards (3497 so far)
 
 - Damping Sphere (with Amounts in more places)
-- Lord Windgrace (with Landwalk forms)
-- Contamination (with "Sacrifice it unless you..." / unless payments)
+- Lord Windgrace
+- Contamination
 - Dire-Strain Rampage
 - Infernal Darkness (with Cumulative upkeep)
 - Ritual of Subdual
 - Psychic Miasma
 
-## 229. wording: target opponent may: 7 cards (7492 so far)
+## 149. wording: you activate an: 7 cards (3504 so far)
 
-- Rakdos, Patron of Chaos
-- Risk Factor
-- Braids's Frightful Return (with read ahead)
-- Phelddagrif
-- Gravestorm
-- Kuroki, Thief of Talents
-- Covenant of Minds
+- Rings of Brighthearth
+- Ashnod the Uncaring
+- Crackdown Construct
+- Kurkesh, Onakke Ancient
+- Sarkhan's Whelp
+- Vizier of the Anointed (with Search for unusual cards)
+- Ceaseless Searblades
 
-## 230. wording: if one or: 7 cards (7499 so far)
-
-- Ojer Taq, Deepest Foundation // Temple of Civilization (with Transform wordings (disturb, day/night, converted))
-- Chatterfang, Squirrel General
-- Stridehangar Automaton
-- Winding Constrictor (with if you would)
-- Queen Allenal of Ruadach
-- Pir, Imaginative Rascal (with Partner, Background, Doctors)
-- Vizier of Remedies
-
-## 231. wording: that player controls: 7 cards (7506 so far)
+## 150. wording: that player controls: 7 cards (3511 so far)
 
 - Archaeomancer's Map
 - Keeper of the Accord
-- Turf War (with Amounts in more places)
+- Turf War
 - Greener Pastures
 - Rivalry
 - Urborg Stalker
 - Spiritual Sanctuary
 
-## 232. wording: dethrone: 7 cards (7513 so far)
-
-- Treasonous Ogre
-- Park Heights Maverick
-- Marchesa's Infiltrator
-- Marchesa's Smuggler
-- Grenzo's Cutthroat
-- Marchesa's Emissary
-- Enraged Revolutionary
-
-Also needed by 2 cards that wait for a rule of their own too: Scourge of the Throne; Marchesa, the Black Rose
-
-## 233. wording: prowl {m}: 7 cards (7520 so far)
-
-- Notorious Throng (with Amounts in more places)
-- Enigma Thief
-- Knowledge Exploitation (with Search for unusual cards)
-- Stinkdrinker Bandit (with "Attacks and isn't blocked")
-- Thieves' Fortune
-- Auntie's Snitch (with ~ is in)
-- Noggin Whack (with target player reveals)
-
-Also needed by 3 cards that wait for a rule of their own too: Latchkey Faerie; Earwig Squad; Morsel Theft
-
-## 234. wording: target creature gains: 7 cards (7527 so far)
-
-- Subterfuge
-- Tower of the Magistrate
-- Wishmonger
-- Tel-Jilad Defiance
-- Crimson Acolyte
-- Obsidian Acolyte
-- Disciple of Kangee
-
-## 235. wording: that player has: 7 cards (7534 so far)
+## 151. wording: that player has: 7 cards (3518 so far)
 
 - Ghirapur Orrery
 - Asylum Visitor
@@ -8458,25 +4098,43 @@ Also needed by 3 cards that wait for a rule of their own too: Latchkey Faerie; E
 - Hollowborn Barghest
 - Razor Pendulum
 
-## 236. wording: enchanted artifact is: 6 cards (7540 so far)
+## 152. wording: if you don't: 6 cards (3524 so far)
 
-- Zoetic Glyph
-- Ensoul Artifact
-- Mightstone's Animation
-- Tezzeret's Touch
-- Gremlin Infestation (with ~ deals n)
-- Viridian Harvest
+- Cosmic Rebirth
+- N'Yami-Class Mother Ship
+- Lantern of Revealing
+- Vivien's Grizzly
+- Cabaretti Ascendancy
+- Gargantuan Gorilla
 
-## 237. wording: target creature and: 6 cards (7546 so far)
+## 153. wording: up to n: 6 cards (3530 so far)
 
-- Echoing Courage
-- Bile Blight
-- Surge of Zeal
-- Echoing Decay
-- Incite Hysteria
-- Wojek Siren
+- Reap
+- Vile Requiem
+- Rumbling Crescendo
+- Serra's Liturgy
+- Recantation
+- Aether Burst
 
-## 238. wording: demonstrate: 6 cards (7552 so far)
+## 154. wording: put ~ from: 6 cards (3536 so far)
+
+- Gate Colossus
+- Zareth San, the Trickster
+- Bookwurm
+- Champion of Stray Souls
+- Screaming Swarm
+- Torrent Elemental
+
+## 155. wording: that player sacrifices: 6 cards (3542 so far)
+
+- Smokestack
+- The Dalek Emperor
+- Soul Tithe
+- To the Slaughter
+- Slow Motion
+- Lingering Death
+
+## 156. wording: demonstrate: 6 cards (3548 so far)
 
 - Incarnation Technique
 - Replication Technique
@@ -8487,7 +4145,7 @@ Also needed by 3 cards that wait for a rule of their own too: Latchkey Faerie; E
 
 Also needed by 1 cards that wait for a rule of their own too: Transforming Flourish
 
-## 239. wording: each player shuffles: 6 cards (7558 so far)
+## 157. wording: each player shuffles: 6 cards (3554 so far)
 
 - Warp World
 - The Great Aurora
@@ -8496,16 +4154,7 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Sway of the Stars
 - Mnemonic Nexus
 
-## 240. wording: defending player discards: 6 cards (7564 so far)
-
-- The Haunt of Hightower
-- Alley Grifters
-- Slate Street Ruffian
-- Robber Fly
-- Corrupt Official
-- Shrieking Specter
-
-## 241. wording: a player taps: 6 cards (7570 so far)
+## 158. wording: a player taps: 6 cards (3560 so far)
 
 - Manabarbs
 - Price of Glory
@@ -8514,52 +4163,16 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Overabundance
 - Scald
 
-## 242. wording: enchanted land dies: 6 cards (7576 so far)
+## 159. wording: choose any number: 6 cards (3566 so far)
 
-- Corrupted Zendikon
-- Wind Zendikon
-- Nissa's Zendikon
-- Guardian Zendikon
-- Vastwood Zendikon
-- Crusher Zendikon
+- Rankle, Master of Pranks
+- Command the Dreadhorde
+- Battle for Bretagard
+- Sigarda's Vanguard
+- Hew the Entwood
+- Sigardian Zealot
 
-## 243. wording: up to one: 6 cards (7582 so far)
-
-- Baldin, Century Herdmaster (with Amounts in more places)
-- Dark Salvation
-- Duneblast
-- Mutated Cultist
-- Torgaar, Famine Incarnate (with Additional costs (kicker kin, buyback, splice))
-- Unctus's Retrofitter
-
-## 244. wording: choose one or: 6 cards (7588 so far)
-
-- Balor
-- Vindictive Lich
-- Concord with the Kami
-- Splinter & Leo, Father & Son
-- Donnie & April, Adorkable Duo
-- Mikey & Mona, Mutant Sitters
-
-## 245. wording: sacrifice a creature: 6 cards (7594 so far)
-
-- Clackbridge Troll
-- Desecration Demon
-- Demonic Taskmaster
-- Lord of the Pit
-- Liege of the Pit
-- Xathrid Demon
-
-## 246. wording: return target creature: 6 cards (7600 so far)
-
-- Ruthless Technomancer
-- Mirko, Obsessive Theorist
-- Thwart the Grave (with Party)
-- Peel from Reality
-- Rise // Fall (with target player reveals)
-- Churning Eddy
-
-## 247. wording: destroy target nonland: 6 cards (7606 so far)
+## 160. wording: destroy target nonland: 6 cards (3572 so far)
 
 - Scalelord Reckoner
 - Bladegriff Prototype
@@ -8568,101 +4181,78 @@ Also needed by 1 cards that wait for a rule of their own too: Transforming Flour
 - Culling Scales
 - Winnow
 
-## 248. wording: you're dealt damage: 6 cards (7612 so far)
+## 161. wording: conjure a card: 6 cards (3578 so far)
 
-- Darien, King of Kjeldor
-- Sun Droplet
-- Angelheart Vial
-- Lich (with Amounts in more places; if you would)
-- Blood Hound
-- Living Artifact
+- Rusko, Clockmaker
+- Euru, Acorn Scrounger
+- Jet Collector
+- Ruby Collector
+- Emerald Collector
+- Sigardian Evangel
 
-## 249. wording: if you have: 6 cards (7618 so far)
+## 162. wording: return ~ to: 6 cards (3584 so far)
 
-- Courageous Resolve (with up to one)
-- Spawn of Mayhem
-- Faith's Shield
-- Clinging Mists
-- Spell Snuff
-- Break of Day
+- Ghoulish Impetus
+- Thawing Glaciers
+- Saltskitter
+- Tatsumasa, the Dragon's Fang
+- Rakalite
+- Reborn Hero
 
-## 250. wording: draw a card.: 6 cards (7624 so far)
+Also needed by 1 cards that wait for a rule of their own too: Plague Reaver
 
-- Chromatic Sphere
-- Skycloud Egg
-- Darkwater Egg
-- Shadowblood Egg
-- Mossfire Egg
-- Sungrass Egg
+## 163. wording: any number of: 6 cards (3590 so far)
 
-## 251. wording: ~ is put: 6 cards (7630 so far)
+- Priest of Forgotten Gods
+- Will of the Abzan
+- Depthshaker Titan (with crash)
+- Wheel and Deal
+- Cultural Exchange
+- Turtle Tracks
 
-- Unquenchable Fury (with Amounts in more places)
+Also needed by 1 cards that wait for a rule of their own too: The Bears of Littjara
+
+## 164. wording: ~ is put: 6 cards (3596 so far)
+
+- Unquenchable Fury
 - Enigma Sphinx
 - Brood of Cockroaches
 - Golgari Brownscale
-- Guan Yu, Sainted Warrior (with Horsemanship)
+- Guan Yu, Sainted Warrior
 - Zodiac Dragon
 
-## 252. wording: counter kind +n/+n: 6 cards (7636 so far)
+## 165. wording: put a card: 6 cards (3602 so far)
 
-- Lightning Serpent
-- Clockwork Steed (with end of combat; put up to)
-- Clockwork Beast (with end of combat; put up to)
-- Clockwork Avian (with end of combat; put up to)
-- Balduvian Hydra (with put a +n/+n)
-- Clockwork Swarm (with end of combat; put up to)
+- Conjurer's Mantle
+- Penance
+- Endless Horizons
+- Foreboding Steamboat (with each player chooses)
+- Hidden Retreat
+- Leashling
 
-## 253. wording: you attack a: 6 cards (7642 so far)
+Also needed by 1 cards that wait for a rule of their own too: Void Maw
 
-- Horizon Explorer
-- Echoing Assault
-- Soaring Lightbringer
-- Long-Range Sensor
-- Rigo, Streetwise Mentor
-- Ordruun Mentor
+## 166. wording: another target creature: 6 cards (3608 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Akiri, Fearless Voyager
+- Pippin, Guard of the Citadel
+- Duke Ulder Ravengard
+- Breaking of the Fellowship
+- Mutiny
+- Kitesail Skirmisher
+- Pearl Collector (with conjure a card)
 
-## 254. wording: return all cards: 6 cards (7648 so far)
-
-- Admonition Angel
-- Wall of Nets (with end of combat)
-- Cleansing Meditation
-- Synod Sanctum
-- Bottled Cloister (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Helvault
-
-## 255. wording: recover {m}: 6 cards (7654 so far)
-
-- Grim Harvest
-- Icefall
-- Controvert
-- Resize
-- Sun's Bounty
-- Krovikan Rot
-
-## 256. wording: you have more: 6 cards (7660 so far)
-
-- Akuta, Born of Ash
-- Death of a Thousand Stings
-- Kitsune Bonesetter
-- Descendant of Kiyomaro
-- Secretkeeper
-- Okina Nightwatch
-
-## 257. wording: put your choice: 6 cards (7666 so far)
+## 167. wording: put your choice: 6 cards (3614 so far)
 
 - Inspirit, Flagship Vessel
 - Vivien, Monsters' Advocate (with Search for unusual cards)
 - Assaultron Dominator
 - T-45 Power Armor
 - The Night of the Doctor
-- Owen Grady, Raptor Trainer (with Partner, Background, Doctors)
+- Owen Grady, Raptor Trainer
 
 Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 
-## 258. wording: choose two target: 6 cards (7672 so far)
+## 168. wording: choose two target: 6 cards (3620 so far)
 
 - Incriminate
 - Cannibalize
@@ -8671,52 +4261,36 @@ Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 - Barrin's Spite
 - Retribution
 
-## 259. wording: a player has: 6 cards (7678 so far)
+## 169. wording: has protection from: 6 cards (3626 so far)
 
-- Naktamun Lorespinner // Wheel of Fortune
-- Lupine Prototype
-- Wild Dogs
-- Sokenzan Renegade
-- Ghazbán Ogre
-- Veiled Crocodile
+- Lord of the Nazgûl
+- Rebbec, Architect of Ascension
+- Haktos the Unscarred (with as ~ enters,)
+- Pledge of Loyalty
+- Lavabrink Venturer
+- Empty-Shrine Kannushi
 
-## 260. wording: exile a creature: 6 cards (7684 so far)
+Also needed by 1 cards that wait for a rule of their own too: Commander's Plate
+
+## 170. wording: exile a creature: 6 cards (3632 so far)
 
 - Shadow Kin
-- King Narfi's Betrayal (with "Until end of turn, ..." first)
+- King Narfi's Betrayal
 - Fall of the Impostor
-- The Master, Formed Anew (with Copies; Partner, Background, Doctors)
+- The Master, Formed Anew (with Copies)
 - Back from the Brink
 - Charnel Troll
 
-## 261. wording: you had a: 6 cards (7690 so far)
+## 171. wording: you draw a: 6 cards (3638 so far)
 
-- Groundswell
-- Rest for the Weary
-- Searing Blaze (with ~ deals n)
-- Mysteries of the Deep
-- Tomb Hex
-- Zhalfirin Decoy
+- Tataru Taru (with Food, Clue, Treasure in new places)
+- Cut a Deal
+- Brass Infiniscope
+- Baleful Stare
+- Withering Gaze
+- Fungal Shambler
 
-## 262. wording: there are no: 6 cards (7696 so far)
-
-- Living Conundrum (with Extra turns, skipped steps)
-- Mana Vortex (with "Sacrifice it unless you..." / unless payments)
-- Gorilla Titan
-- Spirit Mirror
-- Sarcomancy
-- Task Mage Assembly (with "Any player may activate / each player may")
-
-## 263. wording: the color of: 6 cards (7702 so far)
-
-- Distorting Lens
-- Sway of Illusion
-- Blind Seer
-- Tidal Visionary
-- Sisay's Ingenuity
-- Illusion // Reality
-
-## 264. wording: a source deals: 6 cards (7708 so far)
+## 172. wording: a source deals: 6 cards (3644 so far)
 
 - Phyrexian Obliterator
 - Rona, Herald of Invasion // Rona, Tolarian Obliterator
@@ -8725,81 +4299,54 @@ Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
 - Nested Ghoul
 - Crag Saurian
 
-## 265. wording: look at that: 6 cards (7714 so far)
+## 173. wording: ~ deals that: 6 cards (3650 so far)
 
-- Silent-Blade Oni
-- Mindleech Mass
-- Walker of Secret Ways
-- The Raven's Warning (with Wishes and drafting rules)
-- Leshrac's Sigil
-- Doomsday Specter
+- Ingenious Artillerist
+- Last-Ditch Effort
+- Human Torch
+- Yotia Declares War (with create a n/n)
+- Gargantos, the Endbringer
+- Landslide
 
-## 266. wording: *: 6 cards (7720 so far)
-
-- Vernal Sovereign
-- Voice of Resurgence
-- Boneyard Mycodrax (with Amounts in more places)
-- Doomed Artisan
-- Dodgy Jalopy (with Amounts in more places)
-- Colossal Clone Master
-
-## 267. wording: if ~ is: 6 cards (7726 so far)
-
-- Frodo, Adventurous Hobbit (with Partner, Background, Doctors)
-- Diligent Farmhand
-- Tolabow, Loch Rascal
-- Repeat Offender
-- Cosmic Horror
-- Pardic Firecat
-
-## 268. wording: ~ gets +n/+n: 6 cards (7732 so far)
-
-- Celeborn the Wise
-- Diviner's Wand
-- Wild Mongrel
-- Moku, Meandering Drummer
-- Ursine Champion
-- Goblin Ski Patrol
-
-## 269. wording: distribute n +n/+n: 6 cards (7738 so far)
-
-- Elusive Otter // Grove's Bounty
-- Broodlord
-- Quirion Beastcaller
-- Stumpsquall Hydra
-- Numa, Joraga Chieftain
-- Spoils of War (with Opponent chooses / divides piles)
-
-## 270. wording: you can't cast: 6 cards (7744 so far)
+## 174. wording: you can't cast: 6 cards (3656 so far)
 
 - Steel Golem
 - Grid Monitor
 - Nikya of the Old Ways
 - Moderation
 - Colfenor's Plans (with Cast/play from graveyard, exile, library)
-- Nullhide Ferox (with "Any player may activate / each player may"; Opponent chooses / divides piles)
+- Nullhide Ferox (with Opponent chooses / divides piles)
 
-## 271. wording: you cycle a: 6 cards (7750 so far)
+## 175. wording: if one or: 6 cards (3662 so far)
 
-- Escape Protocol
-- Crystalline Resonance
-- Savai Thundermane
-- Prickly Marmoset
-- Snare Tactician
-- Reptilian Reflection
+- Chatterfang, Squirrel General
+- Stridehangar Automaton
+- Winding Constrictor (with if you would)
+- Queen Allenal of Ruadach
+- Pir, Imaginative Rascal
+- Vizier of Remedies
 
-Also needed by 1 cards that wait for a rule of their own too: Jo Grant
+## 176. wording: you get an: 6 cards (3668 so far)
 
-## 272. wording: damage that would: 6 cards (7756 so far)
+- Ajani Steadfast
+- Tamiyo, the Moon Sage
+- Serra the Benevolent
+- Narset Transcendent (with if it's a)
+- Saheeli, Filigree Master
+- Ob Nixilis of the Black Oath
 
-- Selfless Squire
-- Malignus (with Amounts in more places)
-- Fortune Thief
-- Sustaining Spirit
-- Ali from Cairo
-- Excruciator
+Also needed by 1 cards that wait for a rule of their own too: Sarkhan, the Dragonspeaker
 
-## 273. wording: each other player: 6 cards (7762 so far)
+## 177. wording: choose up to: 6 cards (3674 so far)
+
+- Teferi, Who Slows the Sunset (with you get an)
+- Espers to Magicite
+- Ghost of Ramirez DePietro
+- The War in Heaven
+- Mirror of Fate
+- Sudden Salvation
+
+## 178. wording: each other player: 6 cards (3680 so far)
 
 - Explosion of Riches
 - Hunted Wumpus
@@ -8808,92 +4355,24 @@ Also needed by 1 cards that wait for a rule of their own too: Jo Grant
 - Indentured Djinn
 - Charmed Griffin
 
-## 274. wording: if damage would: 6 cards (7768 so far)
+## 179. wording: choose new targets: 6 cards (3686 so far)
 
-- Vigor
-- Phyrexian Vindicator
-- Angel of Suffering
-- Gatta and Luzzu
-- Phyrexian Hydra
-- Immortal Coil (with there are no)
-
-## 275. wording: choose new targets: 6 cards (7774 so far)
-
-- Deflecting Swat (with "Activate only ..." / "Cast only ..." restrictions)
+- Deflecting Swat
 - Wyll's Reversal (with Copies; Dice and coin flips)
 - Wild Ricochet
 - Perplexing Chimera
 - Insidious Will
 - Redirect
 
-## 276. wording: {m}, {m}, sacrifice: 6 cards (7780 so far)
+## 180. wording: choose a nonland: 5 cards (3691 so far)
 
-- Mount Doom
-- Transmutation Font (with Role, incubate, Blood, Powerstone and other tokens)
-- Toggo, Goblin Weaponsmith
-- Magus of the Order
-- Great Hall of Starnheim
-- Tomb of Urami (with ~ deals n)
-
-## 277. wording: target instant or: 5 cards (7785 so far)
-
-- Filigree Racer
-- League Guildmage
-- Vodalian Mystic
-- Ogre Battlecaster
-- Resonance Technician
-
-## 278. wording: choose a nonland: 5 cards (7790 so far)
-
+- Author of Shadows
 - Cabal Therapy
-- Binding Negotiation
 - Cabal Therapist
 - Academic Probation
 - Mindblaze
 
-## 279. wording: don't untap during: 5 cards (7795 so far)
-
-- Bontu's Last Reckoning
-- Oketra's Last Mercy
-- Kefnet's Last Word
-- Hazoret's Undying Fury
-- Rhonas's Last Stand
-
-## 280. wording: a player casts: 5 cards (7800 so far)
-
-- River Kelpie
-- Norin the Wary
-- Eye of the Storm
-- Spellweaver Helix
-- Ash Zealot
-
-Also needed by 1 cards that wait for a rule of their own too: The Council of Four
-
-## 281. wording: creatures your opponents: 5 cards (7805 so far)
-
-- Glaring Spotlight
-- Blightbeetle
-- Vedalken Humiliator
-- Invert the Skies
-- Unnerving Assault
-
-## 282. wording: put ~ from: 5 cards (7810 so far)
-
-- Gate Colossus
-- Bookwurm
-- Champion of Stray Souls
-- Screaming Swarm
-- Torrent Elemental
-
-## 283. wording: there are five: 5 cards (7815 so far)
-
-- Aven Heartstabber
-- Sanguine Spy
-- Graveyard Shift
-- Snooping Newsie
-- Syndicate Infiltrator
-
-## 284. wording: ~ enters during: 5 cards (7820 so far)
+## 181. wording: ~ enters during: 5 cards (3696 so far)
 
 - Misleading Signpost
 - Portal Mage
@@ -8901,33 +4380,23 @@ Also needed by 1 cards that wait for a rule of their own too: The Council of Fou
 - Portal Manipulator
 - Tuvok, Chief Tactical Officer
 
-## 285. wording: put all creature: 5 cards (7825 so far)
+## 182. wording: target opponent exiles: 5 cards (3701 so far)
 
-- Gisa, Glorious Resurrector
-- Garruk, Caller of Beasts
-- Enshrined Memories
-- Beast Hunt
-- Lair Delve
+- Strago and Relm
+- Knacksaw Clique
+- Dimensional Infiltrator
+- Thought Harvester
+- Ornate Kanzashi
 
-Also needed by 1 cards that wait for a rule of their own too: Tazri, Stalwart Survivor
+## 183. wording: pay any amount: 5 cards (3706 so far)
 
-## 286. wording: choose up to: 5 cards (7830 so far)
+- Leyline Tyrant
+- Karn, Living Legacy (with you get an)
+- Vault 112: Sadistic Simulation
+- Plunge into Darkness
+- Vizkopa Confessor
 
-- Espers to Magicite
-- Ghost of Ramirez DePietro (with Can't be blocked by / except by / can block more)
-- The War in Heaven
-- Mirror of Fate
-- Sudden Salvation
-
-## 287. wording: that player sacrifices: 5 cards (7835 so far)
-
-- Smokestack
-- The Dalek Emperor
-- To the Slaughter
-- Slow Motion
-- Lingering Death
-
-## 288. wording: you may activate: 5 cards (7840 so far)
+## 184. wording: you may activate: 5 cards (3711 so far)
 
 - Teferi, Master of Time
 - Oath of Teferi
@@ -8935,7 +4404,7 @@ Also needed by 1 cards that wait for a rule of their own too: Tazri, Stalwart Su
 - Leonin Shikari
 - Dynaheir, Invoker Adept (with Copies)
 
-## 289. wording: that player adds: 5 cards (7845 so far)
+## 185. wording: that player adds: 5 cards (3716 so far)
 
 - Blinkmoth Urn
 - Magus of the Vineyard
@@ -8943,39 +4412,23 @@ Also needed by 1 cards that wait for a rule of their own too: Tazri, Stalwart Su
 - Shizuko, Caller of Autumn
 - Tangleroot
 
-## 290. wording: target opponent puts: 5 cards (7850 so far)
+## 186. wording: target opponent puts: 5 cards (3721 so far)
 
 - Head Games
-- Visions of Dread (with Amounts in more places)
+- Visions of Dread
 - Chittering Rats
 - Jester's Mask
 - Chimney Imp
 
-## 291. wording: if the player: 5 cards (7855 so far)
+## 187. wording: target player reveals: 5 cards (3726 so far)
 
-- Wasitora, Nekoru Queen
-- Urgoros, the Empty One
-- Woebringer Demon
-- Apathy
-- Skullknocker Ogre
+- Psychotic Episode
+- Noggin Whack
+- Brain Pry
+- River's Grasp
+- Thought Hemorrhage
 
-## 292. wording: counter that spell: 5 cards (7860 so far)
-
-- Kira, Great Glass-Spinner
-- Parnesse, the Subtle Brush (with Copies)
-- Glyph Keeper (with embalm {m})
-- Shimmering Glasskite
-- Jetting Glasskite
-
-## 293. wording: instant and sorcery: 5 cards (7865 so far)
-
-- Radiant Scrollwielder
-- Heartflame Duelist // Heartflame Slash
-- Soulfire Grand Master (with Damage redirection / "the next time a source")
-- Pestilent Spirit
-- Cast Through Time
-
-## 294. wording: enchanted creature and: 5 cards (7870 so far)
+## 188. wording: enchanted creature and: 5 cards (3731 so far)
 
 - Crown of Awe
 - Crown of Fury
@@ -8983,57 +4436,41 @@ Also needed by 1 cards that wait for a rule of their own too: Tazri, Stalwart Su
 - Crown of Vigor
 - Crown of Suspicion
 
-## 295. wording: has exalted: 5 cards (7875 so far)
+## 189. wording: exile them: 5 cards (3736 so far)
 
-- Sublime Archangel
-- Order of Sacred Dusk
-- Rashel, Fist of Torm
-- First Sliver's Chosen
-- Zarda, the Power Princess
+- Rionya, Fire Dancer
+- Elemental Mastery
+- Chandra, Flamecaller (with draw that many)
+- Firecat Blitz
+- Feral Lightning
 
-## 296. wording: + {m} —: 5 cards (7880 so far)
+## 190. wording: during your turn,: 5 cards (3741 so far)
 
-- Great Train Heist (with Food, Clue, Treasure in new places)
-- Smuggler's Surprise
-- Rush of Dread (with Gain/exchange control)
-- One Last Job (with Return an aura/equipment attached, re-attach)
-- Caught in the Crossfire
+- Abaddon the Despoiler
+- Return the Past
+- Long-Lost Lances
+- Gruul Spellbreaker
+- Circle of the Moon Druid
 
-## 297. wording: epic: 5 cards (7885 so far)
+Also needed by 1 cards that wait for a rule of their own too: Gideon Blackblade
 
-- Eternal Dominion (with Search for unusual cards)
+## 191. wording: epic: 5 cards (3746 so far)
+
+- Eternal Dominion
 - Enduring Ideal
 - Endless Swarm
 - Neverending Torment (with Search for unusual cards)
 - Undying Flames (with Amounts in more places)
 
-## 298. wording: at the beginning: 5 cards (7890 so far)
-
-- Final Fortune
-- Last Chance
-- Legion's Initiative
-- Warrior's Oath
-- Umaro, Raging Yeti
-
-## 299. wording: untap it and: 5 cards (7895 so far)
-
-- Dominus of Fealty
-- Gustcloak Harrier
-- Gustcloak Skirmisher
-- Gustcloak Runner
-- Gustcloak Sentinel
-
-Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Battlemage
-
-## 300. wording: when you spend: 5 cards (7900 so far)
+## 192. wording: when you spend: 5 cards (3751 so far)
 
 - Study Hall
 - Scaled Nurturer
 - Lapis Orb of Dragonkind
 - Gilanra, Caller of Wirewood
-- Forger's Foundry (with Cast/play from graveyard, exile, library)
+- Forger's Foundry
 
-## 301. wording: vibranium token: 5 cards (7905 so far)
+## 193. wording: vibranium token: 5 cards (3756 so far)
 
 - The Great Mound
 - Vibranium Mining Mech
@@ -9041,31 +4478,41 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - T'Challa, the Black Panther
 - Dora Milaje Elite
 
-## 302. wording: have target opponent: 5 cards (7910 so far)
+## 194. wording: that player discards: 5 cards (3761 so far)
 
-- Disciple of the Vault
-- Nath of the Gilt-Leaf
-- Ebon Dragon
-- Predatory Nightstalker
-- Brutal Nightstalker
+- Dr. Eggman
+- Compelling Deterrence
+- Frightful Delusion
+- Flay
+- Hint of Insanity
 
-## 303. wording: choose any number: 5 cards (7915 so far)
+## 195. wording: up to one: 5 cards (3766 so far)
 
-- Rankle, Master of Pranks
-- Command the Dreadhorde
-- Battle for Bretagard
-- Sigarda's Vanguard
-- Sigardian Zealot
+- Baldin, Century Herdmaster (with Amounts in more places)
+- Dark Salvation
+- Duneblast
+- Mutated Cultist
+- Torgaar, Famine Incarnate (with Additional costs (kicker kin, buyback, splice))
 
-## 304. wording: put the rest: 5 cards (7920 so far)
+Also needed by 1 cards that wait for a rule of their own too: Courageous Resolve
 
-- Nine-Fingers Keene
-- Glorious Purpose (with a creature you)
-- Memorial to Unity
-- Kruphix's Insight
-- Aethermage's Touch
+## 196. wording: each player sacrifices: 5 cards (3771 so far)
 
-## 305. wording: the top card: 5 cards (7925 so far)
+- All Is Dust
+- Wave of Vitriol
+- Keldon Firebombers
+- Catch // Release
+- Omen of Fire
+
+## 197. wording: choose one or: 5 cards (3776 so far)
+
+- Balor
+- Vindictive Lich
+- Splinter & Leo, Father & Son
+- Donnie & April, Adorkable Duo
+- Mikey & Mona, Mutant Sitters
+
+## 198. wording: the top card: 5 cards (3781 so far)
 
 - Conspicuous Snoop
 - Vampire Nocturnus
@@ -9073,7 +4520,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Volrath's Shapeshifter
 - Skill Borrower
 
-## 306. wording: {m}, reveal n: 5 cards (7930 so far)
+## 199. wording: that player returns: 5 cards (3786 so far)
+
+- Mana Breach
+- Infernal Offering (with each player who)
+- Blizzard Specter
+- Blood Clock
+- Sunken Hope
+
+## 200. wording: {m}, reveal n: 5 cards (3791 so far)
 
 - Martyr of Sands
 - Martyr of Frost
@@ -9081,23 +4536,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Martyr of Ashes
 - Martyr of Bones
 
-## 307. wording: you and creatures: 5 cards (7935 so far)
+## 201. wording: exile all creature: 5 cards (3796 so far)
 
-- Serra's Emissary
-- Blessed Sanctuary
-- You Look Upon the Tarrasque
-- Eerie Interference
-- Safe Passage
+- Crypt Incursion
+- Shadow of the Enemy
+- Necromancer's Covenant
+- Idol of Endurance
+- Cry of the Carnarium
 
-## 308. wording: discard a card: 5 cards (7940 so far)
-
-- Kozilek, the Great Distortion
-- Hell-Bent Raider
-- Barbarian Bully
-- Dwarven Strike Force
-- Pardic Lancer
-
-## 309. wording: a spell or: 5 cards (7945 so far)
+## 202. wording: a spell or: 5 cards (3801 so far)
 
 - Baral, Chief of Compliance
 - Lullmage Mentor
@@ -9105,72 +4552,33 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Psychogenic Probe
 - Widespread Panic
 
-## 310. wording: no more than: 5 cards (7950 so far)
+## 203. wording: no more than: 5 cards (3806 so far)
 
 - Silent Arbiter (with Can't be blocked by / except by / can block more)
 - Crawlspace
 - Dueling Grounds (with Can't be blocked by / except by / can block more)
 - Judoon Enforcers
-- Caverns of Despair (with Can't be blocked by / except by / can block more; World enchantments)
+- Caverns of Despair (with Can't be blocked by / except by / can block more)
 
-## 311. wording: you get that: 5 cards (7955 so far)
+## 204. wording: deals n damage: 5 cards (3811 so far)
 
-- Sphinx of the Revelation
-- Obeka, Splitter of Seconds
-- Aurora Shifter (with Copies)
-- Peema Trailblazer
-- Empyreal Voyager
+- Urza's Rage
+- Fight with Fire
+- Sundering Stroke
+- Purifying Dragon
+- Bring Low
 
-## 312. wording: if its power: 5 cards (7960 so far)
+## 205. wording: put any number: 5 cards (3816 so far)
 
-- Selvala, Heart of the Wilds (with Mana: "add ... any type / amount")
-- Amalia Benavides Aguirre
-- Shelinda, Yevon Acolyte
-- Savage Swipe
-- Sage-Eye Avengers
+- Oblivion Sower
+- Kamahl's Druidic Vow
+- Blex, Vexing Pest // Search for Blex
+- Knickknack Ouphe
+- Drafna's Restoration
 
-## 313. wording: during turns other: 5 cards (7965 so far)
+Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
 
-- Oak Street Innkeeper
-- Glory of Warfare
-- Warden of the Wall
-- Mesa Lynx
-- Vibrating Sphere
-
-## 314. wording: double its power: 5 cards (7970 so far)
-
-- Two-Handed Axe // Sweeping Cleave
-- Death Kiss
-- Grunn, the Lonely King
-- Wolverine, Claws Out (with you may have)
-- Maular, the Next Evolution (with Mana: "add ... any type / amount")
-
-## 315. wording: if a spell: 5 cards (7975 so far)
-
-- Rem Karolus, Stalwart Slayer (with Opponent chooses / divides piles)
-- Rain of Gore
-- Benevolent Unicorn
-- Plated Pegasus
-- Silhouette
-
-## 316. wording: flip it: 5 cards (7980 so far)
-
-- Callow Jushi // Jaraku the Interloper
-- Cunning Bandit // Azamuki, Treachery Incarnate
-- Faithful Squire // Kaiso, Memory of Loyalty (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Budoka Pupil // Ichiga, Who Topples Oaks
-- Hired Muscle // Scarmaker
-
-## 317. wording: if a red: 6 cards (7986 so far)
-
-- Fire Servant
-- Chandra Ablaze (with Cast/play from graveyard, exile, library)
-- Pyromancer's Gauntlet
-- Akki Lavarunner // Tok-Tok, Volcano Born (with flip it)
-- Sulfuric Vapors
-- Sphere of Law
-
-## 318. wording: each player's life: 5 cards (7991 so far)
+## 206. wording: each player's life: 5 cards (3821 so far)
 
 - Shaman of Forgotten Ways
 - Repay in Kind
@@ -9178,47 +4586,33 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Arbiter of Knollridge
 - The Darkhold
 
-## 319. wording: return ~ to: 5 cards (7996 so far)
+## 207. wording: the beginning of: 5 cards (3826 so far)
 
-- Ghoulish Impetus (with Goad)
-- Thawing Glaciers
-- Saltskitter
-- Tatsumasa, the Dragon's Fang
-- Reborn Hero
+- Overencumbered (with Food, Clue, Treasure in new places)
+- Glorious End
+- Vivien's Stampede (with crash)
+- Siren's Call (with Can't attack or block (new conditions))
+- Energy Vortex
 
-## 320. wording: you control an: 5 cards (8001 so far)
+Also needed by 4 cards that wait for a rule of their own too: Tenuous Truce; Well of Ideas; Ertai's Meddling; The Noble Serpent
 
-- Urza's Tower
-- Urza's Mine
-- Urza's Power Plant
-- Lord Skitter's Blessing (with Role, incubate, Blood, Powerstone and other tokens)
-- Take the Fall
+## 208. wording: an amount of: 5 cards (3831 so far)
 
-## 321. wording: return that creature: 5 cards (8006 so far)
+- Fell Beast of Mordor
+- Stormchaser Chimera
+- Erratic Mutation
+- Goblin Machinist
+- Putrid Cyclops
 
-- Arthur, Marigold Knight
-- Alora, Merry Thief
-- Wall of Tears
-- Scrappy Bruiser
-- Kaijin of the Vanishing Touch
+## 209. wording: look at target: 5 cards (3836 so far)
 
-## 322. wording: if that mana: 5 cards (8011 so far)
+- Word of Command
+- Painful Memories
+- Agonizing Memories
+- Discordant Dirge
+- Extortion
 
-- Carnelian Orb of Dragonkind
-- Boseiju, Who Shelters All
-- Hall of the Bandit Lord
-- Guildmages' Forum
-- Domri, Chaos Bringer
-
-## 323. wording: flip ~: 5 cards (8016 so far)
-
-- Budoka Gardener // Dokai, Weaver of Life
-- Jushi Apprentice // Tomoya the Revealer
-- Orochi Eggwatcher // Shidako, Broodmistress
-- Kuon, Ogre Ascendant // Kuon's Essence
-- Initiate of Blood // Goka the Unjust
-
-## 324. wording: you discard one: 5 cards (8021 so far)
+## 210. wording: you discard one: 5 cards (3841 so far)
 
 - Rielle, the Everwise
 - Doctor Doom, King of Latveria
@@ -9226,7 +4620,24 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Mishra, Excavation Prodigy
 - Goramou the Coral-Taken
 
-## 325. wording: return ~ and: 5 cards (8026 so far)
+## 211. wording: exile ~ and: 5 cards (3846 so far)
+
+- Ajani, Strength of the Pride
+- Mangara of Corondor
+- Silent Gravestone
+- Giant Trap Door Spider
+- Hunting Kavu
+
+## 212. wording: you attack with: 6 cards (3852 so far)
+
+- Ainok Strike Leader
+- Merry, Esquire of Rohan
+- Jocasta, Automaton Avenger
+- W'Kabi, Shield of the Nation
+- Gideon, the Oathsworn (with exile ~ and)
+- Love on the Battlefield
+
+## 213. wording: return ~ and: 5 cards (3857 so far)
 
 - Slimefoot and Squee
 - Wizard Mentor
@@ -9234,7 +4645,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Snow Hound
 - Coastal Wizard
 
-## 326. wording: you control a: 5 cards (8031 so far)
+## 214. wording: a player has: 5 cards (3862 so far)
+
+- Lupine Prototype
+- Wild Dogs
+- Sokenzan Renegade
+- Ghazbán Ogre
+- Veiled Crocodile
+
+## 215. wording: you control a: 5 cards (3867 so far)
 
 - TARDIS
 - Gray Harbor Merfolk
@@ -9242,23 +4661,7 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Champion's Drake
 - Temple of Khonshu
 
-## 327. wording: tap target creature: 5 cards (8036 so far)
-
-- Topplegeist
-- Delirium (with "Activate only ..." / "Cast only ..." restrictions)
-- Ice Floe
-- Entrancing Lyre
-- Master of Arms
-
-## 328. wording: it gets +n/+n: 5 cards (8041 so far)
-
-- Guardian of the Gateless (with Can't be blocked by / except by / can block more)
-- Anthem of Rakdos
-- Song of Blood
-- Rhonas's Stalwart
-- Aurochs
-
-## 329. wording: each player loses: 5 cards (8046 so far)
+## 216. wording: each player loses: 5 cards (3872 so far)
 
 - Cryptolith Fragment // Aurora of Emrakul (with Transform wordings (disturb, day/night, converted))
 - Dire Fleet Ravager
@@ -9266,7 +4669,23 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Pox
 - Blim, Comedic Genius
 
-## 330. wording: your maximum hand: 5 cards (8051 so far)
+## 217. wording: return any number: 5 cards (3877 so far)
+
+- Reunion of the House
+- Seasons Past
+- Technomancer
+- Herald of the Forgotten
+- Moorland Rescuer
+
+## 218. wording: tap target creature: 5 cards (3882 so far)
+
+- Citadel Siege
+- Topplegeist
+- Delirium
+- Ice Floe
+- Sentinel of the Eternal Watch
+
+## 219. wording: your maximum hand: 5 cards (3887 so far)
 
 - Thought Eater
 - Thought Devourer
@@ -9274,7 +4693,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Thought Nibbler
 - Minamo Scrollkeeper
 
-## 331. wording: choose target opponent: 5 cards (8056 so far)
+## 220. wording: look at that: 5 cards (3892 so far)
+
+- Silent-Blade Oni
+- Mindleech Mass
+- Walker of Secret Ways
+- The Raven's Warning (with Wishes and drafting rules)
+- Leshrac's Sigil
+
+## 221. wording: choose target opponent: 5 cards (3897 so far)
 
 - Keeper of the Dead
 - Keeper of the Mind
@@ -9282,15 +4709,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Keeper of the Flame
 - Keeper of the Light
 
-## 332. wording: if a player: 5 cards (8061 so far)
+## 222. wording: if a player: 5 cards (3902 so far)
 
 - Sulfuric Vortex
 - Krang, the All-Powerful
 - Uba Mask (with "Any player may activate / each player may")
 - Chains of Mephistopheles
-- Zur's Weirding (with Cast/play from graveyard, exile, library)
+- Zur's Weirding
 
-## 333. wording: undaunted: 5 cards (8066 so far)
+## 223. wording: undaunted: 5 cards (3907 so far)
 
 - Curtains' Call
 - Divergent Transformations (with Amounts in more places)
@@ -9298,15 +4725,15 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Sublime Exhalation
 - Seeds of Renewal
 
-## 334. wording: its controller sacrifices: 5 cards (8071 so far)
+## 224. wording: its controller sacrifices: 5 cards (3912 so far)
 
 - Tainted Aether
-- Cauldron Dance (with "Activate only ..." / "Cast only ..." restrictions)
+- Cauldron Dance
 - Feast of Worms
 - Funeral March
 - Celestial Sword
 
-## 335. wording: target opponent sacrifices: 5 cards (8076 so far)
+## 225. wording: target opponent sacrifices: 5 cards (3917 so far)
 
 - Riveteers Charm
 - Din of the Fireherd
@@ -9314,15 +4741,23 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Gideon's Triumph
 - Run Afoul
 
-## 336. wording: a creature with: 5 cards (8081 so far)
+## 226. wording: a creature with: 5 cards (3922 so far)
 
-- MacCready, Lamplight Mayor (with Intimidate / fear / skulk)
+- MacCready, Lamplight Mayor
 - Mirror Shield
 - Storm, Queen of Wakanda
 - Raking Canopy
 - Okk
 
-## 337. wording: ~ deals damage: 5 cards (8086 so far)
+## 227. wording: if ~ was: 5 cards (3927 so far)
+
+- Approach of the Second Sun
+- Transpose
+- Apex of Power
+- Poison the Cup
+- Dralnu's Pet
+
+## 228. wording: ~ deals damage: 5 cards (3932 so far)
 
 - Hellish Rebuke
 - Flesh Reaver
@@ -9330,7 +4765,7 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Briarbridge Patrol
 - East-Mark Cavalier
 
-## 338. wording: target player can't: 5 cards (8091 so far)
+## 229. wording: target player can't: 5 cards (3937 so far)
 
 - Moonhold
 - Cease-Fire
@@ -9338,7 +4773,7 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Turf Wound
 - Solfatara
 
-## 339. wording: if that spell: 5 cards (8096 so far)
+## 230. wording: if that spell: 5 cards (3942 so far)
 
 - Bane's Contingency
 - Jenson Carthalion, Druid Exile
@@ -9346,90 +4781,91 @@ Also needed by 1 cards that wait for a rule of their own too: Nivea, Beloved Bat
 - Spell Crumple
 - Fold into Aether
 
-## 340. wording: if a card: 5 cards (8101 so far)
+## 231. wording: if a card: 5 cards (3947 so far)
 
 - Abandoned Sarcophagus (with Cast/play from graveyard, exile, library)
 - Wheel of Sun and Moon
 - Forbidden Crypt (with if you would)
 - Corpse Appraiser
-- Yawgmoth's Agenda (with Cast/play from graveyard, exile, library; you can't cast)
+- Yawgmoth's Agenda (with you can't cast)
 
-## 341. wording: defending player may: 5 cards (8106 so far)
+## 232. wording: {m}, {m}, sacrifice: 5 cards (3952 so far)
 
-- Shakedown Heavy
-- Shrouded Serpent
-- Sibilant Spirit
-- Harbor Guardian
-- Mtenda Lion
+- Mount Doom
+- Toggo, Goblin Weaponsmith
+- Magus of the Order
+- Great Hall of Starnheim
+- Tomb of Urami (with ~ deals n)
 
-## 342. wording: you: 5 cards (8111 so far)
-
-- Glacial Chasm (with Cumulative upkeep)
-- Xyris, the Writhing Storm
-- Sergeant John Benton
-- Black Widow, Intel Expert
-- Diviner Spirit
-
-Also needed by 1 cards that wait for a rule of their own too: Angel of Destiny
-
-## 343. wording: if you do,: 5 cards (8116 so far)
+## 233. wording: if you do,: 5 cards (3957 so far)
 
 - Conduit of Worlds
-- Tarrian's Journal // The Tomb of Aclazotz
+- Jadzi, Oracle of Arcavios // Journey to the Oracle (with Alternative cost "rather than pay this spell's cost")
 - Thought Gorger
 - Shifty Doppelganger
 - Spirit Flare
 
-## 344. wording: up to n: 4 cards (8120 so far)
+## 234. wording: target instant or: 4 cards (3961 so far)
 
-- Vile Requiem
-- Rumbling Crescendo
-- Serra's Liturgy
-- Recantation
+- Filigree Racer
+- League Guildmage
+- Ogre Battlecaster
+- Resonance Technician
 
-## 345. wording: that permanent's controller: 4 cards (8124 so far)
+## 235. wording: you lose n: 4 cards (3965 so far)
 
-- Chain of Vapor
-- Mesmeric Orb
-- Commander Sofia Daguerre
-- Acorn Catapult
+- Dreadhorde Invasion
+- Carnival of Souls
+- Lord of Tresserhorn
+- Davvol, Evincar of Rath
 
-## 346. wording: that creature was: 4 cards (8128 so far)
+## 236. wording: a player casts: 4 cards (3969 so far)
 
-- Endless Evil (with Copies)
+- River Kelpie
+- Eye of the Storm
+- Spellweaver Helix
+- Ash Zealot
+
+Also needed by 1 cards that wait for a rule of their own too: The Council of Four
+
+## 237. wording: creatures your opponents: 4 cards (3973 so far)
+
+- Glaring Spotlight
+- Blightbeetle
+- Invert the Skies
+- Unnerving Assault
+
+## 238. wording: that creature was: 4 cards (3977 so far)
+
+- Endless Evil
 - Uglúk of the White Hand
 - Maarika, Brutal Gladiator
-- Overclocked Electromancer (with double its power)
+- Overclocked Electromancer
 
-## 347. wording: for as long: 4 cards (8132 so far)
+## 239. wording: for as long: 4 cards (3981 so far)
 
 - Monk Class
 - Mathas, Fiend Seeker
 - Makeshift Mannequin
 - Giant Oyster
 
-## 348. wording: target player loses: 4 cards (8136 so far)
-
-- Lich Lord of Unx
-- Devouring Greed (with Additional costs (kicker kin, buyback, splice))
-- Liliana's Indignation
-- Thoughtcutter Agent
-
-## 349. wording: each player discards: 4 cards (8140 so far)
-
-- Dark Deal
-- Incendiary Command
-- Awaken the Erstwhile
-- Flux
-
-## 350. wording: if this ability: 4 cards (8144 so far)
+## 240. wording: if this ability: 4 cards (3985 so far)
 
 - Dragon Whelp
 - Initiates of the Ebon Hand
 - Nalathni Dragon (with Banding)
 - Farrelite Priest
 
-## 351. wording: exile all cards: 4 cards (8148 so far)
+## 241. wording: you activate a: 4 cards (3989 so far)
+
+- Rowan's Talent
+- Elspeth's Talent
+- Keral Keep Disciples
+- Frenzied Raider
+
+Also needed by 1 cards that wait for a rule of their own too: Chandra's Regulator
+
+## 242. wording: exile all cards: 4 cards (3993 so far)
 
 - Worldfire
 - Ashiok, Nightmare Weaver (with put a creature)
@@ -9438,1126 +4874,751 @@ Also needed by 1 cards that wait for a rule of their own too: Angel of Destiny
 
 Also needed by 1 cards that wait for a rule of their own too: Sanctifier en-Vec
 
-## 352. wording: you may reveal: 4 cards (8152 so far)
+## 243. wording: you may reveal: 4 cards (3997 so far)
 
 - Sphinx of Foresight
 - Chancellor of the Spires
 - Chancellor of the Forge
 - Chancellor of the Tangle
 
-## 353. wording: return all creatures: 4 cards (8156 so far)
+## 244. wording: return all creatures: 4 cards (4001 so far)
 
 - Whelming Wave
 - Slinn Voda, the Rising Deep
 - Trial // Error
 - Soulquake
 
-## 354. wording: exile them: 4 cards (8160 so far)
-
-- Elemental Mastery
-- Chandra, Flamecaller (with discard all the)
-- Firecat Blitz
-- Feral Lightning
-
-## 355. wording: ~ attacks a: 4 cards (8164 so far)
+## 245. wording: ~ attacks a: 4 cards (4005 so far)
 
 - Owlbear Cub
 - Namor, Atlantean King
 - War-Trained Slasher
 - Thrashing Frontliner
 
-## 356. wording: choose left or: 4 cards (8168 so far)
+## 246. wording: choose left or: 4 cards (4009 so far)
 
-- Aminatou, the Fateshifter (with put a card)
+- Aminatou, the Fateshifter
 - Teyo, Geometric Tactician
 - Mystic Barrier (with "Any player may activate / each player may")
 - Order of Succession
 
-## 357. wording: creature cards in: 4 cards (8172 so far)
-
-- Grafdigger's Cage (with Cast/play from graveyard, exile, library)
-- Case of the Uneaten Feast
-- Kunoros, Hound of Athreos (with Cast/play from graveyard, exile, library)
-- Embalmer's Tools
-
-## 358. wording: you proliferate: 4 cards (8176 so far)
+## 247. wording: you proliferate: 4 cards (4013 so far)
 
 - Ezuri, Stalker of Spheres
 - Scheming Aspirant
 - Voidwing Hybrid
 - Venser, Corpse Puppet
 
-## 359. wording: if an instant: 4 cards (8180 so far)
+## 248. wording: it's still a: 4 cards (4017 so far)
 
-- Pyromancer's Swath
-- Dryad Militant
-- Check for Traps
-- Forethought Amulet
+- Nissa of Shadowed Boughs (with Amounts in more places)
+- Crawling Barrens
+- Embodiment of Insight
+- Embodiment of Fury
 
-## 360. wording: shuffle all creature: 4 cards (8184 so far)
+## 249. wording: shuffle all creature: 4 cards (4021 so far)
 
 - Repopulate
 - Elvish Soultiller
 - Barishi
 - Rooting Kavu
 
-## 361. wording: each opponent chooses: 4 cards (8188 so far)
+## 250. wording: sacrifice ~ and: 4 cards (4025 so far)
 
-- Dredge the Mire
-- Fatal Grudge
-- Rags // Riches
-- Watchers of the Dead
+- Lunar Force
+- Hesitation
+- Preferred Selection
+- Kyscu Drake
 
-## 362. wording: exile all opponents': 4 cards (8192 so far)
+## 251. wording: you have n: 4 cards (4029 so far)
 
-- Mnemonic Betrayal
-- Phyrexian Scriptures
-- Kaya's Guile
-- Author of Shadows
+- Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence
+- Transcendence (with you gain n)
+- Battle of Wits
+- Opal Avenger
 
-## 363. wording: tap enchanted creature: 4 cards (8196 so far)
+## 252. wording: put the rest: 4 cards (4033 so far)
 
-- Nature's Chosen
-- Stunning Strike (with as long as)
-- Veteran's Voice
-- Krovikan Plague
+- Nine-Fingers Keene
+- Memorial to Unity
+- Kruphix's Insight
+- Aethermage's Touch
 
-## 364. wording: you cycle another: 4 cards (8200 so far)
-
-- Valiant Rescuer
-- Drannith Stinger
-- Flourishing Fox
-- Drannith Healer
-
-## 365. wording: target opponent exiles: 4 cards (8204 so far)
-
-- Strago and Relm
-- Dimensional Infiltrator
-- Thought Harvester
-- Ornate Kanzashi
-
-## 366. wording: choose one. if: 4 cards (8208 so far)
-
-- Inscription of Abundance
-- Molten Collapse
-- Inscription of Insight
-- Inscription of Ruin
-
-## 367. wording: return to your: 4 cards (8212 so far)
+## 253. wording: return to your: 4 cards (4037 so far)
 
 - Shadow of the Grave
 - Storrev, Devkarin Lich
 - Fell Shepherd
 - Desecrator Hag
 
-## 368. wording: enchanted land is: 4 cards (8216 so far)
+## 254. wording: enchanted land is: 4 cards (4041 so far)
 
 - Dawn's Reflection
 - Market Festival
 - Goblin Caves
 - Goblin Shrine
 
-Also needed by 1 cards that wait for a rule of their own too: Genju of the Realm
-
-## 369. wording: a source you: 4 cards (8220 so far)
-
-- Insult // Injury
-- Taii Wakeen, Perfect Shot (with Amounts in more places)
-- Night Dealings
-- Molten Lavamancer
-
-Also needed by 1 cards that wait for a rule of their own too: Sahir, Visitor in Darkness
-
-## 370. wording: that player returns: 4 cards (8224 so far)
-
-- Mana Breach
-- Blizzard Specter
-- Blood Clock
-- Sunken Hope
-
-## 371. wording: is black,: 4 cards (8228 so far)
-
-- Possessed Aven
-- Possessed Barbarian
-- Possessed Centaur
-- Possessed Nomad
-
-## 372. wording: that land is: 4 cards (8232 so far)
+## 255. wording: that land is: 4 cards (4045 so far)
 
 - Xolatoyac, the Smiling Flood
 - Oran-Rief Hydra
 - Aquitect's Will
 - Cyclopean Tomb (with Move and double counters)
 
-## 373. wording: pay {m}: 4 cards (8236 so far)
+## 256. wording: pay {m}: 4 cards (4049 so far)
 
 - Conspiracy Theorist (with you discard one)
 - Banon, the Returners' Leader (with Cast/play from graveyard, exile, library)
 - Greenbelt Rampager
 - Wolf of Devil's Breach
 
-## 374. wording: you chose a: 4 cards (8240 so far)
+## 257. wording: you chose a: 4 cards (4053 so far)
 
 - Gandalf, Friend of the Shire
-- Galadriel of Lothlórien (with Reveal until / reveal top card and act on it)
+- Galadriel of Lothlórien
 - Faramir, Field Commander
 - Aragorn, Company Leader (with put one of)
 
-## 375. wording: exile all creature: 4 cards (8244 so far)
+## 258. wording: if its power: 4 cards (4057 so far)
 
-- Crypt Incursion
-- Shadow of the Enemy
-- Necromancer's Covenant
-- Cry of the Carnarium
+- Selvala, Heart of the Wilds (with Mana: "add ... any type / amount")
+- Shelinda, Yevon Acolyte
+- Savage Swipe
+- Sage-Eye Avengers
 
-## 376. wording: up to two: 4 cards (8248 so far)
-
-- Blades of Velis Vel
-- Warriors' Lesson
-- Fendeep Summoner
-- Donatello's Science Lesson
-
-## 377. wording: a land you: 4 cards (8252 so far)
+## 259. wording: a land you: 4 cards (4061 so far)
 
 - Tiller Engine
 - The Lost and the Damned
 - Sasaya, Orochi Ascendant // Sasaya's Essence (with Reveal until / reveal top card and act on it)
 - The Lady of Otaria
 
-## 378. wording: you revealed a: 4 cards (8256 so far)
-
-- Dragon's Fire (with Additional costs (kicker kin, buyback, splice))
-- Silumgar's Scorn (with Additional costs (kicker kin, buyback, splice))
-- Orator of Ojutai (with Additional costs (kicker kin, buyback, splice))
-- Scaleguard Sentinels (with Additional costs (kicker kin, buyback, splice))
-
-## 379. wording: an enchanted creature: 4 cards (8260 so far)
-
-- Hateful Eidolon
-- Ellivere of the Wild Court (with Role, incubate, Blood, Powerstone and other tokens)
-- Kestia, the Cultivator
-- Mazzy, Truesword Paladin
-
-## 380. wording: has melee: 4 cards (8264 so far)
-
-- Adriana, Captain of the Guard (with melee)
-- Drogskol Reinforcements (with melee)
-- Titania, Proud Pummeler (with melee)
-- Glory to the Empire! (with Amounts in more places)
-
-## 381. wording: discard any number: 4 cards (8268 so far)
+## 260. wording: discard any number: 4 cards (4065 so far)
 
 - Nantuko Cultivator
 - Borborygmos and Fblthp
 - Rites of Initiation
 - Mind Maggots
 
-## 382. wording: you control three: 4 cards (8272 so far)
-
-- Sceptre of Eternal Glory
-- Endless Atlas
-- Idyllic Grange
-- Littjara Kinseekers
-
-## 383. wording: count the number: 4 cards (8276 so far)
+## 261. wording: count the number: 4 cards (4069 so far)
 
 - Invincible Hymn
 - Chaos Moon
 - Rumbling Ruin
 - Touch of the Eternal
 
-## 384. wording: ~'s owner shuffles: 4 cards (8280 so far)
+## 262. wording: it gains haste: 4 cards (4073 so far)
 
-- Mirror-Mad Phantasm
-- Lightning Shrieker
-- Blitz Hellion
-- Cerulean Sphinx
+- Jaxis, the Troublemaker
+- Firbolg Flutist
+- Flame-Wreathed Phoenix
+- Silumgar Scavenger
 
-## 385. wording: each creature card: 4 cards (8284 so far)
+## 263. wording: each creature card: 4 cards (4077 so far)
 
 - The Grim Captain's Locker
 - Solemn Doomguide
 - Sedris, the Traitor King
 - Ashes of the Fallen
 
-## 386. wording: target player chooses: 4 cards (8288 so far)
+## 264. wording: target player chooses: 4 cards (4081 so far)
 
 - Monomania
 - Petra Sphinx
 - Vexing Arcanix
 - Stunted Growth
 
-## 387. wording: each instant and: 4 cards (8292 so far)
+## 265. wording: each instant and: 4 cards (4085 so far)
 
 - Past in Flames
 - Will of the Jeskai
 - Backdraft Hellkite
 - Niv-Mizzet, Supreme
 
-## 388. wording: exile ~ and: 4 cards (8296 so far)
-
-- Ajani, Strength of the Pride
-- Mangara of Corondor
-- Giant Trap Door Spider
-- Hunting Kavu
-
-## 389. wording: you attack with: 5 cards (8301 so far)
-
-- Ainok Strike Leader
-- Merry, Esquire of Rohan
-- W'Kabi, Shield of the Nation
-- Gideon, the Oathsworn (with Damage prevention shields ("prevent the next N", "prevent all damage"); exile ~ and)
-- Love on the Battlefield
-
-Also needed by 1 cards that wait for a rule of their own too: Jocasta, Automaton Avenger
-
-## 390. wording: cards in graveyards: 4 cards (8305 so far)
-
-- Ground Seal
-- Dennick, Pious Apprentice // Dennick, Pious Apparition (with Transform wordings (disturb, day/night, converted); if ~ would; one or more)
-- Silent Gravestone (with exile ~ and)
-- Yixlid Jailer
-
-## 391. wording: has first strike: 4 cards (8309 so far)
-
-- Sting, the Glinting Dagger
-- Glamdring (with Amounts in more places)
-- Runechanter's Pike
-- Mardu Runemark
-
-## 392. wording: your commander enters: 4 cards (8313 so far)
-
-- Tome of Legends
-- Vivi's Persistence
-- Endless Ranks of HYDRA (with Amounts in more places)
-- Search for Dagger
-
-## 393. wording: put two cards: 4 cards (8317 so far)
+## 266. wording: put two cards: 4 cards (4089 so far)
 
 - Dream Cache
 - Blight Herder
 - Ulamog's Nullifier
 - Sawtooth Loon
 
-## 394. wording: target player draws: 4 cards (8321 so far)
+## 267. wording: each player returns: 4 cards (4093 so far)
 
-- Pact of the Serpent
-- Commander's Insight
-- Krav, the Unredeemed (with Partner, Background, Doctors)
-- Allied Strategies
+- Balthor the Defiled
+- Fall of the Thran
+- Curfew
+- Parallax Nexus
 
-## 395. wording: can't be the: 4 cards (8325 so far)
-
-- Canopy Cover (with Can't be blocked by / except by / can block more)
-- Shielding Plax
-- Anti-Magic Aura
-- Spectral Shield
-
-Also needed by 1 cards that wait for a rule of their own too: Artifact Ward
-
-## 396. wording: the color or: 4 cards (8329 so far)
+## 268. wording: the color or: 4 cards (4097 so far)
 
 - Scuttlemutt
 - Quickchange
 - Swirling Spriggan
 - Prismwake Merrow
 
-## 397. wording: each opponent loses: 4 cards (8333 so far)
+## 269. wording: ~ blocks or: 4 cards (4101 so far)
 
-- Debt to the Deathless
-- One Ring to Rule Them All (with Amounts in more places)
-- Polluted Cistern // Dim Oubliette
-- Origin of Black Widow
-
-## 398. wording: ~ blocks or: 4 cards (8337 so far)
-
-- Giant Shark (with "Defending player controls ..." conditions)
+- Giant Shark
 - Dwarven Soldier
 - Amphibious Kavu
 - Serra Inquisitors
 
-## 399. wording: ~ becomes the: 4 cards (8341 so far)
-
-- Stormchaser Drake
-- Agrus Kos, Eternal Soldier
-- Illuminator Virtuoso
-- Fugitive Druid
-
-## 400. wording: a +n/+n counter: 4 cards (8345 so far)
+## 270. wording: a +n/+n counter: 4 cards (4105 so far)
 
 - Fathom Mage
-- Protean Hydra (with Move and double counters)
+- Protean Hydra
 - Fairgrounds Trumpeter
 - Bloodcrazed Hoplite
 
-## 401. wording: that player pay: 4 cards (8349 so far)
+## 271. wording: target opponent may: 4 cards (4109 so far)
 
-- Fraying Line
-- Umbilicus
-- Mind Whip
-- Emberwilde Djinn
+- Risk Factor
+- Braids's Frightful Return
+- Gravestorm
+- Covenant of Minds
 
-## 402. wording: if that card: 4 cards (8353 so far)
+## 272. wording: if that card: 4 cards (4113 so far)
 
 - Turntimber Symbiosis // Turntimber, Serpentine Wood
 - Warren Pilferers
 - Puppet Master
 - Chaos Harlequin
 
-## 403. wording: choose a player: 4 cards (8357 so far)
+## 273. wording: you pay {m}: 4 cards (4117 so far)
+
+- Risen Executioner
+- Phyrexian Marauder
+- Myr Prototype
+- Qal Sisma Behemoth
+
+## 274. wording: choose a player: 4 cards (4121 so far)
 
 - The Black Gate
 - Wildfire Devils
 - Strax, Sontaran Nurse
 - Backdraft
 
-## 404. wording: have that player: 4 cards (8361 so far)
-
-- Suture Priest
-- Blood Seeker
-- Neyam Shai Murad
-- Slavering Nulls
-
-## 405. wording: create an n/n: 4 cards (8365 so far)
+## 275. wording: create an n/n: 4 cards (4125 so far)
 
 - Urabrask's Forge
 - Formless Genesis
 - Purphoros's Intervention
 - Godsire
 
-## 406. wording: exile it and: 4 cards (8369 so far)
-
-- Gerrard, Weatherlight Hero
-- Lamplight Phoenix
-- Haunted Angel
-- Underworld Cerberus (with cards in graveyards)
-
-## 407. wording: counter target instant: 4 cards (8373 so far)
+## 276. wording: counter target instant: 4 cards (4129 so far)
 
 - Avoid Fate
 - Burnout
 - Sister of Silence
 - Ring of Immortals
 
-## 408. wording: target artifact you: 4 cards (8377 so far)
+## 277. wording: a permanent you: 4 cards (4133 so far)
 
-- Tezzeret the Schemer
-- Quicksmith Spy
-- Skilled Animator
-- Quicksmith Rebel
+- Amulet of Vigor
+- Aetherworks Marvel
+- Cosmic Intervention
+- Guard Dogs
 
-## 409. wording: each player exiles: 4 cards (8381 so far)
+## 278. wording: each player exiles: 4 cards (4137 so far)
 
 - Scrap Mastery
 - Augusta, Order Returned
 - Descent into Madness
 - Mind Swords
 
-## 410. wording: that land: 4 cards (8385 so far)
+## 279. wording: that land: 4 cards (4141 so far)
 
 - Rampaging Growth
 - Noyan Dar, Roil Shaper
 - Wall of Resurgence
 - Cyclone Sire
 
-## 411. wording: ~ gets +n/-n: 4 cards (8389 so far)
+## 280. wording: exile that many: 4 cards (4145 so far)
 
-- Endling (with Undying / persist given to others)
-- Multiform Wonder
-- Brightling
-- Shorecrasher Elemental (with Face-down cards (disguise, megamorph, cloak, manifest))
+- Chandra, Legacy of Fire
+- Dream Pillager
+- Fire Giant's Fury
+- Feldon, Ronom Excavator
 
-## 412. wording: discard two cards: 4 cards (8393 so far)
-
-- Zombie Infestation
-- Rona, Sheoldred's Faithful
-- Soul Ransom
-- Anurid Brushhopper
-
-Also needed by 1 cards that wait for a rule of their own too: Me, the Immortal
-
-## 413. wording: at this turn's: 4 cards (8397 so far)
+## 281. wording: at this turn's: 4 cards (4149 so far)
 
 - Triton Tactics
 - Gaze of the Gorgon
 - Venomous Breath
 - Glyph of Doom
 
-## 414. wording: creatures with flying: 4 cards (8401 so far)
+## 282. wording: if ~ is: 4 cards (4153 so far)
 
-- Serra Aviary (with World enchantments)
-- Energy Storm (with Damage prevention shields ("prevent the next N", "prevent all damage"))
-- Blizzard (with Snow mana {S})
-- Crosswinds
+- Frodo, Adventurous Hobbit
+- Diligent Farmhand
+- Cosmic Horror
+- Pardic Firecat
 
-## 415. wording: you had another: 4 cards (8405 so far)
-
-- Ephara, God of the Polis
-- Nimble Trapfinder (with Party)
-- Saddled Rimestag
-- Bellowing Elk
-
-## 416. wording: a player puts: 4 cards (8409 so far)
+## 283. wording: a player puts: 4 cards (4157 so far)
 
 - Overburden
 - Nature's Wrath
 - Tourach's Chant
 - Thelon's Chant
 
-## 417. wording: exile an instant: 4 cards (8413 so far)
+## 284. wording: that player choose: 4 cards (4161 so far)
 
-- Summon: Esper Valigarmanda (with Mana: "add ... any type / amount")
-- Uvilda, Dean of Perfection // Nassari, Dean of Expression (with exile the top)
-- Elite Arcanist (with Imprint and "the exiled card")
-- Nivmagus Elemental
+- Dream Tides
+- Mudslide
+- Magnetic Mountain
+- Thelon's Curse
 
-## 418. wording: you choose which: 4 cards (8417 so far)
+## 285. wording: return target creature: 4 cards (4165 so far)
 
-- Odric, Master Tactician
-- Master Warcraft (with "Activate only ..." / "Cast only ..." restrictions)
-- Berserker's Frenzy (with "Activate only ..." / "Cast only ..." restrictions; Dice and coin flips; any number of)
-- Melee (with "Activate only ..." / "Cast only ..." restrictions; "Attacks and isn't blocked")
+- Thwart the Grave
+- Peel from Reality
+- Rise // Fall (with target player reveals)
+- Churning Eddy
 
-## 419. wording: it's enchanted: 4 cards (8421 so far)
+## 286. wording: ~ is also: 4 cards (4169 so far)
 
-- Krond the Dawn-Clad
-- Fledgling Osprey
-- Metathran Elite
-- Skyrider Trainee
-
-## 420. wording: have ally creatures: 4 cards (8425 so far)
-
-- Seascape Aerialist
-- Akoum Battlesinger
-- Highland Berserker
-- Joraga Bard
-
-## 421. wording: you get an: 4 cards (8429 so far)
-
-- Teferi, Who Slows the Sunset (with choose up to)
-- Tamiyo, the Moon Sage (with draw a card)
-- Saheeli, Filigree Master
-- Ob Nixilis of the Black Oath
-
-Also needed by 2 cards that wait for a rule of their own too: Narset Transcendent; Sarkhan, the Dragonspeaker
-
-## 422. wording: pay any amount: 4 cards (8433 so far)
-
-- Leyline Tyrant
-- Karn, Living Legacy (with you get an)
-- Vault 112: Sadistic Simulation
-- Vizkopa Confessor
-
-## 423. wording: they don't untap: 4 cards (8437 so far)
-
-- Tamiyo, Field Researcher (with "Until your next turn"; you get an)
-- Kiora Bests the Sea God
-- Illithid Harvester // Plant Tadpoles (with Face-down cards (disguise, megamorph, cloak, manifest))
-- Kill Switch
-
-## 424. wording: blue: 4 cards (8441 so far)
-
-- Cerulean Wisps
-- Grand Architect
-- Fylamarid
-- Metathran Transport
-
-## 425. wording: ~ is also: 4 cards (8445 so far)
-
-- Burakos, Party Leader (with Party)
+- Burakos, Party Leader
 - Stonework Packbeast
 - Tajuru Paragon (with put a card)
-- Veteran Adventurer (with Party)
+- Veteran Adventurer
 
-## 426. wording: that player reveals: 4 cards (8449 so far)
-
-- Wild Evocation
-- Merfolk Spy
-- Hollow Specter
-- Gruesome Discovery
-
-## 427. wording: if it's an: 4 cards (8453 so far)
+## 287. wording: if it's an: 4 cards (4173 so far)
 
 - Oriq Loremage
-- Karametra's Blessing
 - Defy Death
 - Return Upon the Tide
+- Planeswalker's Mischief
 
-## 428. wording: if the discarded: 4 cards (8457 so far)
+## 288. wording: a condition on: 4 cards (4177 so far)
+
+- Level Up
+- What Must Be Done
+- Welcome to the Fold
+- Ouphe Vandals
+
+Also needed by 1 cards that wait for a rule of their own too: Auntie Ool, Cursewretch
+
+## 289. wording: if the discarded: 4 cards (4181 so far)
 
 - Moria Scavenger
-- Leonardo da Vinci (with "Until end of turn, ..." first)
+- Leonardo da Vinci
 - Necromancer's Stockpile
-- Land's Edge (with World enchantments)
+- Land's Edge
 
-## 429. wording: commander creatures you: 4 cards (8461 so far)
+## 290. wording: each of those: 4 cards (4185 so far)
 
-- Bastion Protector
-- Cultist of the Absolute (with Partner, Background, Doctors)
-- Bloodsworn Steward
-- Everett K. Ross, Hapless Attaché
+- Ezuri's Predation
+- Polukranos, World Eater
+- Ever After
+- Dread Wight
 
-## 430. wording: commanders you control: 4 cards (8465 so far)
+## 291. wording: you get that: 4 cards (4189 so far)
 
-- Codsworth, Handy Helper
-- Guardian Augmenter (with commander creatures you)
-- Vexilus Praetor
-- Falthis, Shadowcat Familiar
+- Sphinx of the Revelation
+- Aurora Shifter (with Copies)
+- Peema Trailblazer
+- Empyreal Voyager
 
-## 431. wording: you return a: 3 cards (8468 so far)
+## 292. wording: target player shuffles: 4 cards (4193 so far)
 
-- Cruel Ultimatum
-- Witherbloom Command
-- Dark Intimations
+- Lantern of Insight
+- Loaming Shaman
+- Soldier of Fortune
+- Boggart Forager
 
-## 432. wording: you have shroud.: 3 cards (8471 so far)
+## 293. wording: discard one of: 3 cards (4196 so far)
 
-- Solitary Confinement (with you)
+- Casting of Bones
+- Krovikan Sorcerer
+- Soldevi Sage
+
+## 294. wording: you have shroud.: 3 cards (4199 so far)
+
+- Solitary Confinement
 - True Believer
 - Ivory Mask
 
-## 433. wording: target spell that: 3 cards (8474 so far)
+## 295. wording: that player or: 3 cards (4202 so far)
+
+- Chain of Plasma
+- Flames of the Blood Hand
+- Flaming Gambit
+
+## 296. wording: target spell that: 3 cards (4205 so far)
 
 - Muck Drubb
-- Torchling (with Lure ("all creatures able to block"))
+- Torchling
 - Rebound
 
-## 434. wording: you control creatures: 3 cards (8477 so far)
+## 297. wording: equipped creature has: 3 cards (4208 so far)
+
+- Rune of Sustenance
+- Rune of Mortality
+- Rune of Flight
+
+## 298. wording: you control creatures: 3 cards (4211 so far)
 
 - Tower Worker
 - Mine Worker
 - Power Plant Worker
 
-## 435. wording: spend only black: 3 cards (8480 so far)
+## 299. wording: spend only black: 3 cards (4214 so far)
 
 - Consume Spirit
 - Drain Life (with Amounts in more places)
 - Soul Burn (with Amounts in more places)
 
-## 436. wording: enchanted creature's controller: 3 cards (8483 so far)
+## 300. wording: enchanted creature's controller: 3 cards (4217 so far)
 
 - Indomitable Might
 - Parasitic Implant
 - Brand of Ill Omen
 
-## 437. wording: return each creature: 3 cards (8486 so far)
+## 301. wording: target player loses: 3 cards (4220 so far)
 
-- Wave Goodbye
-- S.S. Botany Bay
-- Cold Storage
+- Lich Lord of Unx
+- Devouring Greed (with Additional costs (kicker kin, buyback, splice))
+- Thoughtcutter Agent
 
-## 438. wording: destroy target artifact: 3 cards (8489 so far)
+## 302. wording: destroy target artifact: 3 cards (4223 so far)
 
 - Parapet Thrasher
 - Overload
 - Relic Crush
 
-## 439. wording: ~ or another: 3 cards (8492 so far)
-
-- Pirated Copy
-- Master's Guide-Mural // Master's Manufactory (with craft with artifact)
-- Thrasher Brute
-
-Also needed by 2 cards that wait for a rule of their own too: Tetzin, Gnome Champion // The Golden-Gear Colossus; Stormfront Riders
-
-## 440. wording: you can't play: 3 cards (8495 so far)
+## 303. wording: you can't play: 3 cards (4226 so far)
 
 - Aggressive Mining
 - Experimental Frenzy
 - Rock Jockey (with you can't cast)
 
-## 441. wording: have it: 3 cards (8498 so far)
-
-- Nissa of Shadowed Boughs (with Amounts in more places)
-- Shadow Puppeteers
-- Crawling Barrens
-
-## 442. wording: you activate a: 3 cards (8501 so far)
-
-- Chandra's Regulator (with {m}, {m}, discard)
-- Keral Keep Disciples
-- Frenzied Raider
-
-Also needed by 2 cards that wait for a rule of their own too: Rowan's Talent; Elspeth's Talent
-
-## 443. wording: target opponent discards: 3 cards (8504 so far)
-
-- Demogorgon's Clutches
-- Mind Drain
-- Ashen-Skin Zubera
-
-## 444. wording: an n/n elemental: 3 cards (8507 so far)
+## 304. wording: an n/n elemental: 3 cards (4229 so far)
 
 - Destiny Spinner
 - Obuun, Mul Daya Ancestor
 - Vastwood Animist
 
-## 445. wording: it explores again: 3 cards (8510 so far)
+## 305. wording: ~ is enchanted: 3 cards (4232 so far)
 
-- Over the Edge
-- Jadelight Ranger
-- Defossilize
+- Timber Paladin
+- Kitsune Mystic // Autumn-Tail, Kitsune Sage
+- Novice Knight
 
-## 446. wording: put ~ and: 3 cards (8513 so far)
+## 306. wording: put ~ and: 3 cards (4235 so far)
 
 - Gomazoa
-- Vortex Elemental (with Lure ("all creatures able to block"))
+- Vortex Elemental
 - Void Stalker
 
-## 447. wording: it entered this: 3 cards (8516 so far)
+## 307. wording: your life total: 3 cards (4238 so far)
 
-- Zurgo and Ojutai (with one or more)
-- Drownyard Behemoth
-- Crew Captain
+- Platinum Emperion
+- Resolute Archangel
+- Elderscale Wurm (with as long as)
 
-Also needed by 1 cards that wait for a rule of their own too: Thrasta, Tempest's Roar
+## 308. wording: target creature and: 3 cards (4241 so far)
 
-## 448. wording: have target land: 3 cards (8519 so far)
+- Echoing Courage
+- Bile Blight
+- Echoing Decay
 
-- Embodiment of Insight
-- Embodiment of Fury
-- Graceful Antelope
+## 309. wording: counter target activated: 3 cards (4244 so far)
 
-## 449. wording: return target card: 3 cards (8522 so far)
+- Green Slime
+- Emerald Dragon // Dissonant Wave
+- Interdict
 
-- Rootcoil Creeper (with "Spend this mana only on ...")
+## 310. wording: if an instant: 3 cards (4247 so far)
+
+- Dryad Militant
+- Check for Traps
+- Forethought Amulet
+
+## 311. wording: return target card: 3 cards (4250 so far)
+
+- Rootcoil Creeper
 - Niko Defies Destiny (with "Spend this mana only on ..."; you gain n)
 - Holistic Wisdom
 
-## 450. wording: loses all other: 3 cards (8525 so far)
-
-- Myrkul, Lord of Bones
-- Stasis Field
-- Deep Freeze
-
-## 451. wording: return a card: 3 cards (8528 so far)
+## 312. wording: return a card: 3 cards (4253 so far)
 
 - Gustha's Scepter (with Face-down cards (disguise, megamorph, cloak, manifest); Gain/exchange control)
 - Recall
 - Deathpact Angel
 
-## 452. wording: you control artifacts: 3 cards (8531 so far)
+Also needed by 1 cards that wait for a rule of their own too: Bane Alley Broker
+
+## 313. wording: an n/n green: 3 cards (4256 so far)
+
+- Lair of the Hydra
+- Cactus Preserve
+- Jolrael, Voice of Zhalfir
+
+## 314. wording: you control artifacts: 3 cards (4259 so far)
 
 - Throne of Empires
 - Scepter of Empires
 - Crown of Empires
 
-## 453. wording: put all land: 3 cards (8534 so far)
-
-- Mulch
-- Borborygmos Enraged
-- Elder Pine of Jukai (with Soulshift)
-
-Also needed by 1 cards that wait for a rule of their own too: Wrenn and Seven
-
-## 454. wording: your opponents control: 3 cards (8537 so far)
+## 315. wording: your opponents control: 3 cards (4262 so far)
 
 - Chevill, Bane of Monsters
 - Kezzerdrix
 - Erebos's Titan (with Opponent chooses / divides piles)
 
-## 455. wording: shuffle the cards: 3 cards (8540 so far)
+## 316. wording: shuffle the cards: 3 cards (4265 so far)
 
 - Whirlpool Warrior
 - Whirlpool Rider
 - Whirlpool Drake
 
-## 456. wording: destroy it at: 3 cards (8543 so far)
+## 317. wording: put the top: 3 cards (4268 so far)
 
-- Vebulid
-- Cinder Wall
-- Ceremonial Guard
+- Soldevi Digger
+- Bone Dancer
+- Crown of Convergence (with as long as)
 
-Also needed by 1 cards that wait for a rule of their own too: Goblin Sappers
+## 318. wording: choose one. if: 3 cards (4271 so far)
 
-## 457. wording: a player loses: 3 cards (8546 so far)
+- Inscription of Abundance
+- Inscription of Insight
+- Inscription of Ruin
+
+## 319. wording: a player loses: 3 cards (4274 so far)
 
 - Ramses, Assassin Lord
-- Elbrus, the Binding Blade // Withengar Unbound (with Intimidate / fear / skulk; Transform wordings (disturb, day/night, converted))
+- Elbrus, the Binding Blade // Withengar Unbound (with Transform wordings (disturb, day/night, converted))
 - Blood Tyrant (with put a +n/+n)
 
-## 458. wording: create two n/n: 3 cards (8549 so far)
-
-- Parhelion II
-- Hunted Horror
-- Kathari Bomber
-
-## 459. wording: card type legendary: 3 cards (8552 so far)
-
-- Glorious Gale
-- Kethis, the Hidden Hand
-- Iwamori of the Open Fist
-
-Also needed by 1 cards that wait for a rule of their own too: The Day of the Doctor
-
-## 460. wording: put a charge: 3 cards (8555 so far)
-
-- Jinxed Choker (with Gain/exchange control)
-- Mana Cache (with "Any player may activate / each player may")
-- Ice Cauldron (with "Spend this mana only on ...")
-
-## 461. wording: is every creature: 3 cards (8558 so far)
-
-- Amorphous Axe
-- Runed Stalactite
-- Arachnoform
-
-## 462. wording: target player's life: 3 cards (8561 so far)
-
-- Magister Sphinx
-- Vraska, Relic Seeker
-- Blessed Wind
-
-## 463. wording: has afflict n: 3 cards (8564 so far)
-
-- Cyberman Patrol
-- Lazotep Sliver
-- Dagger of the Worthy
-
-Also needed by 1 cards that wait for a rule of their own too: Lost Monarch of Ifnir
-
-## 464. wording: loses flying: 3 cards (8567 so far)
-
-- Mu Yanling, Sky Dancer
-- Grounded
-- Chimeric Sphere
-
-Also needed by 1 cards that wait for a rule of their own too: Mammoth Harness
-
-## 465. wording: nonland permanents you: 3 cards (8570 so far)
+## 320. wording: nonland permanents you: 3 cards (4277 so far)
 
 - Encroaching Mycosynth
-- Secret Arcade // Dusty Parlor (with Amounts in more places)
+- Secret Arcade // Dusty Parlor
 - Celestial Dawn (with Mana: "add ... any type / amount")
 
-## 466. wording: investigate that many: 3 cards (8573 so far)
+## 321. wording: target player returns: 3 cards (4280 so far)
+
+- Leadership Vacuum
+- Obscura Confluence
+- Linessa, Zephyr Mage
+
+## 322. wording: investigate that many: 3 cards (4283 so far)
 
 - Piper Wright, Publick Reporter
 - Lonis, Genetics Expert
 - Inquisitor Eisenhorn (with you may reveal)
 
-## 467. wording: you may look: 3 cards (8576 so far)
-
-- Enhanced Surveillance
-- Glowcap Lantern
-- Bane Alley Broker (with Face-down cards (disguise, megamorph, cloak, manifest); return a card)
-
-Also needed by 1 cards that wait for a rule of their own too: Grimoire Thief
-
-## 468. wording: card type n: 3 cards (8579 so far)
+## 323. wording: card type n: 3 cards (4286 so far)
 
 - The Eternal Wanderer
 - The Wanderer
 - The Unluckiest Planeswalker
 
-## 469. wording: a commander you: 3 cards (8582 so far)
-
-- Norn's Choirmaster
-- Keleth, Sunmane Familiar
-- Janice Rand, Essential Aide
-
-## 470. wording: enchanted creature is: 3 cards (8585 so far)
-
-- Howl of the Hunt
-- Narcolepsy
-- Ray of Frost (with as long as)
-
-## 471. wording: gets an additional: 3 cards (8588 so far)
-
-- Taste for Mayhem
-- Strange Augmentation
-- Patriarch's Desire
-
-## 472. wording: if a triggered: 3 cards (8591 so far)
-
-- Delney, Streetwise Lookout (with Can't be blocked by / except by / can block more)
-- Sanctum of All (with Search for unusual cards)
-- Jabs, Mistress of Mockery
-
-## 473. wording: a creature attacks: 3 cards (8594 so far)
-
-- Hissing Miasma
-- Genestealer Locus
-- Briar Patch
-
-## 474. wording: has myriad: 3 cards (8597 so far)
+## 324. wording: has myriad: 3 cards (4289 so far)
 
 - Blade of Selves
 - Cybermen Squadron
 - Legion Loyalty
 
-## 475. wording: return target permanent: 3 cards (8600 so far)
+## 325. wording: when ~ leaves: 3 cards (4292 so far)
+
+- Merieke Ri Berit
+- War Barge
+- Phantasmal Mount
+
+## 326. wording: return target permanent: 3 cards (4295 so far)
 
 - Aether Tradewinds
 - Obelisk of Undoing
 - Barrin's Unmaking
 
-## 476. wording: you have exactly: 3 cards (8603 so far)
+Also needed by 1 cards that wait for a rule of their own too: Time Elemental
+
+## 327. wording: they don't untap: 3 cards (4298 so far)
+
+- Tamiyo, Field Researcher (with "Until your next turn"; you get an)
+- Kiora Bests the Sea God
+- Illithid Harvester // Plant Tadpoles (with Face-down cards (disguise, megamorph, cloak, manifest))
+
+## 328. wording: you have exactly: 3 cards (4301 so far)
 
 - Triskaidekaphile
 - Near-Death Experience
 - The Biblioplex
 
-## 477. wording: put target creature: 3 cards (8606 so far)
-
-- The Master, Transcendent (with Poison, experience, rad, energy)
-- Demon of Dark Schemes
-- Gelatinous Cube
-
-Also needed by 1 cards that wait for a rule of their own too: Shelob, Dread Weaver
-
-## 478. wording: no opponent controls: 3 cards (8609 so far)
-
-- Kavu Runner
-- Skittish Kavu
-- Vexing Beetle
-
-## 479. wording: gravestorm: 3 cards (8612 so far)
+## 329. wording: gravestorm: 3 cards (4304 so far)
 
 - Ominous Harvest
 - Follow the Bodies
-- Bitter Ordeal (with Search for unusual cards)
+- Bitter Ordeal
 
-## 480. wording: target opponent reveals: 3 cards (8615 so far)
-
-- Planeswalker's Mischief
-- Planeswalker's Fury
-- Planeswalker's Mirth
-
-## 481. wording: if you can't: 3 cards (8618 so far)
+## 330. wording: if you can't: 3 cards (4307 so far)
 
 - Egon, God of Death // Throne of Death
+- Xathrid Demon
 - Infernal Denizen
-- Cocoon (with doesn't untap during)
 
-## 482. wording: exile all creatures: 3 cards (8621 so far)
+## 331. wording: doesn't untap during: 3 cards (4310 so far)
+
+- Cocoon (with if you can't)
+- Venarian Gold
+- Tangle Kelp
+
+Also needed by 1 cards that wait for a rule of their own too: Merseine
+
+## 332. wording: exile all creatures: 3 cards (4313 so far)
 
 - Everything Comes to Dust
 - Ultimate Nullification
 - Shadows' Verdict
 
-## 483. wording: the next creature: 3 cards (8624 so far)
+## 333. wording: if a spell: 3 cards (4316 so far)
+
+- Rain of Gore
+- Plated Pegasus
+- Silhouette
+
+## 334. wording: the next creature: 3 cards (4319 so far)
 
 - Savage Summoning
 - Sloppity Bilepiper
 - Insist
 
-## 484. wording: {m}, exile two: 3 cards (8627 so far)
+## 335. wording: {m}, exile two: 3 cards (4322 so far)
 
 - Night Soil
 - Despoiler of Souls
 - Zombie Assassin
 
-## 485. wording: remove target attacking: 3 cards (8630 so far)
+## 336. wording: target player draws: 3 cards (4325 so far)
 
-- Reconnaissance
-- Labyrinth of Skophos
-- Hollowhenge Spirit
+- Pact of the Serpent
+- Commander's Insight
+- Krav, the Unredeemed
 
-## 486. wording: discard a nonland: 3 cards (8633 so far)
+## 337. wording: you control an: 3 cards (4328 so far)
 
-- Hypothesizzle
-- Disciple of Deceit
-- Serum-Core Chimera
+- Urza's Tower
+- Urza's Mine
+- Urza's Power Plant
 
-## 487. wording: put two +n/+n: 3 cards (8636 so far)
-
-- Outlaw Stitcher
-- Ironclad Revolutionary
-- Stand Together
-
-## 488. wording: destroy the creature: 3 cards (8639 so far)
-
-- Porphyry Nodes (with there are no)
-- Drop of Honey (with there are no)
-- Dark Temper
-
-## 489. wording: if that land: 3 cards (8642 so far)
+## 338. wording: if that land: 3 cards (4331 so far)
 
 - Molten Rain
 - Helldozer
 - Choking Sands
 
-## 490. wording: first strike, protection: 3 cards (8645 so far)
-
-- Argentum Masticore (with Amounts in more places)
-- Sigrid, God-Favored
-- Tsabo Tavoc
-
-## 491. wording: is a swamp: 3 cards (8648 so far)
-
-- Contaminated Ground (with enchanted land becomes)
-- Evil Presence
-- Tainted Well
-
-## 492. wording: put a land: 3 cards (8651 so far)
+## 339. wording: put a land: 3 cards (4334 so far)
 
 - Dread Tiller
 - Riveteers Confluence
 - Definitely Not a Turtle
 
-## 493. wording: each creature with: 3 cards (8654 so far)
-
-- Aurification (with Move and double counters)
-- The Bears of Littjara (with any number of)
-- Favor of the Mighty
-
-Also needed by 1 cards that wait for a rule of their own too: Ashling's Prerogative
-
-## 494. wording: ~ crews a: 3 cards (8657 so far)
+## 340. wording: ~ crews a: 3 cards (4337 so far)
 
 - Speedway Fanatic
 - Gearshift Ace
 - Veteran Motorist
 
-## 495. wording: you this turn: 3 cards (8660 so far)
-
-- Heavy Fog (with step declare attackers)
-- Deep Wood (with step declare attackers)
-- Samite Ministration
-
-## 496. wording: destroy target land: 3 cards (8663 so far)
+## 341. wording: destroy target land: 3 cards (4340 so far)
 
 - Boom // Bust
 - Ravager Wurm
 - The Fall of Kroog
 
-## 497. wording: return ~ from: 3 cards (8666 so far)
+## 342. wording: return ~ from: 3 cards (4343 so far)
 
 - Phoenix Chick
 - Prized Amalgam
 - Mister Immortal
 
-## 498. wording: you cast another: 3 cards (8669 so far)
+## 343. wording: you cast another: 3 cards (4346 so far)
 
 - Edgar Markov
 - Slitherwisp
 - Kasla, the Broken Halo
 
-## 499. wording: target player sacrifices: 3 cards (8672 so far)
+## 344. wording: destroy up to: 3 cards (4349 so far)
+
+- Sorin, Lord of Innistrad
+- Callidus Assassin
+- Midnight Arsonist
+
+## 345. wording: choose target non-wall: 3 cards (4352 so far)
+
+- Norritt
+- Nettling Imp
+- Arcum's Whistle
+
+## 346. wording: target player sacrifices: 3 cards (4355 so far)
 
 - Rakdos Riteknife
 - Structural Collapse
-- Exile into Darkness (with you have more)
+- Exile into Darkness
 
-## 500. wording: lands you control: 3 cards (8675 so far)
+## 347. wording: lands you control: 3 cards (4358 so far)
 
-- Dune Chanter (with you gain n)
+- Dune Chanter
 - Rootpath Purifier
 - Natural Emergence
 
-## 501. wording: if you revealed: 3 cards (8678 so far)
-
-- Draconic Roar (with Additional costs (kicker kin, buyback, splice))
-- Dragonlord's Prerogative (with Additional costs (kicker kin, buyback, splice))
-- Foul-Tongue Invocation (with Additional costs (kicker kin, buyback, splice))
-
-## 502. wording: white: 3 cards (8681 so far)
-
-- Niveous Wisps
-- Cloudchaser Kestrel
-- Aurora Griffin
-
-## 503. wording: target permanent you: 4 cards (8685 so far)
-
-- Eight-and-a-Half-Tails (with white)
-- Cliffside Rescuer
-- Devoted Caretaker
-- Alchor's Tomb
-
-## 504. wording: an instant or: 3 cards (8688 so far)
-
-- Imodane, the Pyrohammer
-- Sentinel Tower
-- Blaze Commando
-
-## 505. wording: you and permanents: 3 cards (8691 so far)
-
-- Gor Muldrak, Amphinologist (with each player who)
-- Channel Harm
-- Endure
-
-## 506. wording: you don't control: 3 cards (8694 so far)
-
-- Pugnacious Hammerskull
-- Dúnedain Rangers
-- Kookus
-
-## 507. wording: if you do: 3 cards (8697 so far)
-
-- Jace Reawakened (with Copies)
-- Kellan Joins Up
-- Spinal Embrace (with "Activate only ..." / "Cast only ..." restrictions)
-
-## 508. wording: target creature's controller: 3 cards (8700 so far)
+## 348. wording: target creature's controller: 3 cards (4361 so far)
 
 - Mercy Killing
 - Sarkhan the Mad (with Amounts in more places)
 - Friendly Fire
 
-## 509. wording: defender; reach: 3 cards (8703 so far)
-
-- Aether Membrane (with return that creature)
-- Traproot Kami (with Amounts in more places)
-- Whip Vine (with tap target creature)
-
-## 510. wording: the damage can't: 3 cards (8706 so far)
-
-- Combust
-- Flames of the Blood Hand
-- Pinpoint Avalanche
-
-## 511. wording: creatures target player: 3 cards (8709 so far)
-
-- Shields of Velis Vel
-- Ego Erasure
-- Misstep
-
-## 512. wording: pay one or: 3 cards (8712 so far)
+## 349. wording: pay one or: 3 cards (4364 so far)
 
 - Rampaging Aetherhood
 - Localized Destruction
 - Territorial Aetherkite
 
-## 513. wording: untap target creature: 3 cards (8715 so far)
+## 350. wording: if at least: 3 cards (4367 so far)
 
-- Magewright's Stone
-- Rally the Righteous
-- Temporary Insanity
+- Desecrate Reality
+- Liliana, Untouched by Death
+- Renegade Reaper
 
-## 514. wording: this mana can't: 3 cards (8718 so far)
+## 351. wording: target creature gets: 3 cards (4370 so far)
+
+- Liliana of the Dark Realms
+- Might of the Nephilim
+- Plow Through Reito
+
+## 352. wording: this mana can't: 3 cards (4373 so far)
 
 - Karn, Legacy Reforged
 - Thran Turbine
 - Karolina Dean, Runaway
 
-## 515. wording: a player: 3 cards (8721 so far)
+## 353. wording: a player: 3 cards (4376 so far)
 
 - Spectral Searchlight
 - Stadium Vendors
 - Valleymaker
 
-## 516. wording: exile it with: 3 cards (8724 so far)
+## 354. wording: exile it with: 3 cards (4379 so far)
 
 - Mari, the Killing Quill (with Food, Clue, Treasure in new places)
-- Grolnok, the Omnivore (with Cast/play from graveyard, exile, library)
+- Grolnok, the Omnivore
 - Rex, Cyber-Hound (with has all activated)
 
 Also needed by 1 cards that wait for a rule of their own too: Livio, Oathsworn Sentinel
 
-## 517. wording: enchanted creatures you: 3 cards (8727 so far)
+## 355. wording: destroy that creature: 3 cards (4382 so far)
 
-- Greater Auramancy
-- A Tale for the Ages
-- Syr Armont, the Redeemer
+- Loyal Sentry
+- Aggression
+- Toxic Stench
 
-## 518. wording: colour colorless: 3 cards (8730 so far)
+## 356. wording: colour colorless: 3 cards (4385 so far)
 
 - Horizon Stone
 - Kruphix, God of Horizons
 - Omnath, Locus of the Void (with Amounts in more places)
 
-## 519. wording: x can't be: 3 cards (8733 so far)
+## 357. wording: x can't be: 3 cards (4388 so far)
 
 - Open the Way (with Reveal until / reveal top card and act on it)
 - Mortarion, Daemon Primarch
@@ -10565,295 +5626,243 @@ Also needed by 1 cards that wait for a rule of their own too: Livio, Oathsworn S
 
 Also needed by 1 cards that wait for a rule of their own too: Ertai's Meddling
 
-## 520. wording: each player puts: 3 cards (8736 so far)
+## 358. wording: each player puts: 3 cards (4391 so far)
 
 - Promise of Loyalty
 - Crypt Champion
 - Sadistic Augermage
 
-## 521. wording: creatures with power: 3 cards (8739 so far)
+## 359. wording: sacrifice that many: 3 cards (4394 so far)
 
-- Meekstone
-- Marble Titan
-- Juntu Stakes
+- Phyrexian Negator
+- Lich (with Amounts in more places; if you would)
+- Phyrexian Totem
 
-## 522. wording: starting with you,: 3 cards (8742 so far)
+## 360. wording: starting with you,: 3 cards (4397 so far)
 
 - Druid of Purification
 - The Horus Heresy (with draw a card)
 - Grenzo's Rebuttal
 
-## 523. wording: it gains haste: 3 cards (8745 so far)
+## 361. wording: creature cards in: 3 cards (4400 so far)
 
-- Jaxis, the Troublemaker
-- Firbolg Flutist
-- Silumgar Scavenger
+- Grafdigger's Cage
+- Kunoros, Hound of Athreos
+- Embalmer's Tools
 
-## 524. wording: that player choose: 3 cards (8748 so far)
+## 362. wording: you choose which: 3 cards (4403 so far)
 
-- Dream Tides
-- Magnetic Mountain
-- Thelon's Curse
+- Odric, Master Tactician
+- Master Warcraft
+- Berserker's Frenzy (with Dice and coin flips; any number of)
 
-## 525. wording: creatures without flying: 3 cards (8751 so far)
+Also needed by 1 cards that wait for a rule of their own too: Melee
 
-- Gravitational Shift (with creatures with flying)
-- Chaosphere (with Can't be blocked by / except by / can block more; World enchantments)
-- Mudslide (with that player choose)
+## 363. wording: tap enchanted creature: 3 cards (4406 so far)
 
-## 526. wording: sacrifice any number: 3 cards (8754 so far)
+- Nature's Chosen
+- Veteran's Voice
+- Krovikan Plague
 
-- Lich-Knights' Conquest
-- Angelic Aberration
-- Malevolent Witchkite
+## 364. wording: each opponent loses: 3 cards (4409 so far)
 
-## 527. wording: the final chapter: 3 cards (8757 so far)
+- Debt to the Deathless
+- One Ring to Rule Them All (with Amounts in more places)
+- Polluted Cistern // Dim Oubliette
+
+## 365. wording: the final chapter: 3 cards (4412 so far)
 
 - Narci, Fable Singer
 - Tom Bombadil
 - Historian's Boon
 
-## 528. wording: ~ isn't solved: 3 cards (8760 so far)
+## 366. wording: ~ is exiled: 3 cards (4415 so far)
 
-- Case of the Stashed Skeleton (with "Activate only ..." / "Cast only ..." restrictions; create a n/n)
-- Case of the Gorgon's Kiss
-- Case of the Burning Masks
+- Senu, Keen-Eyed Protector
+- Cosima, God of the Voyage // The Omenkeel (with that player exiles)
+- Darigaaz Reincarnated (with if ~ would)
 
-Also needed by 1 cards that wait for a rule of their own too: Case of the Ransacked Lab
+Also needed by 1 cards that wait for a rule of their own too: All Hallow's Eve
 
-## 529. wording: draw that many: 3 cards (8763 so far)
-
-- Neheb, Dreadhorde Champion
-- Invasion of Kaldheim // Pyre of the World Tree
-- Give // Take
-
-## 530. wording: put that many: 3 cards (8766 so far)
+## 367. wording: put that many: 3 cards (4418 so far)
 
 - Woodland Champion
 - Voracious Brood
 - Rakshasa Vizier
 
-## 531. wording: at end of: 3 cards (8769 so far)
+## 368. wording: you control three: 3 cards (4421 so far)
 
-- Fortune, Loyal Steed
-- Defiant Vanguard
-- Time Elemental (with return target permanent)
+- Sceptre of Eternal Glory
+- Endless Atlas
+- Littjara Kinseekers
 
-## 532. wording: that player gains: 3 cards (8772 so far)
-
-- Collapsing Borders
-- Laquatus's Champion
-- Soul Scourge
-
-## 533. wording: destroy target enchanted: 3 cards (8775 so far)
-
-- Feast of Dreams
-- Ramses Overdark
-- Venomous Vines
-
-## 534. wording: subtype creature: 3 cards (8778 so far)
+## 369. wording: subtype creature: 3 cards (4424 so far)
 
 - Changeling Berserker
 - Changeling Titan
 - Changeling Hero
 
-## 535. wording: creatures of the: 3 cards (8781 so far)
+## 370. wording: defending player may: 3 cards (4427 so far)
 
-- Tribal Unity
-- Witch's Vengeance
-- Defensive Maneuvers
+- Shakedown Heavy
+- Shrouded Serpent
+- Mtenda Lion
 
-## 536. wording: is black: 3 cards (8784 so far)
-
-- Sinister Strength
-- Wayward Angel
-- Grave Servitude
-
-## 537. wording: you play a: 3 cards (8787 so far)
+## 371. wording: you play a: 3 cards (4430 so far)
 
 - Recycle
 - Null Profusion
 - Juju Bubble
 
-## 538. wording: each opponent's maximum: 3 cards (8790 so far)
+## 372. wording: target unblocked attacking: 3 cards (4433 so far)
+
+- Curtain of Light
+- Trap Runner
+- Dazzling Beauty
+
+## 373. wording: each opponent's maximum: 3 cards (4436 so far)
 
 - Jin-Gitaxias, Core Augur
 - Gnat Miser
 - Locust Miser
 
-## 539. wording: its controller creates: 3 cards (8793 so far)
+## 374. wording: its controller creates: 3 cards (4439 so far)
 
 - Contraband Livestock
 - Druid's Call
 - Seed the Land
 
-## 540. wording: you control more: 3 cards (8796 so far)
+## 375. wording: a creature deals: 3 cards (4442 so far)
 
-- Goblin Goon
-- Mogg Toady
-- Monstrous Hound
+- Liliana's Talent
+- The Beast, Deathless Prince
+- Curse of Stalked Prey
 
-## 541. wording: put all cards: 3 cards (8799 so far)
+Also needed by 2 cards that wait for a rule of their own too: Curse of Hospitality; Tephraderm
 
-- Underworld Sentinel
-- Kyren Archive
-- Knowledge Vault
+## 376. wording: you win the: 3 cards (4445 so far)
 
-## 542. wording: if an artifact: 3 cards (8802 so far)
+- Twenty-Toed Toad
+- Coalition Victory
+- Hedron Alignment
 
-- Reckless Handling
-- Desertion
-- Sphere of Purity
+## 377. wording: damage that would: 3 cards (4448 so far)
 
-## 543. wording: protection from multicolored: 3 cards (8805 so far)
+- Selfless Squire
+- Malignus (with Amounts in more places)
+- Excruciator
 
-- Spectrum Sentinel
-- Soldier of the Pantheon
-- Enemy of the Guildpact
-
-## 544. wording: each opponent can't: 3 cards (8808 so far)
+## 378. wording: each opponent can't: 3 cards (4451 so far)
 
 - Lavinia, Azorius Renegade
 - Azor, the Lawbringer
 - Sphinx's Decree
 
-## 545. wording: return a creature: 3 cards (8811 so far)
+## 379. wording: return a creature: 3 cards (4454 so far)
 
 - Black Sun's Twilight
 - Death's Oasis
 - Kheru Lich Lord
 
-## 546. wording: your team controls: 3 cards (8814 so far)
+## 380. wording: your team controls: 3 cards (4457 so far)
 
 - Bull-Rush Bruiser
 - Aurora Champion
 - Sickle Dancer
 
-## 547. wording: return n target: 3 cards (8817 so far)
-
-- Back in Town
-- Long Rest
-- Selective Snare
-
-## 548. wording: each of those: 3 cards (8820 so far)
-
-- Ezuri's Predation
-- Polukranos, World Eater
-- Ever After
-
-## 549. wording: starting with the: 3 cards (8823 so far)
+## 381. wording: starting with the: 3 cards (4460 so far)
 
 - Sadistic Shell Game
 - Rejoin the Fight
 - Manifold Insights
 
-## 550. wording: a condition on: 3 cards (8826 so far)
-
-- Level Up
-- What Must Be Done
-- Welcome to the Fold
-
-Also needed by 1 cards that wait for a rule of their own too: Auntie Ool, Cursewretch
-
-## 551. wording: creatures with no: 3 cards (8829 so far)
-
-- Muraganda Petroglyphs
-- Hindervines
-- Hazardous Conditions
-
-## 552. wording: they gain haste: 3 cards (8832 so far)
+## 382. wording: they gain haste: 3 cards (4463 so far)
 
 - In the Darkness Bind Them
 - Molten Primordial
 - Mass Mutiny
 
-## 553. wording: sacrifice another creature: 3 cards (8835 so far)
+## 383. wording: destroy each creature: 3 cards (4466 so far)
 
-- Disciple of Bolas
-- Rite of Belzenlok
-- Morkrut Necropod
+- Iridian Maelstrom
+- Heat Stroke
+- Sanguine Praetor
 
-## 554. wording: spells and abilities: 3 cards (8838 so far)
+## 384. wording: spells and abilities: 3 cards (4469 so far)
 
 - Ashiok, Dream Render
 - Sigarda, Host of Herons
 - Tajuru Preserver
 
-## 555. wording: has shroud as: 3 cards (8841 so far)
+## 385. wording: there are no: 3 cards (4472 so far)
 
-- Aboshan's Desire
-- Favorable Destiny (with gets +n/+n as)
-- Spectral Cloak
+- Mana Vortex
+- Gorilla Titan
+- Task Mage Assembly
 
-## 556. wording: creatures entering don't: 3 cards (8844 so far)
+## 386. wording: destroy the creature: 3 cards (4475 so far)
 
-- Torpor Orb
-- Hushwing Gryff
-- Tocatli Honor Guard
+- Porphyry Nodes (with there are no)
+- Drop of Honey (with there are no)
+- Dark Temper
 
-## 557. wording: ~ gains protection: 3 cards (8847 so far)
+## 387. wording: ~ and at: 3 cards (4478 so far)
 
-- Questing Phelddagrif (with target opponent may)
-- Keeper of Kookus
-- Thick-Skinned Goblin (with Alternative cost "rather than pay this spell's cost")
+- Goldbug, Humanity's Ally // Goldbug, Scrappy Scout
+- Invasion of Kylem // Valor's Reach Tag Team
+- Paired Tactician
 
-## 558. wording: creature spells can't: 3 cards (8850 so far)
+Also needed by 1 cards that wait for a rule of their own too: Enkira, Hostile Scavenger
 
-- Gaea's Herald
-- Leyline of Lifeforce
-- Aether Storm (with "Any player may activate / each player may")
+## 388. wording: if damage would: 3 cards (4481 so far)
 
-## 559. wording: craft with one: 3 cards (8853 so far)
+- Phyrexian Vindicator
+- Gatta and Luzzu
+- Immortal Coil (with there are no)
 
-- Sunbird Standard // Sunbird Effigy (with Imprint and "the exiled card")
-- Saheeli's Lattice // Mastercraft Raptor (with Imprint and "the exiled card")
-- Paleontologist's Pick-Axe // Dinosaur Headdress (with Copies; Return an aura/equipment attached, re-attach)
+## 389. wording: those creatures don't: 3 cards (4484 so far)
 
-Also needed by 1 cards that wait for a rule of their own too: Altar of the Wretched // Wretched Bonemass
+- Sleep
+- Icy Blast
+- Clinging Mists
 
-## 560. wording: you put a: 3 cards (8856 so far)
+## 390. wording: you put a: 3 cards (4487 so far)
 
 - Persistent Constrictor
 - Extract from Darkness
-- Path of the Schemer (with Votes and secret choices)
+- Path of the Schemer
 
-## 561. wording: that player untaps: 3 cards (8859 so far)
+## 391. wording: that player untaps: 3 cards (4490 so far)
 
 - Hokori, Dust Drinker
-- Karona, False God (with creatures of the)
+- Karona, False God
 - Rising Waters
 
-## 562. wording: the first spell: 3 cards (8862 so far)
+## 392. wording: the first spell: 3 cards (4493 so far)
 
 - Wild-Magic Sorcerer
 - Maelstrom Nexus
-- The Twelfth Doctor (with Copies; Partner, Background, Doctors)
+- The Twelfth Doctor (with Copies)
 
-## 563. wording: choose a counter: 3 cards (8865 so far)
+## 393. wording: choose a counter: 3 cards (4496 so far)
 
-- Ichormoon Gauntlet (with Extra turns, skipped steps)
+- Ichormoon Gauntlet
 - Animation Module
 - Aven Courier
 
-## 564. wording: destroy the other: 3 cards (8868 so far)
+## 394. wording: destroy the other: 3 cards (4499 so far)
 
 - Venomous Fangs
 - Venom
 - Infinite Authority
 
-## 565. wording: target creature this: 3 cards (8871 so far)
+## 395. wording: tap all untapped: 3 cards (4502 so far)
 
-- Shielded Passage
-- Indestructible Aura
-- Azorius Ploy (with Damage prevention shields ("prevent the next N", "prevent all damage"))
+- Angel's Trumpet
+- Faces of the Past
+- Monsoon
 
-## 566. wording: is an island: 3 cards (8874 so far)
-
-- Spreading Seas
-- Sea's Claim
-- Lingering Mirage
-
-## 567. wording: creature spells you: 3 cards (8877 so far)
+## 396. wording: creature spells you: 3 cards (4505 so far)
 
 - Domri, Anarch of Bolas
 - Zinnia, Valley's Voice (with Amounts in more places)
@@ -10861,33 +5870,20 @@ Also needed by 1 cards that wait for a rule of their own too: Altar of the Wretc
 
 Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Gang
 
-## 568. wording: gets +n/+n, where: 3 cards (8880 so far)
+## 397. wording: gets +n/+n, where: 3 cards (4508 so far)
 
 - Carrion Grub
 - Greven, Predator Captain (with Amounts in more places)
 - Hedron Matrix
 
-## 569. wording: it's attacking alone: 3 cards (8883 so far)
-
-- Yuan-Ti Malison (with Dungeons)
-- Gutter Skulker // Gutter Shortcut (with Can't be blocked by / except by / can block more; Transform wordings (disturb, day/night, converted); if ~ would)
-- Dream Prowler
-
-## 570. wording: each opponent mills: 3 cards (8886 so far)
-
-- Maddening Cacophony
-- Terisian Mindbreaker
-- Lord Xander, the Collector (with Gain/exchange control; target opponent discards)
-
-## 571. wording: a card exiled: 3 cards (8889 so far)
+## 398. wording: a card exiled: 3 cards (4511 so far)
 
 - Duplicant
 - Urborg Scavengers
 - Muse Vessel
 
-## A wording of their own: 1817 cards
+## A wording of their own: 1637 cards
 
-- Path of Ancestry: `When that mana is spent to cast a creature spell that shares a creature type with your com`
 - Arcane Denial: `draw up to two cards`
 - Idol of Oblivion: `you created a token this turn`
 - Mirkwood Bats: `you create or sacrifice a token`
@@ -10902,18 +5898,13 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Harmonic Prodigy: `a Shaman or another Wizard you control`
 - Incubation Druid: `If ~ has a +1/+1 counter on it, add three mana of that type instead.`
 - Whip of Erebos: `if it would leave the battlefield, exile it instead of putting it anywhere else`
-- Spelunking: `if you put a Cave onto the battlefield this way`
 - Forbidden Orchard: `you tap ~ for mana`
-- Kaya's Ghostform: `enchanted permanent dies or is put into exile`
-- Inkshield: `you this turn. For each 1 damage prevented this way, create a 2/1 white and black Inkling `
 - Forsaken Monument: `you tap a permanent for {C}`
 - Padeem, Consul of Innovation: `you control the artifact with the greatest mana value or tied for the greatest mana value`
-- Scrap Trawler: `~ dies or another artifact you control is put into a graveyard from the battlefield`
-- Emeria, the Sky Ruin: `you control seven or more Plains`
 - Agadeem's Awakening // Agadeem, the Undercrypt: `return from your graveyard to the battlefield any number of target creature cards that eac`
 - Coat of Arms: `Each creature gets +1/+1 for each other creature on the battlefield that shares at least o`
+- Chain of Vapor: `that permanent's controller may sacrifice a land of their choice`
 - Kodama of the East Tree: `it wasn't put onto the battlefield with this ability`
-- Decimate: `destroy target artifact, target creature, target enchantment, and target land`
 - Apex Devastator: `Cascade, cascade, cascade, cascade`
 - Spellskite: `change a target of target spell or ability to ~`
 - Witch's Clinic: `target commander gains lifelink until end of turn`
@@ -10921,40 +5912,34 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Charismatic Conqueror: `they may tap that permanent`
 - Shalai, Voice of Plenty: `You, planeswalkers you control, and other creatures you control have hexproof.`
 - Haven of the Spirit Dragon: `return target Dragon creature card or Ugin planeswalker card from your graveyard to your h`
-- Nezahal, Primal Tide: `Discard three cards`
 - Lethal Scheme: `each creature that convoked ~ connives`
-- Twinflame: `~ costs {2}{R} more to cast for each target beyond the first`
-- Liberator, Urza's Battlethopter: `subtype colorless`
-- Scourge of the Throne: `Dethrone`
-- Duelist's Heritage: `have target attacking creature gain double strike until end of turn`
+- Twinflame: `, except it has haste`
+- Liberator, Urza's Battlethopter: `You may cast colorless spells and artifact spells as though they had flash.`
+- Scourge of the Throne: `it's attacking the player with the most life or tied for most life`
 - Wandering Archaic // Explore the Vastlands: `they may pay {2}`
 - Finale of Revelation: `draw X cards, untap up to five lands`
+- Wave Goodbye: `return each creature without a +1/+1 counter on it to its owner's hand`
 - Comet Storm: `choose another target for each time ~ was kicked`
-- Arid Archway: `if another Desert was returned this way, surveil 1`
+- Dark Deal: `draws that many cards minus one`
 - Elixir of Immortality: `shuffle ~ and your graveyard into their owner's library`
-- Stonecoil Serpent: `Reach, trample, protection from multicolored`
 - Heliod's Intervention: `target player gains twice X life`
 - Hydroid Krasis: `you gain half X life`
-- Valakut Exploration: `there are cards exiled with ~`
+- Valakut Exploration: `put them into their owner's graveyard`
+- Kozilek, the Great Distortion: `Discard a card with mana value X`
 - Maelstrom Wanderer: `Cascade, cascade`
 - Eldrazi Conscription: `has trample and annihilator 2`
 - Desynchronization: `return each nonland permanent that's not historic to its owner's hand`
+- Sting, the Glinting Dagger: `a blocking or blocked by a Goblin or Orc creature`
 - Urza's Ruinous Blast: `exile all nonland permanents that aren't legendary`
+- Maddening Cacophony: `each opponent mills half their library, rounded up`
 - Death Baron: `Skeletons you control and other Zombies you control get +1/+1 and have deathtouch.`
 - Illusionist's Bracers: `an ability of equipped creature is activated`
-- Twenty-Toed Toad: `you win the game if there are twenty or more counters on it or you have twenty or more car`
-- Oversold Cemetery: `you have four or more creature cards in your graveyard`
-- Allosaurus Shepherd: `each Elf creature you control has base power and toughness 5/5 and`
-- Massacre Girl, Known Killer: `its toughness was less than 1`
 - Druid Class: `target land you control becomes a creature with haste and «0»`
 - Ardenn, Intrepid Archaeologist: `target permanent or player`
-- Leyline of the Guildpact: `Each nonland permanent you control is all colors.`
 - Hoarding Broodlord: `Spells you cast from exile have convoke.`
 - Firemane Commando: `another player attacks with two or more creatures`
 - Call Forth the Tempest: `cascade, cascade`
 - Jarad, Golgari Lich Lord: `a Swamp and a Forest`
-- Korvold, Fae-Cursed King: `sacrifice another permanent`
-- Tezzeret the Seeker: `artifacts you control`
 - Battle Angels of Tyr: `Flying, myriad`
 - Timely Ward: `it targets a commander`
 - Song of the Dryads: `is a colorless Forest land`
@@ -10966,27 +5951,26 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Nasty End: `the sacrificed creature was legendary`
 - The Council of Four: `a player draws their second card during their turn`
 - Emeria Shepherd: `return that nonland permanent card to the battlefield`
+- Sakashima the Impostor: `return ¤ to its owner's hand at the beginning of the next end step`
+- Thunderfoot Baloth: `other creatures you control get +2/+2 and has trample`
 - Akiri, Fearless Voyager: `you attack a player with one or more equipped creatures`
+- Serra's Emissary: `You and creatures you control have protection from the chosen card type.`
 - Brudiclad, Telchor Engineer: `a token you control`
 - Font of Mythos: `that player draws two additional cards`
 - Drown in Dreams: `target player mills twice X cards`
-- Lier, Disciple of the Drowned: `Spells can't be countered.`
 - Forge of Heroes: `choose target commander that entered this turn`
 - Sphinx of the Second Sun: `there is an additional beginning phase after this phase`
 - Giggling Skitterspike: `blocks, or becomes the target of a spell, it`
 - Y'shtola, Night's Blessed: `a player lost 4 or more life this turn`
-- Lignify: `is a Treefolk with base power and toughness 0/4 and loses all abilities`
+- Professor Onyx: `each opponent sacrifices a creature with the greatest power among creatures that player co`
 - Animist's Awakening: `untap those lands`
-- Crimson Wisps: `red and gains haste`
 - Alandra, Sky Dreamer: `~ and Drakes you control each get +X/+X until end of turn`
 - The Chain Veil: `you didn't activate a loyalty ability of a planeswalker this turn`
 - Blade of the Bloodchief: `equipped creature is a Vampire`
 - Wand of Wonder: `each opponent exiles cards from the top of their library until they exile an instant or so`
-- Wrenn and Seven: `put all land cards revealed this way into your hand and the rest into your graveyard`
+- Wrenn and Seven: `put any number of land cards from your hand onto the battlefield tapped`
 - Witch of the Moors: `you return up to one target creature card from your graveyard to your hand`
 - Shadrix Silverquill: `choose two`
-- Pemmin's Aura: `enchanted creature gets +1/-1 or -1/+1 until end of turn`
-- Lair of the Hydra: `If you control two or more other lands, ~ enters tapped.`
 - The Lord of Pain: `another target player`
 - Planar Nexus: `~ is every nonbasic land type.`
 - Kogla and Yidaro: `shuffle ~ into your library from your graveyard`
@@ -10994,8 +5978,9 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Roiling Vortex: `no mana was spent to cast that spell`
 - Emiel the Blessed: `it's a Unicorn`
 - Teferi's Time Twist: `if it enters as a creature, it enters with an additional +1/+1 counter on it`
-- Gandalf the White: `subtype legendary`
+- Gandalf the White: `You may cast legendary spells and artifact spells as though they had flash.`
 - Step Through: `land type wizard`
+- Reckless Handling: `if an artifact card was discarded this way, ~ deals 2 damage to each opponent`
 - Wilhelt, the Rotcleaver: `it didn't have decayed`
 - Genesis Hydra: `put a nonland permanent card with mana value X or less from among them onto the battlefiel`
 - Caesar, Legion's Emperor: `you attack, you may sacrifice another creature. When you do`
@@ -11005,17 +5990,17 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - River of Tears: `you played a land this turn`
 - Zhulodok, Void Gorger: `Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, casca`
 - Beacon of Immortality: `double target player's life total`
+- Magewright's Stone: `untap target creature that has an activated ability with {T} in its cost`
+- Gisa, Glorious Resurrector: `they gain decayed`
 - Finale of Glory: `also create X 4/4 white Angel creature tokens with flying and vigilance`
-- Angel of Destiny: `you`
+- Angel of Destiny: `each player ~ attacked this turn loses the game`
 - Derevi, Empyrial Tactician: `put ~ onto the battlefield from the command zone`
-- Case of the Ransacked Lab: `~ isn't solved and you've cast four or more instant and sorcery spells this turn`
-- Lost Monarch of Ifnir: `Afflict 3`
+- Lost Monarch of Ifnir: `a player was dealt combat damage by a Zombie this turn`
 - Rampaging Yao Guai: `destroy any number of target artifacts and/or enchantments with total mana value X or less`
 - Lifeblood Hydra: `you gain life`
-- Xantcha, Sleeper Agent: `~ enters under the control of an opponent of your choice.`
-- Biophagus: `If this mana is spent to cast a creature spell, that creature enters with an additional +1`
+- Hall of the Bandit Lord: `a creature spell, it gains haste.`
+- Xantcha, Sleeper Agent: `attacks each combat if able and can't attack its owner or planeswalkers its owner controls`
 - Marauding Raptor: `if a Dinosaur is dealt damage this way, ~ gets +2/+0 until end of turn`
-- Yenna, Redtooth Regent: `target enchantment you control that doesn't have the same name as another permanent you co`
 - Lathiel, the Bounteous Dawn: `distribute up to that many +1/+1 counters among any number of other target creatures`
 - Infantry Shield: `has menace and mobilize X, where X is its power`
 - Reaver Titan: `Protection from mana value 3 or less`
@@ -11027,48 +6012,43 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Overmaster: `the next instant or sorcery spell you cast this turn can't be countered`
 - Tenuous Truce: `the beginning of enchanted opponent's end step`
 - Strong Back: `Equip abilities you activate that target enchanted creature cost {3} less to activate.`
-- Skittering Cicada: `subtype colorless`
+- Parhelion II: `create two 4/4 white Angel creature tokens with flying and vigilance that are attacking`
 - Ensnared by the Mara: `they exile cards from the top of their library until they exile a nonland card`
 - Éowyn, Fearless Knight: `legendary creatures you control gain protection from each of that creature's colors until `
 - Jin-Gitaxias // The Great Synthesis: `you have no maximum hand size for as long as you control ~`
 - Soulless Jailer: `Permanent cards in graveyards can't enter the battlefield.`
 - Scurry of Squirrels: `Myriad, myriad`
-- Satoru, the Infiltrator: `~ and/or one or more other nontoken creatures you control enter`
+- Counterbalance: `counter that spell if it has the same mana value as the revealed card`
 - Doubling Cube: `double the amount of each type of unspent mana you have`
 - Jeweled Amulet: `note the type of mana spent to pay this activation cost`
-- Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time: `it gains rebound`
 - Nicol Bolas, Dragon-God: `has all loyalty abilities of all other planeswalkers on the battlefield`
 - Necromantic Selection: `it's a black Zombie in addition to its other colors and types`
 - Lux Artillery: `it gains sunburst`
-- Slicer, Hired Muscle // Slicer, High-Speed Antagonist: `More Than Meets the Eye {2}{R}`
+- Slicer, Hired Muscle // Slicer, High-Speed Antagonist: `untap ~, goad it, and it can't be sacrificed this turn`
 - Master of Cruelties: `~ can only attack alone.`
 - The Book of Exalted Deeds: `You can't lose the game and your opponents can't win the game.`
 - Sower of Discord: `As ~ enters, choose two players.`
 - Victory Chimes: `a player of your choice adds {C}`
-- Nylea, Keen-Eyed: `otherwise, you may put it into your graveyard`
 - Haunting Voyage: `~ was foretold`
 - Rise and Shine: `put four +1/+1 counters on each artifact that became a creature this way`
 - Flourishing Defenses: `a -1/-1 counter is put on a creature`
 - Retether: `only creatures can be enchanted this way`
 - Sanctum of Eternity: `return target commander you own from the battlefield to your hand`
 - Kefka, Dancing Mad: `exile a card at random from each opponent's graveyard`
-- Calix, Guided by Fate: `~ or an enchanted creature you control deals combat damage to a player`
 - Ghyrson Starn, Kelermorph: `another source you control deals exactly 1 damage to a permanent or player`
 - Bello, Bard of the Brambles: `a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and`
 - Garruk, Cursed Huntsman: `put a loyalty counter on each ~ you control`
-- The Master, Multiplied: `subtype time`
+- The Master, Multiplied: `The "legend rule" doesn't apply to creature tokens you control.`
+- Echoing Assault: `choose target nontoken creature that's attacking that player`
 - Determined Iteration: `the token created this way gains haste`
 - Yes Man, Personal Securitron: `when they do`
 - Preston, the Vanisher: `it wasn't cast`
 - Bladewing the Risen: `return target Dragon permanent card from your graveyard to the battlefield`
 - Fear of Sleep Paralysis: `Stun counters can't be removed from permanents your opponents control.`
-- Depthshaker Titan: `any number of target noncreature artifacts you control become 3/3 artifact creatures`
+- Astarion's Thirst: `put X +1/+1 counters on a commander creature you control`
 - Svyelun of Sea and Sky: `you control at least two other Merfolk`
-- The Sound of Drums: `is goaded`
 - Vohar, Vodalian Desecrator: `if you discarded an instant or sorcery card this way, each opponent loses 1 life`
-- Illusionist's Gambit: `cast ~ only during the declare blockers step on an opponent's turn`
 - Hunting Velociraptor: `Dinosaur spells you cast have prowl {2}{R}.`
-- Druid's Deliverance: `you this turn. Populate`
 - Reins of Power: `untap all creatures you control and all creatures target opponent controls`
 - Hideous Taskmaster: `they gain trample, haste, and annihilator 1 until end of turn`
 - Hakbal of the Surging Soul: `each Merfolk creature you control explores`
@@ -11076,96 +6056,93 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Heartwood Storyteller: `each of that player's opponents may draw a card`
 - Bronzebeak Foragers: `put target card with mana value X exiled with ~ into its owner's graveyard`
 - Dancer's Chakrams: `Other commanders you control get +2/+2 and have lifelink.`
-- Inquisitor's Flail: `If equipped creature would deal combat damage, it deals double that damage instead.`
-- The Irencrag: `~ become a legendary Equipment artifact named Everflame, Heroes' Legacy`
+- Inquisitor's Flail: `If another creature would deal combat damage to equipped creature, it deals double that da`
 - Dance with Calamity: `as many times as you choose, you may exile the top card of your library`
 - Hushbringer: `Creatures entering or dying don't cause abilities to trigger.`
 - Scion of Draco: `has vigilance if it's white, hexproof if it's blue, lifelink if it's black, first strike i`
-- Sludge Monster: `Non-Horror creatures with slime counters on them lose all abilities and have base power an`
-- Shoot the Sheriff: `destroy target non-outlaw creature`
 - Shay Cormac: `permanents your opponents control lose hexproof, indestructible, protection, shroud, and w`
 - Turnabout: `artifact, creature, or land`
-- Dress Down: `loses all abilities`
+- Murmuration: `create X 1/2 blue Bird creature token with flying named Storm Crow`
 - Solar Array: `that spell gains sunburst`
 - Blast-Furnace Hellkite: `Artifact offering`
 - Zhur-Taa Druid: `you tap ~ for mana`
-- Sorin Markov: `target opponent's life total becomes 10`
+- Realmbreaker, the Invasion Tree: `what become is of`
 - Verity Circle: `it isn't being declared as an attacker`
-- Luxior, Giada's Gift: `for each counter on it`
-- Goblin Ringleader: `put all Goblin cards revealed this way into your hand and the rest on the bottom of your l`
-- Tato Farmer: `get two rad counters`
+- Luxior, Giada's Gift: `isn't a planeswalker and is a creature in addition to its other types`
+- Tato Farmer: `put target land card in a graveyard that was milled this turn onto the battlefield tapped `
 - Ob Nixilis Reignited: `target opponent gets an emblem with «0»`
 - Shadowgrange Archfiend: `you gain life equal to the greatest power among creatures sacrificed this way`
 - Elturel Survivors: `Trample, myriad`
 - Descendants' Fury: `sacrifice one of them`
-- Mage Slayer: `the player or planeswalker it's attacking`
 - The Deck of Many Things: `roll a d20 and subtract the number of cards in your hand`
 - Purphoros, Bronze-Blooded: `put a red creature card or an artifact creature card from your hand onto the battlefield`
 - Thran Portal: `~ is the chosen type in addition to its other types.`
-- Mindslaver: `you control target player during that player's next turn`
 - Calamity of the Titans: `as an additional cost to cast ~, reveal a colorless creature card from your hand`
 - Phyrexian Censor: `Non-Phyrexian creatures enter tapped.`
 - Nerd Rage: `You have no maximum hand size" and "Whenever ~ attacks, if you have ten or more cards in h`
-- Glowing One: `they get four rad counters`
-- Wojek Investigator: `investigate once for each opponent who has more cards in hand than you`
+- Glowing One: `a player mills a nonland card`
+- Hunted Horror: `create two 3/3 green Centaur creature tokens with protection from black`
 - Flash Photography: `it targets a permanent you control`
 - Olórin's Searing Light: `each opponent exiles a creature with the greatest power among creatures that player contro`
 - Displaced Dinosaurs: `As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition`
 - Angelic Skirmisher: `choose first strike, vigilance, or lifelink`
 - Octomancer: `Gift an Octopus`
+- Rose, Cutthroat Raider: `end of combat on your turn`
+- Death Kiss: `double its power until end of turn`
 - Flood of Tears: `if you return four or more nontoken permanents you control this way, you may put a permane`
-- Component Pouch: `Add two mana of different colors.`
+- Component Pouch: `1—9 | Put a component counter on ~.`
 - Wand of Orcus: `it and Zombies you control gain deathtouch until end of turn`
 - Goblin Lackey: `put a Goblin permanent card from your hand onto the battlefield`
 - Dream Devourer: `Each nonland card in your hand without foretell has foretell. Its foretell cost is equal t`
 - Faerie Artisans: `exile all other tokens created with ~`
 - Amoeboid Changeling: `target creature loses all creature types until end of turn`
 - Cloud's Limit Break: `destroy any number of target tapped creatures with different controllers`
-- Marchesa, the Black Rose: `Dethrone`
+- Terisian Mindbreaker: `each opponent mills half their library, rounded up`
 - Mission Briefing: `choose an instant or sorcery card in your graveyard`
 - Treasure Chest: `1 | Trapped! — You lose 3 life.`
 - Knight of the Ebon Legion: `a player lost 4 or more life this turn`
-- Abomination of Llanowar: `*`
+- Flamerush Rider: `exile the token at end of combat`
+- Summon: Esper Valigarmanda: `exile an instant or sorcery card from each graveyard`
 - Elspeth Tirel: `destroy all other permanents except for lands and tokens`
 - Astor, Bearer of Blades: `has equip {1}`
 - Zara, Renegade Recruiter: `look at defending player's hand`
 - Tinybones, Trinket Thief: `each opponent with no cards in hand loses 10 life`
-- Pendant of Prosperity: `~ enters under the control of an opponent of your choice.`
+- Pendant of Prosperity: `~'s owner draws a card`
 - Evercoat Ursine: `Hideaway 3, hideaway 3`
 - Everlasting Torment: `All damage is dealt as though its source had wither.`
 - Lightning Runner: `pay eight {E}`
 - Gideon's Sacrifice: `a creature or planeswalker you control`
 - Verdant Command: `counter target loyalty ability of a planeswalker`
 - Reverse the Polarity: `counter all other spells`
-- Trespasser's Curse: `a creature enchanted player controls enters`
 - Sauron, Lord of the Rings: `amass Orcs 5, mill five cards`
 - Storm of Souls: `each of them is a 1/1 Spirit with flying in addition to its other types`
 - Instill Energy: `can attack as though it had haste`
 - Arcane Heist: `that spell would be put into their graveyard`
 - Robe of the Archmagi: `Equip Shaman, Warlock, or Wizard {1}`
 - Bigger on the Inside: `target player adds two mana of any one color`
-- Curse of the Restless Dead: `a land enchanted player controls enters`
 - Ashling, the Limitless: `Elemental permanent spells you cast from your hand gain evoke {4} as you cast them.`
 - King Darien XLVIII: `put a +1/+1 counter on King Darien`
 - Into the Time Vortex: ``
 - Bounty Board: `each of its controller's opponents draws a card`
-- Fblthp, Lost on the Range: `The top card of your library has plot. The plot cost is equal to its mana cost.`
 - Star Athlete: `sacrifice it`
-- Telepathy: `Your opponents play with their hands revealed.`
 - Nicol Bolas, the Ravager // Nicol Bolas, the Arisen: `exile all but the bottom card of target player's library`
-- Oft-Nabbed Goat: `only your opponents may activate this ability and only as a sorcery`
+- Oft-Nabbed Goat: `its owner draws that many cards and each other player loses that much life`
 - Terminus: `put all creatures on the bottom of their owners' libraries`
+- The Master, Transcendent: `put target creature card in a graveyard that was milled this turn onto the battlefield und`
 - Braids, Conjurer Adept: `that player put an artifact, creature, or land card from their hand onto the battlefield`
 - Aetherflux Conduit: `{T}, Pay fifty {E}`
 - Orvar, the All-Form: `it targets one or more other permanents you control`
 - Greymond, Avacyn's Stalwart: `As ~ enters, choose two abilities from among first strike, vigilance, and lifelink.`
 - Sword of the Paruns: `equipped creature is tapped`
+- Clackbridge Troll: `sacrifice a creature of their choice`
 - Throes of Chaos: ``
 - Wash Out: `return all permanents of the color of your choice to their owners' hands`
-- Jace, the Perfected Mind: `otherwise`
+- Jace, the Perfected Mind: `target player mills three times X cards`
+- Sanctum of All: `search your library and/or graveyard for a Shrine card and put it onto the battlefield`
+- Ironwill Forger: `target nonlegendary creature you control gains myriad until end of turn`
 - Street Wraith: `Cycling—Pay 2 life.`
-- Zoyowa's Justice: `that player discovers X`
-- Cosima, God of the Voyage // The Omenkeel: `~ is exiled`
+- Narset, Enlightened Exile: `exile target noncreature, nonland card with mana value less than ~'s power from a graveyar`
+- Grimoire of the Dead: `they're black Zombies in addition to their other colors and types`
 - Tomb Tyrant: `there are at least three Zombie creature cards in your graveyard`
 - Tale of Katara and Toph: `~ becomes tapped for the first time during each of your turns`
 - Aberrant Return: `each of them enters with an additional -1/-1 counter on it`
@@ -11173,80 +6150,78 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Abstruse Archaic: `target activated or triggered ability you control from a colorless source`
 - Font of Agonies: `you pay life`
 - Roar of Resistance: `creatures attacking your opponents and/or planeswalkers they control get +2/+0 until end o`
-- Gornog, the Red Reaper: `Cowards can't block Warriors.`
+- Gornog, the Red Reaper: `target creature that player controls`
 - Fateful Absence: `its controller investigates`
 - Sarkhan the Masterless: `each Dragon you control deals 1 damage to that creature`
 - Battlemage's Bracers: `an ability of equipped creature is activated`
+- Enhanced Surveillance: `You may look at an additional two cards each time you surveil.`
 - Staff of Eden, Vault's Key: `put target legendary permanent card not named ~ from a graveyard onto the battlefield unde`
-- Carth the Lion: `~ enters or a planeswalker you control dies`
+- Carth the Lion: `Planeswalkers' loyalty abilities you activate cost an additional [+1] to activate.`
 - Feather, the Redeemed: `exile that card instead of putting it into your graveyard as it resolves`
 - The Master of Keys: `put X +1/+1 counters on it and mill twice X cards`
 - Oblivion Stone: `destroy each nonland permanent without a fate counter on it`
-- Curator's Ward: `enchanted permanent leaves the battlefield`
+- Curator's Ward: `it was historic`
 - Dreadhound: `a creature dies or a creature card is put into a graveyard from a library`
 - Vexing Shusher: `target spell can't be countered`
-- Commodore Guff: `you draw X cards and ~ deals X damage to each opponent`
 - Shelob, Dread Weaver: `{2}{B}, Put a creature card exiled with ~ into its owner's graveyard`
 - Erdwal Illuminator: `you investigate for the first time each turn`
+- Cultist of the Absolute: `Commander creatures you own get +3/+3 and have flying, deathtouch, "Ward—Pay 3 life," and `
 - Campfire: `put all commanders you own from the command zone and from your graveyard into your hand`
 - Urza, Lord Protector: `if you both own and control ~ and an artifact named The Mightstone and Weakstone, exile th`
 - Auntie Ool, Cursewretch: `Ward—Blight 2.`
-- On Serra's Wings: `is legendary, gets +1/+1, and has flying, vigilance, and lifelink`
 - Mindblade Render: `your opponents are dealt combat damage`
 - Siren's Ruse: `if a Pirate was exiled this way`
-- Tenza, Godo's Maul: `gets +1/+1. As long as it's legendary, it gets an additional +2/+2. As long as it's red, i`
+- Wall of Stolen Identity: `tap the copied creature and it doesn't untap during its controller's untap step for as lon`
+- Security Bypass: `a attacking alone creature`
+- Tenza, Godo's Maul: `gets +1/+1. As long as it's legendary, it gets +2/+2. As long as it's red, it has trample`
 - Monastery Siege: `you or a permanent you control`
 - Havengul Lich: `target creature card in a graveyard this turn`
 - Counterflux: `counter each spell you don't control`
 - Pontiff of Blight: `has extort`
 - Mighty Servant of Leuk-o: `it was crewed by exactly two creatures`
-- Vihaan, Goldwaker: `Other outlaws you control have vigilance and haste.`
 - Sewer Nemesis: `*`
 - Katilda, Dawnhart Martyr // Katilda's Rising Dawn: `*`
+- Jace, Multiverse Architect: `they may pay {2}`
 - Quicken: `the next sorcery spell you cast this turn can be cast as though it had flash`
 - Tyvar the Bellicose: `a mana ability of ~ resolves`
 - Altar of the Pantheon: `Your devotion to each color and each combination of colors is increased by one.`
 - River Song's Diary: `exile it instead of putting it into a graveyard as it resolves`
-- Strong, the Brutish Thespian: `you get three rad counters`
+- Strong, the Brutish Thespian: `You gain life rather than lose life from radiation.`
 - Firkraag, Cunning Instigator: `one or more Dragons you control attack an opponent`
 - Mass of Mysteries: `another target Elemental you control gains myriad until end of turn`
-- Tor Wauki the Younger: `If another source you control would deal noncombat damage to a permanent or player, it dea`
+- Temporal Extortion: `pay half your life, rounded up`
 - Kotori, Pilot Prodigy: `has crew 2`
 - Valki, God of Lies // Tibalt, Cosmic Impostor: `for each opponent, exile a creature card they revealed this way until ~ leaves the battlef`
 - Trickbind: `if a permanent's ability is countered this way, activated abilities of that permanent can'`
 - See the Truth: `put each of those cards into your hand`
 - Inferno of the Star Mounts: `when its power becomes 20 this way, it deals 20 damage to any target`
 - Watchful Radstag: `~ evolves`
-- Lost in the Maze: `put a stun counter on each of those creatures you don't control`
 - Carnivorous Canopy: `if that permanent's mana value was 3 or less, proliferate`
 - Sojourner's Companion: `Artifact landcycling {2}`
 - Undead Alchemist: `If a Zombie you control would deal combat damage to a player, instead that player mills th`
 - Steal Enchantment: `You control enchanted enchantment.`
-- The Enigma Jewel // Locus of Enlightenment: `Craft with four or more nonlands with activated abilities {8}{U}`
 - Niv-Mizzet, Ghost Counsel: `pay that much life`
 - Edge of Autumn: `cycling—Sacrifice a land`
 - Abyssal Persecutor: `You can't win the game and your opponents can't lose the game.`
 - Asmodeus the Archfiend: `If you would draw a card, exile the top card of your library face down instead.`
+- Ribtruss Roaster: `they have «0»`
 - Celestial Mantle: `double its controller's life total`
 - Crystalline Giant: `choose a kind of counter at random that ~ doesn't have on it from among flying, first stri`
 - Vedalken Aethermage: `land type wizard`
 - Zariel, Archduke of Avernus: `the end of the first combat phase on your turn`
-- Raff Capashen, Ship's Mage: `subtype historic`
 - The Peregrine Dynamo: `target activated or triggered ability you control from another legendary source that's not`
 - Molecule Man: `Nonland cards in your hand have miracle {0}.`
 - Drana, the Last Bloodchief: `defending player chooses a nonlegendary creature card in your graveyard`
 - Tranquil Frillback: `When ~ enters, you may pay {G} up to three times. When you pay this cost one or more times`
+- Elvish Guidance: `{G} for each Elf on the battlefield`
 - Koll, the Forgemaster: `it was enchanted or equipped`
 - Ochre Jelly: `the token enters with half that many +1/+1 counters on it, rounded down`
 - Ballad of the Black Flag: `put a historic card from among them into your hand`
-- Fallaji Wayfarer: `~ is all colors. This ability doesn't affect its color identity.`
+- Sanctum of Shattered Heights: `a land card or Shrine card`
 - Reaper's Scythe: `put a soul counter on ~ for each player who lost life this turn`
 - Well of Ideas: `the beginning of each other player's draw step`
 - Mishra, Claimed by Gix: `if ~ and a creature named Phyrexian Dragon Engine are attacking`
-- Esoteric Duplicator: `you sacrifice ~ or another artifact`
 - Colfenor's Urn: `three or more cards have been exiled with ~`
-- Starscream, Power Hungry // Starscream, Seeker Leader: `More Than Meets the Eye {2}{B}`
-- Rust Elemental: `sacrifice another artifact`
 - Ironsoul Enforcer: `~ or a commander you control attacks alone`
 - Tomik, Wielder of Law: `that opponent loses 3 life`
 - Mythos of Snapdax: `{B}{R} was spent to cast ~`
@@ -11257,70 +6232,64 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Botanical Brawler: `it's the first time +1/+1 counters have been put on that permanent this turn`
 - Nissa, Vastwood Seer // Nissa, Sage Animist: `they become 6/6 Elemental creatures`
 - Jin Sakai, Ghost of Tsushima: `no other creatures are attacking that player`
+- Irencrag Feat: `you can cast only one more spell this turn`
 - The Blue Spirit: `You may cast the first creature spell you cast each turn as though it had flash.`
-- Sigarda's Summons: `have flying`
 - Kaalia, Zenith Seeker: `put an Angel card, a Demon card, and/or a Dragon card from among them into your hand`
 - Nicol Bolas, Planeswalker: `sacrifices seven permanents of their choice`
 - Emergent Woodwurm: `put a permanent card with mana value X or less from among them onto the battlefield`
-- Nissa, Steward of Elements: `if it's a land card or a creature card with mana value less than or equal to the number of`
 - Salvation Colossus: `Unearth—Pay eight {E}.`
-- The Ninth Doctor: `subtype time`
-- Liliana's Talent: `Enchanted planeswalker has "[−8]: Put all creature cards from all graveyards onto the batt`
+- The Ninth Doctor: `~ becomes untapped during your untap step`
 - Samut, Vizier of Naktamun: `that creature entered this turn`
 - Fumiko the Lowblood: `has bushido X, where X is the number of attacking creatures`
 - Multiclass Baldric: `has lifelink if you control a Cleric, deathtouch if you control a Rogue, haste if you cont`
 - Barbara Wright: `has read ahead`
+- Dragon's Fire: `as an additional cost to cast ~, you may reveal a Dragon card from your hand or choose a D`
 - Sigurd, Jarl of Ravensthorpe: `put a lore counter on target Saga you control or remove one from it`
-- Linvala, Shield of Sea Gate: `you have a full party`
-- Endless Detour: `the owner of target spell, nonland permanent, or card in a graveyard puts it on their choi`
-- Doorkeeper Thrull: `Artifacts and creatures entering don't cause abilities to trigger.`
+- Linvala, Shield of Sea Gate: `choose hexproof or indestructible`
+- Colossus of Akros: `has trample and can attack as though it didn't have defender`
 - Creeping Renaissance: `choose a permanent type`
 - Aeve, Progenitor Ooze: `~ isn't legendary if it's a token.`
 - Protection Racket: `repeat the following process for each opponent in turn order`
 - Roshan, Hidden Magister: `Other creatures you control are Assassins in addition to their other types. The same is tr`
-- Demonlord Belzenlok: `if the card's mana value is 4 or greater, repeat this process`
+- Witch-king, Bringer of Ruin: `defending player sacrifices a creature with the least power among creatures they control`
 - Cyclone Summoner: `return all permanents to their owners' hands except for Giants, Wizards, and lands`
 - Ayara's Oathsworn: `if it has exactly four +1/+1 counters on it, search your library for a card, put it into y`
 - Cacophony Unleashed: `a legendary 6/6 Nightmare God creature with menace and deathtouch`
-- Altar of the Wretched // Wretched Bonemass: `Craft with one or more creatures {2}{B}{B}`
+- Altar of the Wretched // Wretched Bonemass: `*`
 - Quicksilver Elemental: `~ gains all activated abilities of target creature until end of turn`
-- Mandate of Peace: `cast ~ only during combat`
+- Kethis, the Hidden Hand: `card type legendary`
+- Mandate of Peace: `Your opponents can't cast spells this turn.`
 - Deeproot Historian: `Merfolk and Druid cards in your graveyard have retrace.`
 - Urdnan, Dromoka Warrior: `that creature has two or more +1/+1 counters on it`
 - Kaito, Dancing Shadow: `return one of them to its owner's hand`
 - Lightfoot Rogue: `1—9 | ~ gains deathtouch until end of turn.`
 - Widespread Brutality: `the Army you amassed`
-- Birth of the Imperium: `for each opponent you have`
+- Birth of the Imperium: `draw two cards for each opponent who controls fewer creatures than you`
 - Body Launderer: `return another target non-Rogue creature card with equal or lesser power from your graveya`
 - Godsend: `equipped creature blocks or becomes blocked by one or more creatures`
+- Demonic Embrace: `Pay 3 life and discarding a card`
 - Intellect Devourer: `each opponent exiles a card from their hand until ~ leaves the battlefield`
 - Icebreaker Kraken: `artifacts and creatures target opponent controls don't untap during that player's next unt`
 - Saffi Eriksdotter: `when target creature is put into your graveyard this turn, return that card to the battlef`
 - Desert Warfare: `you sacrifice a Desert and whenever a Desert card is put into your graveyard from your han`
-- Incinerator of the Guilty: `collect evidence X`
-- Curse of Clinging Webs: `a nontoken creature enchanted player controls dies`
+- Lord Xander, the Collector: `target opponent discards half the cards in their hand, rounded down`
 - Polygoyf: `*`
 - Obeka, Brute Chronologist: `the player whose turn it is may end the turn`
-- Narset Transcendent: `if it's a noncreature, nonland card, you may reveal it`
 - The Red Terror: `a red source you control deals damage to one or more permanents and/or players`
 - Confusion in the Ranks: `its controller chooses target permanent another player controls that shares a card type wi`
 - Eumidian Wastewaker: `you and defending player each discard a card or sacrifice a permanent`
-- Collective Defiance: `target player discards all the cards in their hand`
 - Ezio Auditore da Firenze: `Assassin spells you cast have freerunning {B}{B}.`
 - Blaster Hulk: `costs less for each {E} you've paid or lost this turn`
-- Razorfield Ripper: `X is the amount of {E} you have`
+- Razorfield Ripper: `Reconfigure—Pay {2} or {E}{E}{E}.`
 - Verdeloth the Ancient: `Saproling creatures and other Treefolk creatures get +1/+1.`
 - Kamiz, Obscura Oculus: `another attacking creature with lesser power`
 - Admiral Brass, Unsinkable: `it has base power and toughness 4/4`
+- Open into Wonder: `those creatures`
 - Thrilling Encore: `put onto the battlefield under your control all creature cards in all graveyards that were`
-- Ratchet, Field Medic // Ratchet, Rescue Racer: `More Than Meets the Eye {1}{W}`
 - Curse of Hospitality: `Creatures attacking enchanted player have trample.`
-- Outlaws' Merriment: `choose one at random`
 - Plague Reaver: `sacrifice each other creature you control`
-- Hunter's Blowgun: `has deathtouch during your turn. Otherwise, it has reach`
 - Conclave Sledge-Captain: `Backup 1, backup 1, backup 1`
 - Teferi's Talent: `Enchanted planeswalker has "[−12]: You get an emblem with 'You may activate loyalty abilit`
-- Hellspur Posse Boss: `Other outlaws you control have haste.`
 - Gleeful Demolition: `if you controlled that artifact, create three 1/1 red Phyrexian Goblin creature tokens`
 - Yidaro, Wandering Monster: `shuffle it into your library from your graveyard`
 - Moldgraf Monstrosity: `return two creature cards at random from your graveyard to the battlefield`
@@ -11335,51 +6304,51 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Flamekin Herald: `card type commander`
 - Yuna's Whistle: `when you reveal a creature card this way, put X +1/+1 counters on target creature you cont`
 - Hidetsugu and Kairi: `card type or`
-- Drowner of Hope: `they have «0»`
-- Leadership Vacuum: `target player returns each commander they control from the battlefield to the command zone`
+- Drowner of Hope: `an Eldrazi Scion`
+- Pirated Copy: `~ or another creature with the same name deals combat damage to a player`
 - Confounding Conundrum: `that player had another land enter the battlefield under their control this turn`
 - Belbe, Corrupted Observer: `the active player adds {C}{C} for each of your opponents who lost life this turn`
 - Adarkar Valkyrie: `when target creature other than ~ dies this turn, return that card to the battlefield unde`
 - Colonel Autumn: `has exploit`
 - Yurlok of Scorch Thrash: `A player losing unspent mana causes that player to lose that much life.`
-- Luxurious Locomotive: `for each creature that crewed it this turn`
-- Wake the Dead: `cast ~ only during combat on an opponent's turn`
+- Mowu, Loyal Companion: `~`
+- Wake the Dead: `sacrifice those creatures`
 - Weathered Runestone: `Nonland permanent cards in graveyards and libraries can't enter the battlefield.`
 - Frenzied Saddlebrute: `All creatures can attack your opponents and planeswalkers your opponents control as though`
-- Basri's Lieutenant: `Vigilance, protection from multicolored`
-- Essence Sliver: `its controller gains that much life`
-- Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant: `More Than Meets the Eye {3}{B}`
-- Worst Fears: `you control target player during that player's next turn`
-- Detention Sphere: `exile target nonland permanent not named ~ and all other permanents with the same name as `
+- Witherbloom Command: `you return a land card from your graveyard to your hand`
+- Angelic Aberration: `sacrifice any number of creatures each with base power or toughness 1 or less`
+- Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant: `target opponent loses life equal to the life that player lost this turn`
+- Venerable Warsinger: `an amount in a target`
 - Zimone's Hypothesis: `choose odd or even`
 - Mila, Crafty Companion // Lukka, Wayward Bonder: `an opponent attacks one or more planeswalkers you control`
 - Demonic Covenant: `if two cards that share all their card types were milled this way, sacrifice ~`
-- Angel's Trumpet: `tap all untapped creatures that player controls that didn't attack this turn`
 - Ratonhnhaké꞉ton: `~ hasn't dealt damage yet`
 - O-Kagachi, Vengeful Kami: `that player attacked you during their last turn`
+- Broodlord: `distribute X +1/+1 counters among any number of other target creatures you control`
 - Pull from Eternity: `put target face-up exiled card into its owner's graveyard`
 - This Is How It Ends: `they lose 5 life, or they shuffle another creature they own into their library`
 - Quintorius, Loremaster: `that spell would be put into a graveyard`
-- Overwhelming Splendor: `Creatures enchanted player controls lose all abilities and have base power and toughness 1`
-- Silverfur Partisan: `a Wolf or Werewolf you control becomes the target of an instant or sorcery spell`
+- Overwhelming Splendor: `Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities.`
 - Gideon Blackblade: `During your turn, ~ is a 4/4 Human Soldier creature with indestructible that's still a pla`
 - Master of the Wild Hunt: `each Wolf tapped this way`
 - Prismari Pianist: `that spell's mana value is 5 or greater`
+- Yuan-Ti Malison: `it's attacking alone`
 - Barrin, Tolarian Archmage: `a permanent was put into your hand from the battlefield this turn`
 - Azra Oddsmaker: `a creature`
 - Capricopian: `reselect which player ~ is attacking`
 - Adrestia: `an Assassin crewed it this turn`
+- Desecration Demon: `sacrifice a creature of their choice`
 - Anje Falkenrath: `it has madness`
 - Ancient Stirrings: `put a colorless card from among them into your hand`
 - Aethertide Whale: `you get six {E}`
 - Gigantoplasm: `~ has base power and toughness X/X`
 - Errant, Street Artist: `target spell you control that wasn't cast`
+- Rune of Might: `Equipped creature gets +1/+1 and has trample.`
 - Gatewatch Beacon: `~ has loyalty counters on it`
 - Hunting Wilds: `untap all Forests put onto the battlefield this way`
 - Zilortha, Strength Incarnate: `Lethal damage dealt to creatures you control is determined by their power rather than thei`
 - The Temporal Anchor: `scrying`
 - Mists of Lórien: `return target nonland permanent and each other nonland permanent with the same mana value `
-- Market Gnome: `you're activating a craft ability`
 - Curse of Exhaustion: `Enchanted player can't cast more than one spell each turn.`
 - Summary Dismissal: `exile all other spells and counter all abilities`
 - Curie, Emergent Intelligence: `draw cards equal to its base power`
@@ -11390,35 +6359,32 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Quakebringer: `this ability triggers only if ~ is on the battlefield or if ~ is in your graveyard`
 - Loamcrafter Faun: `discard one or more land cards`
 - Unseal the Necropolis: `you return up to two creature cards from your graveyard to your hand`
+- Incendiary Command: `draws that many cards`
 - Niv-Mizzet Reborn: `Niv-Mizzet enters`
-- Myth Unbound: `Your commander costs {1} less to cast for each time it's been cast from the command zone t`
 - Jason Bright, Glowing Prophet: `its power was different from its base power`
-- Astral Drift: `you cycle ~ or cycle another card`
 - Yidris, Maelstrom Wielder: `as you cast spells from your hand this turn, they gain cascade`
 - Geyadrone Dihada: `Protection from permanents with corruption counters on them`
 - Elder Arthur Maxson: `has training`
 - Fblthp, the Lost: `it entered from your library or was cast from your library`
-- Coalition Victory: `you win the game if you control a land of each basic land type and a creature of each colo`
 - Kothophed, Soul Hoarder: `a permanent owned by another player is put into a graveyard from the battlefield`
 - Starnheim Unleashed: `~ was foretold`
-- Curse of Death's Hold: `Creatures enchanted player controls get -1/-1.`
+- Celeborn the Wise: `~ gets +1/+1 until end of turn for each card looked at while scrying this way`
 - Gríma Wormtongue: `if the sacrificed creature was legendary, amass Orcs 2`
-- Tombstone Stairwell: `card type world`
+- Tombstone Stairwell: `for each creature card in their graveyard`
 - Yuma, Proud Protector: `a Desert card is put into your graveyard from anywhere`
 - Gollum, Scheming Guide: `put them back in any order`
+- Awaken the Erstwhile: `creates that many 2/2 black Zombie creature tokens`
 - Nahiri, the Lithomancer: `create a colorless Equipment artifact token named Stoneforged Blade`
-- Balthor the Defiled: `each player returns all black and all red creature cards from their graveyard to the battl`
-- Optimus Prime, Hero // Optimus Prime, Autobot Leader: `More Than Meets the Eye {2}{U}{R}{W}`
+- Optimus Prime, Hero // Optimus Prime, Autobot Leader: `when that creature deals combat damage to a player this turn, transform ~`
+- Flux: `each player discards any number of cards`
 - Curse of Bounty: `each opponent attacking that player untaps all nonland permanents they control`
 - Reality Acid: `enchanted permanent's controller sacrifices it`
 - Yorvo, Lord of Garenbrig: `if that creature's power is greater than ~'s power, put another +1/+1 counter on ~`
 - ED-E, Lonesome Eyebot: `the number of attacking creatures is greater than the number of quest counters on ~`
-- Calamity Bearer: `If a Giant source you control would deal damage to a permanent or player, it deals double `
 - Gaddock Teeg: `Noncreature spells with mana value 4 or greater can't be cast.`
 - Valduk, Keeper of the Flame: `exile those tokens`
-- Weeping Angel: `~ isn't a creature until end of turn`
 - Swarming Goblins: `1—9 | Create a 1/1 red Goblin creature token.`
-- Eternity Vessel: `~ enters with X charge counters on it, where X is your life total.`
+- Eternity Vessel: `have your life total become the number of charge counters on ~`
 - Junk Jet: `double equipped creature's power until end of turn`
 - Swooping Pteranodon: `target land deals 3 damage to that creature`
 - Clever Conjurer: `untap target permanent not named ~`
@@ -11429,7 +6395,7 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Fire Lord Ozai: `until end of combat, you don't lose this mana as steps end`
 - From Under the Floorboards: `if ~'s madness cost was paid, instead create X of those tokens`
 - Thran Temporal Gateway: `put a historic permanent card from your hand onto the battlefield`
-- Thrasta, Tempest's Roar: `costs less for each other spell cast this turn`
+- Thrasta, Tempest's Roar: `Trample over planeswalkers`
 - Cleopatra, Exiled Pharaoh: `a legendary creature with counters on it dies`
 - Runo Stromkirk // Krothuss, Lord of the Deep: `if a creature card with mana value 6 or greater is revealed this way, transform ~`
 - Nissa, Worldwaker: `those lands become 4/4 Elemental creatures with trample`
@@ -11445,137 +6411,110 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Leather Armor: `Equip {0}. Activate only once each turn.`
 - Taigam, Ojutai Master: `Instant, sorcery, and Dragon spells you control can't be countered.`
 - Gaea's Touch: `put a basic Forest card from your hand onto the battlefield`
-- We Ride at Dawn: `your commander attacks`
 - Weatherlight Compleated: `if it doesn't, scry 1`
 - Mishra's Command: `they may discard up to X cards`
+- Sentinel Tower: `an instant or sorcery spell is cast during your turn`
 - Saheeli, the Gifted: `the next spell you cast this turn has affinity for artifacts`
 - Unstable Molecule Suit: `target commander you control`
-- Missy: `subtype time`
-- Eivor, Wolf-Kissed: `put a Saga card and/or a land card from among them onto the battlefield`
-- The Apprentice's Folly: `target nontoken creature you control that doesn't have the same name as a token you contro`
+- Missy: `return it to the battlefield under your control face down and tapped`
 - Breakthrough: `choose X cards in your hand`
+- Protector of the Wastes: `target relation`
 - Experimental Lab // Staff Room: `turn that creature face up or put a +1/+1 counter on it`
 - Graywater's Fixer: `Each outlaw creature card in your graveyard has encore {X}, where X is its mana value.`
 - Szarekh, the Silent King: `put an artifact creature card or Vehicle card from among the cards milled this way into yo`
-- Throatseeker: `Unblocked attacking Ninjas you control have lifelink.`
-- Ajani Goldmane: `create a white Avatar creature token`
 - Draco: `this cost is reduced by {2} for each basic land type among lands you control`
-- Cultivator of Blades: `have other attacking creatures get +X/+X until end of turn`
 - Increasing Confusion: `that player mills twice that many cards`
-- Junktown: `Junk token`
 - Bronze Bombshell: `a player other than ~'s owner controls it`
+- Quest for Pure Flame: `any source you control would deal damage to a permanent or player this turn`
 - Wave of Rats: `it dealt combat damage to a player this turn`
 - Giant Ox: `~ crews Vehicles using its toughness rather than its power.`
-- Fabrication Foundry: `{2}{W}, {T}, Exile one or more other artifacts you control with total mana value X`
+- Curse of Obsession: `that player draws two additional cards`
 - Zameck Guildmage: `this turn, each creature you control enters with an additional +1/+1 counter on it`
 - Volo, Itinerant Scholar: `create Volo's Journal, a legendary colorless Book artifact token with hexproof and «0»`
+- Yosei, the Morning Star: `tap up to five target permanents that player controls`
 - Striding Shotcaller // Run the Play: `those creatures gain flying until end of turn`
-- Rowan's Talent: `Enchanted planeswalker has "[+1]: Up to one target creature gets +2/+0 and gains first str`
 - Zimone and Dina: `repeat this process once`
+- Myrkul, Lord of Bones: `loses all other card types`
 - Tolsimir, Friend to Wolves: `create Voja, Friend to Elves, a legendary 3/3 green and white Wolf creature token`
 - Sarulf, Realm Eater: `remove all of them`
-- Phyrexian Negator: `sacrifice that many permanents`
-- Blinding Fog: `creatures this turn. Creatures you control gain hexproof until end of turn`
 - Discovery // Dispersal: `each opponent returns a nonland permanent they control with the greatest mana value among `
 - Myr Superion: `Spend only mana produced by creatures to cast ~.`
+- Gisa's Favorite Shovel: `if they do, you create a Walker token`
 - Patron of the Moon: `Moonfolk offering`
-- Vial Smasher, Gleeful Grenadier: `another outlaw you control enters`
 - Archnemesis: `you attack enchanted player`
-- Extract a Confession: `as an additional cost to cast ~, you may collect evidence 6`
-- Death Cloud: `discards X cards, sacrifices X creatures of their choice`
+- Courageous Resolve: `up to one target creature you control gains protection from each of your opponents until e`
 - Shang-Chi and the Ten Rings: `put a +1/+1 counter on Shang-Chi`
-- Lovisa Coldeyes: `Each creature that's a Barbarian, a Warrior, or a Berserker gets +2/+2 and has haste.`
-- Archon of the Wild Rose: `Other creatures you control that are enchanted by Auras you control have base power and to`
-- Inversion Behemoth: `switch the power and toughness of each of any number of target creatures until end of turn`
 - Alchemist's Gambit: `during that turn, damage can't be prevented`
-- Curator of Sun's Creation: `you discover`
-- Ajani Unyielding: `put all nonland permanent cards revealed this way into your hand and the rest on the botto`
-- Shield Broker: `put a shield counter on target noncommander creature you don't control`
 - Zephyr Singer: `put a flying counter on each creature that convoked it`
 - Shadowborn Apostle: `{B}, Sacrifice six creatures named ~`
-- Ride Down: `creatures that were blocked by that creature this combat gain trample until end of turn`
-- Iridian Maelstrom: `destroy each creature that isn't all colors`
-- Lilah, Undefeated Slickshot: `exile that spell instead of putting it into your graveyard as it resolves`
 - Chandra, Fire of Kaladesh // Chandra, Roaring Flame: `if ~ has dealt 3 or more damage this turn, exile ~`
 - Cryptic Spires: `As you create your deck, circle two of the colors below.`
 - Kusari-Gama: `equipped creature deals damage to a blocking creature`
 - Mages' Contest: `you and target spell's controller bid life`
-- Sycorax Commander: `each opponent faces a villainous choice — That opponent discards all the cards in their ha`
+- Sycorax Commander: `each opponent faces a villainous choice — That opponent discards their hand`
 - Strict Proctor: `a permanent entering causes a triggered ability to trigger`
 - Grave Scrabbler: `its madness cost was paid`
 - Willie Lumpkin, Postman: `that player may draw a card`
-- Accursed Witch // Infectious Curse: `~`
-- Tolsimir, Midnight's Light: `~ attacked this combat`
-- Axebane Ferox: `Ward—Collect evidence 4.`
-- River Song: `subtype time`
+- Accursed Witch // Infectious Curse: `return it to the battlefield transformed under your control attached to target opponent`
+- Nacatl War-Pride: `~ must be blocked by exactly one creature if able.`
+- Pandemonium: `any target of their choice`
+- River Song: `You draw cards from the bottom of your library rather than the top.`
 - Konda's Banner: `~ can be attached only to a legendary creature.`
 - Triskaidekaphobia: `each player with exactly 13 life loses the game`
 - Leori, Sparktouched Hunter: `choose a planeswalker type`
 - Fang, Roku's Companion: `~ wasn't a Spirit`
 - Goblin Morningstar: `1—9 | Create a 1/1 red Goblin creature token.`
 - Kasmina, Enigma Sage: `has the loyalty abilities of ~`
-- Rhoda, Geist Avenger: `Partner with Timin, Youthful Geist`
+- Rhoda, Geist Avenger: `it isn't being declared as an attacker`
 - Vernal Bloom: `a Forest is tapped for mana`
 - Nightmare Unmaking: `exile each creature with power greater than the number of cards in your hand`
 - Living Laser: `the tokens enter tapped and attacking`
+- Alora, Merry Thief: `return that creature to its owner's hand at the beginning of the next end step`
 - Saheeli's Directive: `card type artifact`
 - Radiant Performer: `choose target spell or ability that targets only a single permanent or player`
 - Cass, Hand of Vengeance: `it was enchanted or equipped`
-- Jolrael, Voice of Zhalfir: `an X/X green and blue Bird creature with flying and haste`
-- Sylvan Messenger: `put all Elf cards revealed this way into your hand and the rest on the bottom of your libr`
-- Zareth San, the Trickster: `an unblocked attacking Rogue you control`
 - Curse of Vengeance: `enchanted player loses the game`
+- Volcanic Offering: `destroy target nonbasic land you don't control and target nonbasic land you don't control`
 - Riftsweeper: `choose target face-up exiled card`
-- Elspeth's Talent: `Enchanted planeswalker has "[+1]: Create three 1/1 white Soldier creature tokens."`
-- Niv-Mizzet, Guildpact: `Flying, hexproof from multicolored`
-- Prowl, Stoic Strategist // Prowl, Pursuit Vehicle: `More Than Meets the Eye {2}{W}`
+- Augmenter Pugilist // Echoing Equation: `the faces of Augmenter Pugilist`
+- Prowl, Stoic Strategist // Prowl, Pursuit Vehicle: `a player plays a card exiled with ~`
 - Storm Cauldron: `Each player may play an additional land during each of their turns.`
 - Tomik, Distinguished Advokist: `Lands on the battlefield and land cards in graveyards can't be the targets of spells or ab`
 - Sabin, Master Monk: `keyword blitz`
-- The Beast, Deathless Prince: `a creature deals combat damage to its owner`
 - Syr Gwyn, Hero of Ashvale: `has equip Knight {0}`
 - Roalesk, Apex Hybrid: `proliferate again`
 - Avacyn's Judgment: `~'s madness cost was paid`
 - Mythos of Brokkos: `if {U}{B} was spent to cast ~, search your library for a card, put that card into your gra`
-- Case of the Trampled Garden: `Solved — Whenever you attack, put a +1/+1 counter on target attacking creature. It gains t`
 - Early Harvest: `target player untaps all basic lands they control`
 - Transforming Flourish: `demonstrate`
 - Grenzo, Dungeon Warden: `put the bottom card of your library into your graveyard`
-- Prowling Geistcatcher: `return each card exiled with it to the battlefield under your control`
 - Shield of Kaldra: `Equipment named Sword of Kaldra, ~, and Helm of Kaldra have indestructible.`
 - Sengir, the Dark Baron: `another player loses the game`
 - Icingdeath, Frost Tyrant: `create ~, Frost Tongue, a legendary white Equipment artifact token with «0» «1» and «2»`
+- Jinxed Choker: `target opponent gains control of ~ and puts a charge counter on it`
 - Psychic Possession: `enchanted opponent draws a card`
 - Winter Soldier, Reborn Avenger: `if a Hero enters this way, it enters with an additional +1/+1 counter on it`
-- Faerie Tauntings: `have each opponent lose 1 life`
 - Cult of Skaro: `Whenever ~ attacks, choose one at random — / • Put a +1/+1 counter on each artifact creature`
 - Vengeful Regrowth: `create that many 4/2 green Plant Warrior creature tokens with reach`
-- Kargan Intimidator: `Cowards can't block Warriors.`
+- Kargan Intimidator: `{1}: Choose one that hasn't been chosen this turn — / • ~ gets +1/+1 until end of turn. / • Ta`
+- Manabond: `put all land cards from it onto the battlefield`
 - Faithbound Judge // Sinner's Judgment: `~ has two or fewer judgment counters on it`
 - Zaffai, Thunder Conductor: `if that spell's mana value is 5 or greater, create a 4/4 blue and red Elemental creature t`
 - Zethi, Arcane Blademaster: `put a kick counter on each of them`
-- Estrid, the Masked: `untap each enchanted permanent you control`
+- Estrid, the Masked: `create a white Aura enchantment token named Mask attached to another target permanent`
+- Verrak, Warped Sengir: `life was paid to activate it`
 - Fated Clash: `a creature is attacking and a creature is blocking`
 - Invasion of Alara // Awaken the Maelstrom: `exile cards from the top of your library until you exile two nonland cards with mana value`
 - Tenacious Underdog: `keyword blitz`
-- Ultron the Annihilator: `another artifact is put into your graveyard from the battlefield or an artifact card is pu`
 - Pyxis of Pandemonium: `each player exiles the top card of their library face down`
 - Mirror of Life Trapping: `return all other permanent cards exiled with ~ to the battlefield under their owners' cont`
 - Kianne, Corrupted Memory: `~'s power is even`
-- Aether Snap: `all permanents and exile all tokens`
-- Tide Shaper: `an Island for as long as ~ remains on the battlefield`
-- Saruman of Many Colors: `Discard an enchantment, instant, or sorcery card`
+- Web of Inertia: `that player exile a card from their graveyard`
 - Durnan of the Yawning Portal: `that spell has undaunted`
 - Reed Richards, Smartest Man: `The first time you would draw a card each turn except the first card you draw during each `
 - Scourge of the Skyclaves: `*`
-- Megatron, Tyrant // Megatron, Destructive Force: `More Than Meets the Eye {1}{R}{W}{B}`
-- Jetfire, Ingenious Scientist // Jetfire, Air Guardian: `More Than Meets the Eye {3}{U}`
 - Firesong and Sunspeaker: `red instant and sorcery spells you control`
-- Goldbug, Humanity's Ally // Goldbug, Scrappy Scout: `More Than Meets the Eye {W}{U}`
 - Tainted Adversary: `create twice that many 2/2 black Zombie creature tokens with decayed`
-- Case of the Shattered Pact: `Solved — At the beginning of combat on your turn, target creature you control gains flying`
-- Rakish Crew: `an outlaw you control dies`
-- Backlash: `its controller`
 - Hatchery Spider: `put a green permanent card with mana value X or less from among them onto the battlefield`
 - Stigma Lasher: `that player can't gain life for the rest of the game`
 - Awakening of Vitu-Ghazi: `it becomes a legendary 0/0 Elemental creature with haste named Vitu-Ghazi`
@@ -11583,7 +6522,6 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Myojin of Grim Betrayal: `put onto the battlefield under your control all creature cards in all graveyards that were`
 - Venser, Fervent Forger: `sacrifice them`
 - Zabaz, the Glimmerwasp: `If a modular triggered ability would put one or more +1/+1 counters on a creature you cont`
-- The Antiquities War: `artifacts you control`
 - Ranar the Ever-Watchful: `The first card you foretell each turn costs {0} to foretell.`
 - Reverse the Sands: `redistribute any number of players' life totals`
 - See the Unwritten: `put two creature cards onto the battlefield instead of one`
@@ -11592,141 +6530,127 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Decree of Annihilation: `exile all artifacts, creatures, and lands from the battlefield, all cards from all graveya`
 - Captain Marvel, Apex Avenger: `it's not a Kree`
 - Princess Yue: `~ was a nonland creature`
-- Plargg, Dean of Chaos // Augusta, Dean of Order: `a nonlegendary, nonland card with mana value 3 or less`
 - Anhelo, the Painter: `The first instant or sorcery spell you cast each turn has casualty 2.`
 - Dark Apostle: `the next noncreature spell you cast this turn has cascade`
-- Agrus Kos, Spirit of Justice: `if it's suspected, exile it`
-- Jocasta, Automaton Avenger: `your commander deals combat damage to a player`
+- Rune of Speed: `Equipped creature gets +1/+0 and has haste.`
 - Molten Disaster: `it has split second`
-- Crush of Tentacles: `surge {3}{U}{U}`
+- Cemetery Illuminator: `it shares a card type with a card exiled with ~`
 - Primal Adversary: `up to that many target lands you control become 3/3 Wolf creatures with haste that are sti`
 - Gauntlet of Might: `a Mountain is tapped for mana`
-- Heaven Sent: `otherwise, exile ~`
-- Invert // Invent: `switch the power and toughness of each of up to two target creatures until end of turn`
 - Sinister Waltz: `return two of them at random to the battlefield`
 - Rod of Absorption: `exile it instead of putting it into a graveyard as it resolves`
-- Sylvia Brightspear: `Partner with Khorvath Brightflame`
-- Curse of Stalked Prey: `a creature deals combat damage to enchanted player`
-- Boomer Scrapper: `Junk token`
-- Cait, Cage Brawler: `you and defending player each draw a card`
-- Crackdown: `Nonwhite creatures with power 3 or greater don't untap during their controllers' untap ste`
+- Fatal Grudge: `each opponent chooses a permanent they control that shares a card type with the sacrificed`
+- Sylvia Brightspear: `Dragons your team controls have double strike.`
+- Cait, Cage Brawler: `put two +1/+1 counters on ~ if you discarded the card with the greatest mana value among t`
 - Sanguine Sacrament: `you gain twice X life`
-- Dead Before Sunrise: `outlaw creatures you control get +1/+0 and`
-- Arm-Mounted Anchor: `card type Pirate`
-- Cyclonus, the Saboteur // Cyclonus, Cybertronian Fighter: `More Than Meets the Eye {5}{U}{B}`
+- Cyclonus, the Saboteur // Cyclonus, Cybertronian Fighter: `convert it`
 - Crystal Dragon // Rob the Hoard: `return target artifact, enchantment, or legendary card from your graveyard to your hand`
+- Martyrdom: `only you may activate this ability`
 - Lukka, Coppercoat Outcast: `creature cards exiled this way gain «0»`
+- Agrus Kos, Eternal Soldier: `~ becomes the target of an ability that targets only it`
 - Helm of Obedience: `repeats this process until a creature card or X cards have been put into their graveyard t`
-- Whtz, the Bibliophile: `A deck with this commander has no maximum deck size.`
+- Labyrinth Raptor: `defending player sacrifices a creature of their choice that's blocking it`
 - Ghired, Conclave Exile: `the token enters tapped and attacking`
 - Endless Whispers: `Each creature has "When ~ dies, choose target opponent. That player puts ~ from its owner'`
 - Taeko, the Patient Avalanche: `it didn't die`
-- Will Kenrith: `until your next turn, up to two target creatures each have base power and toughness 0/3`
+- Will Kenrith: `until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2}`
 - Themberchaud: `You may exert ~ as ~ attacks. When you do, ~ gains flying until end of turn.`
 - Ormos, Archive Keeper: `If you would draw a card while your library has no cards in it, instead put five +1/+1 cou`
+- Valiant Rescuer: `you cycle another card for the first time each turn`
 - Mortal Combat: `twenty or more creature cards are in your graveyard`
-- Braided Net // Braided Quipu: `its activated abilities can't be activated for as long as it remains tapped`
-- Charred Graverobber: `return target outlaw card from your graveyard to your hand`
-- Contagion: `distribute two -2/-1 counters among one or two target creatures`
 - Hansk, Slayer Zealot: `Walker token`
 - Svogthos, the Restless Tomb: `a black and green Plant Zombie creature with «0»`
 - The Borg Queen: `they put the rest on the bottom in a random order`
 - Bounty of the Luxa: `if no counters were removed this way, put a flood counter on ~`
-- Artificer's Intuition: `{U}, Discard an artifact card`
 - Cruel Entertainment: `choose target player and another target player`
 - Pore Over the Pages: `draw three cards, untap up to two lands`
 - Mirror-Style Master: `exile those tokens at end of combat`
 - Goblin Game: `each player hides at least one item`
 - Phyrexian Ingester: `gets +X/+Y, where X is the exiled creature card's power and Y is its toughness`
-- Eye of Ojer Taq // Apex Observatory: `Craft with two that share a card type {6}`
+- Eye of Ojer Taq // Apex Observatory: `a two that share a card type`
 - Ib Halfheart, Goblin Tactician: `sacrifice it`
 - Elvish Dreadlord: `When ~ dies, non-Elf creatures get -3/-3 until end of turn.`
 - Mathise, Surge Channeler: `1-9 | Each player draws a card.`
-- Preston Garvey, Minuteman: `create a green Aura enchantment token named Settlement attached to up to one target land y`
+- Gelatinous Cube: `put target creature card with mana value X exiled with ~ into its owner's graveyard`
 - Boreal Outrider: `{S} of any of that spell's colors was spent to cast it`
 - Foreboding Statue // Forsaken Thresher: `Put an omen counter on ~.`
 - Containment Breach: `if its mana value is 2 or less, create a 1/1 black and green Pest creature token with «0»`
-- Radiant Grace // Radiant Restraints: `return ~ to the battlefield transformed under your control attached to target opponent`
-- Liliana, Death Mage: `target opponent loses 2 life for each creature card in their graveyard`
-- Nessian Wilds Ravager: `Tribute 6`
 - Strength of the Tajuru: `choose another target creature for each time ~ was kicked`
 - Reap the Past: `return X cards at random from your graveyard to your hand`
 - Lifeline: `another creature is on the battlefield`
+- Dúnedain Rangers: `you don't control a Ring-bearer`
+- Chandra's Regulator: `you activate a loyalty ability of a Chandra planeswalker`
 - Selfless Glyphweaver // Deadly Vanity: `a creature or planeswalker`
 - Captain Vargus Wrath: `pirates you control get +1/+1 until end of turn for each time you've cast a commander from`
-- Flamewar, Brash Veteran // Flamewar, Streetwise Operative: `More Than Meets the Eye {B}{R}`
+- Flamewar, Brash Veteran // Flamewar, Streetwise Operative: `put a +1/+1 counter on ~ and convert it`
 - Warrior's Resolve: `has training`
 - Grasping Tentacles: `put an artifact card from that player's graveyard onto the battlefield under your control`
+- Cliffside Rescuer: `target permanent you control gains protection from each of your opponents until end of tur`
 - Damocles Base, Sword of Kang: `They sacrifice a nontoken creature of their choice, or they lose 2 life and you draw two c`
-- Talus Paladin: `have Allies you control gain lifelink until end of turn`
+- Nurgle's Conscription: `exile that player's graveyard`
+- Tolarian Contempt: `that creature's owner puts it on their choice of the top or bottom of their library`
 - See Beyond: `shuffle a card from your hand into your library`
 - Ashad, the Lone Cyberman: `The first nonlegendary artifact spell you cast each turn has casualty 2.`
 - Savage Punch: `the creature you control gets +2/+2 until end of turn before it fights`
+- Fraying Line: `that player pay {2}`
 - Breathless Knight: `that creature entered from a graveyard or you cast it from a graveyard`
-- Case of the Crimson Pulse: `Solved — At the beginning of your upkeep, discard your hand, then draw two cards.`
-- Ambush Commander: `Forests you control are 1/1 green Elf creatures that are still lands.`
 - Suffer the Past: `exile X target cards from target player's graveyard`
-- Viridescent Wisps: `green and gets +1/+0`
+- Stumpsquall Hydra: `distribute X +1/+1 counters among it and any number of commanders`
 - Hellcarver Demon: `sacrifice all other permanents you control`
 - Vengeful Pharaoh: `combat damage is dealt to you or a planeswalker you control`
+- Pestilent Spirit: `instant and sorcery spells you control`
 - The Elderspell: `a planeswalker you control`
 - Escape Detection: `freerunning—Return a blue creature you control to its owner's hand`
-- Invasion Plans: `All creatures block each combat if able.`
+- Invasion Plans: `The attacking player chooses how each creature blocks each combat.`
 - Ashling, the Extinguisher: `the player sacrifices that creature`
-- Grasping Shadows // Shadows' Lair: `put a dread counter on ~`
+- Numa, Joraga Chieftain: `a Elve`
 - Rowan Kenrith: `during target player's next turn, each creature that player controls attacks if able`
-- Arcee, Sharpshooter // Arcee, Acrobatic Coupe: `More Than Meets the Eye {R}{W}`
 - Rulik Mons, Warren Chief: `if you didn't put a card onto the battlefield this way, create a 1/1 red Goblin creature t`
 - Multiple Choice: `if X is 1, scry 1`
 - Urban Burgeoning: `Untap ~ during each other player's untap step.`
 - Xira, the Golden Sting: `put an egg counter on another target creature without an egg counter on it`
-- Aradesh, the Founder: `Enlist`
+- Aradesh, the Founder: `it enlisted a creature this combat`
 - Ekthi, Contaminator Priest: `has living weapon`
 - Absorbing Man and Titania: `Double all damage that creature sources you control would deal.`
 - The War Games: `the tokens are goaded for as long as ~ remains on the battlefield`
-- Lys Alana Scarblade: `{T}, Discard an Elf card`
 - Patron of the Orochi: `Snake offering`
 - Aven Mimeomancer: `that creature has base power and toughness 3/1 and has flying for as long as it has a feat`
 - Arjun, the Shifting Flame: `put the cards in your hand on the bottom of your library in any order`
 - Ghost Ark: `each artifact creature card in your graveyard gains unearth {3} until end of turn`
 - Radiate: `choose target instant or sorcery spell that targets only a single permanent or player`
 - Peri Brown: `The first historic spell you cast each turn has convoke.`
-- Jerren, Corrupted Bishop // Ormendahl, the Corrupter: `~ enters or another nontoken Human you control dies`
-- Archmage's Newt: `that card gains flashback {0} until end of turn`
+- Cleansing Meditation: `return all cards in your graveyard destroyed this way to the battlefield`
 - Meticulous Excavation: `if it has unearth, instead exile it`
-- Jaya, Venerated Firemage: `If another red source you control would deal damage to a permanent or player, it deals tha`
 - Fires of Mount Doom: `when you play a card this way, ~ deals 2 damage to each player`
 - Ruthless Radrat: `Squad—Exile four cards from your graveyard.`
-- Blaster, Combat DJ // Blaster, Morale Booster: `More Than Meets the Eye {1}{R}{G}`
+- Blaster, Combat DJ // Blaster, Morale Booster: `has modular 1`
 - Lightning Crafter: `Champion a Goblin or Shaman`
 - Kirtar's Wrath: `destroy all creatures, then create two 1/1 white Spirit creature tokens with flying instea`
+- Acorn Catapult: `that permanent's controller or that player creates a 1/1 green Squirrel creature token`
+- Gor Muldrak, Amphinologist: `You and permanents you control have protection from Salamanders.`
 - Rushblade Commander: `Warriors your team controls have haste.`
 - Hercules, Olympian Hero: `~ is dealt damage for the first time each turn`
 - Giant's Amulet: `~ has hexproof as long as it's untapped.`
-- In Bolas's Clutches: `is legendary`
-- Wail of the Forgotten: `there are eight or more permanent cards in your graveyard as you cast ~`
-- Energy Field: `you by sources you don't control`
-- Harness by Force: `~ costs {2}{R} more to cast for each target beyond the first`
+- Harness by Force: `untap those creatures`
 - Rinoa, Angel Wing: `return one of them to the battlefield tapped under its owner's control with a flying count`
-- Ore-Rich Stalactite // Cosmium Catalyst: `Craft with four or more red instant and/or sorcery cards {3}{R}{R}`
-- Dire Flail // Dire Blunderbuss: `Craft with artifact {3}{R}{R}`
+- Ore-Rich Stalactite // Cosmium Catalyst: `a red instant and/or sorcery cards`
 - Sandstorm Crasher: `sacrifice the token`
 - Keskit, the Flesh Sculptor: `{T}, Sacrifice three other artifacts and/or creatures`
 - Confession Dial: `target legendary creature card in your graveyard gains escape until end of turn`
 - Surtland Flinger: `deals twice that much damage`
 - Ludevic, Necro-Alchemist: `that player draw a card if a player other than you lost life this turn`
+- Sigrid, God-Favored: `First strike, protection from God creatures`
 - C.A.M.P.: `subtype fortification`
 - Spiked Pit Trap: `1—9 | ~ deals 5 damage to that creature.`
 - Herald of Hadar: `1—9 | Each opponent loses 2 life.`
 - Tectonic Instability: `tap all lands its controller controls`
-- Merieke Ri Berit: `when ~ leaves the battlefield or becomes untapped, destroy that creature`
 - Druid of the Emerald Grove: `search your library for up to two basic land cards and reveal them`
 - Ill-Gotten Gains: `returns up to three cards from their graveyard to their hand`
 - Profaner of the Dead: `return to their owners' hands all creatures your opponents control with toughness less tha`
 - Long List of the Ents: `note a creature type that hasn't been noted for ~`
-- Greed's Gambit: `you draw three cards, gain 6 life`
 - Arachnus Web: `enchanted creature's power is 4 or greater`
 - Blink: `investigates`
+- Rigo, Streetwise Mentor: `you attack a player or planeswalker with one or more creatures with power 1 or less`
 - Seht's Tiger: `you gain protection from the color of your choice until end of turn`
 - Audacious Swap: `casualty 2`
 - Lagrella, the Magpie: `when an exiled card enters under your control this way, put two +1/+1 counters on it`
@@ -11734,66 +6658,65 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Aeon Engine: `reverse the game's turn order`
 - Sarevok, Deathbringer: `no permanents left the battlefield this turn`
 - Xantid Swarm: `defending player can't cast spells this turn`
-- Ashiok, Wicked Manipulator: `If you would pay life while your library has at least that many cards in it, exile that ma`
 - Cut Short: `destroy target planeswalker that was activated this turn or tapped creature`
 - Aegis of the Legion: `equipped creature mentors a creature`
 - Extraction Integrant: `a creature blocks ~`
+- Chimeric Mass: `a Construct artifact creature with «0»`
 - Seize the Storm: `create a red Elemental creature token with trample and «0»`
 - Thelon of Havenwood: `Each Fungus creature gets +1/+1 for each spore counter on it.`
 - Exterminator Magmarch: `another opponent controls one or more nonland permanents that spell could target`
-- Jalira, Master Polymorphist: `card type nonlegendary creature`
 - Aberrant Mind Sorcerer: `1—9 | You may put that card on top of your library.`
-- Soundwave, Sonic Spy // Soundwave, Superior Captain: `More Than Meets the Eye {2}{W}{U}{B}`
 - Roots of Wisdom: `card type land card`
 - Magmatic Channeler: `choose one of them`
-- Greatbow Doyen: `that Archer deals that much damage to that creature's controller`
+- Chandra Ablaze: `if a red card is discarded this way, ~ deals 4 damage to any target`
 - Gunner Conscript: `it was enchanted`
-- Seifer, Balamb Rival: `you attack a player`
+- Orator of Ojutai: `as you cast ~`
+- Seifer, Balamb Rival: `a creature attacking one of your opponents becomes blocked by two or more creatures`
 - Uphill Battle: `Creatures played by your opponents enter tapped.`
-- Embermaw Hellion: `If another red source you control would deal damage to a permanent or player, it deals tha`
 - Syr Carah, the Bold: `~ or an instant or sorcery spell you control deals damage to a player`
-- Ellywick Tumblestrum: `venture into the dungeon`
-- Bloodthorn Flail: `Pay {3} or discard a card`
+- Ellywick Tumblestrum: `if it's legendary`
+- Dark Intimations: `you return a creature or planeswalker card from your graveyard to your hand`
 - Glimpse of Tomorrow: `shuffle all permanents you own into your library`
-- Vault 13: Dweller's Journey: `for each player, exile up to one other target enchantment or creature that player controls`
+- Vault 13: Dweller's Journey: `return two cards exiled with ~ to the battlefield under their owners' control`
 - Unstoppable Ash: `Champion a Treefolk or Warrior`
 - Drizzt Do'Urden: `it had power greater than ~'s power`
 - Fires of Invention: `You can cast spells only during your turn and you can cast no more than two spells each tu`
+- Djinn of Infinite Deceits: `you can't activate this ability during combat`
+- Malevolent Witchkite: `sacrifice any number of artifacts, enchantments, and/or tokens`
 - Sarkhan, the Dragonspeaker: `a legendary 4/4 red Dragon creature with flying, indestructible, and haste`
+- Pestilent Cauldron // Restorative Burst: `the faces of Pestilent Cauldron`
 - Capricious Hellraiser: `costs less if you have nine or more cards in your graveyard`
 - Majestic Myriarch: `*`
 - Power of Persuasion: `its owner puts it on their choice of the top or bottom of their library`
 - Borg Incursion: `artifact creatures you control gain protection from the color of your choice until end of `
 - Kathril, Aspect Warper: `put a flying counter on any creature you control if a creature card in your graveyard has `
-- Break the Spell: `if a permanent you controlled or a token was destroyed this way`
+- The Bears of Littjara: `any number of target Shapeshifter creatures you control have base power and toughness 4/4`
+- Faith's Shield: `you and each permanent you control gain protection from the color of your choice until end`
 - Skyblade's Boon: `~ is on the battlefield or in your graveyard`
+- Infernal Genesis: `they create X 1/1 black Minion creature tokens`
 - Gimli, Mournful Avenger: `when this ability resolves for the third time this turn, ~ fights up to one target creatur`
 - Nullstone Gargoyle: `the first noncreature spell of a turn is cast`
-- Abuelo's Awakening: `return target artifact or non-Aura enchantment card from your graveyard to the battlefield`
-- Cavernous Maw: `the number of other Caves you control plus the number of Cave cards in your graveyard is t`
-- Triarch Stalker: `an opponent`
+- Triarch Stalker: `Creatures attacking the last chosen player have menace.`
 - Renegade Krasis: `~ evolves`
-- Three Bowls of Porridge: `{2}, {T}: Choose one that hasn't been chosen — / • ~ deals 2 damage to target creature. / • Ta`
+- Howl of the Hunt: `enchanted creature is a Wolf or Werewolf`
 - Void Mirror: `no colored mana was spent to cast it`
 - Sophina, Spearsage Deserter: `investigate once for each nontoken attacking creature`
+- Domri, Chaos Bringer: `if that mana is spent on a creature spell`
+- Umbilicus: `they return a permanent they control to its owner's hand`
 - The Book of Vile Darkness: `you lost 2 or more life this turn`
-- The Fourteenth Doctor: `subtype time`
+- The Fourteenth Doctor: `put all Doctor cards revealed this way into your graveyard and the rest on the bottom of y`
 - Time Lord Regeneration: `target Time Lord you control`
-- Workshop Elders: `have target noncreature artifact you control become a 0/0 artifact creature`
 - Diabolic Servitude: `the creature put onto the battlefield with ~ dies`
 - Titan Hunter: `no creatures died this turn`
 - Worzel, the Protector: `put a planeswalker or basic Plains card from among them into your hand`
-- That Which Was Taken: `Each permanent with a divinity counter on it has indestructible.`
 - Lich's Tomb: `sacrifice a permanent for each 1 life you lost`
 - The Day of the Doctor: `card type legendary`
 - Invasion of Regatha // Disciples of the Inferno: `it deals 4 damage to another target battle or opponent and 1 damage to up to one target cr`
 - Kaya, Ghost Assassin: `exile ~ or up to one target creature`
-- Stolen Vitality: `otherwise`
 - Me, the Immortal: `put your choice of a +1/+1, first strike, vigilance, or menace counter on ~`
 - Stream of Thought: `you shuffle up to four cards from your graveyard into your library`
 - Narcomoeba: `put it onto the battlefield`
 - Nissa, Genesis Mage: `untap up to two target creatures and up to two target lands`
-- Throne of the Grim Captain // The Grim Captain: `Craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire {4}`
 - Juvenile Mist Dragon: `each of that creature doesn't untap during its controller's next untap step`
 - Wicked Slumber: `put a stun counter on either of them`
 - Mindmoil: `put the cards in your hand on the bottom of your library in any order`
@@ -11801,86 +6724,83 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Pathway Arrows: `if a colorless creature is dealt damage this way, tap it`
 - Wild Shape: `Choose one. Until end of turn, target creature you control has that base power and toughne`
 - Tetzin, Gnome Champion // The Golden-Gear Colossus: `~ or another double-faced artifact you control enters`
-- Malamet Battle Glyph: `if target creature you control entered this turn, put a +1/+1 counter on it`
+- Boneyard Mycodrax: `*`
 - Crush Underfoot: `a Giant creature you control`
 - Heroic Return: `if a Hero enters this way, it enters with two additional +1/+1 counters on it`
 - Predatory Focus: `have creatures you control assign their combat damage this turn as though they weren't blo`
-- Frantic Scapegoat: `~ is suspected`
 - Hallowed Respite: `if it entered under your control, put a +1/+1 counter on it`
-- Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier: `More Than Meets the Eye {2}{R}{G}{W}`
+- Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier: `put an artifact creature card from your hand onto the battlefield tapped and attacking`
 - Noetic Scales: `return to its owner's hand each creature that player controls with power greater than the `
 - Nevinyrral, Urborg Tyrant: `Hexproof from artifacts, creatures, and enchantments`
 - Ertai's Meddling: `x can't be 0`
 - Sanctifier en-Vec: `exile all cards that are black or red from all graveyards`
 - Psychic Battle: `a player chooses one or more targets`
 - Bold Plagiarist: `they put the same number and kind of counters on ~`
-- Gustcloak Savior: `untap that creature and remove it from combat`
 - Reason // Believe: `put it onto the battlefield if it's a creature card`
-- Regna, the Redeemer: `Partner with Krav, the Unredeemed`
+- Regna, the Redeemer: `your team gained life this turn`
 - Blood Sun: `All lands lose all abilities except mana abilities.`
 - Path to the Festival: `if there are three or more basic land types among lands you control, scry 1`
 - Soulgorger Orgg: `you lose all but 1 life`
 - Mossbridge Troll: `If ~ would be destroyed, regenerate it.`
 - Dark Bargain: `put two of them into your hand and the other into your graveyard`
-- Reckless Bushwhacker: `Surge {1}{R}`
+- Pyromancer's Gauntlet: `If a red instant or sorcery spell you control or a red planeswalker you control would deal`
 - Splinter, Aging Champion: `you and another target player each draw a card`
 - Overblaze: `each time target permanent would deal damage to a permanent or player this turn, it deals `
 - Spreading Plague: `destroy all other creatures that share a color with it`
 - Serum Powder: `Any time you could mulligan and ~ is in your hand, you may exile all the cards from your h`
 - Moira and Teshar: `if it would leave the battlefield, exile it instead of putting it anywhere else`
+- Cast Through Time: `instant and sorcery spells you control`
 - Iron Man, Futurist Paragon: `target artifact or creature becomes an artifact creature with base power and toughness 5/5`
 - Nothic: `1—9 | You draw a card and you lose 1 life.`
 - Volcano Hellion: `has echo {X}, where X is your life total`
 - Stangg, Echo Warrior: `create ~ Twin, a legendary 3/4 red and green Human Warrior creature token`
 - Return of the Mole Man: `the tokens have «0»`
-- The Fifteenth Doctor: `subtype time`
-- Darigaaz Reincarnated: `If ~ would die, instead exile it with three egg counters on it.`
+- Hindervines: `creatures with no +1/+1 counters on them`
+- The Fifteenth Doctor: `put an artifact card with mana value 2 or 3 from among them into your hand`
+- Outmuscle: `the creature you control gains indestructible until end of turn`
 - Journey to the Lost City: `1—9 | You may put a land card from among those cards onto the battlefield.`
 - Drain Power: `target player activates a mana ability of each land they control`
-- Reroute: `target activated ability with a single target`
 - Sensei Golden-Tail: `that creature gains bushido 1 and`
 - Lat-Nam's Legacy: `shuffle a card from your hand into your library`
-- Angelic Armaments: `is a white Angel in addition to its other colors and types`
 - The Filigree Sylex: `permanents you control and sacrifice ~`
 - Smoldering Stagecoach: `*`
 - Magus of the Abyss: `destroy target nonartifact creature that player controls of their choice`
-- Evolved Sleeper: `put a deathtouch counter on it and it`
 - Jo Grant: `card type historic`
 - Scion of Stygia: `1—9 | Tap that creature.`
 - Hallowed Burial: `put all creatures on the bottom of their owners' libraries`
-- Curse of Conformity: `Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and los`
 - Khalni Gem: `return two lands you control to their owner's hand`
-- Contested Game Ball: `you're dealt combat damage`
 - Helmut Zemo, Mastermind: `if you cast a spell this way, put a +1/+1 counter on ~`
 - Berg Strider: `if {S} was spent to cast ~, that permanent doesn't untap during its controller's next unta`
 - Dance of Many: `exile the token`
-- Guardian of New Benalia: `Enlist`
-- Tectonic Break: `kind land`
+- Long Rest: `return X target cards with different mana values from your graveyard to your hand`
+- Guardian of New Benalia: `~ enlists a creature`
+- Demilich: `~ costs {U} less to cast for each instant and sorcery spell you've cast this turn.`
 - Djinni Windseer: `1—9 | Scry 1.`
 - Credit Voucher: `shuffle any number of cards from your hand into your library`
 - Caterwauling Boggart: `Goblins you control and Elementals you control have menace.`
 - Thrill-Kill Disciple: `Squad—{1}, Discard a card.`
-- Waterlogged Hulk // Watertight Gondola: `Craft with Island {3}{U}`
 - Toluz, Clever Conductor: `exile them from your graveyard`
 - Võx, Child of the Collective: `the next artifact creature spell and the next Spacecraft spell you cast this turn have und`
 - Arcane Investigator: `1—9 | Draw a card.`
 - Outmaneuver: `x target blocked creatures assign their combat damage this turn as though they weren't blo`
-- Become the Pilot: `target noncommander creature`
+- Ride the Avalanche: `the next spell you cast this turn can be cast as though it had flash`
 - The Three Seasons: `choose three cards in each graveyard`
 - Shadowborn Demon: `there are fewer than six creature cards in your graveyard`
 - Rohirrim Chargers: `You may exert ~ as it attacks.`
-- Captain's Hook: `is a Pirate in addition to its other creature types`
+- Underworld Sentinel: `put all cards exiled with it onto the battlefield`
 - Rakdos the Defiler: `sacrifice half the non-Demon permanents you control, rounded up`
 - Mistmeadow Skulk: `Lifelink, protection from mana value 3 or greater`
+- Neyam Shai Murad: `have that player return target permanent card from their graveyard to their hand`
 - Desdemona, Freedom's Edge: `target creature card in your graveyard that's an artifact or that has mana value 3 or less`
 - Nylea's Presence: `every basic land type in addition to its other types`
+- Parnesse, the Subtle Brush: `counter that spell or ability`
 - Reweave: `target permanent's controller sacrifices it`
 - Undiscovered Paradise: `During your next untap step, as you untap your permanents, return ~ to its owner's hand.`
 - Infernal Kirin: `discards all cards with that spell's mana value`
 - Samurai of the Pale Curtain: `If a permanent would be put into a graveyard, exile it instead.`
-- Hellspur Brute: `Affinity for outlaws`
-- Curse of the Forsaken: `its controller gains 1 life`
+- Uvilda, Dean of Perfection // Nassari, Dean of Expression: `put three refine counters on it`
 - Emrakul's Evangel: `{T}, Sacrifice ~ and any number of other non-Eldrazi creatures`
+- Spinal Embrace: `if you do`
 - Spore Cloud: `each attacking creature and each blocking creature doesn't untap during its controller's n`
 - Day of the Dragons: `create that many 5/5 red Dragon creature tokens with flying`
 - Souls of the Faultless: `you gain that much life and attacking player loses that much life`
@@ -11888,19 +6808,20 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Power Pack: `exile target instant or sorcery card from your graveyard chosen at random`
 - Chromium, the Mutable: `a Human with base power and toughness 1/1, loses all abilities,`
 - Goblin Wizard: `put a Goblin permanent card from your hand onto the battlefield`
+- Thrasher Brute: `~ or another Warrior your team controls enters`
 - Vengevine: `it's the second creature spell you cast this turn`
 - Elda, Conjurer of Spectacle: `The first nonlegendary creature spell you cast each turn has demonstrate.`
+- Energy Arc: `and dealt by those creatures`
 - Akim, the Soaring Wind: `you create one or more tokens for the first time each turn`
 - Rooting Moloch: `exile target card with a cycling ability from your graveyard`
 - Cybernetica Datasmith: `another target player creates a 4/4 colorless Robot artifact creature token with «0»`
-- Khorvath Brightflame: `Partner with Sylvia Brightspear`
+- Khorvath Brightflame: `Knights your team controls have flying and haste.`
 - Knight of Grace: `any player controls a black permanent`
-- Mephidross Vampire: `a Vampire in addition to its other creature types and has "Whenever ~ deals damage to a cr`
 - Xathrid Gorgon: `it gains defender and`
-- Faces of the Past: `tap all untapped creatures that share a creature type with it or untap all tapped creature`
 - Sauron, Dino Devotee: `it's a green Dinosaur with base power and toughness 5/5 for as long as it has a saurian co`
 - Melira, the Living Cure: `If you would get one or more poison counters, instead you get one poison counter and you c`
 - Selective Adaptation: `choose from among them a card with flying, a card with first strike, and so on for double `
+- Demogorgon's Clutches: `target opponent discards two cards, mills two cards`
 - Hawkeye, Avenging Archer: `~ dealt damage to it this turn`
 - Bell Borca, Spectral Sergeant: `*`
 - Yukora, the Prisoner: `sacrifice all non-Ogre creatures you control`
@@ -11909,21 +6830,21 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - The Muckslinger Gang: `it's not attacking or blocking`
 - Exhaustion: `creatures and lands target opponent controls`
 - Phyrexian Furnace: `exile the bottom card of target player's graveyard`
+- Bladed Bracers: `a Human or an Angel`
 - Sky Hussar: `Tap two untapped white and/or blue creatures you control, Reveal ~ from your hand`
 - Obsidian Fireheart: `put a blaze counter on target land without a blaze counter on it`
 - Divine Gambit: `put a permanent card from their hand onto the battlefield`
-- Rush the Room: `card type Goblin`
-- The Archimandrite: `X is the amount of life you gained`
+- Adipose Offspring: `if ~'s emerge cost was paid, instead create X of those tokens`
+- The Archimandrite: `Tap three untapped Advisors, Artificers, and/or Monks you control`
 - The Fantastic Four: `~ enter and whenever you cast a spell with power, toughness, or mana value 4`
 - Cathedral Membrane: `~ dies during combat`
-- Angel of Salvation: `Flash; convoke`
-- Aloe Alchemist: `~ becomes plotted`
+- Nemesis Phoenix: `you're attacking two or more opponents`
 - Vengeful Strangler // Strangling Grasp: `return it to the battlefield transformed under your control attached to target creature or`
 - Not Forgotten: `put target card from a graveyard on your choice of the top or bottom of its owner's librar`
-- Sharp-Eyed Rookie: `its power is greater than ~'s power or its toughness is greater than ~'s toughness`
 - Diminishing Returns: `you exile the top ten cards of your library`
 - Barren Glory: `you control no permanents other than ~ and have no cards in hand`
 - Isu the Abominable: `You may play snow lands and cast snow spells from the top of your library.`
+- Patrician's Scorn: `you've cast another white spell this turn`
 - Tsagan, Raider Warlord: `has deathtouch and other creatures you control have first strike`
 - Ivorytusk Fortress: `Untap each creature you control with a +1/+1 counter on it during each other player's unta`
 - Tazri, Stalwart Survivor: `~ has another activated ability`
@@ -11936,83 +6857,71 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Airlift Chaplain: `put a Plains card or a creature card with mana value 3 or less from among the cards milled`
 - Sphinx of the Chimes: `Discard two nonland cards with the same name`
 - Combine Guildmage: `this turn, each creature you control enters with an additional +1/+1 counter on it`
-- Rassilon, the War President: `subtype time`
+- Rassilon, the War President: `Each noncreature spell you cast from exile has conspire.`
 - Kaya, Bane of the Dead: `Your opponents and permanents your opponents control with hexproof can be the targets of s`
-- Mizzium Tank: `an artifact creature and gets +1/+1`
-- Kavu Lair: `its controller draws a card`
 - Necrotic Plague: `its controller chooses target creature one of their opponents controls`
-- Ashling's Prerogative: `Each creature with mana value of the chosen quality has haste.`
+- Ashling's Prerogative: `Each creature without mana value of the chosen quality enters tapped.`
 - Scarblade Elite: `card type Assassin`
+- Devoted Caretaker: `target permanent you control gains protection from instant spells and from sorcery spells `
 - Agrus Kos, Wojek Veteran: `attacking red creatures get +2/+0 and attacking white creatures get +0/+2 until end of tur`
-- Coerced to Kill: `is an Assassin in addition to its other types`
 - Shatterskull Charger: `~ doesn't have a +1/+1 counter on it`
 - Planar Birth: `return all basic land cards from all graveyards to the battlefield tapped under their owne`
 - Didgeridoo: `put a Minotaur permanent card from your hand onto the battlefield`
+- Mind Drain: `target opponent discards two cards, mills a card`
 - Exile: `~ target nonwhite attacking creature`
-- Oracle of Bones: `Tribute 2`
 - Archangel of Strife: `As ~ enters, each player chooses war or peace.`
 - Dan Lewis: `Noncreature, non-Equipment artifacts you control are Equipment in addition to their other `
-- Thallid Omnivore: `if a Saproling was sacrificed this way`
 - Runic Repetition: `return target exiled card with flashback you own to your hand`
 - Origin of Thor: `each opponent`
 - Ink-Treader Nephilim: `that spell targets only ~`
+- Vikya, Scorching Stalwart: `if excess damage was dealt to a creature this way`
 - Patron of the Nezumi: `Rat offering`
 - Entomber Exarch: `card kind noncreature`
 - Loxodon Lifechanter: `have your life total become the total toughness of creatures you control`
 - Mairsil, the Pretender: `exile an artifact or creature card from your hand or graveyard`
-- Ultron's Auxiliary: `another artifact is put into your graveyard from the battlefield or an artifact card is pu`
 - Arzakon: `Black Lotus token`
 - Blind Hunter: `Haunt`
 - Gilt-Leaf Winnower: `destroy target non-Elf creature whose power and toughness aren't equal`
 - Floodgate: `~ has flying`
 - Mizzium Meddler: `change a target of target spell or ability to ~`
-- Latchkey Faerie: `Prowl {2}{U}`
 - Celestial Convergence: `the player with the highest life total wins the game`
 - Viper's Kiss: `and its activated abilities can't be activated`
-- The Curse of Fenric: `for each player, destroy up to one target creature that player controls`
-- Airtight Alibi: `if it's suspected, it's no longer suspected`
+- The Curse of Fenric: `a 6/6 legendary Horror creature named Fenric`
+- Sway of Illusion: `the color of your choice`
 - Dreadlight Monstrosity: `you own a card in exile`
 - Errantry: `can only attack alone`
+- Tezzeret the Schemer: `target artifact you control becomes an artifact creature with base power and toughness 5/5`
 - Light Up the Night: `that target is a creature or planeswalker`
-- Behind the Mask: `as an additional cost to cast ~, you may collect evidence 6`
+- Rofellos's Gift: `return an enchantment card from your graveyard to your hand for each card revealed this wa`
 - Last Stand: `discard that many cards`
-- Throw from the Saddle: `it's a Mount`
-- Loki, God of Lies: `untap that creature and it gains haste until end of turn`
 - Rikala, Homarid King: `you tap an Island for mana`
 - Ethereal Forager: `return an instant or sorcery card exiled with ~ to its owner's hand`
+- Narcolepsy: `enchanted creature is untapped`
 - Runed Halo: `You have protection from the chosen card name.`
 - Force of Rage: `sacrifice those tokens`
 - Sentinel's Mark: `you cast it during your main phase`
-- Stormwild Capridor: `If noncombat damage would be dealt to ~, prevent that damage. Put a +1/+1 counter on ~ for`
+- Gyrus, Waker of Corpses: `exile the token at end of combat`
 - Skalla Wolf: `card type green`
 - Arcane Artisan: `exiles a card from their hand`
 - Warchanter Skald: `it's enchanted or equipped`
 - Ajani's Influence: `card type white`
+- Kuroki, Thief of Talents: `if they do, look at that player's hand`
 - Spellpyre Phoenix: `return target instant or sorcery card with a cycling ability from your graveyard to your h`
-- Inviolability: `enchanted creature`
 - Fugitive of the Judoon: `create a 1/1 white Human creature token with ward {2}`
-- Inkfathom Witch: `each unblocked creature has base power and toughness 4/1 until end of turn`
 - Arclight Phoenix: `you've cast three or more instant and sorcery spells this turn`
 - Saproling Burst: `create a green Saproling creature token`
 - Garza's Assassin: `Recover—Pay half your life, rounded up.`
-- Silverskin Armor: `is an artifact in addition to its other types`
-- Abzan Runemark: `has vigilance as long as you control a black or green permanent`
-- Targ Nar, Demon-Fang Gnoll: `double ~'s power and toughness until end of turn`
-- Tenth District Hero: `it becomes a legendary creature named Mileva, the Stalwart, it has base power and toughnes`
 - Distended Mindbender: `you choose from it a nonland card with mana value 3 or less and a card with mana value 4 o`
 - Patron of the Kitsune: `Fox offering`
-- Zephyr Sentinel: `card type Soldier`
 - Sylvan Shepherd: `1—9 | You gain 1 life.`
-- Pako, Arcane Retriever: `Partner with Haldan, Avid Arcanist`
+- Pako, Arcane Retriever: `put a fetch counter on each of them`
 - Genju of the Realm: `enchanted land`
-- Grizzlegom, Hurloon Hero: `A deck with this commander can have any land cards.`
 - Sphinx of Lost Truths: `if it wasn't kicked`
 - Tatterkite: `~ can't have counters put on it.`
 - Charging Cinderhorn: `no creatures attacked this turn`
 - Dead-Iron Sledge: `destroy both creatures`
 - Feroz, Ulgrotha's Warden: `create a ~'s Ban token`
 - Obscura Interceptor: `when it connives this way, return up to one target spell to its owner's hand`
-- Visage of Dread // Dread Osseosaur: `Craft with two creatures {5}{B}`
 - Relic Axe: `gets +1/+1. If it's a Warrior, it gets +2/+1 instead`
 - Hold for Ransom: `¤'s controller sacrifices it`
 - Thomil, the Destroyer: `create a Lord of the Pit token`
@@ -12023,16 +6932,14 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Lightning Coils: `remove all of them from it`
 - Decorated Champion: `another Warrior your team controls enters`
 - Wand of Denial: `card type nonland`
-- Flame-Wreathed Phoenix: `Tribute 2`
 - Bludgeon Brawl: `Each noncreature, non-Equipment artifact is an Equipment with equip {X} and "Equipped crea`
-- Garruk, Savage Herald: `otherwise, put it on the bottom of your library`
 - Gilded Light: `you gain shroud until end of turn`
-- Smite: `destroy target blocked creature`
 - Fog Patch: `attacking creatures become blocked`
+- Total War: `destroy all untapped non-Wall creatures that player controls that didn't attack, except fo`
 - Arcbound Wanderer: `Modular—Sunburst`
 - Captured by the Consulate: `change the target to enchanted creature if able`
 - Earnest Fellowship: `Each creature has protection from each of its colors.`
-- Vivien's Talent: `Enchanted planeswalker has "[+1]: Look at the top four cards of your library. You may reve`
+- Rally the Righteous: `those creatures get +2/+0 until end of turn`
 - Cellar Door: `target player puts the bottom card of their library into their graveyard`
 - Fortunate Few: `a nonland permanent you don't control`
 - Valley Rannet: `Mountaincycling {2}, forestcycling {2}`
@@ -12041,23 +6948,18 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Alex Wilder, Runaway: `you cast it from anywhere other than your hand`
 - Arcanum Wings: `Aura swap {2}{U}`
 - Dreams of Steel and Oil: `you choose an artifact or creature card from it`
-- Cleaving Reaper: `you had an Angel or Berserker enter the battlefield under your control this turn`
 - Sift Through Sands: `if you've cast a spell named Peer Through Depths and a spell named Reach Through Mists thi`
-- Earwig Squad: `Prowl {2}{B}`
 - Thunderous Orator: `the same is true for first strike, double strike, deathtouch, indestructible, lifelink, me`
 - Latulla's Orders: `enchanted creature deals combat damage to defending player`
 - Betrothed of Fire: `Sacrifice enchanted creature`
 - Darksteel Garrison: `subtype fortification`
 - Foundry Helix: `if the sacrificed permanent was an artifact`
-- The Flame of Keld: `a red source you control would deal damage to a permanent or player this turn`
-- Leave No Trace: `destroy target enchantment and each other enchantment that shares a color with it`
-- Chain of Plasma: `that player or that permanent's controller may discard a card`
 - Distant Memories: `have you put that card into your hand`
+- Blaze Commando: `an instant or sorcery spell you control deals damage`
+- Yannik, Scavenging Sentinel: `exile another creature you control until ~ leaves the battlefield`
 - Suncleanser: `it can't have counters put on it for as long as ~ remains on the battlefield`
 - Paralyze: `untap the creature`
 - Livio, Oathsworn Sentinel: `exile it with an aegis counter on it`
-- The Blackstaff of Waterdeep: `a 4/4 artifact creature for as long as ~ remains tapped`
-- Bushi Tenderfoot // Kenzo the Hardhearted: `a creature dealt damage by ~ this turn dies`
 - Season of the Witch: `destroy all untapped creatures that didn't attack this turn, except for creatures that cou`
 - Mongrel Pack: `~ dies during combat`
 - Nick Fury, Spymaster: `it enters tapped and attacking and gains indestructible until end of turn`
@@ -12066,111 +6968,99 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Warren Weirding: `if a Goblin is sacrificed this way, that player creates two 1/1 black Goblin Rogue creatur`
 - Lightning Storm: `choose a new target for it`
 - Thunderkin Awakener: `choose target Elemental creature card in your graveyard with toughness less than ~'s tough`
+- Jabs, Mistress of Mockery: `If a triggered ability of a permanent you control but don't own triggers, that ability tri`
 - Henry Wu, InGen Geneticist: `has exploit`
 - Enduring Sliver: `has outlast {2}`
 - Rayne, Academy Chancellor: `draw an additional card if ~ is enchanted`
 - Undercity Plague: `sacrifices a permanent of their choice`
-- Pit Keeper: `you have four or more creature cards in your graveyard`
+- Night Dealings: `a source you control deals damage to another player`
 - Defensive Formation: `Rather than the attacking player, you assign the combat damage of each creature attacking `
-- Frontier Seeker: `put a Mount creature card or a Plains card from among them into your hand`
 - Deathless Behemoth: `a Eldrazi Scion`
-- Beckoning Will-o'-Wisp: `an opponent`
+- Beckoning Will-o'-Wisp: `Creatures attacking the last chosen player get +1/+0.`
+- Favorable Destiny: `has shroud as long as its controller controls another creature`
 - Phyrexian Purge: `~ costs 3 life more to cast for each target`
 - Lantern Flare: `[X is the number of creatures you control.]`
 - Hezrou // Demonic Stench: `each creature that blocked this turn gets -1/-1 until end of turn`
+- Soul Ransom: `~'s controller sacrifices it`
 - Sulu, Heroic Helmsman: `stations Spacecraft and crews Vehicles as though ~'s power were tripled`
 - Death by Dragons: `each player other than target player creates a 5/5 red Dragon creature token with flying`
-- Encircling Fissure: `creatures target opponent controls`
-- Casting of Bones: `discard one of them`
 - Liliana's Spoils: `card type black`
 - Blood Lust: `if target creature has toughness 5 or greater, it gets +4/-4 until end of turn`
-- Brine Comber // Brinebound Gift: `~ enters or becomes the target of an Aura spell`
+- Brine Comber // Brinebound Gift: `~ enters or enchanted creature becomes the target of an Aura spell`
 - All Hallow's Eve: `exile ~ with two scream counters on it`
 - Split the Party: `return half the creatures they control to their owner's hand, rounded up`
 - Jhessian Zombies: `Islandcycling {2}, swampcycling {2}`
-- Dust Elemental: `Flying; fear`
+- Dust Elemental: `return three creatures you control to their owner's hand`
 - Tyrannical Pitlord: `The chosen creature gets +3/+3 and has flying.`
 - Due Respect: `permanents enter tapped this turn`
-- Invasion of Kylem // Valor's Reach Tag Team: `~ and at least one other creature token attack`
-- Live Fast: `you draw two cards, lose 2 life, and get {E}{E}`
+- Talara's Battalion: `you've cast another green spell this turn`
+- Live Fast: `draw two cards, lose 2 life, and get {E}{E}`
 - Herald of Anafenza: `you activate ~'s outlast ability`
 - Sudden Reclamation: `card type creature card and a land`
 - Rot Farm Skeleton: `{2}{B}{G}, Mill four cards`
+- Channel Harm: `you may have ~ deal that much damage to target creature`
 - Ice Cave: `any other player may pay that spell's mana cost`
 - Alluring Suitor // Deadly Dancer: `you attack with exactly two creatures`
-- Rasputin, the Oneiromancer: `put a dream counter on it for each opponent you have`
 - Awaken the Ancient: `Enchanted Mountain is a 7/7 red Giant creature with haste. It's still a land.`
 - Flash of Insight: `card type blue`
 - Thatcher Revolt: `sacrifice those tokens`
-- Dancing Sword: `~ become a 2/1 Construct artifact creature with flying and ward {1}`
+- Dancing Sword: `it isn't an Equipment`
 - Sands of Time: `Each player skips their untap step.`
-- Valentina Allegra de Fontaine: `a Heroe in addition to its other types`
-- Dense Foliage: `Creatures can't be the targets of spells.`
+- S.S. Botany Bay: `return each creature card you own exiled with it to the battlefield`
 - Chief Montgomery Scott: `it enters with X additional +1/+1 counters on it if it's a creature and X additional charg`
-- Nivea, Beloved Battlemage: `untap it and remove it from combat`
+- Nivea, Beloved Battlemage: `create an Akroma, Angel of Wrath token`
 - Meddle: `if target spell has only one target and that target is a creature, change that spell's tar`
-- Detention Vortex: `only your opponents may activate this ability and only as a sorcery`
-- Dragonshift: `a blue and red Dragon with base power and toughness 4/4, loses all abilities,`
-- Winterthorn Blessing: `tap up to one target creature you don't control, and that creature doesn't untap during it`
 - Jandor, Fortuned Traveler: `a Mount in addition to its other types and has saddle 2`
-- Seer's Vision: `Your opponents play with their hands revealed.`
-- Polymorphous Rush: `~ costs {1}{U} more to cast for each target beyond the first`
+- Polymorphous Rush: `a creature on the battlefield`
 - Spy Kit: `has all names of nonlegendary creature cards in addition to its name`
 - Vivien's Invocation: `when a creature is put onto the battlefield this way, it`
-- The Abyss: `card type world`
-- Devouring Sugarmaw // Have for Dinner: `sacrifice`
-- Animate Wall: `Enchanted Wall can attack as though it didn't have defender.`
+- The Abyss: `destroy target nonartifact creature that player controls of their choice`
 - Glistening Deluge: `creatures that are green and/or white get an additional -2/-2 until end of turn`
-- Hold for Questioning: `tap enchanted permanent and investigate`
-- Fate Foretold: `its controller draws a card`
 - Burning Hands: `that permanent is green`
 - Enkira, Hostile Scavenger: `Walker token`
 - Undergrowth: `as an additional cost to cast ~, you may pay {2}{R}`
 - Haunted Plate Mail: `a 4/4 Spirit artifact creature that's no longer an Equipment`
 - Capricious Efreet: `choose target nonland permanent you control and up to two target nonland permanents you do`
+- Bottled Cloister: `exile all cards from your hand face down`
 - Festering Newt: `that creature gets -4/-4`
-- Slaying Fire: `at least three red mana was spent to cast ~`
 - Evolved Spinoderm: `it has two or fewer oil counters on it`
 - Elite Inquisitor: `Protection from Vampires, from Werewolves, and from Zombies`
 - Time Reaper: `put target face-up card they own in exile on the bottom of their library`
 - Skizzik: `~ wasn't kicked`
-- Longhorn Sharpshooter: `~ becomes plotted`
 - Burn Away: `exile its controller's graveyard`
 - Hellion Eruption: `sacrifice all creatures you control`
 - Rayami, First of the Fallen: `If a nontoken creature would die, exile that card with a blood counter on it instead.`
 - Jester's Scepter: `exile the top five cards of target player's library face down`
-- Giant Solifuge: `Trample; haste; shroud`
-- Curtain of Light: `cast ~ only during combat after blockers are declared`
+- Arm the Cathars: `those creatures gain vigilance until end of turn`
 - Price of Betrayal: `target artifact, creature, planeswalker, or opponent`
 - Volition Reins: `enchanted permanent is tapped`
+- Laccolith Rig: `the first creature assigns no combat damage this turn`
 - The Best of Both Worlds: `exile the Borg assimilated with ~`
 - Celestial Kirin: `destroy all permanents with that spell's mana value`
-- Freestrider Commando: `it wasn't cast or no mana was spent to cast it`
 - Ensign Harry Kim, Operations: `it has greater power than ~`
 - Lush Growth: `is a Mountain, Forest, and Plains`
 - Unagi's Spray: `Octopus, Otter, Seal, Serpent, or Whale`
 - Guardian of the Ages: `~ has defender`
-- Phantasmagorian: `any player may discard three cards`
+- Favor of the Mighty: `Each creature with the greatest mana value has protection from each color.`
 - Neurok Transmuter: `blue and isn't an artifact`
-- Rasputin Dreamweaver: `prevent the next 1 damage that would be dealt to ~ this turn`
+- Rasputin Dreamweaver: `~ started the turn untapped`
 - Loathsome Troll: `~ is in your graveyard`
 - Mindbender Spores: `the creature`
-- Cursed Rack: `As ~ enters, choose an opponent.`
+- Cursed Rack: `The chosen player's maximum hand size is four.`
+- Lieutenant Nyota Uhura: `that player puts the rest on the bottom of their library in a random order`
 - Prismatic Lace: `target permanent becomes the color or colors of your choice`
 - Dismantle: `if that artifact had counters on it, put that many +1/+1 counters or charge counters on an`
+- Gutter Skulker // Gutter Shortcut: `it's attacking alone`
 - Rix Maadi Reveler: `if ~'s spectacle cost was paid, instead discard your hand`
+- Enshrined Memories: `put all creature cards revealed this way into your hand and the rest on the bottom of your`
 - Igneous Pouncer: `Swampcycling {2}, mountaincycling {2}`
 - Mana Vapors: `lands target player controls`
 - Void Maw: `If another creature would die, exile it instead.`
 - Banish into Fable: `you cast ~ from your hand`
-- Sky Tether: `has defender and loses flying`
 - Momentum Rumbler: `it doesn't have first strike`
 - Earthbind: `enchanted creature has flying`
-- Nature's Resurgence: `each player draws a card for each creature card in their graveyard`
 - Mob Mentality: `all non-Wall creatures you control attack`
-- Nyx Herald: `target enchanted creature or enchantment creature you control gets +1/+1 and gains trample`
 - Pharika's Spawn: `~ escapes with two +1/+1 counters on it. When it enters this way, each opponent sacrifices`
-- Soldevi Digger: `put the top card of your graveyard on the bottom of your library`
 - Rampaging Geoderm: `it's attacking a battle`
 - Skull Raid: `if fewer than two cards were discarded this way`
 - Shape Anew: `the controller of target artifact sacrifices it`
@@ -12179,30 +7069,25 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Sanctum Plowbeast: `Plainscycling {2}, islandcycling {2}`
 - Telim'Tor's Edict: `exile target permanent you own or control`
 - Hedron-Field Purists: `LEVEL 1-4`
-- Island of Wak-Wak: `target creature with flying has base power 0 until end of turn`
-- Rimescale Dragon: `mana symbol S`
 - Might Makes Right: `you control each creature on the battlefield with the greatest power`
 - Damping Engine: `A player who controls more permanents than each other player can't play lands or cast arti`
-- Boarded Window: `Creatures attacking you get -1/-0.`
-- Burning-Tree Shaman: `a player activates an ability that isn't a mana ability`
+- Boarded Window: `you were dealt 4 or more damage this turn`
 - Hazezon Tamar: `X is the number of lands you control at that time`
 - Flame Channeler // Embodiment of Flame: `a spell you control deals damage`
 - Petals of Insight: `put those cards on the bottom of your library in any order`
-- Breaking Wave: `you pay {2} more to cast it`
-- Genju of the Cedars: `enchanted Forest`
+- Breaking Wave: `simultaneously untap all tapped creatures`
 - Psychic Pickpocket: `when it connives this way, return up to one target nonland permanent to its owner's hand`
 - Pale Recluse: `Forestcycling {2}, plainscycling {2}`
 - Iname as One: `return target Spirit permanent card from your graveyard to the battlefield`
-- Merfolk Wayfinder: `put all Island cards revealed this way into your hand and the rest on the bottom of your l`
 - Chandra's Defeat: `card type Chandra`
 - Stormfront Riders: `return two creatures you control to their owner's hand`
+- Ego Erasure: `creatures target player controls get -2/-0`
+- Defiant Vanguard: `at end of combat, destroy it and all creatures it blocked this turn`
 - Thought Distortion: `exile all noncreature, nonland cards from that player's hand and graveyard`
-- Eliminate the Impossible: `if any of them are suspected, they're no longer suspected`
-- Kaslem's Stonetree // Kaslem's Strider: `Craft with Cave {5}{G}`
+- Ichorid: `exile a black creature card other than ~ from your graveyard`
 - Musician: `if it doesn't have «0» it gains that ability`
-- Chromescale Drake: `put all artifact cards revealed this way into your hand and the rest into your graveyard`
 - Rowdy Crew: `if two cards that share a card type are discarded this way, put two +1/+1 counters on ~`
-- Harsh Justice: `step declare attackers step and only if you've been attacked this`
+- Harsh Justice: `this turn, whenever an attacking creature deals combat damage to you, it deals that much d`
 - Goblin Flectomancer: `change the targets of target instant or sorcery spell`
 - Rocket Launcher: `you've controlled ~ continuously since the beginning of your most recent turn`
 - Domestication: `enchanted creature's power is 4 or greater`
@@ -12214,73 +7099,67 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Thijarian Witness: `it was attacking or blocking alone`
 - Kianne, Dean of Substance // Imbraham, Dean of Theory: `if it's a land card, put it into your hand`
 - Nimble Larcenist: `you choose an artifact, instant, or sorcery card from it`
-- Tidal Courier: `put all Merfolk cards revealed this way into your hand and the rest on the bottom of your `
-- Jace's Defeat: `card type Jace planeswalker spell`
-- Clockwork Servant: `at least three mana of the same color was spent to cast it`
-- A Killer Among Us: `secretly choose Human, Merfolk, or Goblin`
-- Well-Laid Plans: `a creature by another creature if they share a color`
 - Tidal Control: `Pay 2 life or {2}`
 - Aspect of Wolf: `gets +X/+Y, where X is half the number of Forests you control, rounded down, and Y is half`
 - Naked Singularity: `If tapped for mana, Plains produce {R}, Islands produce {G}, Swamps produce {W}, Mountains`
 - Equal Treatment: `any source would deal 1 or more damage to a permanent or player this turn`
 - Alaborn Zealot: `destroy both creatures`
-- Amber Prison: `that permanent doesn't untap during its controller's untap step for as long as ~ remains t`
 - Wormfang Newt: `exile a land you control`
+- Selective Snare: `return X target creatures of the creature type of your choice to their owner's hand`
+- Wishmonger: `target creature gains protection from the color of its controller's choice until end of tu`
+- Death Match: `have target creature of their choice get -3/-3 until end of turn`
+- Haunted Angel: `exile it and each other player creates a 3/3 black Angel creature token with flying`
+- Tsabo Tavoc: `First strike, protection from legendary creatures`
 - Harbinger of Spring: `Protection from non-Spirit creatures`
 - Slab Hammer: `the creature gets +2/+2 until end of turn`
-- Devastating Dreams: `Discard X cards at random`
-- Display of Dominance: `permanents you control can't be the targets of blue or black spells your opponents control`
 - Spin into Myth: `fateseal 2`
 - Guinan, Ancient Advisor: `if you put two or more +1/+1 counters on creatures this way`
 - Tsabo's Decree: `discards all creature cards of that type`
 - Dream Leash: `You can't choose an untapped permanent as ~'s target as you cast it.`
-- Soul Search: `if the card's mana value is 1 or less, create a 1/1 white and black Spirit creature token `
+- Imaginary Threats: `during that player's next untap step, creatures they control don't untap`
 - Corpseweft: `{1}{B}, Exile one or more creature cards from your graveyard`
 - Blow Your House Down: `destroy any of them that are Walls`
 - Shah of Naar Isle: `~'s echo cost is paid`
 - Quicksilver Dragon: `if target spell has only one target and that target is ~, change that spell's target to an`
+- Elderwood Scion: `~`
 - Choking Vines: `x target attacking creatures become blocked`
-- Grave Defiler: `put all Zombie cards revealed this way into your hand and the rest on the bottom of your l`
+- Aether Storm: `Creature spells can't be cast.`
 - Brothers Yamazaki: `If there are exactly two permanents named ~ on the battlefield, the "legend rule" doesn't `
-- Reckless Amplimancer: `double ~'s power and toughness until end of turn`
 - Amnesia: `discards all nonland cards`
 - Unification: `the owner of up to one target creature draws two cards`
-- Genju of the Spires: `enchanted Mountain`
 - Wormfang Turtle: `exile a land you control`
+- Iwamori of the Open Fist: `card type legendary creature`
+- Book Devourer: `discard all the cards in your hand`
 - Willow Priestess: `put a Faerie permanent card from your hand onto the battlefield`
+- Essence Feed: `they have «0»`
+- Minion of Leshrac: `if ~ deals damage to you this way, tap it`
+- Ray of Frost: `enchanted creature is red`
 - Arashin Sovereign: `put it on your choice of the top or bottom of its owner's library`
-- Geralf's Masterpiece: `{3}{U}, Discard three cards`
 - Codespell Cleric: `it was the second spell you cast this turn`
 - Booby Trap: `As ~ enters, choose an opponent and a card name other than a basic land card name.`
 - Hellkite Hatchling: `has flying and trample if it devoured a creature`
-- Rancid Earth: `destroy that land and ~ deals 1 damage to each creature and each player`
-- Innocent Bystander: `~ is dealt 3 or more damage`
 - Cry of Contrition: `haunt`
 - Hedron Blade: `equipped creature becomes blocked by one or more colorless creatures`
 - Lost Legacy: `choose a nonartifact, nonland card name`
-- Case File Auditor: `~ enters and whenever you solve a Case`
-- Mistform Ultimus: `~ is every creature type.`
 - Arcades Sabboth: `it's not attacking`
+- False Orders: `creatures it was blocking that had become blocked by only that creature this combat become`
 - Lay Bare: `look at its controller's hand`
-- Phyrexian Totem: `sacrifice that many permanents`
 - Regenerate: `~ target creature`
 - Electrostatic Bolt: `it's an artifact creature`
 - Dong Zhou, the Tyrant: `that player`
-- Jeskai Runemark: `has flying as long as you control a red or white permanent`
-- Jokulmorder: `sacrifice it unless you sacrifice five lands`
-- Awakener Druid: `a 4/5 green Treefolk creature for as long as ~ remains on the battlefield`
+- Jokulmorder: `you play an Island`
+- Tawnos's Coffin: `note the number and kind of counters that were on that creature`
+- Underworld Cerberus: `exile it and each player returns all creature cards from their graveyard to their hand`
 - Warped Devotion: `a permanent is returned to a player's hand`
-- Imaginary Pet: `you have a card in hand`
 - Inspired Idea: `[Your maximum hand size is reduced by three for the rest of the game.]`
-- Coalition Flag: `is a Flagbearer`
 - Canal Courier: `~ and another creature attack different players`
 - Quantum Reduction: `it's cast using teamwork`
 - Paragon of Modernity: `exactly three colors of mana were spent to activate this ability`
 - Azorius Aethermage: `a permanent is returned to your hand`
-- Brink of Disaster: `enchanted permanent becomes tapped`
 - Aura Barbs: `each enchantment deals 2 damage to its controller`
 - Liability: `a nontoken permanent is put into a player's graveyard from the battlefield`
 - Magnanimous Magistrate: `its mana value was 1 or greater`
+- Crackleburr: `{U/R}{U/R}, {Q}, Untap two tapped blue creatures you control`
 - Grim Captain's Call: `do the same for Vampire, Dinosaur, and Merfolk`
 - Benediction of Moons: `you gain 1 life for each player`
 - Ramosian Revivalist: `return target Rebel permanent card with mana value 5 or less from your graveyard to the ba`
@@ -12291,26 +7170,21 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Lifecraft Awakening: `card type or`
 - Vex: `that spell's controller may draw a card`
 - Deathknell Berserker: `its power was 3 or greater`
-- Gravity Sphere: `card type world`
-- Bound // Determined: `X is the number of colors that creature was`
+- Bound // Determined: `return up to X cards from your graveyard to your hand`
 - Mohiam, Imperial Truthsayer: `put it into their graveyard`
 - Ballroom Brawlers: `~ and up to one other target creature you control both gain your choice of first strike or`
 - Noxious Vapors: `each player reveals their hand, chooses one card of each color from it`
-- Sultai Runemark: `has deathtouch as long as you control a green or blue permanent`
-- Mannichi, the Fevered Dream: `switch each creature's power and toughness until end of turn`
 - Grisly Sigil: `casualty 1`
-- Snake of the Golden Grove: `Tribute 3`
 - Oversoul of Dusk: `Protection from blue, from black, and from red`
+- Hollow Specter: `that player reveals X cards from their hand`
 - Rite of Undoing: `return target nonland permanent you control and target nonland permanent you don't control`
 - Metamorphose: `that opponent may put an artifact, creature, enchantment, or land card from their hand ont`
-- Crimestopper Sprite: `As an additional cost to cast ~, you may collect evidence 6.`
+- Balduvian Warlord: `creatures it was blocking that hadn't become blocked by another creature this combat becom`
 - Urza's Engine: `~ gains banding until end of turn`
 - Clarion Ultimatum: `five permanents you control`
 - Die Young: `the creature gets -1/-1 until end of turn for each {E} paid this way`
 - Skeleton Scavengers: `Pay {1} for each +1/+1 counter on ~`
-- Forfend: `creatures this turn`
-- Filigree Fracture: `if that permanent was blue or black`
-- Temur Runemark: `has trample as long as you control a blue or red permanent`
+- Ice Cauldron: `put a charge counter on ~ and note the type and amount of mana spent to pay this activatio`
 - Orzhov Pontiff: `Haunt`
 - Predatory Advantage: `that player didn't cast a creature spell this turn`
 - Soul Echo: `sacrifice ~ if there are no echo counters on it`
@@ -12318,79 +7192,69 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Stupefying Touch: `Enchanted creature's activated abilities can't be activated.`
 - Wild Swing: `destroy one of them at random`
 - Haphazard Bombardment: `four nonenchantment permanents you don't control`
-- Anointed Deacon: `have target Vampire get +2/+0 until end of turn`
 - Swift Silence: `counter all other spells`
 - Rix Maadi Guildmage: `target player who lost life this turn loses 1 life`
-- Battering Ram: `~ gains banding until end of combat`
-- Blind Fury: `a creature would deal combat damage to a creature this turn`
-- Zulaport Enforcer: `LEVEL 1-2`
 - Lay Bare the Heart: `card kind nonlegendary, nonland`
 - Tar Fiend: `target player discards a card for each creature it devoured`
 - Absolver Thrull: `Haunt`
 - Orcish Librarian: `exile four of them at random`
 - Multani's Presence: `a spell you've cast is countered`
-- Pharagax Giant: `Tribute 2`
-- Rage Forger: `have that creature deal 1 damage to target player or planeswalker`
 - Weight of Conscience: `Tap two untapped creatures you control that share a creature type`
 - Ashnod's Cylix: `target player looks at the top three cards of their library, puts one of them back on top `
 - Whipgrass Entangler: `its controller pays {1} for each Cleric on the battlefield`
-- Volrath's Dungeon: `any player may activate this ability but only during their turn`
-- Transmogrifying Licid: `~ loses this ability and`
-- Evidence Examiner: `you collect evidence`
+- Volrath's Dungeon: `target player puts a card from their hand on top of their library`
 - Ashen Ghoul: `three or more creature cards are above ~`
 - Sunscourge Champion: `Eternalize—{2}{W}{W}, Discard a card.`
 - Everflame Eidolon: `it's an Aura`
-- Roar of Jukai: `each blocked creature gets +2/+2 until end of turn`
+- B'Elanna Torres, Scrapper: `if an artifact card is revealed this way`
+- Donatello's Science Lesson: `up to two target players each draw a card`
 - Demonic Rising: `you control exactly one creature`
 - Murderous Betrayal: `{B}{B}, Pay half your life, rounded up`
 - Nether Spirit: `~ is the only creature card in your graveyard`
 - Venser, Visionary Traveler: `Each nontoken creature you control that wasn't cast from your hand enters with two additio`
-- Tyrant of Valakut: `Surge {3}{R}{R}`
+- Bane Alley Broker: `exile a card from your hand face down`
+- Ordruun Mentor: `target creature that's attacking that player gains first strike until end of turn`
 - Consecrate Land: `has indestructible and can't be enchanted by other Auras`
 - Saproling Infestation: `a player kicks a spell`
-- Enlistment Officer: `put all Soldier cards revealed this way into your hand and the rest on the bottom of your `
 - Leviathan: `you sacrifice two Islands`
 - Enthralling Hold: `You can't choose an untapped creature as ~'s target as you cast it.`
+- Molten Lavamancer: `a source you control deals noncombat damage to one or more of your opponents during your t`
 - Greensleeves: `Giant Badger token`
 - No Quarter: `destroy the blocking creature`
-- Thelonite Druid: `forests you control`
+- Yixlid Jailer: `Cards in graveyards lose all abilities.`
 - Mishra's War Machine: `Banding`
 - Shape Stealer: `~'s base power and toughness`
 - Sword of the Ages: `{T}, Sacrifice ~ and any number of creatures you control`
 - Haunting Wind: `an artifact becomes tapped or a player activates an artifact's ability without {T} in its `
-- Eye of Singularity: `card type world`
-- Tattermunge Witch: `each blocked creature gets +1/+0 and gains trample until end of turn`
-- Johan: `~ gain «0» until end of combat`
+- Eye of Singularity: `destroy each permanent with the same name as another permanent, except for basic lands`
+- Johan: `~ gains «0» until end of combat`
 - Sarkhan's Dragonfire: `card type red`
 - Sunglasses of Urza: `You may spend white mana as though it were red mana.`
 - Burning of Xinye: `you destroy four lands you control`
 - Venerated Teacher: `put two level counters on each creature you control with level up`
 - Genju of the Fields: `enchanted Plains`
 - Shaman's Trance: `other players can't play lands or cast spells from their graveyards this turn`
-- Brace for Impact: `target multicolored creature this turn. For each 1 damage prevented this way, put a +1/+1 `
 - Tamanoa: `a noncreature source you control deals damage`
 - Seize the Soul: `haunt`
 - Gemini Engine: `*`
 - Rafter Demon: `its spectacle cost was paid`
+- Pygmy Hippo: `have defending player activate a mana ability of each land they control`
 - Creepy Puppeteer: `you attacked with exactly one other creature this combat`
 - Sahir, Visitor in Darkness: `this ability triggers only`
 - Tooth Collector: `target creature that player controls gets -1/-1 until end of turn`
-- Hotshot Investigators: `if you controlled it, investigate`
 - Keldon Twilight: `no creatures attacked this turn`
 - Razorgrass Invoker: `~ and up to one other target creature each get +3/+3 until end of turn`
 - Beast Mode: `also put a +1/+1 counter on that creature if ~ was cast using teamwork`
+- Primordial Ooze: `if you don't, tap ~`
 - Consign to Dream: `that permanent is red or green`
 - Ley Line: `that player put a +1/+1 counter on target creature of their choice`
-- Genju of the Falls: `enchanted Island`
-- Silent Assassin: `destroy target blocking creature at end of combat`
 - Skophos Maze-Warden: `another creature becomes the target of an ability of a land you control named Labyrinth of`
-- Vitu-Ghazi Inspector: `As an additional cost to cast ~, you may collect evidence 6.`
 - Redcap Melee: `if a nonred permanent is dealt damage this way, you sacrifice a land`
+- Laquatus's Champion: `that player gains 6 life`
 - Illuminated Folio: `{1}, {T}, Reveal two cards from your hand that share a color`
 - Battlefield Scavenger: `You may exert ~ as it attacks.`
 - Gaea's Liege: `*`
-- Wellspring: `gain control of enchanted land until end of turn`
-- Siren of the Fanged Coast: `Tribute 3`
+- Nivmagus Elemental: `Exile an instant or sorcery spell you control`
 - Rohgahh of Kher Keep: `tap ~ and all creatures named Kobolds of Kher Keep`
 - Fossil Find: `reorder your graveyard as you choose`
 - Matoc, Lavamancer: `at least one permanent or player was dealt exactly 2 of that damage`
@@ -12399,63 +7263,49 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Forget: `draws as many cards as they discarded this way`
 - Royal Decree: `a Swamp`
 - Circling Vultures: `You may discard ~ any time you could cast an instant.`
-- Artifact Ward: `can't be blocked by artifact creatures`
-- Hedge Whisperer: `a 5/5 green Plant Boar creature with haste for as long as ~ remains tapped`
+- Anti-Magic Aura: `can't be the target of spells and can't be enchanted by other Auras`
 - Cytoshape: `a nonlegendary creature on the battlefield`
-- Fanatic of Xenagos: `Tribute 1`
-- Genju of the Fens: `enchanted Swamp`
 - Pulse of Llanowar: `If a basic land you control is tapped for mana, it produces mana of a color of your choice`
 - Ageless Sentinels: `a Bird Giant, and it loses defender`
-- Alms Beast: `Creatures blocking or blocked by ~ have lifelink.`
 - Orzhov Euthanist: `Haunt`
 - Glyph of Destruction: `target blocking Wall you control gets +10/+0 until end of combat`
-- Jaded Analyst: `has defender and gains vigilance`
+- General Jarkeld: `if each of those creatures could be blocked by all creatures that the other is blocked by,`
 - Imperiosaur: `Spend only mana produced by basic lands to cast ~.`
-- Agency Coroner: `the sacrificed creature was suspected`
 - Emblazoned Golem: `Spend only colored mana on X. No more than one mana of each color may be spent this way.`
 - Make a Wish: `return two cards at random from your graveyard to your hand`
 - Carry Away: `enchanted Equipment`
-- Bereavement: `its controller discards a card`
-- Nessian Demolok: `Tribute 3`
 - Hour of Glory: `its controller reveals their hand and exiles all cards from it with the same name as that `
 - Backstreet Bruiser: `there are two or more counters among creatures you control`
 - Patron of the Akki: `Goblin offering`
-- Pooling Venom: `enchanted land becomes tapped`
-- Ghost-Lit Drifter: `x target creatures gain flying until end of turn`
-- Temporal Distortion: `Each permanent with an hourglass counter on it doesn't untap during its controller's untap`
 - Blinding Beam: `creatures don't untap during target player's next untap step`
 - Reality Twist: `If tapped for mana, Plains produce {R}, Swamps produce {G}, Mountains produce {W}, and For`
-- Baneblade Scoundrel // Baneclaw Marauder: `each creature blocking it gets -1/-1 until end of turn`
+- Misstep: `creatures target player controls`
 - Path of Peace: `its owner gains 4 life`
-- Living Terrain: `is a 5/6 green Treefolk creature that's still a land`
 - Stangg: `create ~ Twin, a legendary 3/4 red and green Human Warrior creature token`
-- Phantasmal Mount: `when ~ leaves the battlefield this turn, sacrifice that creature`
-- Oni Possession: `is a Demon Spirit`
 - Hakim, Loreweaver: `~ isn't enchanted`
-- Morsel Theft: `prowl {1}{B}`
+- Gruesome Discovery: `that player reveals their hand, you choose two cards from it`
 - Rally the Horde: `if the last card exiled isn't a land card, repeat this process`
 - Malevolent Noble: `an artifact or another creature`
-- Olivia's Midnight Ambush: `it's night`
 - Ghostfire: `~ is colorless`
 - Contempt: `return it and ~ to their owners' hands at end of combat`
 - Plow Under: `put two target lands on top of their owners' libraries`
+- Time Elemental: `at end of combat, sacrifice it`
 - Student of Elements // Tobita, Master of Winds: `~ has flying`
 - Artifact Possession: `enchanted artifact becomes tapped or a player activates an ability of enchanted artifact w`
 - Behemoth's Herald: `a red creature, a green creature, and a white creature`
 - Walking Sponge: `target creature loses your choice of flying, first strike, or trample until end of turn`
-- Rubblebelt Braggart: `it's not suspected`
-- Singing Tree: `target attacking creature has base power 0 until end of turn`
 - Dream Coat: `enchanted creature becomes the color or colors of your choice`
 - Harmonic Convergence: `put all enchantments on top of their owners' libraries`
 - Rag Man: `discards a creature card at random`
+- Temporary Insanity: `untap target creature with power less than the number of cards in your graveyard`
 - Pitchstone Wall: `return the discarded card from your graveyard to your hand`
 - Elephant Resurgence: `create a green Elephant creature token`
 - Funeral Pyre: `its owner creates a 1/1 white Spirit creature token with flying`
 - Trueheart Twins: `You may exert ~ as it attacks.`
-- Anthousa, Setessan Hero: `up to three target lands you control each`
 - Chimeric Staff: `an X/X Construct artifact creature`
 - Soul Sculptor: `target creature becomes an enchantment`
 - Shatter Assumptions: `discards all colorless nonland cards`
+- Rakdos Augermage: `discard a card of target opponent's choice`
 - Coils of the Medusa: `destroy all non-Wall creatures blocking enchanted creature`
 - Assembly-Worker: `target ~ creature gets +1/+1 until end of turn`
 - Gloomdrifter: `When ~ enters, nonblack creatures get -2/-2 until end of turn.`
@@ -12463,195 +7313,164 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Specter's Shriek: `if a nonblack card is exiled this way, exile a card from your hand`
 - Ugin's Construct: `sacrifice a permanent that's one or more colors`
 - Reign of Chaos: `destroy target Plains and target white creature`
-- Valakut Fireboar: `switch its power and toughness until end of turn`
-- Colossal Heroics: `~ costs {1}{G} more to cast for each target beyond the first`
-- Disharmony: `cast ~ only during combat before blockers are declared`
-- Sanguine Praetor: `destroy each creature with the same mana value as the sacrificed creature`
+- Even the Odds: `you control fewer creatures than each opponent`
+- Colossal Heroics: `untap those creatures`
+- Incite: `target creature becomes red until end of turn and`
 - Angel's Herald: `a green creature, a white creature, and a blue creature`
-- Linessa, Zephyr Mage: `target player returns a creature they control to its owner's hand`
 - Rogue Skycaptain: `pay {2} for each wage counter on it`
 - Rhystic Scrying: `if any player pays {2}`
 - Tenacious Hunter: `a creature has a -1/-1 counter on it`
-- Tetsuo Umezawa: `~ can't be the target of Aura spells.`
+- Tetsuo Umezawa: `destroy target tapped or blocking creature`
 - Dispossess: `choose an artifact card name`
-- Sengir Nosferatu: `return an exiled card named ¤ to the battlefield under its owner's control`
+- Sengir Nosferatu: `return an exiled card named Sengir Nosferatu to the battlefield under its owner's control`
 - Lava Runner: `that spell or ability's controller sacrifices a land of their choice`
-- Relic Bane: `Enchanted artifact has "At the beginning of your upkeep, you lose 2 life."`
-- Traitor's Roar: `its controller`
-- Gloom Surgeon: `If combat damage would be dealt to ~, prevent that damage and exile that many cards from t`
-- Cut the Earthly Bond: `return target enchanted permanent to its owner's hand`
 - Order of the Mirror // Order of the Alabaster Host: `the blocking creature gets -1/-1 until end of turn`
 - Drought: `Spells cost an additional "Sacrifice a Swamp" to cast for each black mana symbol in their `
-- Relic Bind: `enchanted artifact becomes tapped`
 - Essence Filter: `destroy all enchantments or all nonwhite enchantments`
-- Ersatz Gnomes: `target spell becomes colorless`
 - Skeletonize: `when a creature dealt damage this way dies this turn, create a 1/1 black Skeleton creature`
 - Search for Survivors: `reorder your graveyard at random`
-- Worms of the Earth: `Players can't play lands.`
+- Graceful Antelope: `have target land become a Plains until ~ leaves the battlefield`
+- Worms of the Earth: `Lands can't enter the battlefield.`
 - Waylay: `exile them at the beginning of the next cleanup step`
 - Dormant Gomazoa: `you become the target of a spell`
 - Chlorophant: `put another +1/+1 counter on ~`
 - Scalpelexis: `if two or more of those cards have the same name, repeat this process`
 - Gideon's Defeat: `exile target white creature that's attacking or blocking`
+- Samite Ministration: `whenever damage from a black or red source is prevented this way this turn, you gain that `
 - Bloodfire Enforcers: `an instant card and a sorcery card are in your graveyard`
 - Tornado: `{2}{G}, Pay 3 life for each velocity counter on ~`
-- Soldevi Sage: `discard one of them`
+- Joven's Ferrets: `tap all creatures that blocked ~ this turn`
 - Dragon's Herald: `a black creature, a red creature, and a green creature`
-- Relic Ward: `Enchanted artifact has shroud.`
-- Gustcloak Cavalier: `Flanking`
+- Sink into Takenuma: `target player discards a card for each Swamp returned this way`
 - Psychic Theft: `if you haven't cast the card, return it to its owner's hand`
-- Deep Spawn: `sacrifice ~ unless you mill two cards`
-- Flaming Gambit: `that player or that planeswalker's controller may choose a creature they control and have `
-- Dance of the Skywise: `a blue Dragon Illusion with base power and toughness 4/4, loses all abilities,`
+- Robber Fly: `defending player discards their hand`
 - Windwright Mage: `an artifact card is in your graveyard`
-- Hustle // Bustle: `target creature attacks or blocks this turn if able`
 - Charging Hooligan: `if a Rat is attacking, ~ gains trample until end of turn`
 - Mist Dragon: `~ loses flying`
-- Surveillance Monitor: `you collect evidence`
 - Resolute Survivors: `You may exert ~ as it attacks.`
 - Mind Extraction: `discards all cards of each of the sacrificed creature's colors`
 - Tephraderm: `a creature deals damage to ~`
-- Ornitharch: `Tribute 2`
 - Demon's Herald: `a blue creature, a black creature, and a red creature`
 - Sphinx's Herald: `a white creature, a blue creature, and a black creature`
-- Bazaar of Wonders: `card type world`
+- Bazaar of Wonders: `counter it if a card with the same name is in a graveyard or a nontoken permanent with the`
 - Riptide Chronologist: `untap all creatures of the creature type of your choice`
 - Oracle of the Alpha: `conjure the Power Nine into your library`
 - Indigo Faerie: `blue in addition to its other colors`
-- Paired Tactician: `~ and at least one other Warrior attack`
-- Plague Wight: `each creature blocking it gets -1/-1 until end of turn`
 - Guiding Spirit: `if the top card of target player's graveyard is a creature card, put that card on top of t`
-- Crown of Convergence: `As long as the top card of your library is a creature card, creatures you control that sha`
 - Intrepid Ace: `it isn't attacking or blocking`
 - Vengeful Firebrand: `a Warrior card is in your graveyard`
-- Barbed Foliage: `a creature attacks you`
+- Barbed Foliage: `has flanking`
 - Exhumer Thrull: `Haunt`
 - Root Greevil: `destroy all enchantments of the color of your choice`
 - Hand to Hand: `During combat, players can't cast instant spells or activate abilities that aren't mana ab`
-- Grotesque Hybrid: `~ gains flying and protection from green and from white until end of turn`
 - Lurking Evil: `Pay half your life, rounded up`
-- Ghoulflesh: `is a black Zombie in addition to its other colors and types`
 - Deepcavern Imp: `Echo—Discard a card.`
 - Feint: `tap all creatures blocking target attacking creature`
-- Sphere of Grace: `If a black source would deal damage to you, prevent 2 of that damage.`
-- Wishful Merfolk: `~ loses defender and`
-- Phyrexian War Beast: `sacrifice a land and ~ deals 1 damage to you`
-- Gurzigost: `sacrifice ~ unless you put two cards from your graveyard on the bottom of your library`
+- Hazardous Conditions: `creatures with no counters on them get -2/-2 until end of turn`
+- Telekinesis: `it doesn't untap during its controller's next two untap steps`
+- Gurzigost: `~ assign its combat damage this turn as though it weren't blocked`
 - Chimeric Coils: `an X/X Construct artifact creature`
-- Inventive Wingsmith: `you haven't cast a spell from your hand this turn and ~ doesn't have a flying counter on i`
+- Soul Reap: `its controller loses 3 life if you've cast another black spell this turn`
 - Lairwatch Giant: `~ blocks two or more creatures`
 - Merseine: `doesn't untap during its controller's untap step if ~ has a net counter on it`
 - Battlefield Scrounger: `Put three cards from your graveyard on the bottom of your library`
 - Dragonsoul Knight: `a Dragon, gets +5/+3,`
-- Sphere of Duty: `If a green source would deal damage to you, prevent 2 of that damage.`
 - Sworn Defender: `~'s power`
 - Orcish Farmer: `a Swamp until its controller's next untap step`
 - Vizier of the True: `You may exert ~ as it attacks.`
 - Banshee: `~ deals half X damage, rounded down, to any target, and half X damage, rounded up, to you`
 - Swimmer in Nightmares: `there are ten or more cards in a single graveyard`
-- Parallax Nexus: `each player returns to their hand all cards they own exiled with it`
 - Voodoo Doll: `x is the number of pin counters on ~`
-- Arrogant Bloodlord: `destroy ~ at end of combat`
 - Butcher Orgg: `You may assign ~'s combat damage divided as you choose among defending player and/or any n`
-- Ghosthelm Courier: `target Wizard creature gets +2/+2 and has shroud for as long as ~ remains tapped`
+- Chain of Silence: `sacrifice a land of their choice`
+- Acidic Dagger: `target creature deals combat damage to a non-Wall creature this turn`
 - Wall of Vipers: `destroy ~ and target creature it's blocking`
 - Apocalypse Chime: `destroy all nontoken permanents with a name originally printed in the Homelands expansion`
 - The Noble Serpent: `the beginning of your first upkeep`
-- Desert Nomads: `Desertwalk`
+- Jandor's Ring: `{2}, {T}, Discard the last card you drew this turn`
 - Domineer: `You control enchanted artifact creature.`
-- Dazzling Beauty: `target unblocked attacking creature becomes blocked`
 - Testament of Faith: `an X/X Wall creature with defender in addition to its other types`
 - Ritual of the Returned: `create a black Zombie creature token`
-- Kavu Howler: `put all Kavu cards revealed this way into your hand and the rest on the bottom of your lib`
-- Mindculling: `you draw two cards and target opponent discards two cards`
+- Emberwilde Djinn: `that player pay {R}{R} or 2 life`
 - Mad Dog: `~ didn't attack or come under your control this turn`
 - Homarid: `there is exactly one tide counter on ~`
-- Thunder Brute: `Tribute 3`
-- Growth Cycle: `it gets an additional +2/+2 until end of turn for each card named ~ in your graveyard`
 - Sanctum Spirit: `Discard a historic card`
-- Rune-Brand Juggler: `a suspected creature`
-- Swarmborn Giant: `you're dealt combat damage`
-- Hatchet Bully: `{2}{R}, {T}, Put a -1/-1 counter on a creature you control`
+- Melee: `during combat on your turn before blockers are declared`
 - Urza's Miter: `it wasn't sacrificed`
 - Reflecting Mirror: `target spell with a single target if that target is you`
 - Viscerid Drone: `a creature and a Swamp`
 - Azra Bladeseeker: `each player on you may discard a card`
-- Flamestick Courier: `target Goblin creature gets +2/+2 and has haste for as long as ~ remains tapped`
-- Songstitcher: `target attacking creature with flying`
+- Prison Barricade: `~ can attack as though it didn't have defender.`
 - Disappear: `return enchanted creature and ~ to their owners' hands`
 - Mudhole: `target player exiles all land cards from their graveyard`
 - Flash Conscription: `the creature`
-- Shrike Harpy: `Tribute 2`
 - Common Cause: `they all share a color`
+- Research // Development: `shuffle up to four cards you own from outside the game into your library`
 - Mistform Wall: `it's a Wall`
 - Masked Gorgon: `Green creatures and white creatures have protection from Gorgons.`
-- Hidden Stag: `~ is an enchantment`
+- Chrome Replicator: `you control two or more nonland`
+- Hidden Stag: `it becomes an enchantment`
 - Goblin Sappers: `destroy it and ~ at end of combat`
 - Zhang Liao, Hero of Hefei: `that opponent discards a card`
+- Dwarven Sea Clan: `choose target attacking or blocking creature whose controller controls an Island`
 - Premature Burial: `destroy target nonblack creature that entered since your last turn ended`
-- Wall of Putrid Flesh: `~ by enchanted creatures`
 - Crashing Boars: `defending player chooses an untapped creature they control`
-- Canopy Dragon: `loses trample until end of turn`
-- Sphere of Truth: `If a white source would deal damage to you, prevent 2 of that damage.`
 - Nissa's Defeat: `destroy target Forest, green enchantment, or green planeswalker`
-- Deepwood Elder: `x target lands`
-- Aisling Leprechaun: `that creature becomes green`
 - Tundra Kavu: `a Plains or an Island`
 - Sinuous Striker: `Eternalize—{3}{U}{U}, Discard a card.`
-- Sphere of Reason: `If a blue source would deal damage to you, prevent 2 of that damage.`
-- Everglove Courier: `target Elf creature gets +2/+2 and has trample for as long as ~ remains tapped`
+- Opal Titan: `a 4/4 Giant creature with protection from each of that spell's colors`
 - Sandstone Deadfall: `{T}, Sacrifice two lands and ~`
 - Broken Visage: `create a black Spirit creature token`
+- Stromgald Spy: `have defending player play with their hand revealed for as long as ~ remains on the battle`
 - Painbringer: `{T}, Exile any number of cards from your graveyard`
+- Knollspine Invocation: `{X}, Discard a card with mana value X`
 - War Historian: `it attacked a battle this turn`
 - Floodtide Serpent: `you return an enchantment you control to its owner's hand`
+- Tidal Influence: `no permanents named ~ are on the battlefield`
 - Scarred Vinebreeder: `card type Elf`
 - Rushing-Tide Zubera: `4 or more damage was dealt to it this turn`
 - Barbarian Guides: `choose a land type`
-- Life Matrix: `put a matrix counter on target creature and that creature`
 - Xeketh, Revenist Faithful: `Each sea monster spell you cast has emerge. The emerge cost is equal to its mana cost.`
+- Kookus: `you don't control a creature named Keeper of ~`
+- Goblin Ski Patrol: `~ gets +2/+0 and gains flying`
+- Aurochs: `it gets +1/+0 until end of turn for each other attacking ~`
 - Mistform Wakecaster: `the creature type of your choice`
 - Prying Questions: `target opponent loses 3 life and puts a card from their hand on top of their library`
 - Personal Incarnation: `the next 1 damage that would be dealt to ~ this turn is dealt to its owner instead`
-- Argothian Treefolk: `~ by artifact sources`
 - Mask of Intolerance: `there are four or more basic land types among lands that player controls`
-- Argothian Pixies: `~ by artifact creatures`
 - Elder Land Wurm: `it loses defender`
 - Fulgent Distraction: `all Equipment from them`
 - Tizerus Charger: `~ escapes with your choice of a +1/+1 counter or a flying counter on it.`
-- Orcish Mine: `the beginning of your upkeep and whenever enchanted land becomes tapped`
+- Orcish Mine: `destroy enchanted land and ~ deals 2 damage to that land's controller`
+- Dream Prowler: `it's attacking alone`
 - Surge of Righteousness: `destroy target black or red creature that's attacking or blocking`
-- Homarid Warrior: `~ gains shroud until end of turn and doesn't untap during your next untap step`
 - Graven Dominator: `Haunt`
-- Wind Shear: `attacking creatures with flying get -2/-2`
 - Jade Statue: `a 3/6 Golem artifact creature until end of combat`
-- Opal Acrolith: `~ is an enchantment`
-- Inertia Bubble: `Enchanted artifact doesn't untap during its controller's untap step.`
-- Singe: `black`
+- Opal Acrolith: `~ becomes an enchantment`
 - Earthlore: `Tap enchanted land`
 - Cunning: `sacrifice ~ at the beginning of the next cleanup step`
-- Psychic Overload: `Discard two artifact cards`
 - Orcish Conscripts: `at least two other creatures attack`
 - Rashka the Slayer: `~ blocks one or more black creatures`
 - Shyft: `~ become the color or colors of your choice`
+- Kongming's Contraptions: `you've been attacked this step`
+- Pale Wayfarer: `target creature gains protection from the color of its controller's choice until end of tu`
 - Tourach's Gate: `Tap enchanted land`
+- Soul Scourge: `that player gains 3 life`
 - Burning-Eye Zubera: `4 or more damage was dealt to it this turn`
 - Reap Intellect: `you choose up to X nonland cards from it and exile them`
 - Plague Spores: `destroy target nonblack creature and target land`
 - Misfortune's Gain: `its owner gains 4 life`
 - Port Inspector: `look at defending player's hand`
 - Mungha Wurm: `You can't untap more than one land during your untap step.`
-- Dwarven Lightsmith: `Assist`
-- Neurok Familiar: `otherwise, put it into your graveyard`
+- Dwarven Lightsmith: `creatures your team controls get +1/+1 until end of turn`
 - Stomping Slabs: `put those cards on the bottom of your library in any order`
 - Quarum Trench Gnomes: `if target Plains is tapped for mana, it produces colorless mana instead of white mana`
 - Savage Firecat: `you tap a land for mana`
-- Wandering Mage: `prevent the next 2 damage that would be dealt to target creature this turn`
 - Paragon of the Amesha: `an Angel, gets +3/+3,`
+- Silver Wyvern: `target spell or ability that targets only ~`
 - Exalted Dragon: `you sacrifice a land`
 - Goblin Rock Sled: `it attacked during your last turn`
 - Reign of Terror: `destroy all green creatures or all white creatures`
-- Defiling Tears: `black, gets +1/-1, and gains «0»`
 - Glacial Crasher: `there is a Mountain on the battlefield`
 - Illusionary Presence: `choose a land type`
 - Unlikely Alliance: `target nonattacking, nonblocking creature gets +0/+2 until end of turn`
@@ -12659,47 +7478,45 @@ Also needed by 1 cards that wait for a rule of their own too: The Muckslinger Ga
 - Fyndhorn Druid: `it was blocked this turn`
 - Wild Mammoth: `a player controls more creatures than each other player`
 - Tenacious Pup: `you get a one-time boon with «0»`
+- Flaring Flame-Kin: `has trample,`
 - Brine Hag: `the base power and toughness of each creature that dealt damage to it this turn become 0/2`
 - Forsaken Crossroads: `you weren't the starting player`
-- Drekavac: `card type noncreature`
+- Slumbering Tora: `{2}, Discard a Spirit or Arcane card`
 - Ghostly Flame: `Black and/or red permanents and spells are colorless sources of damage.`
 - Sideswipe: `change any targets of target Arcane spell`
 - Thoughtbound Primoc: `a player controls more Wizards than each other player`
 - Johtull Wurm: `it gets -2/-1 until end of turn for each creature blocking it beyond the first`
 - Steamflogger Boss: `If a Rigger you control would assemble a Contraption, it assembles two Contraptions instea`
 - Golgothian Sylex: `each nontoken permanent with a name originally printed in the Antiquities expansion is sac`
-- Pearlspear Courier: `target Soldier creature gets +2/+2 and has vigilance for as long as ~ remains tapped`
 - Jungle Wurm: `it gets -1/-1 until end of turn for each creature blocking it beyond the first`
-- Saprazzan Outrigger: `put it on top of its owner's library at end of combat`
+- Suffocation: `you were dealt damage this turn by a red instant or sorcery spell`
 - Righteous Indignation: `the blocking creature gets +1/+1 until end of turn`
-- Marble Priest: `All Walls able to block ~ do so.`
 - Zanam Djinn: `blue is the most common color among all permanents or is tied for most common`
 - Vodalian War Machine: `destroy all Merfolk tapped this turn to pay for its abilities`
 - Scarred Puma: `a black or green creature also attacks`
 - Rebuking Ceremony: `put two target artifacts on top of their owners' libraries`
 - Moratorium Stone: `exile target nonland card from a graveyard, all other cards from graveyards with the same `
-- Barbed-Back Wurm: `target green creature blocking ~ gets -1/-1 until end of turn`
-- Fleshgrafter: `Discard an artifact card`
-- Spitting Slug: `otherwise, each creature blocking or blocked by ~ gains first strike until end of turn`
+- Elvish Healer: `it's a green creature`
+- Murk Dwellers: `it gets +2/+0 until end of combat`
+- Stormscale Anarch: `the discarded card was multicolored`
 - Hollow Warrior: `you tap an untapped creature you control not declared as an attacking or blocking creature`
 - Trapfinder's Trick: `discards all Trap cards`
-- Leering Gargoyle: `~ gets -2/+2`
 - Rampaging Cyclops: `two or more creatures are blocking it`
 - Return of the Nightstalkers: `return all Nightstalker permanent cards from your graveyard to the battlefield`
 - Skizzik Surger: `Echo—Sacrifice two lands.`
-- Mammoth Harness: `loses flying`
+- Lesser Werewolf: `if ~'s power is 1 or more, it gets -1/-0 until end of turn`
+- Mammoth Harness: `the other creature gains first strike until end of turn`
 - Melira's Keepers: `~ can't have counters put on it.`
 - Spire Phantasm: `Reveal ~ as you draft it. The next time a player drafts a card from this booster pack, gue`
-- Enchanted Being: `~ by enchanted creatures`
 - Sulam Djinn: `green is the most common color among all permanents or is tied for most common`
 - Tombfire: `target player exiles all cards with flashback from their graveyard`
 - Sheltering Prayers: `Basic lands each player controls have shroud as long as that player controls three or fewe`
-- Neurok Prodigy: `Discard an artifact card`
 - Cylian Sunsinger: `~ and each other creature with the same name as it get +3/+3 until end of turn`
 - Sea Troll: `~ blocked or was blocked by a blue creature this turn`
 - Halam Djinn: `red is the most common color among all permanents or is tied for most common`
 - Goham Djinn: `black is the most common color among all permanents or is tied for most common`
 - Psychic Spear: `card type Spirit`
+- Sapphire Collector: `you cast your second noncreature spell in a turn`
 - Ruham Djinn: `white is the most common color among all permanents or is tied for most common`
 - Cinder Crawler: `~ is blocked`
 - Sawback Manticore: `~ is attacking or blocking`
