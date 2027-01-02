@@ -180,11 +180,11 @@ defmodule Doppelgang.Rules do
     %Decision{player: p, kind: :choose_host, options: options, context: %{permanent: id}}
   end
 
-  defp asked(%State{pending: {:choose_colour, p, id, _}}),
+  defp asked(%State{pending: {:choose_colour, p, id, _}} = s),
     do: %Decision{
       player: p,
       kind: :colour,
-      options: for(c <- ~w(W U B R G)a, do: {:colour, c}),
+      options: for(c <- ~w(W U B R G)a, {:not, c} != choose_colour(s, id), do: {:colour, c}),
       context: %{permanent: id}
     }
 
@@ -254,7 +254,7 @@ defmodule Doppelgang.Rules do
       options:
         case State.permanent(s, id).pay_life_or_tap do
           # 701.4a: what's beheld, on the battlefield or in the hand.
-          {:behold, _} = behold ->
+          {kind, _} = behold when kind in [:behold, :reveal] ->
             for(i <- Casting.beholdable(s, p, behold), do: {:behold, i}) ++ [:decline]
 
           n ->
@@ -335,6 +335,14 @@ defmodule Doppelgang.Rules do
   end
 
   # 702.82: any number of what may be devoured, one at a time (what entered with it isn't there yet).
+  defp as_enters(_s, :with, _p, %{enters_choices: [%{tribute: n} | _]}),
+    do: {:enter_with, [{:enter_with, [{:tribute, n}]}, {:enter_with, []}]}
+
+  defp as_enters(_s, :with, _p, %{enters_choices: [:read_ahead | _]} = o) do
+    last = Enum.max(for %{when: {:chapter, n}} <- o.card.triggers, do: n)
+    {:enter_with, for(n <- 1..last, do: {:enter_with, [{:lore, n}]})}
+  end
+
   defp as_enters(s, :with, p, %{enters_choices: [%{devour: n, of: of} | _]} = o) do
     food =
       for other <- s.battlefield,
@@ -383,6 +391,8 @@ defmodule Doppelgang.Rules do
   # 122.1: so many different ones.
   defp as_enters(_s, :with, _p, %{enters_choices: [%{n: n, of: of} | _]}),
     do: {:enter_with, for(chosen <- combinations(of, n), do: {:enter_with, chosen})}
+
+  defp choices(s, {:name, kind, :look_at_hand}, p, o), do: choices(s, {:name, kind}, p, o)
 
   defp choices(s, {:name, kind}, p, o) do
     case Resolution.card_names(s, p, kind) do
@@ -438,16 +448,25 @@ defmodule Doppelgang.Rules do
   defp silent_combat?(s),
     do: s.step in @combat and Characteristics.saying(s, :silent_combat) != []
 
+  # "They can't play cards from their hand."
+  defp lands_in_hand(s, p) do
+    if Enum.any?(s.effects, &match?(%{plays_no_hand: true, player: ^p}, &1)),
+      do: [],
+      else: State.hand(s, p)
+  end
+
   # 305.2, 505.6b, 116.2a: playing a land is a special action the active player may take
   # when they have priority in a main phase with an empty stack, once per turn.
   # A land in exile it may play counts as its land play too (305.2).
   # 305.2: more with "you may play an additional land on each of your turns", and from the
   # graveyard with "you may play lands from your graveyard".
-  defp land_plays(s, p) do
+  defp land_plays(s, p), do: s |> land_plays_said(p) |> unbarred(s)
+
+  defp land_plays_said(s, p) do
     if s.step in [:main1, :main2] and s.stack == [] and land_play?(s, p),
       do:
-        for(o <- State.hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
-          for(o <- State.hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
+        for(o <- lands_in_hand(s, p), Card.land?(o.card), do: {:play_land, o.id}) ++
+          for(o <- lands_in_hand(s, p), o.card.modal_face, do: {:play_land_back, o.id}) ++
           for(
             {o, _} <- Casting.in_their_hands(s, p),
             land = Casting.land_play(o, :play_land),
@@ -462,6 +481,24 @@ defmodule Doppelgang.Rules do
           graveyard_lands(s, p) ++
           library_top_land(s, p),
       else: []
+  end
+
+  # "Players can't play [nonbasic] lands" (305.1, 101.2): the plays left.
+  defp unbarred(plays, s) do
+    barring =
+      for o <- Characteristics.saying(s, :player_has),
+          {:everyone, {:cant_play_lands, filters}} <- o.card.player_has,
+          do: filters
+
+    if barring == [] do
+      plays
+    else
+      Enum.reject(plays, fn {_kind, id} ->
+        {q, zone} = State.locate(s, id)
+        %{card: card} = Enum.find(Map.fetch!(State.player(s, q), zone), &(&1.id == id))
+        Enum.any?(barring, &Enum.all?(&1, fn f -> Doppelgang.Target.card_holds?(card, f) end))
+      end)
+    end
   end
 
   @doc """
@@ -484,11 +521,28 @@ defmodule Doppelgang.Rules do
     p == s.active and State.player(s, p).lands_played < allowed
   end
 
+  # What a permanent lets its controller play lands from there with: any (`true`), or such as fit.
+  defp land_let?(s, p, field, card) do
+    Enum.any?(Characteristics.saying(s, field), fn o ->
+      o.controller == p and
+        case Map.fetch!(o.card, field) do
+          filters when is_list(filters) ->
+            Enum.all?(filters, &Doppelgang.Target.card_holds?(card, &1))
+
+          _ ->
+            true
+        end
+    end)
+  end
+
   defp graveyard_lands(s, p) do
-    if any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil,
+    any? = any_graveyard_land?(s, p) or Casting.land_permission(s, p) != nil
+
+    if any? or says?(s, p, :lands_from_graveyard),
       do:
         for(
           o <- State.player(s, p).graveyard,
+          any? or land_let?(s, p, :lands_from_graveyard, o.card),
           play = Casting.land_play(o, :play_graveyard_land),
           do: play
         ),
@@ -513,8 +567,11 @@ defmodule Doppelgang.Rules do
   end
 
   defp any_graveyard_land?(s, p) do
-    says?(s, p, :lands_from_graveyard) or
-      Enum.any?(s.effects, &match?(%{graveyard_cast: :any, player: ^p}, &1))
+    Enum.any?(s.effects, fn
+      %{graveyard_cast: :any, player: ^p} -> true
+      %{lands_from_graveyard: true, player: ^p} -> true
+      _ -> false
+    end)
   end
 
   defp says?(s, p, field),
@@ -526,6 +583,9 @@ defmodule Doppelgang.Rules do
   defp library_top_land(s, p) do
     with true <- says?(s, p, :lands_from_library_top),
          [top | _] <- State.player(s, p).library,
+         true <-
+           Casting.plays_top(s, p) != nil or
+             land_let?(s, p, :lands_from_library_top, top.card),
          play when play != nil <- Casting.land_play(top, :play_library_land) do
       [play]
     else
@@ -912,7 +972,10 @@ defmodule Doppelgang.Rules do
   def apply(%State{} = s, {:foretell, id}), do: Casting.start_foretell(s, id, :foretell)
   def apply(%State{} = s, {:plot, id}), do: Casting.start_foretell(s, id, :plot)
   def apply(%State{} = s, {:suspend, id}), do: Casting.start_foretell(s, id, :suspend)
-  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, :face_up)
+  def apply(%State{} = s, {:turn_face_up, id}), do: Casting.start_foretell(s, id, {:face_up, nil})
+
+  def apply(%State{} = s, {:turn_face_up, id, x}),
+    do: Casting.start_foretell(s, id, {:face_up, x})
 
   def apply(%State{} = s, {:unlock_door, id, name}),
     do: Casting.start_foretell(s, id, {:unlock_door, name})
@@ -1048,6 +1111,19 @@ defmodule Doppelgang.Rules do
 
   defp enter_with(s, id, {:counter, kind}), do: enter_with(s, id, {:counter, kind, 1})
 
+  defp enter_with(s, _id, {:counter, _kind, 0}), do: s
+
+  # 702.104a: the counters an opponent chose to put on it, and that they did.
+  defp enter_with(s, id, {:tribute, n}) do
+    s
+    |> enter_with(id, {:counter, :p1p1, n})
+    |> State.update_permanent(id, &%{&1 | paid: Map.put(&1.paid, :tribute, 1)})
+  end
+
+  # 702.155a: the chapter a Saga with read ahead starts from.
+  defp enter_with(s, id, {:lore, n}),
+    do: State.update_permanent(s, id, &%{&1 | counters: Map.put(&1.counters, :lore, n)})
+
   defp enter_with(s, id, {:counter, kind, n}) do
     n = State.counters_put(s, State.permanent(s, id), kind, n)
 
@@ -1061,7 +1137,13 @@ defmodule Doppelgang.Rules do
   defp enter_with(s, id, {:keyword, keyword}),
     do: State.add_effect(s, id, %{keywords: [keyword], until: :indefinite})
 
+  # "Choose a color other than blue": `{:not, :U}`.
+  defp choose_colour(s, id) do
+    with %{card: card} <- State.permanent(s, id), do: card.choose_colour
+  end
+
   defp chosen_filter({:choose, {:name, _}}, name), do: {:named, name}
+  defp chosen_filter({:choose, {:name, _, :look_at_hand}}, name), do: {:named, name}
   defp chosen_filter({:choose, :player}, p), do: {:player, p}
   defp chosen_filter({:choose, {:number, _, _}}, n), do: {:mana_value, n}
   defp chosen_filter({:choose, :parity}, :odd), do: :odd_mana_value
@@ -1096,7 +1178,7 @@ defmodule Doppelgang.Rules do
     case :persistent_term.get({__MODULE__, :creature_types}, nil) do
       nil ->
         types =
-          for name <- Card.known(),
+          for name <- Card.core(),
               card = Card.get(name),
               Card.creature?(card),
               t <- card.subtypes,

@@ -108,6 +108,7 @@ defmodule Doppelgang.Characteristics do
     counters = Map.get(o.counters, :p1p1, 0) - Map.get(o.counters, :m1m1, 0)
     # A -0/-1 counter (122.1a).
     toughness = toughness - Map.get(o.counters, :m0m1, 0)
+    {power, toughness} = sized_counters(o.counters, power, toughness)
 
     {power, toughness} =
       Enum.reduce(effects, {power + counters, toughness + counters}, fn e, {p, t} ->
@@ -123,6 +124,16 @@ defmodule Doppelgang.Characteristics do
   end
 
   # "Each hone counter on an Equipment grants +1/+0 to equipped creature."
+  # One of any other size, `{:pt, power, toughness}`.
+  defp sized_counters(counters, power, toughness) when counters == %{}, do: {power, toughness}
+
+  defp sized_counters(counters, power, toughness) do
+    Enum.reduce(counters, {power, toughness}, fn
+      {{:pt, p, t}, n}, {power, toughness} -> {power + p * n, toughness + t * n}
+      _, size -> size
+    end)
+  end
+
   defp honed(game, %{id: id}) do
     honed =
       answered(game, :honed, nil, fn ->
@@ -149,6 +160,9 @@ defmodule Doppelgang.Characteristics do
 
     {amount.(:power, power), amount.(:toughness, toughness)}
   end
+
+  defp cda_amount(game, o, {:tally, amount}),
+    do: Doppelgang.Tally.count(only(game, &changes_types?/1), o, amount)
 
   defp cda_amount(game, o, {:plus, n, amount}), do: n + cda_amount(game, o, amount)
 
@@ -218,6 +232,37 @@ defmodule Doppelgang.Characteristics do
     )
   end
 
+  # (Only events are asked, 121.1.)
+  defp cda_amount(game, o, :drawn_this_turn),
+    do: Enum.count(Doppelgang.State.this_turn(game), &(&1 == {:draw, o.controller}))
+
+  # 702.167c: of the cards used to craft it, linked to it as those it exiled are.
+  defp cda_amount(game, o, :exiled_total_power) do
+    Enum.sum(for c <- Doppelgang.Target.exiled_with(game, o.id), do: max(c.card.power || 0, 0))
+  end
+
+  defp cda_amount(game, o, :exiled_colours) do
+    game
+    |> Doppelgang.Target.exiled_with(o.id)
+    |> Enum.flat_map(&Card.colours(&1.card))
+    |> Enum.uniq()
+    |> length()
+  end
+
+  # "The number of creatures you control that are Fungi and/or Saprolings" (only types are asked).
+  defp cda_amount(game, o, {:controlled_kinds, subtypes}) do
+    changes = type_changes(game)
+
+    Enum.count(game.battlefield, fn p ->
+      p.controller == o.controller and kind?(layer4(changes, p), [:creature]) and
+        Enum.any?(subtypes, &(&1 in subtypes(game, p)))
+    end)
+  end
+
+  # 607.2a.
+  defp cda_amount(game, o, :cards_exiled_with_source),
+    do: length(Doppelgang.Target.exiled_with(game, o.id))
+
   defp cda_amount(game, o, {:count, {:creature, [{:controller, :you}]}}),
     do: count_kind(game, :creature, &(&1.controller == o.controller))
 
@@ -233,6 +278,21 @@ defmodule Doppelgang.Characteristics do
     do: count_kind(game, {:subtype, subtype}, &(&1.controller == o.controller))
 
   # (A player's view has only the size of an opponent's hand.)
+  defp cda_amount(game, _o, {:all_graveyard_cards, types}) do
+    game.order
+    |> Enum.flat_map(&game.players[&1].graveyard)
+    |> Enum.count(fn c -> Enum.any?(types, &(&1 in c.card.types)) end)
+  end
+
+  defp cda_amount(game, o, {:count, {:permanent, [{:not_type, type}, {:controller, :you}]}}) do
+    changes = type_changes(game)
+
+    Enum.count(
+      game.battlefield,
+      &(&1.controller == o.controller and type not in elem(layer4(changes, &1), 0))
+    )
+  end
+
   defp cda_amount(game, o, {:hand_cards, :any}) do
     case game.players[o.controller].hand do
       n when is_integer(n) -> n
@@ -305,12 +365,25 @@ defmodule Doppelgang.Characteristics do
   defp base(game, o, effects, printed) do
     Enum.reduce(effects, printed, fn
       # "~'s base power is equal to the number of cards in your hand", as it is at any time.
-      %{base_power: amount}, {_, t} -> {cda_amount(game, o, amount), t}
+      %{base_power: amount}, {_, t} ->
+        {cda_amount(game, o, amount), t}
+
       # ("Base toughness 1": the other as it was.)
-      %{base: {nil, t}}, {p, _} -> {p, t}
-      %{base: {p, nil}}, {_, t} -> {p, t}
-      %{base: base}, _ -> base
-      _, acc -> acc
+      %{base: {nil, t}}, {p, _} ->
+        {p, t}
+
+      %{base: {p, nil}}, {_, t} ->
+        {p, t}
+
+      # 202.3: "each equal to its mana value".
+      %{base: {:mana_value, :mana_value}}, _ ->
+        List.to_tuple(List.duplicate(Doppelgang.Target.mana_value(game, o), 2))
+
+      %{base: base}, _ ->
+        base
+
+      _, acc ->
+        acc
     end)
   end
 
@@ -503,7 +576,11 @@ defmodule Doppelgang.Characteristics do
       attached ++
         for(
           %{attached_to: host, card: %{statics: [_ | _] = statics}} when host != nil <- sources,
-          Enum.any?(statics, &(&1.affects == :attached and is_map_key(&1, :abilities))),
+          Enum.any?(
+            statics,
+            &(&1.affects == :attached and
+                (is_map_key(&1, :abilities) or is_map_key(&1, :loses_abilities)))
+          ),
           do: host
         )
 
@@ -513,17 +590,17 @@ defmodule Doppelgang.Characteristics do
           Enum.any?(
             statics,
             &(&1.affects == :self and
-                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type)))
+                (Map.has_key?(&1, :abilities) or is_map_key(&1, :land_type) or
+                   is_map_key(&1, :loses_abilities)))
           ),
           do: a.id
 
     # Others' that give abilities to a kind of permanent ("Planeswalkers you control have
-    # ..."), by printed type or subtype.
+    # ..."), or take them away ("all creatures lose all abilities").
     given =
       for %{card: %{statics: [_ | _] = statics}} = a <- sources,
-          %{affects: {kind, _} = affects} = static <- statics,
-          kind in [:your_type, :your_subtype, :all_type, :your_creatures, :matching],
-          Map.has_key?(static, :abilities),
+          %{affects: {_kind, _} = affects} = static <- statics,
+          Map.has_key?(static, :abilities) or Map.has_key?(static, :loses_abilities),
           o <- battlefield,
           affects?(game, a, affects, o),
           do: o.id
@@ -812,6 +889,8 @@ defmodule Doppelgang.Characteristics do
 
   # "Can't be blocked by tokens."
   def has_quality?(_game, %Object{token: token?}, :tokens), do: token?
+  # 201.2, 708.2a: only a face-down one has no name here.
+  def has_quality?(_game, %Object{} = o, :nameless), do: o.card.face_down
 
   # "Can't be blocked by creatures with defender."
   def has_quality?(game, %Object{} = source, {:keyword, keyword}), do: has?(game, source, keyword)
@@ -836,11 +915,14 @@ defmodule Doppelgang.Characteristics do
       else: qualities(game, o.card)
   end
 
+  # "Nongreen spells".
+  defp quality?({:not, quality}, colours, types), do: not quality?(quality, colours, types)
   defp quality?({:colour, colour}, colours, _types), do: colour in colours
   defp quality?(:artifacts, _colours, types), do: :artifact in types
   # 702.11e: "hexproof from each color": anything that's one or more of them.
   defp quality?(:coloured, colours, _types), do: colours != []
   defp quality?(:monocolored, colours, _types), do: length(colours) == 1
+  defp quality?(:multicoloured, colours, _types), do: length(colours) > 1
   defp quality?(:colourless, colours, _types), do: colours == []
   # 702.16a: "protection from spells that are one or more colors": `protected_from?/3` and
   # `Doppelgang.Target` know whether the source is a spell.
@@ -1065,6 +1147,11 @@ defmodule Doppelgang.Characteristics do
   # every player's). A player's view has
   # only the size of an opponent's hand. "For each other artifact you control": times its
   # controller's permanents that are one now (`layer4/2`).
+  defp per_card(%{per_card: {:tally, amount}} = static, game, a) do
+    n = Doppelgang.Tally.count(only(game, &changes_types?/1), a, amount)
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_card(%{per_card: {:all_graveyards, types}} = static, game, _a) do
     n =
       for {_, player} <- game.players,
@@ -1134,6 +1221,17 @@ defmodule Doppelgang.Characteristics do
           Doppelgang.Target.matches?(game, o, requirement, a.controller, a.id),
           reduce: 0,
           do: (most -> max(most, Doppelgang.Target.mana_value(game, o)))
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each Aura and Equipment attached to ~", of what others get.
+  defp per_card(%{per_permanent: {:attached_to_source, subtypes}} = static, game, a) do
+    n =
+      Enum.count(
+        game.battlefield,
+        &(&1.attached_to == a.id and Enum.any?(subtypes, fn t -> t in &1.card.subtypes end))
+      )
 
     %{static | power: static.power * n, toughness: static.toughness * n}
   end
@@ -1227,6 +1325,22 @@ defmodule Doppelgang.Characteristics do
 
   # "Gets +1/+1 for each Aura and Equipment attached to it": times what's attached to the
   # permanent it gets it.
+  # 105.2: "for each of its colors" (613: layer 5 is before this one).
+  defp per_attached(%{per_attached: :colours} = static, game, o) do
+    n = length(colours(only(game, &sets_colours?/1), o))
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
+  # "For each +1/+1 counter on it."
+  defp per_attached(%{per_attached: {:counters, kind}} = static, _game, o) do
+    n =
+      if kind == :any,
+        do: o.counters |> Map.values() |> Enum.sum(),
+        else: Map.get(o.counters, kind, 0)
+
+    %{static | power: static.power * n, toughness: static.toughness * n}
+  end
+
   defp per_attached(%{per_attached: subtypes} = static, game, o) do
     n =
       Enum.count(
@@ -1391,11 +1505,16 @@ defmodule Doppelgang.Characteristics do
            game,
            static.condition,
            a.controller,
-           if(static.affects == :attached, do: o, else: a)
+           if(static.affects == :attached and not of_host?(static.condition), do: o, else: a)
          ) and not static_lost?(game, a, static),
        do: [static |> applied(game, a, o) |> land_types(a, o) |> abilities_of(game, a) | others],
        else: others
   end
+
+  # What an Aura or Equipment says of its host by being attached to it, not of itself.
+  defp of_host?({:not, condition}), do: of_host?(condition)
+  defp of_host?({:attached_to, _}), do: true
+  defp of_host?(_condition), do: false
 
   # "As long as you control an artifact, ~ has menace" asks what the permanents are, which asks
   # what static abilities apply to them: to tell whether one does, types are those of layer 4
@@ -1452,14 +1571,45 @@ defmodule Doppelgang.Characteristics do
     |> per_namesake(game, a, o)
     |> base_amount(game, a)
     |> keywords_of(game, a)
+    |> their_sources(a)
     |> Map.merge(%{from: a.id, timestamp: since(a)})
   end
+
+  # 109.5: "enchanted creature can't be the target of spells or abilities your opponents control":
+  # the opponents of who controls the permanent that says so, whoever's creature it is.
+  defp their_sources(%{keywords: [_ | _] = keywords} = static, a) do
+    %{
+      static
+      | keywords:
+          Enum.map(keywords, fn
+            {:not_targeted_by, %{theirs: true} = what} ->
+              {:not_targeted_by, %{what | theirs: {:not, a.controller}}}
+
+            keyword ->
+              keyword
+          end)
+    }
+  end
+
+  defp their_sources(static, _a), do: static
 
   # 105.3: "enchanted land is the chosen color", the one chosen as it entered.
   defp chosen_colours(%{colours: :chosen} = static, %{colour: nil}),
     do: Map.delete(static, :colours)
 
   defp chosen_colours(%{colours: :chosen} = static, %{colour: c}), do: %{static | colours: [c]}
+
+  # 702.16: "has protection from the chosen color".
+  defp chosen_colours(%{keywords: [_ | _] = keywords} = static, a) do
+    if {:protection, {:colour, :chosen}} in keywords do
+      others = keywords -- [{:protection, {:colour, :chosen}}]
+      chosen = if a.colour, do: [{:protection, {:colour, a.colour}}], else: []
+      %{static | keywords: chosen ++ others}
+    else
+      static
+    end
+  end
+
   defp chosen_colours(static, _a), do: static
 
   # 613.7a, 613.7e: when what a permanent's static abilities do has its timestamp from: as it
@@ -1476,10 +1626,15 @@ defmodule Doppelgang.Characteristics do
     cards =
       for {_, player} <- game.players,
           o <- player.exile,
-          o.id in ids and type in o.card.types,
+          o.id in ids and (type in [:any, :once_each_turn] or type in o.card.types),
           do: o
 
     abilities = cards |> Enum.sort_by(& &1.id) |> Enum.flat_map(&Card.abilities(&1.card))
+
+    abilities =
+      if type == :once_each_turn,
+        do: Enum.map(abilities, &Map.put(&1, :once_each_turn, true)),
+        else: abilities
 
     Map.put(static, :abilities, abilities)
   end
@@ -1670,12 +1825,41 @@ defmodule Doppelgang.Characteristics do
           changes_now?(game, Map.get(static, :condition), a.controller, o),
           do: Map.put(static, :timestamp, since(a))
 
+    # 613.8: "all Swamps are creatures" applies to what the others make a Swamp: after them.
+    {by_subtype, statics} = Enum.split_with(statics, &(subtype_asked(&1.affects) != nil))
+    changes = type_changes_by(statics, resolved, o)
+
+    case by_subtype do
+      [] ->
+        changes
+
+      _ ->
+        Enum.reduce(Enum.sort_by(by_subtype, & &1.timestamp), changes, fn static, changes ->
+          if subtype_asked(static.affects) in apply_subtypes(changes, o.card.subtypes),
+            do: changes ++ [static],
+            else: changes
+        end)
+    end
+  end
+
+  defp subtype_asked({:matching, {:permanent, filters}}) when is_list(filters),
+    do: Enum.find_value(filters, &with({:subtype, subtype} <- &1, do: subtype, else: (_ -> nil)))
+
+  defp subtype_asked({:matching, {:creature, filters}}) when is_list(filters),
+    do: subtype_asked({:matching, {:permanent, filters}})
+
+  defp subtype_asked(_affects), do: nil
+
+  defp type_changes_by(statics, resolved, o) do
     case statics do
       [] ->
         resolved
 
       _ ->
-        {dependent, others} = Enum.split_with(statics, &match?({:your_creatures, _}, &1.affects))
+        kinds = [:your_creatures, :all_creatures, :their_creatures]
+
+        {dependent, others} =
+          Enum.split_with(statics, &(is_tuple(&1.affects) and elem(&1.affects, 0) in kinds))
 
         dependent
         |> Enum.sort_by(& &1.timestamp)
@@ -1755,6 +1939,19 @@ defmodule Doppelgang.Characteristics do
       end)
   end
 
+  # "All creatures", "creatures your opponents control".
+  defp changes_types_of?(a, {:all_creatures, filters}, o),
+    do: changes_types_of?(%{a | controller: o.controller}, {:your_creatures, filters}, o)
+
+  defp changes_types_of?(a, {:their_creatures, filters}, o),
+    do:
+      a.controller != o.controller and
+        changes_types_of?(a, {:all_creatures, filters}, o)
+
+  defp changes_types_of?(a, {kind, {:counter, counter}}, o)
+       when kind in [:yours, :your_permanents],
+       do: a.controller == o.controller and Map.get(o.counters, counter, 0) > 0
+
   defp changes_types_of?(a, :attached, o), do: a.attached_to == o.id
   defp changes_types_of?(a, :self, o), do: a.id == o.id
   defp changes_types_of?(_a, {:all_type, type}, o), do: type in o.card.types
@@ -1765,10 +1962,14 @@ defmodule Doppelgang.Characteristics do
     Enum.all?(filters, fn
       {:types, types} -> Enum.any?(types, &(&1 in o.card.types))
       {:controller, whose} -> whose == :you == (a.controller == o.controller)
+      # (By the types the others make it, `type_changes_on/4`.)
+      {:subtype, _} -> true
+      {:not_type, type} -> type not in o.card.types
       {:supertype, supertype} -> supertype in o.card.supertypes
       {:not_supertype, supertype} -> supertype not in o.card.supertypes
       :nontoken -> not o.token
       :another -> a.id != o.id
+      :host_of_source -> a.attached_to == o.id
       _ -> false
     end)
   end
@@ -1786,6 +1987,18 @@ defmodule Doppelgang.Characteristics do
   defp creature_filter?(_game, _a, :untapped, o), do: not o.tapped
   defp creature_filter?(game, _a, :attacking, o), do: o.id in game.attackers
   defp creature_filter?(game, _a, :equipped, o), do: equipped?(game, o)
+
+  # 303.4: with an Aura on it, or one of the source's controller's.
+  defp creature_filter?(game, _a, :enchanted, o),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and :aura in &1.card.subtypes))
+
+  defp creature_filter?(game, a, {:enchanted_by, :you}, o) do
+    Enum.any?(
+      game.battlefield,
+      &(&1.attached_to == o.id and &1.controller == a.controller and :aura in &1.card.subtypes)
+    )
+  end
+
   defp creature_filter?(game, _a, :modified, o), do: modified?(game, o)
   defp creature_filter?(_game, _a, :token, o), do: o.token
   defp creature_filter?(_game, _a, :nontoken, o), do: not o.token
@@ -1897,7 +2110,7 @@ defmodule Doppelgang.Characteristics do
               dying_exiled power_up_again damage_to_counters
               equip_at_instant exile_casting extra_land_plays face_down first_equip_free flash_for
               free_casts graveyard_casting graveyard_dredge graveyard_escape graveyard_exiled graveyard_retrace graveyard_scavenge
-              hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top mana_extra
+              hand_cards_have lands_from_graveyard lands_from_library_top looks_at_top plot_for_less plots_from_top mana_extra
               opponents_cant_cast opponents_cast_as_sorcery others_enter_tapped others_enter_with
               player_has prevents replacements spell_costs
               spells_have spells_uncounterable
@@ -1923,6 +2136,16 @@ defmodule Doppelgang.Characteristics do
         %{next_spell_has: ^keyword, player: p} -> p == spell.controller
         _ -> false
       end) or
+      (keyword == :cant_be_countered and
+         Enum.any?(saying(game, :player_has), fn o ->
+           Enum.any?(o.card.player_has, fn
+             {:everyone, {:spells_uncountered, filters}} ->
+               Doppelgang.Target.spell?(spell, filters, spell.controller, game)
+
+             _ ->
+               false
+           end)
+         end)) or
       Enum.any?(saying(game, :spells_are), fn o ->
         o.controller == spell.controller and
           Enum.any?(o.card.spells_are, fn {filters, k} ->

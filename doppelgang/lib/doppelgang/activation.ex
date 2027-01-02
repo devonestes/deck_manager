@@ -27,7 +27,7 @@ defmodule Doppelgang.Activation do
   (`Doppelgang.Mana`).
   """
 
-  alias Doppelgang.{Casting, Characteristics, Condition, Mana, Object, State, Target}
+  alias Doppelgang.{Card, Casting, Characteristics, Condition, Mana, Object, State, Target}
 
   @doc """
   Activated abilities `p` may activate now: `{:activate, permanent_id,
@@ -43,13 +43,14 @@ defmodule Doppelgang.Activation do
 
     on_battlefield =
       for o <- s.battlefield,
-          o.controller == p,
+          o.controller == p or o.card.others_activate,
           abilities =
             if(changed != [] and o.id in changed,
               do: Characteristics.abilities(s, o),
               else: o.card.abilities
             ),
           {%{kind: :activated} = ability, i} <- Enum.with_index(abilities),
+          by?(ability, o.controller == p),
           not restricted?(s, o),
           activatable?(s, p, o, ability),
           do: {:activate, o.id, i}
@@ -75,6 +76,15 @@ defmodule Doppelgang.Activation do
           do: {:activate_in_exile, o.id, i}
 
     on_battlefield ++ in_hand ++ in_graveyard ++ in_exile
+  end
+
+  # 602.2: its controller's to activate, unless it says "any player may" or "only your opponents may".
+  defp by?(ability, controls?) do
+    case Map.get(ability, :activated_by) do
+      nil -> controls?
+      :anyone -> true
+      :opponents -> not controls?
+    end
   end
 
   # 602.5: "Activated abilities of sources with the chosen name can't be activated unless they're
@@ -119,7 +129,9 @@ defmodule Doppelgang.Activation do
   defp activatable?(s, p, o, ability) do
     # Its {T} or sacrifice is paid before its mana (`Casting.continue/5`), so a mana
     # ability of its own can't help pay.
-    except = if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self])), do: o.id
+    except =
+      if Enum.any?(ability.cost, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])), do: o.id
+
     cost = s |> effective_cost(p, o, ability) |> at_best_target(s, p, o, for_less(s, p, ability))
     s = paying(s, p, o, cost, Map.get(ability, :equip, false))
 
@@ -156,7 +168,8 @@ defmodule Doppelgang.Activation do
   # Whether X is chosen for the cost ({X} in it, or "−X").
   defp x_cost?(cost),
     do:
-      :X in mana(cost) or Enum.any?(cost, &match?({:remove_counters, _, :x}, &1)) or
+      :X in mana(cost) or
+        Enum.any?(cost, &match?({:remove_counters, _, n} when n in [:x, :all], &1)) or
         Casting.x_choice?(cost) or {:discard_x} in cost or
         Enum.any?(cost, &(&1 in [{:life_x}, {:energy, :x}] or Casting.x_many?(&1)))
 
@@ -373,6 +386,12 @@ defmodule Doppelgang.Activation do
       for q <- changers,
           q.controller == p,
           %{of: of, mana: mana?} = reduction <- q.card.ability_cost_reductions,
+          # "Where X is ~'s power".
+          reduction =
+            if(reduction.n == :source_power,
+              do: %{reduction | n: max(Characteristics.power(s, q), 0)},
+              else: reduction
+            ),
           mana? or ability.kind != :mana,
           not is_map_key(reduction, :first_each_turn) or {:artifact, p} not in s.activated,
           of == :you or (of == :ninjutsu and {:ninjutsu} in Map.get(ability, :effects, [])) or
@@ -456,17 +475,25 @@ defmodule Doppelgang.Activation do
   end
 
   # 702.51a: untapped creatures can pay a convoke ability's mana (its `convoke` lists what may
-  # be tapped, as `Casting.convoked/5`).
+  # be tapped, as `Casting.helping/3`).
   defp payable?(s, p, _o, {:mana, symbols}, except, %{convoke: kinds}) when is_list(kinds) do
     # (Not one that's to be tapped or to leave for the cost besides.)
     helped = if except, do: State.update_permanent(s, except, &%{&1 | tapped: true}), else: s
-    cost = Casting.convoked(helped, p, Casting.with_x(symbols, 0), false, kinds)
-    Mana.affordable?(s, p, cost, except)
+    cost = Casting.waterbent(helped, p, Casting.with_x(symbols, 0), kinds)
+    helped |> Casting.helping(p, kinds) |> Mana.affordable?(p, cost, except)
+  end
+
+  # 702.167b: "four or more" of something: so many at least, the mana still payable.
+  defp payable?(s, p, o, {:exile_x, r}, _except, %{x_min: n, cost: cost}) when n > 1 do
+    s = if :tap in cost, do: State.update_permanent(s, o.id, &%{&1 | tapped: true}), else: s
+    Casting.can_pay?(s, p, List.duplicate({:exile_a, r}, n), o.id, o.id, mana(cost))
   end
 
   defp payable?(s, p, o, cost, except, _ability), do: payable?(s, p, o, cost, except)
 
   defp payable?(s, _p, o, :tap, _except), do: not o.tapped and not sick?(s, o)
+  # 107.6, 302.6.
+  defp payable?(s, _p, o, :untap_self, _except), do: o.tapped and not sick?(s, o)
   defp payable?(_s, _p, o, :tap_self, _except), do: not o.tapped
 
   defp payable?(s, _p, o, :sacrifice, _except),
@@ -474,14 +501,16 @@ defmodule Doppelgang.Activation do
 
   defp payable?(_s, _p, _o, :discard, _except), do: true
   defp payable?(_s, _p, _o, :discard_hand, _except), do: true
+  defp payable?(s, p, _o, {:discard_random, n}, _except), do: length(State.hand(s, p)) >= n
   defp payable?(_s, _p, _o, :exert, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :bottom_from_graveyard, _except), do: true
   defp payable?(_s, _p, _o, :exile_from_hand, _except), do: true
   defp payable?(_s, _p, _o, {:discard_x}, _except), do: true
   # (X may be 0; "one or more", `x_min`, is seen to as X is chosen.)
-  defp payable?(_s, _p, _o, {kind, _}, _except) when kind in [:tap_x, :sacrifice_many, :exile_x],
-    do: true
+  defp payable?(_s, _p, _o, {kind, _}, _except)
+       when kind in [:tap_x, :sacrifice_many, :sacrifice_x, :exile_x],
+       do: true
 
   # 119.4: X may be 0.
   defp payable?(_s, _p, _o, {:life_x}, _except), do: true
@@ -489,7 +518,8 @@ defmodule Doppelgang.Activation do
   defp payable?(_s, _p, _o, :return_self, _except), do: true
 
   # 107.3: X may be 0.
-  defp payable?(_s, _p, _o, {:remove_counters, _kind, :x}, _except), do: true
+  defp payable?(_s, _p, _o, {:remove_counters, _kind, n}, _except) when n in [:x, :all],
+    do: true
 
   defp payable?(_s, _p, o, {:remove_counters, kind, n}, _except),
     do: counters(o, kind) >= n
@@ -509,9 +539,18 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, o, {:tap_a, _} = cost, _except),
     do: Casting.can_sacrifice?(s, p, [cost], o.id)
 
+  # 701.59a: collecting evidence.
+  defp payable?(s, p, o, {:evidence, n}, _except) do
+    others = Enum.reject(State.player(s, p).graveyard, &(&1.id == o.id))
+    others |> Enum.map(&Card.mana_value(&1.card)) |> Enum.sum() >= n
+  end
+
   # 702.122a: crew N, untapped creatures with total power N or more, besides itself.
   defp payable?(s, p, o, {:crew, n}, _except),
     do: Casting.crew_power(s, p, o.id) >= n
+
+  defp payable?(s, p, o, {:exile_worth, _} = cost, _except),
+    do: Casting.can_pay?(s, p, [cost], o.id, o.id)
 
   # 701.3d: only what is attached can be unattached.
   defp payable?(_s, _p, o, :unattach, _except), do: o.attached_to != nil
@@ -527,6 +566,8 @@ defmodule Doppelgang.Activation do
   defp payable?(s, p, _o, {:life, n}, _except), do: State.can_pay_life?(s, p, n)
   # 701.57: that the cost paid with it is foraging.
   defp payable?(_s, _p, _o, {:forages}, _except), do: true
+  defp payable?(s, p, _o, {:reveal_one, filters}, _except), do: revealed(s, p, filters) != nil
+
   # 122.1f. (X may be 0.)
   defp payable?(_s, _p, _o, {:energy, :x}, _except), do: true
   defp payable?(s, p, _o, {:energy, n}, _except), do: State.player(s, p).energy >= n
@@ -628,12 +669,36 @@ defmodule Doppelgang.Activation do
           p,
           object.id,
           Casting.in_order(
-            Casting.divided_targets(ability.targets) ++ Casting.shared(ability.effects),
+            (ability.targets
+             |> Enum.map(&Casting.with_worth(s, p, source, &1))
+             |> Casting.divided_targets()) ++ Casting.shared(ability.effects),
             Casting.cost_choices_of(ability.cost)
           ),
           mana
         )
   end
+
+  defp revealed(s, p, filters) do
+    Enum.find(State.hand(s, p), fn o -> Enum.all?(filters, &Target.card_holds?(o.card, &1)) end)
+  end
+
+  @doc "Whether `p` can pay the cost besides mana for which a face-down permanent turns face up (702.37e)."
+  def face_up?(s, p, %{card: %{original: %Card{morph_cost: cost}}} = o) when cost != nil,
+    do: activatable?(s, p, o, face_up_ability(cost))
+
+  def face_up?(_s, _p, _o), do: false
+
+  @doc "Has `p` pay that cost, as an ability's is; it's turned face up at once (`Casting.continue/5`)."
+  def start_face_up(s, p, o) do
+    ability = face_up_ability(o.card.original.morph_cost)
+    object = on_stack(p, o, ability)
+    object = %{object | id: s.next_id, ability: Map.put(object.ability, :face_up, true)}
+    s = %{s | stack: [object | s.stack], next_id: s.next_id + 1, priority: p}
+    Casting.continue(s, p, object.id, Casting.cost_choices_of(ability.cost), mana(ability.cost))
+  end
+
+  defp face_up_ability(cost),
+    do: %{kind: :activated, cost: cost, targets: [], effects: [{:turn_face_up, :source}]}
 
   # The ability as an object on the stack (602.2a), without its id yet.
   defp on_stack(p, source, ability) do
@@ -650,6 +715,7 @@ defmodule Doppelgang.Activation do
       controller: p,
       ability: %{
         source: source.id,
+        craft: Map.get(ability, :craft, false),
         effects: ability.effects,
         targets: ability.targets,
         costs: other,
@@ -688,7 +754,18 @@ defmodule Doppelgang.Activation do
     end
   end
 
+  defp pay(s, {:reveal_one, filters}, _source, %{controller: p}),
+    do: State.event(s, {:reveal_in_hand, p, revealed(s, p, filters).card.name})
+
   defp pay(s, :tap, source, _ability), do: State.tap(s, source)
+
+  defp pay(s, :untap_self, source, _ability) do
+    s
+    |> State.update_permanent(source, &Doppelgang.Turn.untap_permanent/1)
+    |> State.event({:untap, source})
+    |> State.event({:becomes_untapped, source})
+  end
+
   defp pay(s, :tap_self, source, _ability), do: State.tap(s, source)
 
   # 702.151: "Unattach this".
@@ -717,7 +794,16 @@ defmodule Doppelgang.Activation do
 
   # Removing counters of a kind from the source. ("Remove a counter", of any kind, is a
   # choice its controller makes: `Doppelgang.Casting`.)
-  defp pay(s, {:remove_counters, kind, :x}, source, %{x: n}),
+  # (All of them: X is how many there are, `Casting.ability_x_values/5`.)
+  # (One paid by the permanent that granted the ability: no X was asked for.)
+  defp pay(s, {:remove_counters, kind, :all}, source, %{x: nil}) do
+    case State.permanent(s, source) do
+      %{counters: %{^kind => n}} when n > 0 -> remove_counters(s, source, kind, n)
+      _ -> s
+    end
+  end
+
+  defp pay(s, {:remove_counters, kind, how}, source, %{x: n}) when how in [:x, :all],
     do: if(n > 0, do: remove_counters(s, source, kind, n), else: s)
 
   defp pay(s, {:remove_counters, kind, n}, source, _ability),
@@ -781,6 +867,9 @@ defmodule Doppelgang.Activation do
   end
 
   # Discarding the whole hand as a cost.
+  defp pay(s, {:discard_random, n}, _source, ability),
+    do: State.discard_random(s, ability.controller, n)
+
   defp pay(s, :discard_hand, _source, ability), do: State.discard_hand(s, ability.controller)
 
   # 701.17a: milling a card puts the top card of the library into the graveyard.

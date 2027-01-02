@@ -1,0 +1,1103 @@
+Abyssal Nightstalker {3}{B}
+Creature — Nightstalker 2/2
+Whenever this creature attacks and isn't blocked, defending player discards a card.
+
+Act of Heroism {1}{W}
+Instant
+Untap target creature. It gets +2/+2 until end of turn and can block an additional creature this turn.
+
+Aetherflame Wall {1}{R}
+Creature — Wall 0/4
+Defender
+This creature can block creatures with shadow as though they didn't have shadow.
+{R}: This creature gets +1/+0 until end of turn.
+
+Aggravate {3}{R}{R}
+Instant
+Aggravate deals 1 damage to each creature target player controls. Each creature dealt damage this way attacks this turn if able.
+
+Air Bladder {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has flying.
+Enchanted creature can block only creatures with flying.
+
+Alluring Siren {1}{U}
+Creature — Siren 1/1
+{T}: Target creature an opponent controls attacks you this turn if able.
+
+Angel of Salvation {6}{W}{W}
+Creature — Angel 5/5
+Flash; convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Flying
+When this creature enters, prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose.
+
+Angus Mackenzie {G}{W}{U}
+Legendary Creature — Human Cleric 2/2
+{G}{W}{U}, {T}: Prevent all combat damage that would be dealt this turn. Activate only before the combat damage step.
+
+Arc Spitter {1}
+Artifact — Equipment
+Equipped creature has "{1}: This creature deals 1 damage to target creature that's blocking it."
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Argothian Wurm {3}{G}
+Creature — Wurm 6/6
+Trample
+When this creature enters, any player may sacrifice a land of their choice. If a player does, put this creature on top of its owner's library.
+
+Armored Transport {3}
+Artifact Creature — Construct 2/1
+Prevent all combat damage that would be dealt to this creature by creatures blocking it.
+
+Artifact Ward {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't be blocked by artifact creatures.
+Prevent all damage that would be dealt to enchanted creature by artifact sources.
+Enchanted creature can't be the target of abilities from artifact sources.
+
+Ayumi, the Last Visitor {3}{G}{G}
+Legendary Creature — Spirit 7/3
+Legendary landwalk (This creature can't be blocked as long as defending player controls a legendary land.)
+
+Backslide {1}{U}
+Instant
+Turn target creature with a morph ability face down.
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+Ballista Watcher {2}{R}{R}
+Creature — Human Soldier Werewolf 4/3
+{2}{R}, {T}: This creature deals 1 damage to any target.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Ballista Wielder
+Creature — Werewolf 5/5
+Color indicator: {R}
+{2}{R}: This creature deals 1 damage to any target. A creature dealt damage this way can't block this turn.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Bonds of Faith {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 as long as it's a Human. Otherwise, it can't attack or block.
+
+Bone Mask {4}
+Artifact
+{2}, {T}: The next time a source of your choice would deal damage to you this turn, prevent that damage. Exile cards from the top of your library equal to the damage prevented this way.
+
+Bonfire of the Damned {X}{X}{R}
+Sorcery
+Bonfire of the Damned deals X damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
+Miracle {X}{R} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Book Burning {1}{R}
+Sorcery
+Any player may have Book Burning deal 6 damage to them. If no one does, target player mills six cards.
+
+Brain Gorgers {3}{B}
+Creature — Zombie 4/2
+When you cast this spell, any player may sacrifice a creature of their choice. If a player does, counter Brain Gorgers.
+Madness {1}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Breaker of Armies {8}
+Creature — Eldrazi 10/8
+All creatures able to block this creature do so.
+
+Brightflame {X}{R}{R}{W}{W}
+Sorcery
+Radiance — Brightflame deals X damage to target creature and each other creature that shares a color with it. You gain life equal to the damage dealt this way.
+
+Canopy Cover {1}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't be blocked except by creatures with flying or reach.
+Enchanted creature can't be the target of spells or abilities your opponents control.
+
+Carbonize {2}{R}
+Instant
+Carbonize deals 3 damage to any target. If it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead.
+
+Carrion Rats {B}
+Creature — Rat 2/1
+Whenever this creature attacks or blocks, any player may exile a card from their graveyard. If a player does, this creature assigns no combat damage this turn.
+
+Chandra Nalaar {3}{R}{R}
+Legendary Planeswalker — Chandra 6
+[+1]: Chandra Nalaar deals 1 damage to target player or planeswalker.
+[−X]: Chandra Nalaar deals X damage to target creature.
+[−8]: Chandra Nalaar deals 10 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
+
+Chandra's Fury {4}{R}
+Instant
+Chandra's Fury deals 4 damage to target player or planeswalker and 1 damage to each creature that player or that planeswalker's controller controls.
+
+Chandra, Pyrogenius {4}{R}{R}
+Legendary Planeswalker — Chandra 5
+[+2]: Chandra deals 2 damage to each opponent.
+[−3]: Chandra deals 4 damage to target creature.
+[−10]: Chandra deals 6 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
+
+Chasm Skulker {2}{U}
+Creature — Squid Horror 1/1
+Whenever you draw a card, put a +1/+1 counter on this creature.
+When this creature dies, create X 1/1 blue Squid creature tokens with islandwalk, where X is the number of +1/+1 counters on this creature. (They can't be blocked as long as defending player controls an Island.)
+
+Circle of Solace {3}{W}
+Enchantment
+As this enchantment enters, choose a creature type.
+{1}{W}: The next time a creature of the chosen type would deal damage to you this turn, prevent that damage.
+
+Cloak of Confusion {1}{B}
+Enchantment — Aura
+Enchant creature you control
+Whenever enchanted creature attacks and isn't blocked, you may have it assign no combat damage this turn. If you do, defending player discards a card at random.
+
+Concussive Bolt {3}{R}{R}
+Sorcery
+Concussive Bolt deals 4 damage to target player or planeswalker.
+Metalcraft — If you control three or more artifacts, creatures controlled by that player or by that planeswalker's controller can't block this turn.
+
+Crevasse {2}{R}
+Enchantment
+Creatures with mountainwalk can be blocked as though they didn't have mountainwalk.
+
+Crypt Cobra {3}{B}
+Creature — Snake 3/3
+Whenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)
+
+Cybermat {2}
+Artifact Creature — Robot 2/1
+Skulk (This creature can't be blocked by creatures with greater power.)
+Whenever this creature attacks and isn't blocked, it gets +X/+0 until end of turn, where X is the number of attacking artifact creatures.
+
+Dark Sphere {0}
+Artifact
+{T}, Sacrifice this artifact: The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down.
+
+Dash Hopes {B}{B}
+Instant
+When you cast this spell, any player may pay 5 life. If a player does, counter Dash Hopes.
+Counter target spell.
+
+Dauthi Mindripper {3}{B}
+Creature — Dauthi Minion 2/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, defending player discards three cards.
+
+Deadfall {2}{G}
+Enchantment
+Creatures with forestwalk can be blocked as though they didn't have forestwalk.
+
+Deathcoil Wurm {6}{G}{G}
+Creature — Wurm 7/6
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Declare Dominance {3}{G}{G}
+Sorcery
+Target creature gets +3/+3 until end of turn. All creatures able to block it this turn do so.
+
+Delaying Shield {3}{W}
+Enchantment
+If damage would be dealt to you, put that many delay counters on this enchantment instead.
+At the beginning of your upkeep, remove all delay counters from this enchantment. For each delay counter removed this way, you lose 1 life unless you pay {1}{W}.
+
+Dense Canopy {1}{G}
+Enchantment
+Creatures with flying can block only creatures with flying.
+
+Dense Foliage {2}{G}
+Enchantment
+Creatures can't be the targets of spells.
+
+Disintegrate {X}{R}
+Sorcery
+Disintegrate deals X damage to any target. If it's a creature, it can't be regenerated this turn, and if it would die this turn, exile it instead.
+
+Display of Dominance {1}{G}
+Instant
+Choose one —
+• Destroy target blue or black noncreature permanent.
+• Permanents you control can't be the targets of blue or black spells your opponents control this turn.
+
+Dovin, Hand of Control {2}{W/U}
+Legendary Planeswalker — Dovin 5
+Artifact, instant, and sorcery spells your opponents cast cost {1} more to cast.
+[−1]: Until your next turn, prevent all damage that would be dealt to and dealt by target permanent an opponent controls.
+
+Dulcet Sirens {2}{U}
+Creature — Siren 1/3
+{U}, {T}: Target creature attacks target opponent this turn if able.
+Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Dwarven Vigilantes {2}{R}
+Creature — Dwarf 2/2
+Whenever this creature attacks and isn't blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.
+
+Elusive Tormentor {2}{B}{B}
+Creature — Vampire Wizard 4/4
+{1}, Discard a card: Transform this creature.
+//
+Insidious Mist
+Creature — Elemental 0/1
+Color indicator: {U}
+Hexproof, indestructible
+This creature can't block and can't be blocked.
+Whenever this creature attacks and isn't blocked, you may pay {2}{B}. If you do, transform it.
+
+Elvish Bard {3}{G}{G}
+Creature — Elf Shaman Bard 2/4
+All creatures able to block this creature do so.
+
+Embolden {2}{W}
+Instant
+Prevent the next 4 damage that would be dealt this turn to any number of targets, divided as you choose.
+Flashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Engulfing Flames {R}
+Instant
+Engulfing Flames deals 1 damage to target creature. It can't be regenerated this turn.
+Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Entangler {2}{W}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can block any number of creatures.
+
+Ethereal Ambush {3}{G}{U}
+Instant
+Manifest the top two cards of your library. (To manifest a card, put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+
+Farrel's Zealot {1}{W}{W}
+Creature — Human 2/2
+Whenever this creature attacks and isn't blocked, you may have it deal 3 damage to target creature. If you do, this creature assigns no combat damage this turn.
+
+Fathom Seer {1}{U}
+Creature — Illusion 1/3
+Morph—Return two Islands you control to their owner's hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, draw two cards.
+
+Feast of Blood {1}{B}
+Sorcery
+Cast this spell only if you control two or more Vampires.
+Destroy target creature. You gain 4 life.
+
+Fiendslayer Paladin {1}{W}{W}
+Creature — Human Knight 2/2
+First strike (This creature deals combat damage before creatures without first strike.)
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+This creature can't be the target of black or red spells your opponents control.
+
+Fire-Belly Changeling {1}{R}
+Creature — Shapeshifter 1/1
+Changeling (This card is every creature type.)
+{R}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
+
+Flamebreak {R}{R}{R}
+Sorcery
+Flamebreak deals 3 damage to each creature without flying and each player. Creatures dealt damage this way can't be regenerated this turn.
+
+Flash of Defiance {1}{R}
+Sorcery
+Green creatures and white creatures can't block this turn.
+Flashback—{1}{R}, Pay 3 life. (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Floral Spuzzem {3}{G}
+Creature — Elemental 2/2
+Whenever this creature attacks and isn't blocked, you may destroy target artifact defending player controls. If you do, this creature assigns no combat damage this turn.
+
+Flowstone Salamander {3}{R}{R}
+Creature — Salamander 3/4
+{R}: This creature deals 1 damage to target creature blocking it.
+
+Forcefield {3}
+Artifact
+{1}: The next time an unblocked creature of your choice would deal combat damage to you this turn, prevent all but 1 of that damage.
+
+Fortune Thief {4}{R}
+Creature — Human Rogue 0/1
+Damage that would reduce your life total to less than 1 reduces it to 1 instead.
+Morph {R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Furnace Brood {3}{R}
+Creature — Elemental 3/3
+{R}: Target creature can't be regenerated this turn.
+
+Gandalf's Sanction {1}{U}{R}
+Sorcery
+Gandalf's Sanction deals X damage to target creature, where X is the number of instant and sorcery cards in your graveyard. Excess damage is dealt to that creature's controller instead.
+
+Gauntlets of Light {2}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +0/+2 and assigns combat damage equal to its toughness rather than its power.
+Enchanted creature has "{2}{W}: Untap this creature."
+
+Give No Ground {3}{W}
+Instant
+Target creature gets +2/+6 until end of turn and can block any number of creatures this turn.
+
+Glarecaster {4}{W}{W}
+Creature — Bird Cleric 3/3
+Flying
+{5}{W}: The next time damage would be dealt to this creature and/or you this turn, that damage is dealt to any target instead.
+
+Gloom Surgeon {1}{B}
+Creature — Spirit 2/1
+If combat damage would be dealt to this creature, prevent that damage and exile that many cards from the top of your library.
+
+Goblin Goon {3}{R}
+Creature — Goblin Mutant 6/6
+This creature can't attack unless you control more creatures than defending player.
+This creature can't block unless you control more creatures than attacking player.
+
+Goblin Grenadiers {3}{R}
+Creature — Goblin 2/2
+Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, destroy target creature and target land.
+
+Goblin Javelineer {R}
+Creature — Goblin Warrior 1/1
+Haste
+Whenever this creature becomes blocked, it deals 1 damage to target creature blocking it.
+
+Goblin Psychopath {3}{R}
+Creature — Goblin Mutant 5/5
+Whenever this creature attacks or blocks, flip a coin. If you lose the flip, the next time it would deal combat damage this turn, it deals that damage to you instead.
+
+Goblin Scouts {3}{R}{R}
+Sorcery
+Create three 1/1 red Goblin Scout creature tokens with mountainwalk. (They can't be blocked as long as defending player controls a Mountain.)
+
+Goblin Snowman {3}{R}
+Creature — Goblin 1/1
+Whenever this creature blocks, prevent all combat damage that would be dealt to and dealt by it this turn.
+{T}: This creature deals 1 damage to target creature it's blocking.
+
+Godo's Irregulars {R}
+Creature — Human Warrior 1/1
+{R}: This creature deals 1 damage to target creature blocking it.
+
+Golgari Decoy {3}{G}
+Creature — Elf Rogue 2/2
+All creatures able to block this creature do so.
+Scavenge {3}{G}{G} ({3}{G}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
+
+Gossamer Chains {W}{W}
+Enchantment
+Return this enchantment to its owner's hand: Prevent all combat damage that would be dealt by target unblocked creature this turn.
+
+Gosta Dirk {3}{W}{W}{U}{U}
+Legendary Creature — Human Warrior 4/4
+First strike
+Creatures with islandwalk can be blocked as though they didn't have islandwalk.
+
+Gravebind {B}
+Instant
+Target creature can't be regenerated this turn.
+Draw a card at the beginning of the next turn's upkeep.
+
+Great Wall {2}{W}
+Enchantment
+Creatures with plainswalk can be blocked as though they didn't have plainswalk.
+
+Greater Realm of Preservation {1}{W}
+Enchantment
+{1}{W}: The next time a black or red source of your choice would deal damage to you this turn, prevent that damage.
+
+Guardian of the Gateless {4}{W}
+Creature — Angel 3/3
+Flying
+This creature can block any number of creatures.
+Whenever this creature blocks, it gets +1/+1 until end of turn for each creature it's blocking.
+
+Guiltfeeder {3}{B}{B}
+Creature — Horror 0/4
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+Whenever this creature attacks and isn't blocked, defending player loses 1 life for each card in their graveyard.
+
+Heartwood Dryad {1}{G}
+Creature — Dryad 2/1
+This creature can block creatures with shadow as though it had shadow.
+
+Honorable Passage {1}{W}
+Instant
+The next time a source of your choice would deal damage to any target this turn, prevent that damage. If damage from a red source is prevented this way, Honorable Passage deals that much damage to the source's controller.
+
+Horde Ambusher {1}{R}
+Creature — Human Berserker 2/2
+Whenever this creature blocks, it deals 1 damage to you.
+Morph—Reveal a red card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, target creature can't block this turn.
+
+Hurr Jackal {R}
+Creature — Jackal 1/1
+{T}: Target creature can't be regenerated this turn.
+
+Imaryll, Elfhame Elite {2}{G}{G}
+Legendary Creature — Elf Warrior 3/3
+Whenever Imaryll attacks, it gets +X/+X until end of turn, where X is the number of other Elves you control.
+You may have Imaryll assign its combat damage as though it weren't blocked.
+
+Impulsive Maneuvers {2}{R}{R}
+Enchantment
+Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next time that creature would deal combat damage this turn, prevent that damage.
+
+Inkfathom Witch {1}{U/B}
+Creature — Merfolk Wizard 1/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+{2}{U}{B}: Each unblocked creature has base power and toughness 4/1 until end of turn.
+
+Inkshield {3}{W}{B}
+Instant
+Prevent all combat damage that would be dealt to you this turn. For each 1 damage prevented this way, create a 2/1 white and black Inkling creature token with flying.
+
+Intervention Pact {0}
+Instant
+Color indicator: {W}
+The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.
+At the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game.
+
+Jedit Ojanen of Efrava {3}{G}{G}{G}
+Legendary Creature — Cat Warrior 5/5
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+Whenever Jedit Ojanen attacks or blocks, create a 2/2 green Cat Warrior creature token with forestwalk.
+
+Jedit Ojanen, Mercenary {1}{W}{U}
+Legendary Creature — Cat Mercenary 3/3
+Whenever Jedit Ojanen or another legendary creature you control enters, you may pay {G}. If you do, create a 2/2 green Cat Warrior creature token with forestwalk. (It can't be blocked as long as defending player controls a Forest.)
+
+Keeper of Tresserhorn {5}{B}
+Creature — Avatar 6/6
+Whenever this creature attacks and isn't blocked, it assigns no combat damage this turn and defending player loses 2 life.
+
+Kjeldoran Royal Guard {3}{W}{W}
+Creature — Human Soldier 2/5
+{T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.
+
+Kukemssa Pirates {3}{U}
+Creature — Human Pirate 2/2
+Whenever this creature attacks and isn't blocked, you may gain control of target artifact defending player controls. If you do, this creature assigns no combat damage this turn.
+
+Lavalanche {X}{B}{R}{G}
+Sorcery
+Lavalanche deals X damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.
+
+Leave No Trace {1}{W}
+Instant
+Radiance — Destroy target enchantment and each other enchantment that shares a color with it.
+
+Leyline of Lifeforce {2}{G}{G}
+Enchantment
+If this card is in your opening hand, you may begin the game with it on the battlefield.
+Creature spells can't be countered.
+
+Lim-Dûl's Cohort {1}{B}{B}
+Creature — Zombie 2/3
+Whenever this creature blocks or becomes blocked by a creature, that creature can't be regenerated this turn.
+
+Lim-Dûl's Paladin {2}{B}{R}
+Creature — Human Knight 0/3
+Trample
+At the beginning of your upkeep, you may discard a card. If you don't, sacrifice this creature and draw a card.
+Whenever this creature becomes blocked, it gets +6/+3 until end of turn.
+Whenever this creature attacks and isn't blocked, it assigns no combat damage this turn and defending player loses 4 life.
+
+Livonya Silone {2}{R}{R}{G}{G}
+Legendary Creature — Human Warrior 4/4
+First strike; legendary landwalk (This creature can't be blocked as long as defending player controls a legendary land.)
+
+Lockjaw, Slobbering Teleporter {1}{U}
+Legendary Creature — Inhuman Dog Hero 1/1
+Vigilance
+At the beginning of combat on your turn, if you've cast a noncreature spell this turn, put a +1/+1 counter on Lockjaw. When you do, Lockjaw and up to one other target creature you control can't be blocked this turn.
+
+Lone Wolf {2}{G}
+Creature — Wolf 2/2
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Lord Magnus {3}{G}{W}{W}
+Legendary Creature — Human Druid 4/3
+First strike
+Creatures with plainswalk can be blocked as though they didn't have plainswalk.
+Creatures with forestwalk can be blocked as though they didn't have forestwalk.
+
+Luminesce {W}
+Instant
+Prevent all damage that black sources and red sources would deal this turn.
+
+Lure of Prey {2}{G}{G}
+Instant
+Cast this spell only if an opponent cast a creature spell this turn.
+You may put a green creature card from your hand onto the battlefield.
+
+Manaforge Cinder {B/R}
+Creature — Elemental Shaman 1/1
+{1}: Add {B} or {R}. Activate no more than three times each turn.
+
+Massacre {2}{B}{B}
+Sorcery
+If an opponent controls a Plains and you control a Swamp, you may cast this spell without paying its mana cost.
+All creatures get -2/-2 until end of turn.
+
+Master of the Veil {2}{U}{U}
+Creature — Human Wizard 2/3
+Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, you may turn target creature with a morph ability face down.
+
+Mephitic Ooze {4}{B}
+Creature — Ooze 0/5
+This creature gets +1/+0 for each artifact you control.
+Whenever this creature deals combat damage to a creature, destroy that creature. The creature can't be regenerated.
+
+Merchant Ship {U}
+Creature — Human 0/2
+This creature can't attack unless defending player controls an Island.
+Whenever this creature attacks and isn't blocked, you gain 2 life.
+When you control no Islands, sacrifice this creature.
+
+Mindstab Thrull {1}{B}{B}
+Creature — Thrull 2/2
+Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, defending player discards three cards.
+
+Mirror Strike {3}{W}
+Instant
+All combat damage that would be dealt to you this turn by target unblocked creature is dealt to its controller instead.
+
+Mirrorwood Treefolk {3}{G}
+Creature — Treefolk 2/4
+{2}{R}{W}: The next time damage would be dealt to this creature this turn, that damage is dealt to any target instead.
+
+Mischievous Quanar {4}{U}
+Creature — Beast 3/3
+{3}{U}{U}: Turn this creature face down.
+Morph {1}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, copy target instant or sorcery spell. You may choose new targets for that copy.
+
+Mogg Salvage {2}{R}
+Instant
+If an opponent controls an Island and you control a Mountain, you may cast this spell without paying its mana cost.
+Destroy target artifact.
+
+Mogg Toady {1}{R}
+Creature — Goblin 2/2
+This creature can't attack unless you control more creatures than defending player.
+This creature can't block unless you control more creatures than attacking player.
+
+Monstrous Hound {3}{R}
+Creature — Dog 4/4
+This creature can't attack unless you control more lands than defending player.
+This creature can't block unless you control more lands than attacking player.
+
+Mortipede {3}{B}
+Creature — Insect 4/1
+{2}{G}: All creatures able to block this creature this turn do so.
+
+Nekrataal {2}{B}{B}
+Creature — Human Assassin 2/1
+First strike
+When this creature enters, destroy target nonartifact, nonblack creature. That creature can't be regenerated.
+
+Nemesis Mask {3}
+Artifact — Equipment
+All creatures able to block equipped creature do so.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Obscuring Aether {G}
+Enchantment
+Face-down creature spells you cast cost {1} less to cast.
+{1}{G}: Turn this enchantment face down. (It becomes a 2/2 creature.)
+
+Ochran Assassin {1}{B}{G}
+Creature — Elf Assassin 1/1
+Deathtouch
+All creatures able to block this creature do so.
+
+Opaline Sliver {1}{W}{U}
+Creature — Sliver 2/2
+All Slivers have "Whenever this permanent becomes the target of a spell an opponent controls, you may draw a card."
+
+Orcish Healer {R}{R}
+Creature — Orc Cleric 1/1
+{R}{R}, {T}: Target creature can't be regenerated this turn.
+{B}{B}{R}, {T}: Regenerate target black or green creature.
+{R}{G}{G}, {T}: Regenerate target black or green creature.
+
+Orcish Squatters {4}{R}
+Creature — Orc 2/3
+Whenever this creature attacks and isn't blocked, you may gain control of target land defending player controls for as long as you control this creature. If you do, this creature assigns no combat damage this turn.
+
+Pact of the Titan {0}
+Instant
+Color indicator: {R}
+Create a 4/4 red Giant creature token.
+At the beginning of your next upkeep, pay {4}{R}. If you don't, you lose the game.
+
+Palace Guard {2}{W}
+Creature — Human Soldier 1/4
+This creature can block any number of creatures.
+
+Parallax Dementia {1}{B}
+Enchantment — Aura
+Enchant creature
+Fading 1 (This enchantment enters with one fade counter on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)
+Enchanted creature gets +3/+2.
+When this Aura leaves the battlefield, destroy enchanted creature. That creature can't be regenerated.
+
+Phyrexian Battleflies {B}
+Creature — Phyrexian Insect 0/1
+Flying
+{B}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
+
+Pigment Storm {3}{R}{R}
+Sorcery
+Pigment Storm deals 5 damage to target creature. Excess damage is dealt to that creature's controller instead.
+
+Pit Imp {B}
+Creature — Imp 0/1
+Flying
+{B}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
+
+Plagon, Lord of the Beach {2}{U}
+Legendary Creature — Starfish Wizard 0/3
+When Plagon enters, draw a card for each creature you control with toughness greater than its power.
+{W/U}: Target creature you control assigns combat damage equal to its toughness rather than its power this turn.
+
+Pride of Lions {3}{G}{G}
+Creature — Cat 4/4
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Prismatic Circle {2}{W}
+Enchantment
+Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+As this enchantment enters, choose a color.
+{1}: The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage.
+
+Prismatic Ward {1}{W}
+Enchantment — Aura
+Enchant creature
+As this Aura enters, choose a color.
+Prevent all damage that would be dealt to enchanted creature by sources of the chosen color.
+
+Prized Unicorn {3}{G}
+Creature — Unicorn 2/2
+All creatures able to block this creature do so.
+
+Prowling Pangolin {3}{B}{B}
+Creature — Pangolin Beast 6/5
+When this creature enters, any player may sacrifice two creatures of their choice. If a player does, sacrifice this creature.
+
+Quagmire {2}{B}
+Enchantment
+Creatures with swampwalk can be blocked as though they didn't have swampwalk.
+
+Radiant Kavu {R}{G}{W}
+Creature — Kavu 3/3
+{R}{G}{W}: Prevent all combat damage blue creatures and black creatures would deal this turn.
+
+Rage of Purphoros {4}{R}
+Sorcery
+Rage of Purphoros deals 4 damage to target creature. It can't be regenerated this turn. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Raven Guild Initiate {2}{U}
+Creature — Human Wizard 1/4
+Morph—Return a Bird you control to its owner's hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Ravener {X}{G}{U}
+Creature — Tyranid 0/0
+Flash
+Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)
+When this creature enters, target creature attacks target opponent this turn if able.
+
+Refreshing Rain {3}{G}
+Instant
+If an opponent controls a Swamp and you control a Forest, you may cast this spell without paying its mana cost.
+Target player gains 6 life.
+
+Repel the Abominable {1}{W}
+Instant
+Prevent all damage that would be dealt this turn by non-Human sources.
+
+Reset {U}{U}
+Instant
+Cast this spell only during an opponent's turn after their upkeep step.
+Untap all lands you control.
+
+Revenge of the Hunted {4}{G}{G}
+Sorcery
+Until end of turn, target creature gets +6/+6 and gains trample, and all creatures able to block it this turn do so.
+Miracle {G} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Reverberation {2}{U}{U}
+Instant
+All damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead.
+
+Rhox {4}{G}{G}
+Creature — Rhino Beast 5/5
+You may have this creature assign its combat damage as though it weren't blocked.
+{2}{G}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Rhystic Circle {2}{W}{W}
+Enchantment
+{1}: Any player may pay {1}. If no one does, the next time a source of your choice would deal damage to you this turn, prevent that damage.
+
+Root Sliver {3}{G}
+Creature — Sliver 2/2
+This spell can't be countered.
+Sliver spells can't be countered.
+
+Roterothopter {1}
+Artifact Creature — Thopter 0/2
+Flying
+{2}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
+
+Ruthless Ripper {B}
+Creature — Human Assassin 1/1
+Deathtouch
+Morph—Reveal a black card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, target player loses 2 life.
+
+Salt Road Ambushers {3}{G}
+Creature — Dog Warrior 3/3
+Whenever another permanent you control is turned face up, if it's a creature, put two +1/+1 counters on it.
+Megamorph {3}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)
+
+Serra's Hymn {W}
+Enchantment
+At the beginning of your upkeep, you may put a verse counter on this enchantment.
+Sacrifice this enchantment: Prevent the next X damage that would be dealt this turn to any number of targets, divided as you choose, where X is the number of verse counters on this enchantment.
+
+Sewer Rats {B}
+Creature — Rat 1/1
+{B}, Pay 1 life: This creature gets +1/+0 until end of turn. Activate no more than three times each turn.
+
+Shanna, Sisay's Legacy {G}{W}
+Legendary Creature — Human Warrior 0/0
+Shanna can't be the target of abilities your opponents control.
+Shanna gets +1/+1 for each creature you control.
+
+Shielding Plax {2}{G/U}
+Enchantment — Aura
+({G/U} can be paid with either {G} or {U}.)
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature can't be the target of spells or abilities your opponents control.
+
+Shinen of Life's Roar {1}{G}
+Creature — Spirit 1/2
+All creatures able to block this creature do so.
+Channel — {2}{G}{G}, Discard this card: All creatures able to block target creature this turn do so.
+
+Shivan Wumpus {3}{R}
+Creature — Beast 6/6
+Trample
+When this creature enters, any player may sacrifice a land of their choice. If a player does, put this creature on top of its owner's library.
+
+Silverfur Partisan {2}{G}
+Creature — Wolf Warrior 2/2
+Trample
+Whenever a Wolf or Werewolf you control becomes the target of an instant or sorcery spell, create a 2/2 green Wolf creature token.
+
+Sivvi's Ruse {2}{W}{W}
+Instant
+If an opponent controls a Mountain and you control a Plains, you may cast this spell without paying its mana cost.
+Prevent all damage that would be dealt this turn to creatures you control.
+
+Skirk Volcanist {3}{R}
+Creature — Goblin 3/1
+Morph—Sacrifice two Mountains. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, it deals 3 damage divided as you choose among one, two, or three target creatures.
+
+Skittish Valesk {6}{R}
+Creature — Beast 5/5
+At the beginning of your upkeep, flip a coin. If you lose the flip, turn this creature face down.
+Morph {5}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Slaughter Pact {0}
+Instant
+Color indicator: {B}
+Destroy target nonblack creature.
+At the beginning of your next upkeep, pay {2}{B}. If you don't, you lose the game.
+
+Snag {3}{G}
+Instant
+You may discard a Forest card rather than pay this spell's mana cost.
+Prevent all combat damage that would be dealt by unblocked creatures this turn.
+
+Soltari Guerrillas {2}{R}{W}
+Creature — Soltari Soldier 3/2
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+{0}: The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead.
+
+Song of Serenity {1}{G}
+Enchantment
+Creatures that are enchanted can't attack or block.
+
+Soul Kiss {2}{B}
+Enchantment — Aura
+Enchant creature
+{B}, Pay 1 life: Enchanted creature gets +2/+2 until end of turn. Activate no more than three times each turn.
+
+Spectral Shield {1}{W}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +0/+2 and can't be the target of spells.
+
+Spellbane Centaur {2}{G}
+Creature — Centaur 3/2
+Creatures you control can't be the targets of blue spells or abilities from blue sources.
+
+Spinebiter {4}{G}{G}
+Creature — Phyrexian Beast 3/4
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Staff of the Ages {3}
+Artifact
+Creatures with landwalk abilities can be blocked as though they didn't have those abilities.
+
+Stormchaser Drake {1}{U}
+Creature — Drake 2/1
+Flying
+Whenever this creature becomes the target of a spell you control, draw a card.
+
+Stormscape Battlemage {2}{U}
+Creature — Metathran Wizard 2/2
+Kicker {W} and/or {2}{B} (You may pay an additional {W} and/or {2}{B} as you cast this spell.)
+When this creature enters, if it was kicked with its {W} kicker, you gain 3 life.
+When this creature enters, if it was kicked with its {2}{B} kicker, destroy target nonblack creature. That creature can't be regenerated.
+
+Story Circle {1}{W}{W}
+Enchantment
+As this enchantment enters, choose a color.
+{W}: The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage.
+
+Stratus Walk {1}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card.
+Enchanted creature has flying. (It can't be blocked except by creatures with flying or reach.)
+Enchanted creature can block only creatures with flying.
+
+Submerge {4}{U}
+Instant
+If an opponent controls a Forest and you control an Island, you may cast this spell without paying its mana cost.
+Put target creature on top of its owner's library.
+
+Summoner's Pact {0}
+Instant
+Color indicator: {G}
+Search your library for a green creature card, reveal it, put it into your hand, then shuffle.
+At the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game.
+
+Suq'Ata Assassin {1}{B}{B}
+Creature — Human Assassin 1/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+Whenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)
+
+Surge of Salvation {W}
+Instant
+You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn.
+
+Surge of Zeal {R}
+Instant
+Radiance — Target creature and each other creature that shares a color with it gain haste until end of turn.
+
+Sustaining Spirit {1}{W}
+Creature — Angel Spirit 0/3
+Cumulative upkeep {1}{W} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
+Damage that would reduce your life total to less than 1 reduces it to 1 instead.
+
+Swamp Mosquito {1}{B}
+Creature — Insect 0/1
+Flying
+Whenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)
+
+Swarm Shambler {G}
+Creature — Fungus Beast 0/0
+This creature enters with a +1/+1 counter on it.
+Whenever a creature you control with a +1/+1 counter on it becomes the target of a spell an opponent controls, create a 1/1 green Insect creature token.
+{1}, {T}: Put a +1/+1 counter on this creature.
+
+Taunting Elf {G}
+Creature — Elf 0/1
+All creatures able to block this creature do so.
+
+Tectonic Giant {2}{R}{R}
+Creature — Elemental Giant 3/4
+Whenever this creature attacks or becomes the target of a spell an opponent controls, choose one —
+• This creature deals 3 damage to each opponent.
+• Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.
+
+Temur Charger {1}{G}
+Creature — Horse 3/1
+Morph—Reveal a green card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, target creature gains trample until end of turn.
+
+Temur War Shaman {4}{G}{G}
+Creature — Human Shaman 4/5
+When this creature enters, manifest the top card of your library. (Put that card onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
+Whenever a permanent you control is turned face up, if it's a creature, you may have it fight target creature you don't control.
+
+Thalakos Deceiver {3}{U}
+Creature — Thalakos Wizard 1/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, gain control of target creature. (This effect lasts indefinitely.)
+
+The Sea Devils {2}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Create a 2/2 green Alien Salamander creature token with islandwalk. (It can't be blocked as long as defending player controls an Island.)
+III — Until end of turn, whenever a Salamander deals combat damage to a player, it deals that much damage to target creature that player controls.
+
+Thoughtweft Trio {2}{W}{W}
+Creature — Kithkin Soldier 5/5
+First strike, vigilance
+Champion a Kithkin (When this enters, sacrifice it unless you exile another Kithkin you control. When this leaves the battlefield, that card returns to the battlefield.)
+This creature can block any number of creatures.
+
+Throatseeker {2}{B}
+Creature — Vampire Ninja 3/2
+Unblocked attacking Ninjas you control have lifelink.
+
+Thrun, Breaker of Silence {3}{G}{G}
+Legendary Creature — Troll Shaman 5/5
+This spell can't be countered.
+Trample
+Thrun can't be the target of nongreen spells your opponents control or abilities from nongreen sources your opponents control.
+During your turn, Thrun has indestructible.
+
+Tornado Elemental {5}{G}{G}
+Creature — Elemental 6/6
+When this creature enters, it deals 6 damage to each creature with flying.
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Trail of Mystery {1}{G}
+Enchantment
+Whenever a face-down creature you control enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Whenever a permanent you control is turned face up, if it's a creature, it gets +2/+2 until end of turn.
+
+Trailblazer's Boots {2}
+Artifact — Equipment
+Equipped creature has nonbasic landwalk. (It can't be blocked as long as defending player controls a nonbasic land.)
+Equip {2}
+
+Treacherous Link {1}{B}
+Enchantment — Aura
+Enchant creature
+All damage that would be dealt to enchanted creature is dealt to its controller instead.
+
+Treefolk Umbra {2}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +0/+2 and assigns combat damage equal to its toughness rather than its power.
+Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
+
+Treeshaker Chimera {5}{G}{G}
+Creature — Chimera 8/5
+All creatures able to block this creature do so.
+When this creature dies, draw three cards.
+
+Twice Upon a Time {4}{U}{U}
+Sorcery
+Cast this spell only if you control two or more Doctors.
+Take an extra turn after this one. Exile Twice Upon a Time.
+//
+Unlikely Meeting {2}{U}
+Sorcery — Adventure
+Search your library for a Doctor card, reveal it, put it into your hand, then shuffle.
+
+Ur-Drago {3}{U}{U}{B}{B}
+Legendary Creature — Elemental 4/4
+First strike
+Creatures with swampwalk can be blocked as though they didn't have swampwalk.
+
+Valor Made Real {W}
+Instant
+Target creature can block any number of creatures this turn.
+
+Veilstone Amulet {3}
+Artifact
+Whenever you cast a spell, creatures you control can't be the targets of spells or abilities your opponents control this turn.
+
+Veteran Bodyguard {3}{W}{W}
+Creature — Human 2/5
+As long as this creature is untapped, all damage that would be dealt to you by unblocked creatures is dealt to this creature instead.
+
+Wall of Corpses {1}{B}
+Creature — Wall 0/2
+Defender (This creature can't attack.)
+{B}, Sacrifice this creature: Destroy target creature this creature is blocking.
+
+Wall of Diffusion {1}{R}
+Creature — Wall 0/5
+Defender (This creature can't attack.)
+This creature can block creatures with shadow as though it had shadow.
+
+Wall of Glare {1}{W}
+Creature — Wall 0/5
+Defender (This creature can't attack.)
+This creature can block any number of creatures.
+
+Wall of Vapor {3}{U}
+Creature — Wall 0/1
+Defender (This creature can't attack.)
+Prevent all damage that would be dealt to this creature by creatures it's blocking.
+
+Watcher in the Web {4}{G}
+Creature — Spider 2/5
+Reach (This creature can block creatures with flying.)
+This creature can block an additional seven creatures each combat.
+
+Watcher of the Roost {2}{W}
+Creature — Bird Soldier 2/1
+Flying
+Morph—Reveal a white card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, you gain 2 life.
+
+Way of the Thief {3}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2.
+Enchanted creature can't be blocked as long as you control a Gate.
+
+Weathered Bodyguards {5}{W}
+Creature — Human Soldier 2/5
+As long as this creature is untapped, all combat damage that would be dealt to you by unblocked creatures is dealt to this creature instead.
+Morph {3}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Well of Knowledge {3}
+Artifact
+{2}: Draw a card. Any player may activate this ability but only during their draw step.
+
+Wild Defiance {2}{G}
+Enchantment
+Whenever a creature you control becomes the target of an instant or sorcery spell, that creature gets +3/+3 until end of turn.
+
+Wojek Apothecary {2}{W}{W}
+Creature — Human Cleric 1/1
+Radiance — {T}: Prevent the next 1 damage that would be dealt to target creature and each other creature that shares a color with it this turn.
+
+Wojek Embermage {3}{R}
+Creature — Human Wizard 1/2
+Radiance — {T}: This creature deals 1 damage to target creature and each other creature that shares a color with it.
+
+Wojek Siren {W}
+Instant
+Radiance — Target creature and each other creature that shares a color with it get +1/+1 until end of turn.
+
+Wolf Pack {6}{G}{G}
+Creature — Wolf 7/6
+You may have this creature assign its combat damage as though it weren't blocked.
+
+Worship {3}{W}
+Enchantment
+If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.
+
+Zealot il-Vec {2}{W}
+Creature — Human Rebel 1/1
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever this creature attacks and isn't blocked, you may have it deal 1 damage to target creature. If you do, prevent all combat damage this creature would deal this turn.
+
+Zombie Cutthroat {3}{B}{B}
+Creature — Zombie 3/4
+Morph—Pay 5 life. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)

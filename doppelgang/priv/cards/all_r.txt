@@ -1,0 +1,3736 @@
+RMS Titanic {3}{R}
+Legendary Artifact — Vehicle 7/1
+Flying, trample
+When RMS Titanic deals combat damage to a player, sacrifice it and create that many Treasure tokens.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Rabble Rousing {4}{W}
+Enchantment
+Hideaway 5 (When this enchantment enters, look at the top five cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+Whenever you attack with one or more creatures, create that many 1/1 green and white Citizen creature tokens. Then if you control ten or more creatures, you may play the exiled card without paying its mana cost.
+
+Rabid Bite {1}{G}
+Sorcery
+Target creature you control deals damage equal to its power to target creature you don't control.
+
+Rabid Bloodsucker {4}{B}
+Creature — Vampire 3/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, each player loses 2 life.
+
+Rabid Elephant {4}{G}
+Creature — Elephant 3/4
+Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.
+
+Rabid Rats {1}{B}
+Creature — Rat 1/1
+{T}: Target blocking creature gets -1/-1 until end of turn.
+
+Rabid Wolverines {3}{G}{G}
+Creature — Wolverine 4/4
+Whenever this creature becomes blocked by a creature, this creature gets +1/+1 until end of turn.
+
+Racecourse Fury {R}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Target creature gains haste until end of turn."
+
+Racers' Ring
+Land
+This land enters tapped.
+{T}: Add {R} or {G}.
+{2}{R}{G}, {T}, Sacrifice this land: Draw a card.
+
+Rack and Ruin {2}{R}
+Instant
+Destroy two target artifacts.
+
+Radagast, Wizard of Wilds {2}{G}{U}
+Legendary Creature — Avatar Wizard 3/5
+Ward {1}
+Beasts and Birds you control have ward {1}.
+Whenever you cast a spell with mana value 5 or greater, choose one —
+• Create a 3/3 green Beast creature token.
+• Create a 2/2 blue Bird creature token with flying.
+
+Radha's Firebrand {1}{R}
+Creature — Human Warrior 3/1
+Whenever this creature attacks, target creature defending player controls with power less than this creature's power can't block this turn.
+Domain — {5}{R}: This creature gets +2/+2 until end of turn. This ability costs {1} less to activate for each basic land type among lands you control. Activate only once each turn.
+
+Radha, Coalition Warlord {2}{R}{G}
+Legendary Creature — Elf Warrior 3/3
+Domain — Whenever Radha becomes tapped, another target creature you control gets +X/+X until end of turn, where X is the number of basic land types among lands you control.
+
+Radha, Heir to Keld {R}{G}
+Legendary Creature — Elf Warrior 2/2
+Whenever Radha attacks, you may add {R}{R}.
+{T}: Add {G}.
+
+Radiant Epicure {4}{B}
+Creature — Vampire Wizard 5/5
+Converge — When this creature enters, each opponent loses X life and you gain X life, where X is the number of colors of mana spent to cast this spell.
+
+Radiant Essence {1}{G}{W}
+Creature — Spirit 2/3
+This creature gets +1/+2 as long as an opponent controls a black permanent.
+
+Radiant Flames {2}{R}
+Sorcery
+Converge — Radiant Flames deals X damage to each creature, where X is the number of colors of mana spent to cast this spell.
+
+Radiant Fountain
+Land
+When this land enters, you gain 2 life.
+{T}: Add {C}.
+
+Radiant Grove
+Land — Forest Plains
+({T}: Add {G} or {W}.)
+This land enters tapped.
+
+Radiant Purge {1}{W}
+Instant
+Exile target multicolored creature or multicolored enchantment.
+
+Radiant's Dragoons {3}{W}
+Creature — Human Soldier 2/5
+Echo {3}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, you gain 5 life.
+
+Radiant's Judgment {2}{W}
+Instant
+Destroy target creature with power 4 or greater.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Radiant, Serra Archangel {6}{W}
+Legendary Creature — Angel 6/4
+Flying
+Tap another untapped creature you control with flying: Radiant gains protection from the color of your choice until end of turn.
+Partner (You can have two commanders if both have partner.)
+
+Radiating Lightning {3}{R}
+Instant
+Radiating Lightning deals 3 damage to target player and 1 damage to each creature that player controls.
+
+Radical Idea {1}{U}
+Instant
+Draw a card.
+Jump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)
+
+Radioactive Man {4}{B}
+Legendary Creature — Human Scientist Villain 3/5
+Deathtouch
+Whenever Radioactive Man deals combat damage to a player, that player loses half their life, rounded up.
+
+Radjan Spirit {3}{G}
+Creature — Spirit 3/2
+{T}: Target creature loses flying until end of turn.
+
+Radstorm {3}{U}
+Instant
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Raff, Weatherlight Stalwart {W}{U}
+Legendary Creature — Human Wizard 1/3
+Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.
+{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.
+
+Raffine's Silencer {2}{B}
+Creature — Human Assassin 1/1
+When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+When this creature dies, target creature an opponent controls gets -X/-X until end of turn, where X is this creature's power.
+
+Rafiq of the Many {1}{G}{W}{U}
+Legendary Creature — Human Knight 3/3
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+Whenever a creature you control attacks alone, it gains double strike until end of turn.
+
+Ragamuffyn {2}{B}
+Creature — Zombie Cleric 2/2
+Hellbent — {T}, Sacrifice a creature or land: Draw a card. Activate only if you have no cards in hand.
+
+Rage Reflection {4}{R}{R}
+Enchantment
+Creatures you control have double strike.
+
+Rage Thrower {5}{R}
+Creature — Human Shaman 4/2
+Whenever another creature dies, this creature deals 2 damage to target player or planeswalker.
+
+Rage Weaver {1}{R}
+Creature — Human Wizard 2/1
+{2}: Target black or green creature gains haste until end of turn. (It can attack and {T} this turn.)
+
+Rage-Scarred Berserker {4}{B}
+Creature — Minotaur Berserker 5/4
+When this creature enters, target creature you control gets +1/+0 and gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Rageblood Shaman {1}{R}{R}
+Creature — Minotaur Shaman 2/3
+Trample
+Other Minotaur creatures you control get +1/+1 and have trample.
+
+Ragefire {1}{R}
+Sorcery
+Ragefire deals 3 damage to target creature.
+
+Ragefire Hellkite {4}{R}{R}
+Creature — Dragon 5/3
+Flying
+Whenever this creature attacks, you may sacrifice another creature. If you do, this creature gains double strike until end of turn.
+
+Ragemonger {1}{B}{R}
+Creature — Minotaur Shaman 2/3
+Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the amount of colored mana you pay. (For example, if you cast a Minotaur spell with mana cost {2}{R}, it costs {2} to cast.)
+
+Ragged Recluse {1}{B}
+Creature — Human Peasant 2/1
+At the beginning of your end step, if you discarded a card this turn, transform this creature.
+//
+Odious Witch
+Creature — Human Warlock 3/3
+Color indicator: {B}
+Whenever this creature attacks, defending player loses 1 life and you gain 1 life.
+
+Raging Bull {2}{R}
+Creature — Ox 2/2
+
+Raging Cougar {2}{R}
+Creature — Cat 2/2
+Haste
+
+Raging Gorilla {2}{R}
+Creature — Ape 2/3
+Whenever this creature blocks or becomes blocked, it gets +2/-2 until end of turn.
+
+Raging Kavu {1}{R}{G}
+Creature — Kavu 3/1
+Flash
+Haste
+
+Raging Kronch {2}{R}
+Creature — Beast 4/3
+This creature can't attack alone.
+
+Raging Minotaur {2}{R}{R}
+Creature — Minotaur Berserker 3/3
+Haste
+
+Raging Poltergeist {4}{R}
+Creature — Spirit 6/1
+
+Raging Redcap {2}{R}
+Creature — Goblin Knight 1/2
+Double strike (This creature deals both first-strike and regular combat damage.)
+
+Raging Regisaur {2}{R}{G}
+Creature — Dinosaur 4/4
+Whenever this creature attacks, it deals 1 damage to any target.
+
+Raging Spirit {3}{R}
+Creature — Spirit 3/3
+{2}: This creature becomes colorless until end of turn.
+
+Raging Swordtooth {3}{R}{G}
+Creature — Dinosaur 5/5
+Trample
+When this creature enters, it deals 1 damage to each other creature.
+
+Ragnar {G}{W}{U}
+Legendary Creature — Human Cleric 2/2
+{G}{W}{U}, {T}: Regenerate target creature.
+
+Raiders' Karve {3}
+Artifact — Vehicle 4/4
+Whenever this Vehicle attacks, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Raiders' Spoils {3}{B}
+Enchantment
+Creatures you control get +1/+0.
+Whenever a Warrior you control deals combat damage to a player, you may pay 1 life. If you do, draw a card.
+
+Raiders' Wake {3}{B}
+Enchantment
+Whenever an opponent discards a card, that player loses 2 life.
+Raid — At the beginning of your end step, if you attacked this turn, target opponent discards a card.
+
+Raiding Nightstalker {2}{B}
+Creature — Nightstalker 2/2
+Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
+
+Rain of Blades {W}
+Instant
+Rain of Blades deals 1 damage to each attacking creature.
+
+Rain of Daggers {4}{B}{B}
+Sorcery
+Destroy all creatures target opponent controls. You lose 2 life for each creature destroyed this way.
+
+Rain of Embers {1}{R}
+Sorcery
+Rain of Embers deals 1 damage to each creature and each player.
+
+Rain of Filth {B}
+Instant
+Until end of turn, lands you control gain "Sacrifice this land: Add {B}."
+
+Rain of Revelation {3}{U}
+Instant
+Draw three cards, then discard a card.
+
+Rain of Rust {3}{R}{R}
+Instant
+Choose one —
+• Destroy target artifact.
+• Destroy target land.
+Entwine {3}{R} (Choose both if you pay the entwine cost.)
+
+Rain of Salt {4}{R}{R}
+Sorcery
+Destroy two target lands.
+
+Rain of Tears {1}{B}{B}
+Sorcery
+Destroy target land.
+
+Rain of Thorns {4}{G}{G}
+Sorcery
+Choose one or more —
+• Destroy target artifact.
+• Destroy target enchantment.
+• Destroy target land.
+
+Rainbow Crow {3}{U}
+Creature — Bird 2/2
+Flying
+{1}: This creature becomes the color of your choice until end of turn.
+
+Rainbow Efreet {3}{U}
+Creature — Efreet 3/1
+Flying
+{U}{U}: This creature phases out. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)
+
+Raise Dead {B}
+Sorcery
+Return target creature card from your graveyard to your hand.
+
+Raise the Draugr {1}{B}
+Instant
+Choose one —
+• Return target creature card from your graveyard to your hand.
+• Return two target creature cards that share a creature type from your graveyard to your hand.
+
+Raise the Palisade {4}{U}
+Sorcery
+Choose a creature type. Return all creatures that aren't of the chosen type to their owners' hands.
+
+Raised by Wolves {3}{G}{G}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, create two 2/2 green Wolf creature tokens.
+Enchanted creature gets +1/+1 for each Wolf you control.
+
+Raka Sanctuary {2}{R}
+Enchantment
+At the beginning of your upkeep, if you control a white or blue permanent, this enchantment deals 1 damage to target creature. If you control a white permanent and a blue permanent, this enchantment deals 3 damage instead.
+
+Rakdos Cluestone {3}
+Artifact
+{T}: Add {B} or {R}.
+{B}{R}, {T}, Sacrifice this artifact: Draw a card.
+
+Rakdos Firewheeler {B}{B}{R}{R}
+Creature — Human Rogue 4/3
+When this creature enters, it deals 2 damage to target opponent and 2 damage to up to one target creature or planeswalker.
+
+Rakdos Guildgate
+Land — Gate
+This land enters tapped.
+{T}: Add {B} or {R}.
+
+Rakdos Guildmage {B/R}{B/R}
+Creature — Zombie Shaman 2/2
+({B/R} can be paid with either {B} or {R}.)
+{3}{B}, Discard a card: Target creature gets -2/-2 until end of turn.
+{3}{R}: Create a 2/1 red Goblin creature token with haste. Exile it at the beginning of the next end step.
+
+Rakdos Keyrune {3}
+Artifact
+{T}: Add {B} or {R}.
+{B}{R}: This artifact becomes a 3/1 black and red Devil artifact creature with first strike until end of turn.
+
+Rakdos Locket {3}
+Artifact
+{T}: Add {B} or {R}.
+{B/R}{B/R}{B/R}{B/R}, {T}, Sacrifice this artifact: Draw two cards.
+
+Rakdos Pit Dragon {2}{R}{R}
+Creature — Dragon 3/3
+{R}{R}: This creature gains flying until end of turn.
+{R}: This creature gets +1/+0 until end of turn.
+Hellbent — This creature has double strike as long as you have no cards in hand.
+
+Rakdos Ragemutt {3}{B}{R}
+Creature — Elemental Dog 3/3
+Lifelink, haste
+
+Rakdos Ringleader {4}{B}{R}
+Creature — Skeleton Warrior 3/1
+First strike
+Whenever this creature deals combat damage to a player, that player discards a card at random.
+{B}: Regenerate this creature.
+
+Rakdos Roustabout {1}{B}{R}
+Creature — Ogre Warrior 3/2
+Whenever this creature becomes blocked, it deals 1 damage to the player or planeswalker it's attacking.
+
+Rakdos Shred-Freak {B/R}{B/R}
+Creature — Human Berserker 2/1
+Haste
+
+Rakdos Signet {2}
+Artifact
+{1}, {T}: Add {B}{R}.
+
+Rakdos Trumpeter {1}{B}
+Creature — Human Shaman 1/3
+Menace (This creature can't be blocked except by two or more creatures.)
+{3}{R}: This creature gets +2/+0 until end of turn.
+
+Rakdos's Return {X}{B}{R}
+Sorcery
+Rakdos's Return deals X damage to target opponent or planeswalker. That player or that planeswalker's controller discards X cards.
+
+Rakdos, Lord of Riots {B}{B}{R}{R}
+Legendary Creature — Demon 6/6
+You can't cast Rakdos unless an opponent lost life this turn.
+Flying, trample
+Creature spells you cast cost {1} less to cast for each 1 life your opponents have lost this turn.
+
+Rakeclaw Gargantuan {2}{R}{G}{W}
+Creature — Beast 5/3
+{1}: Target creature with power 5 or greater gains first strike until end of turn.
+
+Raking Claws {1}{R}
+Instant
+Target creature gains double strike until end of turn.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Rakish Heir {2}{R}
+Creature — Vampire 2/2
+Whenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.
+
+Rakish Revelers {2}{R}{G}{W}
+Creature — Elf Druid Rogue 5/3
+When this creature enters, create a 1/1 green and white Citizen creature token.
+{2}, Exile this card from your hand: Target land gains "{T}: Add {R}, {G}, or {W}" until this card is cast from exile. You may cast this card for as long as it remains exiled.
+
+Rakka Mar {2}{R}{R}
+Legendary Creature — Human Shaman 2/2
+Haste
+{R}, {T}: Create a 3/1 red Elemental creature token with haste.
+
+Raksha Golden Cub {5}{W}{W}
+Legendary Creature — Cat Soldier 3/4
+Vigilance
+As long as Raksha Golden Cub is equipped, Cat creatures you control get +2/+2 and have double strike.
+
+Rakshasa Deathdealer {B}{G}
+Creature — Demon 2/2
+{B}{G}: This creature gets +2/+2 until end of turn.
+{B}{G}: Regenerate this creature.
+
+Rakshasa Debaser {4}{B}{B}
+Creature — Demon 6/6
+Whenever this creature attacks, put target creature card from defending player's graveyard onto the battlefield under your control.
+Encore {6}{B}{B} ({6}{B}{B}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)
+
+Rakshasa Gravecaller {4}{B}
+Creature — Demon 3/6
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, create two 2/2 black Zombie creature tokens.
+
+Rakshasa's Disdain {2}{U}
+Instant
+Counter target spell unless its controller pays {1} for each card in your graveyard.
+
+Rakshasa's Secret {2}{B}
+Sorcery
+Target opponent discards two cards. You mill two cards.
+
+Ral's Dispersal {3}{U}{U}
+Instant
+Return target creature to its owner's hand. You may search your library and/or graveyard for a card named Ral, Caller of Storms, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Ral's Outburst {2}{U}{R}
+Instant
+Ral's Outburst deals 3 damage to any target. Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+
+Ral's Reinforcements {1}{R}
+Sorcery
+Create two 1/1 blue and red Elemental creature tokens.
+
+Ral's Staticaster {2}{U}{R}
+Creature — Lizard Wizard 3/3
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Whenever this creature attacks, if you control a Ral planeswalker, this creature gets +1/+0 for each card in your hand until end of turn.
+
+Ral, Caller of Storms {4}{U}{R}
+Legendary Planeswalker — Ral 4
+[+1]: Draw a card.
+[−2]: Ral deals 3 damage divided as you choose among one, two, or three targets.
+[−7]: Draw seven cards. Ral deals 7 damage to each creature your opponents control.
+
+Ral, Izzet Viceroy {3}{U}{R}
+Legendary Planeswalker — Ral 5
+[+1]: Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+[−3]: Ral deals damage to target creature equal to the total number of instant and sorcery cards you own in exile and in your graveyard.
+[−8]: You get an emblem with "Whenever you cast an instant or sorcery spell, this emblem deals 4 damage to any target and you draw two cards."
+
+Ral, Storm Conduit {2}{U}{R}
+Legendary Planeswalker — Ral 4
+Whenever you cast or copy an instant or sorcery spell, Ral deals 1 damage to target opponent or planeswalker.
+[+2]: Scry 1.
+[−2]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
+
+Rally {W}{W}
+Instant
+Blocking creatures get +1/+1 until end of turn.
+
+Rally Maneuver {2}{W}
+Instant
+Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.
+
+Rally of Wings {1}{W}
+Instant
+Untap all creatures you control. Creatures you control with flying get +2/+2 until end of turn.
+
+Rally the Ancestors {X}{W}{W}
+Instant
+Return each creature card with mana value X or less from your graveyard to the battlefield. Exile those creatures at the beginning of your next upkeep. Exile Rally the Ancestors.
+
+Rally the Forces {2}{R}
+Instant
+Attacking creatures get +1/+0 and gain first strike until end of turn.
+
+Rally the Ranks {1}{W}
+Enchantment
+As this enchantment enters, choose a creature type.
+Creatures you control of the chosen type get +1/+1.
+
+Rally to Battle {3}{W}
+Instant
+Creatures you control get +1/+3 until end of turn. Untap them.
+
+Rallying Roar {2}{W}
+Instant
+Creatures you control get +1/+1 until end of turn. Untap them.
+
+Rambunctious Mutt {3}{W}{W}
+Creature — Dog 3/4
+When this creature enters, destroy target artifact or enchantment an opponent controls.
+
+Ramirez DePietro {3}{U}{B}{B}
+Legendary Creature — Human Pirate 4/3
+First strike
+
+Ramirez DePietro, Pillager {2}{U}{B}
+Legendary Creature — Human Pirate 4/3
+When Ramirez DePietro enters, you lose 2 life and create two Treasure tokens.
+Whenever one or more Pirates you control deal combat damage to a player, exile the top card of that player's library. You may cast that card for as long as it remains exiled.
+
+Ramosian Captain {1}{W}{W}
+Creature — Human Rebel 2/2
+First strike
+{5}, {T}: Search your library for a Rebel permanent card with mana value 4 or less, put it onto the battlefield, then shuffle.
+
+Ramosian Commander {2}{W}{W}
+Creature — Human Rebel 2/4
+{6}, {T}: Search your library for a Rebel permanent card with mana value 5 or less, put it onto the battlefield, then shuffle.
+
+Ramosian Greatsword {4}{R}
+Artifact — Equipment
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Equipped creature gets +3/+1 and has trample.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Ramosian Lieutenant {1}{W}
+Creature — Human Rebel 1/2
+{4}, {T}: Search your library for a Rebel permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.
+
+Ramosian Rally {3}{W}
+Instant
+If you control a Plains, you may tap an untapped creature you control rather than pay this spell's mana cost.
+Creatures you control get +1/+1 until end of turn.
+
+Ramosian Sergeant {W}
+Creature — Human Rebel 1/1
+{3}, {T}: Search your library for a Rebel permanent card with mana value 2 or less, put it onto the battlefield, then shuffle.
+
+Ramosian Sky Marshal {3}{W}{W}
+Creature — Human Rebel 3/3
+Flying
+{7}, {T}: Search your library for a Rebel permanent card with mana value 6 or less, put it onto the battlefield, then shuffle.
+
+Rampage of the Valkyries {3}{W}{B}
+Enchantment
+When this enchantment enters, create a 4/4 white Angel creature token with flying and vigilance.
+Whenever an Angel you control dies, each other player sacrifices a creature of their choice.
+
+Rampaging Brontodon {5}{G}{G}
+Creature — Dinosaur 7/7
+Trample
+Whenever this creature attacks, it gets +1/+1 until end of turn for each land you control.
+
+Rampaging Classmate {2}{R}
+Creature — Lizard Berserker 3/2
+Whenever this creature attacks, it gets +1/+0 until end of turn for each other attacking creature.
+
+Rampaging Ferocidon {2}{R}
+Creature — Dinosaur 3/3
+Menace
+Players can't gain life.
+Whenever another creature enters, this creature deals 1 damage to that creature's controller.
+
+Rampaging Hippo {4}{G}{G}
+Creature — Hippo 5/6
+Trample
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Rampaging Monument {4}
+Artifact Creature — Cleric 0/0
+Trample
+This creature enters with three +1/+1 counters on it.
+Whenever you cast a multicolored spell, put a +1/+1 counter on this creature.
+
+Rampaging Rendhorn {4}{G}
+Creature — Beast 4/4
+Riot (This creature enters with your choice of a +1/+1 counter or haste.)
+
+Rampaging War Mammoth {5}{R}{R}
+Creature — Elephant 9/7
+Trample
+Cycling {X}{2}{R} ({X}{2}{R}, Discard this card: Draw a card.)
+When you cycle this card, destroy up to X target artifacts.
+
+Rampart Architect {3}{G}
+Creature — Elephant Advisor 3/4
+Whenever this creature enters or attacks, create a 1/3 white Wall creature token with defender.
+Whenever a creature you control with defender dies, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+Rampart Crawler {B}
+Creature — Lizard Mercenary 1/1
+This creature can't be blocked by Walls.
+
+Ramroller {3}
+Artifact Creature — Juggernaut 2/3
+This creature attacks each combat if able.
+This creature gets +2/+0 as long as you control another artifact.
+
+Ramunap Hydra {3}{G}
+Creature — Snake Hydra 3/3
+Reach, vigilance, trample
+This creature gets +1/+1 as long as you control a Desert.
+This creature gets +1/+1 as long as there is a Desert card in your graveyard.
+
+Ramunap Ruins
+Land — Desert
+{T}: Add {C}.
+{T}, Pay 1 life: Add {R}.
+{2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.
+
+Rancid Rats {1}{B}
+Creature — Zombie Rat 1/1
+Skulk (This creature can't be blocked by creatures with greater power.)
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Ranger en-Vec {1}{G}{W}
+Creature — Human Soldier Archer Ranger 2/2
+First strike
+{G}: Regenerate this creature.
+
+Ranger of Eos {3}{W}
+Creature — Human Soldier Ranger 3/2
+When this creature enters, you may search your library for up to two creature cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.
+
+Ranger's Firebrand {R}
+Sorcery
+Ranger's Firebrand deals 2 damage to any target. The Ring tempts you.
+
+Ranger's Guile {G}
+Instant
+Target creature you control gets +1/+1 and gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+Ranger's Longbow {1}{G}
+Artifact — Equipment
+Equipped creature gets +2/+1 and has reach.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Ranger's Path {3}{G}
+Sorcery
+Search your library for up to two Forest cards, put them onto the battlefield tapped, then shuffle.
+
+Rangers of Ithilien {2}{U}{U}
+Creature — Human Ranger 3/3
+Vigilance
+When this creature enters, gain control of up to one target creature with lesser power for as long as you control this creature. Then the Ring tempts you.
+
+Ranging Raptors {2}{G}
+Creature — Dinosaur 2/3
+Enrage — Whenever this creature is dealt damage, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Rank Officer {3}{B}
+Creature — Zombie Soldier 3/1
+When this creature enters, you may discard a card. If you do, create a 2/2 black Zombie creature token.
+{1}{B}, {T}, Exile a creature card from your graveyard: Each opponent loses 2 life.
+
+Rank and File {2}{B}{B}
+Creature — Zombie 3/3
+When this creature enters, green creatures get -1/-1 until end of turn.
+
+Ransack the Lab {1}{B}
+Sorcery
+Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.
+
+Ransom Note {1}
+Artifact — Clue
+When this artifact enters, surveil 1.
+{2}, Sacrifice this artifact: Choose one —
+• Cloak the top card of your library.
+• Goad target creature.
+• Draw a card.
+
+Rapacious Dragon {4}{R}
+Creature — Dragon 3/3
+Flying
+When this creature enters, create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Rapacious Guest {2}{B}
+Creature — Halfling Citizen 2/2
+Menace
+Whenever one or more creatures you control deal combat damage to a player, create a Food token.
+Whenever you sacrifice a Food, put a +1/+1 counter on this creature.
+When this creature leaves the battlefield, target opponent loses life equal to its power.
+
+Raph's Bravado {1}{R}
+Enchantment
+During your turn, attacking creatures get +1/+0.
+
+Raphael, Fiendish Savior {3}{B}{R}
+Legendary Creature — Devil Noble 4/4
+Flying
+Other Demons, Devils, Imps, and Tieflings you control get +1/+1 and have lifelink.
+At the beginning of each end step, if a creature card was put into your graveyard from anywhere this turn, create a 1/1 red Devil creature token with "When this token dies, it deals 1 damage to any target."
+
+Rappelling Scouts {2}{W}{W}
+Creature — Human Rebel Scout 1/4
+Flying
+{2}{W}: This creature gains protection from the color of your choice until end of turn.
+
+Raptor Companion {1}{W}
+Creature — Dinosaur 3/1
+
+Raptor Hatchling {1}{R}
+Creature — Dinosaur 1/1
+Enrage — Whenever this creature is dealt damage, create a 3/3 green Dinosaur creature token with trample.
+
+Rashida Scalebane {3}{W}{W}
+Legendary Creature — Human Soldier 3/4
+{T}: Destroy target attacking or blocking Dragon. It can't be regenerated. You gain life equal to its power.
+
+Rat King, Pale Piper {3}{B}
+Legendary Creature — Rat Avatar 3/3
+Menace
+Whenever Rat King or another nontoken creature you control leaves the battlefield, create a 1/1 black Rat creature token.
+{2}, Sacrifice a token: Draw a card.
+
+Ratadrabik of Urborg {2}{W}{B}
+Legendary Creature — Zombie Wizard 3/3
+Vigilance, ward {2}
+Other Zombies you control have vigilance.
+Whenever another legendary creature you control dies, create a token that's a copy of that creature, except it's not legendary and it's a 2/2 black Zombie in addition to its other colors and types.
+
+Ratcatcher {4}{B}{B}
+Creature — Ogre Rogue 4/4
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+At the beginning of your upkeep, you may search your library for a Rat card, reveal it, put it into your hand, then shuffle.
+
+Ratchet Bomb {2}
+Artifact
+{T}: Put a charge counter on this artifact.
+{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.
+
+Rath's Edge
+Legendary Land
+{T}: Add {C}.
+{4}, {T}, Sacrifice a land: Rath's Edge deals 1 damage to any target.
+
+Rathi Assassin {2}{B}{B}
+Creature — Phyrexian Zombie Mercenary Assassin 2/2
+{1}{B}{B}, {T}: Destroy target tapped nonblack creature.
+{3}, {T}: Search your library for a Mercenary permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.
+
+Rathi Fiend {3}{B}
+Creature — Phyrexian Horror Mercenary 2/2
+When this creature enters, each player loses 3 life.
+{3}, {T}: Search your library for a Mercenary permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.
+
+Rathi Intimidator {1}{B}{B}
+Creature — Phyrexian Horror Mercenary 2/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+{2}, {T}: Search your library for a Mercenary permanent card with mana value 2 or less, put it onto the battlefield, then shuffle.
+
+Rathi Trapper {1}{B}
+Creature — Human Rebel Rogue 1/2
+{B}, {T}: Tap target creature.
+
+Rats of Rath {1}{B}
+Creature — Rat 2/1
+{B}: Destroy target artifact, creature, or land you control.
+
+Rats' Feast {X}{B}
+Sorcery
+Exile X target cards from a single graveyard.
+
+Rattleblaze Scarecrow {6}
+Artifact Creature — Scarecrow 5/3
+This creature has persist as long as you control a black creature. (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+This creature has haste as long as you control a red creature.
+
+Rattlechains {1}{U}
+Creature — Spirit 2/1
+Flash
+Flying
+When this creature enters, target Spirit gains hexproof until end of turn.
+You may cast Spirit spells as though they had flash.
+
+Raugrin Crystal {3}
+Artifact
+{T}: Add {U}, {R}, or {W}.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Ravaged Highlands
+Land
+This land enters tapped.
+{T}: Add {R}.
+{T}, Sacrifice this land: Add one mana of any color.
+
+Ravages of War {3}{W}
+Sorcery
+Destroy all lands.
+
+Ravaging Blaze {X}{R}{R}
+Instant
+Ravaging Blaze deals X damage to target creature.
+Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, Ravaging Blaze also deals X damage to that creature's controller.
+
+Ravaging Horde {3}{R}{R}
+Creature — Human Soldier 3/3
+When this creature enters, destroy target land.
+
+Raven Clan War-Axe {1}{R}{W}
+Artifact — Equipment
+When this Equipment enters, you may search your library and/or graveyard for a card named Eivor, Battle-Ready, reveal it, and put it into your hand. If you search your library this way, shuffle.
+Equipped creature gets +2/+0 and has trample.
+Equip {2}
+
+Raven Familiar {2}{U}
+Creature — Bird 1/2
+Flying
+Echo {2}{U} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
+
+Raven Guild Master {1}{U}{U}
+Creature — Human Wizard Mutant 1/1
+Whenever this creature deals combat damage to a player, that player exiles the top ten cards of their library.
+Morph {2}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Raven Wings {2}
+Artifact — Equipment
+Equipped creature gets +1/+0, has flying, and is a Bird in addition to its other types.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Raven's Run Dragoon {2}{G/W}{G/W}
+Creature — Elf Knight 3/3
+This creature can't be blocked by black creatures.
+
+Ravenform {2}{U}
+Sorcery
+Exile target artifact or creature. Its controller creates a 1/1 blue Bird creature token with flying.
+Foretell {U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+
+Ravenous Baboons {3}{R}
+Creature — Monkey 2/2
+When this creature enters, destroy target nonbasic land.
+
+Ravenous Baloth {2}{G}{G}
+Creature — Beast 4/4
+Sacrifice a Beast: You gain 4 life.
+
+Ravenous Bloodseeker {1}{R}
+Creature — Vampire Berserker 1/3
+Discard a card: This creature gets +2/-2 until end of turn.
+
+Ravenous Daggertooth {2}{G}
+Creature — Dinosaur 3/2
+Enrage — Whenever this creature is dealt damage, you gain 2 life.
+
+Ravenous Demon {3}{B}{B}
+Creature — Demon 4/4
+Sacrifice a Human: Transform this creature. Activate only as a sorcery.
+//
+Archdemon of Greed
+Creature — Demon 9/9
+Color indicator: {B}
+Flying, trample
+At the beginning of your upkeep, sacrifice a Human. If you can't, tap this creature and it deals 9 damage to you.
+
+Ravenous Giant {2}{R}{R}
+Creature — Giant 5/5
+At the beginning of your upkeep, this creature deals 1 damage to you.
+
+Ravenous Gigamole {3}{B}
+Creature — Mole Horror 2/3
+When this creature enters, mill three cards. You may put a creature card from among the cards milled this way into your hand. If you don't, put a +1/+1 counter on this creature. (To mill a card, put the top card of your library into your graveyard.)
+
+Ravenous Harpy {2}{B}
+Creature — Harpy 1/2
+Flying
+{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.
+
+Ravenous Intruder {1}{R}
+Creature — Gremlin 1/2
+Sacrifice an artifact: This creature gets +2/+2 until end of turn.
+
+Ravenous Leucrocota {3}{G}
+Creature — Beast 2/4
+Vigilance
+{6}{G}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
+
+Ravenous Lindwurm {4}{G}{G}
+Creature — Wurm 6/6
+When this creature enters, you gain 4 life.
+
+Ravenous Necrotitan {2}{B}{B}
+Creature — Phyrexian Horror 6/6
+Corrupted — When this creature enters, sacrifice a creature unless an opponent has three or more poison counters.
+
+Ravenous Rats {1}{B}
+Creature — Rat 1/1
+When this creature enters, target opponent discards a card.
+
+Ravenous Sailback {4}{G}
+Creature — Dinosaur 3/4
+When this creature enters, choose one —
+• This creature gains haste until end of turn.
+• Destroy target artifact or enchantment.
+
+Ravenous Skirge {2}{B}
+Creature — Phyrexian Imp 1/1
+Flying
+Whenever this creature attacks, it gets +2/+0 until end of turn.
+
+Ravenous Squirrel {B/G}
+Creature — Squirrel 1/1
+Whenever you sacrifice an artifact or creature, put a +1/+1 counter on this creature.
+{1}{B}{G}, Sacrifice an artifact or creature: You gain 1 life and draw a card.
+
+Ravenous Vampire {3}{B}{B}
+Creature — Vampire 3/3
+Flying
+At the beginning of your upkeep, you may sacrifice a nonartifact creature. If you do, put a +1/+1 counter on this creature. If you don't, tap this creature.
+
+Raving Dead {4}{B}
+Creature — Zombie 2/6
+Deathtouch
+At the beginning of combat on your turn, choose an opponent at random. This creature attacks that player this combat if able.
+Whenever this creature deals combat damage to a player, that player loses half their life, rounded down.
+
+Raving Oni-Slave {1}{B}
+Creature — Ogre Warrior 3/3
+When this creature enters or leaves the battlefield, you lose 3 life if you don't control a Demon.
+
+Raving Visionary {1}{U}
+Creature — Merfolk Wizard 1/1
+{U}, {T}: Draw a card, then discard a card.
+Delirium — {2}{U}, {T}: Draw a card. Activate only if there are four or more card types among cards in your graveyard.
+
+Ravnica at War {3}{W}
+Sorcery
+Exile all multicolored permanents.
+
+Ravos, Soultender {3}{W}{B}
+Legendary Creature — Human Cleric 2/2
+Flying
+Other creatures you control get +1/+1.
+At the beginning of your upkeep, you may return target creature card from your graveyard to your hand.
+Partner (You can have two commanders if both have partner.)
+
+Ray Fillet, Wave Warrior {2}{U}
+Legendary Creature — Fish Mutant 0/2
+Flying
+Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)
+Whenever a creature you control with a counter on it deals combat damage to a player, draw a card.
+
+Ray of Dissolution {2}{W}
+Instant
+Destroy target enchantment. You gain 3 life.
+
+Ray of Distortion {3}{W}
+Instant
+Destroy target artifact or enchantment.
+Flashback {4}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Ray of Erasure {U}
+Instant
+Target player mills a card.
+Draw a card at the beginning of the next turn's upkeep.
+
+Ray of Revelation {1}{W}
+Instant
+Destroy target enchantment.
+Flashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Razaketh's Rite {3}{B}{B}
+Sorcery
+Search your library for a card, put that card into your hand, then shuffle.
+Cycling {B} ({B}, Discard this card: Draw a card.)
+
+Razaketh, the Foulblooded {5}{B}{B}{B}
+Legendary Creature — Demon 8/8
+Flying, trample
+Pay 2 life, Sacrifice another creature: Search your library for a card, put that card into your hand, then shuffle.
+
+Raze {R}
+Sorcery
+As an additional cost to cast this spell, sacrifice a land.
+Destroy target land.
+
+Raze the Effigy {R}
+Instant
+Choose one —
+• Destroy target artifact.
+• Target attacking creature gets +2/+2 until end of turn.
+
+Raze to the Ground {2}{R}
+Sorcery
+This spell can't be countered.
+Destroy target artifact. If its mana value was 1 or less, draw a card.
+
+Razing Snidd {4}{B}{R}
+Creature — Beast 3/3
+When this creature enters, return a black or red creature you control to its owner's hand.
+When this creature enters, each player sacrifices a land of their choice.
+
+Razor Barrier {1}{W}
+Instant
+Target permanent you control gains protection from artifacts or from the color of your choice until end of turn.
+
+Razor Boomerang {3}
+Artifact — Equipment
+Equipped creature has "{T}, Unattach Razor Boomerang: It deals 1 damage to any target. Return Razor Boomerang to its owner's hand."
+Equip {2}
+
+Razor Golem {6}
+Artifact Creature — Golem 3/4
+Affinity for Plains (This spell costs {1} less to cast for each Plains you control.)
+Vigilance
+
+Razor Hippogriff {3}{W}{W}
+Creature — Hippogriff 3/3
+Flying
+When this creature enters, return target artifact card from your graveyard to your hand. You gain life equal to that card's mana value.
+
+Razor Swine {2}{R}
+Creature — Phyrexian Boar 2/1
+First strike
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+
+Razorclaw Bear {2}{G}{G}
+Creature — Bear 3/3
+Whenever this creature becomes blocked, it gets +2/+2 until end of turn.
+
+Razorfield Rhino {6}
+Artifact Creature — Rhino 4/4
+Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.
+
+Razorfield Thresher {7}
+Artifact Creature — Construct 6/4
+
+Razorfin Abolisher {2}{U}
+Creature — Merfolk Wizard 2/2
+{1}{U}, {T}: Return target creature with a counter on it to its owner's hand.
+
+Razorfin Hunter {U}{R}
+Creature — Merfolk Goblin 1/1
+{T}: This creature deals 1 damage to any target.
+
+Razorfoot Griffin {3}{W}
+Creature — Griffin 2/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+First strike (This creature deals combat damage before creatures without first strike.)
+
+Razorjaw Oni {3}{B}
+Creature — Demon Spirit 4/5
+Black creatures can't block.
+
+Razorlash Transmogrant {2}
+Artifact Creature — Zombie 3/1
+This creature can't block.
+{4}{B}{B}: Return this card from your graveyard to the battlefield with a +1/+1 counter on it. This ability costs {4} less to activate if an opponent controls four or more nonbasic lands.
+
+Razormane Masticore {5}
+Artifact Creature — Masticore 5/5
+First strike (This creature deals combat damage before creatures without first strike.)
+At the beginning of your upkeep, sacrifice this creature unless you discard a card.
+At the beginning of your draw step, you may have this creature deal 3 damage to target creature.
+
+Razortide Bridge
+Artifact Land
+This land enters tapped.
+Indestructible
+{T}: Add {W} or {U}.
+
+Razortip Whip {2}
+Artifact
+{1}, {T}: This artifact deals 1 damage to target opponent or planeswalker.
+
+Razortooth Rats {2}{B}
+Creature — Rat 2/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+
+Reach Through Mists {U}
+Instant — Arcane
+Draw a card.
+
+Reach of Branches {4}{G}
+Kindred Instant — Treefolk
+Create a 2/5 green Treefolk Shaman creature token.
+Whenever a Forest you control enters, you may return this card from your graveyard to your hand.
+
+Reach of Shadows {4}{B}
+Instant
+Destroy target creature that's one or more colors.
+
+Read the Bones {2}{B}
+Sorcery
+Scry 2, then draw two cards. You lose 2 life. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Read the Tides {5}{U}
+Sorcery
+Choose one —
+• Draw three cards.
+• Return up to two target creatures to their owners' hands.
+
+Ready {1}{G}{W}
+Instant
+Creatures you control gain indestructible until end of turn. Untap each creature you control.
+Fuse (You may cast one or both halves of this card from your hand.)
+//
+Willing {1}{W}{B}
+Instant
+Creatures you control gain deathtouch and lifelink until end of turn.
+Fuse (You may cast one or both halves of this card from your hand.)
+
+Ready to Rumble {4}{R}
+Sorcery
+Choose one —
+• Ready to Rumble deals 5 damage to target creature or planeswalker.
+• Destroy target artifact.
+
+Reality Anchor {1}{G}
+Instant
+Target creature loses shadow until end of turn.
+Draw a card.
+
+Reality Hemorrhage {1}{R}
+Instant
+Devoid (This card has no color.)
+Reality Hemorrhage deals 2 damage to any target.
+
+Reality Ripple {1}{U}
+Instant
+Target artifact, creature, or land phases out. (While it's phased out, it's treated as though it doesn't exist. It phases in before its controller untaps during their next untap step.)
+
+Reality Spasm {X}{U}{U}
+Instant
+Choose one —
+• Tap X target permanents.
+• Untap X target permanents.
+
+Realmbreaker's Grasp {1}{W}
+Enchantment — Aura
+Enchant artifact or creature
+Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.
+
+Realmwalker {2}{G}
+Creature — Shapeshifter 2/3
+Changeling (This card is every creature type.)
+As this creature enters, choose a creature type.
+You may look at the top card of your library any time.
+You may cast creature spells of the chosen type from the top of your library.
+
+Reap What Is Sown {1}{G}{W}
+Instant
+Put a +1/+1 counter on each of up to three target creatures.
+
+Reap and Sow {3}{G}
+Sorcery
+Choose one —
+• Destroy target land.
+• Search your library for a land card, put that card onto the battlefield, then shuffle.
+Entwine {1}{G} (Choose both if you pay the entwine cost.)
+
+Reap the Seagraf {2}{B}
+Sorcery
+Create a 2/2 black Zombie creature token.
+Flashback {4}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Reaper King {2/W}{2/U}{2/B}{2/R}{2/G}
+Legendary Artifact Creature — Scarecrow 6/6
+({2/W} can be paid with any two mana or with {W}. This card's mana value is 10.)
+Other Scarecrow creatures you control get +1/+1.
+Whenever another Scarecrow you control enters, destroy target permanent.
+
+Reaper from the Abyss {3}{B}{B}{B}
+Creature — Demon 6/6
+Flying
+Morbid — At the beginning of each end step, if a creature died this turn, destroy target non-Demon creature.
+
+Reaper of Flight Moonsilver {3}{W}{W}
+Creature — Angel 3/3
+Flying
+Delirium — Sacrifice another creature: This creature gets +2/+1 until end of turn. Activate only if there are four or more card types among cards in your graveyard.
+
+Reaper of the Wilds {2}{B}{G}
+Creature — Gorgon 4/5
+Whenever another creature dies, scry 1.
+{B}: This creature gains deathtouch until end of turn.
+{1}{G}: This creature gains hexproof until end of turn.
+
+Reaper's Talisman {B}
+Artifact — Equipment
+Whenever equipped creature attacks, it gains deathtouch until end of turn.
+Whenever equipped creature attacks alone, defending player loses 2 life and you gain 2 life.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Reaping the Graves {2}{B}
+Instant
+Return target creature card from your graveyard to your hand.
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)
+
+Reave Soul {1}{B}
+Sorcery
+Destroy target creature with power 3 or less.
+
+Reaver Ambush {2}{B}
+Instant
+Exile target creature with power 3 or less.
+
+Reaver Drone {B}
+Creature — Eldrazi Drone 2/1
+Devoid (This card has no color.)
+At the beginning of your upkeep, you lose 1 life unless you control another colorless creature.
+
+Rebel Salvo {2}{R}
+Instant
+Affinity for Equipment (This spell costs {1} less to cast for each Equipment you control.)
+Rebel Salvo deals 5 damage to target creature or planeswalker. That permanent loses indestructible until end of turn.
+
+Reborn Hope {G}{W}
+Sorcery
+Return target multicolored card from your graveyard to your hand.
+
+Rebuff the Wicked {W}
+Instant
+Counter target spell that targets a permanent you control.
+
+Rebuke {2}{W}
+Instant
+Destroy target attacking creature.
+
+Recalibrate {1}{U}
+Instant
+Return target creature to its owner's hand. If you've discarded a card this turn, draw a card.
+
+Reckless Abandon {R}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Reckless Abandon deals 4 damage to any target.
+
+Reckless Air Strike {R}
+Sorcery
+Choose one —
+• Reckless Air Strike deals 3 damage to target creature with flying.
+• Destroy target artifact.
+
+Reckless Assault {2}{B}{R}
+Enchantment
+{1}, Pay 2 life: This enchantment deals 1 damage to any target.
+
+Reckless Barbarian {1}{R}
+Creature — Dragon Barbarian 2/2
+Sacrifice this creature: Add {R}{R}.
+
+Reckless Brute {2}{R}
+Creature — Ogre Warrior 3/1
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+This creature attacks each combat if able.
+
+Reckless Fireweaver {1}{R}
+Creature — Human Artificer 1/3
+Whenever an artifact you control enters, this creature deals 1 damage to each opponent.
+
+Reckless Imp {2}{B}
+Creature — Imp 2/2
+Flying
+This creature can't block.
+Dash {1}{B} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Reckless Ogre {3}{R}
+Creature — Ogre 3/2
+Whenever this creature attacks alone, it gets +3/+0 until end of turn.
+
+Reckless Pangolin {2}{G}
+Creature — Pangolin 2/2
+Whenever this creature attacks, it gets +1/+1 until end of turn.
+
+Reckless Racer {2}{R}
+Creature — Human Pilot 2/3
+First strike
+Whenever this creature becomes tapped, you may discard a card. If you do, draw a card.
+
+Reckless Rage {R}
+Instant
+Reckless Rage deals 4 damage to target creature you don't control and 2 damage to target creature you control.
+
+Reckless Reveler {1}{R}
+Creature — Satyr 2/1
+{R}, Sacrifice this creature: Destroy target artifact.
+
+Reckless Scholar {2}{U}
+Creature — Human Wizard 2/1
+{T}: Target player draws a card, then discards a card.
+
+Reckless Spite {1}{B}{B}
+Instant
+Destroy two target nonblack creatures. You lose 5 life.
+
+Reckless Waif {R}
+Creature — Human Rogue Werewolf 1/1
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Merciless Predator
+Creature — Werewolf 3/2
+Color indicator: {R}
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Reckless Wurm {3}{R}{R}
+Creature — Wurm 4/4
+Trample
+Madness {2}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Reclaim {G}
+Instant
+Put target card from your graveyard on top of your library.
+
+Reclaiming Vines {2}{G}{G}
+Sorcery
+Destroy target artifact, enchantment, or land.
+
+Reclamation Specialist {2}{B}
+Artifact Creature — Borg 2/2
+{1}, Sacrifice an artifact creature: Draw a card.
+
+Reclusive Taxidermist {1}{G}
+Creature — Human Druid 1/2
+This creature gets +3/+2 as long as there are four or more creature cards in your graveyard.
+{T}: Add one mana of any color.
+
+Reclusive Wight {3}{B}
+Creature — Zombie Minion 4/4
+At the beginning of your upkeep, if you control another nonland permanent, sacrifice this creature.
+
+Recoil {1}{U}{B}
+Instant
+Return target permanent to its owner's hand. Then that player discards a card.
+
+Recollect {2}{G}
+Sorcery
+Return target card from your graveyard to your hand.
+
+Recon Craft Theta {4}
+Artifact — Vehicle 4/4
+Flying
+When this Vehicle enters, create a 0/0 blue Alien creature token. Put a +1/+1 counter on it.
+Whenever this Vehicle attacks, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+Crew 2
+
+Reconnaissance Partition {4}
+Artifact Creature — Borg 3/3
+This creature enters with two charge counters on it.
+{T}, Remove a counter from this creature: Choose one —
+• Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+• Draw a card.
+
+Reconstructed Thopter {3}
+Artifact Creature — Thopter 2/1
+Flying
+Unearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Reconstruction {U}
+Sorcery
+Return target artifact card from your graveyard to your hand.
+
+Recoup {1}{R}
+Sorcery
+Target sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (Mana cost includes color.)
+Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Recover {2}{B}
+Sorcery
+Return target creature card from your graveyard to your hand.
+Draw a card.
+
+Recruit the Worthy {W}
+Instant
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Create a 1/1 white Soldier creature token.
+
+Recruitment Drive {2}{W}
+Sorcery
+Roll a d20.
+1—9 | Create two 1/1 white Soldier creature tokens.
+10—19 | Create two 2/2 white Knight creature tokens.
+20 | Create three 2/2 white Knight creature tokens.
+
+Recumbent Bliss {2}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature can't attack or block.
+At the beginning of your upkeep, you may gain 1 life.
+
+Recurring Insight {4}{U}{U}
+Sorcery
+Draw cards equal to the number of cards in target opponent's hand.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Red Dragon {4}{R}{R}
+Creature — Dragon 4/4
+Flying
+Fire Breath — When this creature enters, it deals 4 damage to each opponent.
+
+Red Elemental Blast {R}
+Instant
+Choose one —
+• Counter target blue spell.
+• Destroy target blue permanent.
+
+Red Ghost, Intangible Genius {2}{U}{R}
+Legendary Creature — Human Scientist Villain 2/3
+Ward {2}
+Red Ghost can't be blocked.
+Whenever you draw your second card each turn, create a 3/3 red Ape Villain creature token with haste.
+
+Redcap Heelslasher {3}{R}
+Creature — Goblin Rogue 2/3
+Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)
+First strike
+
+Redcap Raiders {2}{R}
+Creature — Goblin Warrior 3/2
+Whenever this creature attacks, you may tap an untapped non-Human creature you control. If you do, this creature gets +1/+1 and gains trample until end of turn.
+
+Redemption Choir {2}{W}{W}
+Creature — Vampire Cleric 3/3
+Lifelink
+Coven — Whenever this creature enters or attacks, if you control three or more creatures with different powers, return target permanent card with mana value 3 or less from your graveyard to the battlefield.
+
+Redress Fate {6}{W}{W}
+Sorcery
+Return all artifact and enchantment cards from your graveyard to the battlefield.
+Miracle {3}{W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Reduce {2}{U}
+Instant
+Counter target spell unless its controller pays {3}.
+//
+Rubble {2}{R}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Up to three target lands don't untap during their controller's next untap step.
+
+Reduce in Stature {2}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has base power and toughness 0/2.
+
+Reduce to Ashes {4}{R}
+Sorcery
+Reduce to Ashes deals 5 damage to target creature. If that creature would die this turn, exile it instead.
+
+Reduce to Dreams {3}{U}{U}
+Sorcery
+Return all artifacts and enchantments to their owners' hands.
+
+Reduce to Memory {1}{W}{W}
+Sorcery — Lesson
+Exile target nonland permanent. Its controller creates a 3/2 red and white Spirit creature token.
+
+Redwood Treefolk {4}{G}
+Creature — Treefolk 3/6
+
+Reef Pirates {1}{U}{U}
+Creature — Zombie Pirate 2/2
+Whenever this creature deals damage to an opponent, that player mills a card.
+
+Referee Squad {2}{U}
+Creature — Homunculus 2/2
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Vigilance
+When this creature enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Reflexes {R}
+Enchantment — Aura
+Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)
+Enchanted creature has first strike. (It deals combat damage before creatures without first strike.)
+
+Refocus {1}{U}
+Instant
+Untap target creature.
+Draw a card.
+
+Reforge the Soul {3}{R}{R}
+Sorcery
+Each player discards their hand, then draws seven cards.
+Miracle {1}{R} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+Refresh {2}{G}
+Instant
+Regenerate target creature.
+Draw a card.
+
+Refurbish {3}{W}
+Sorcery
+Return target artifact card from your graveyard to the battlefield.
+
+Refuse to Yield {1}{W}
+Instant
+Target creature gets +2/+7 until end of turn. Untap it.
+
+Regal Bloodlord {3}{W}{B}
+Creature — Vampire Soldier 2/4
+Flying
+At the beginning of each end step, if you gained life this turn, create a 1/1 black Bat creature token with flying.
+
+Regal Caracal {3}{W}{W}
+Creature — Cat 3/3
+Other Cats you control get +1/+1 and have lifelink. (Damage dealt by those creatures also causes you to gain that much life.)
+When this creature enters, create two 1/1 white Cat creature tokens with lifelink.
+
+Regal Sliver {3}{W}
+Creature — Sliver 3/3
+Sliver creatures you control have "When this creature enters, Slivers you control get +1/+1 until end of turn if you're the monarch. Otherwise, you become the monarch."
+
+Regal Unicorn {2}{W}
+Creature — Unicorn 2/3
+
+Regathan Firecat {2}{R}
+Creature — Elemental Cat 4/1
+
+Regeneration {1}{G}
+Enchantment — Aura
+Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)
+{G}: Regenerate enchanted creature. (The next time that creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Regenesis {3}{G}{G}
+Instant
+Return up to two target permanent cards from your graveyard to your hand.
+
+Regisaur Alpha {3}{R}{G}
+Creature — Dinosaur 4/4
+Other Dinosaurs you control have haste.
+When this creature enters, create a 3/3 green Dinosaur creature token with trample.
+
+Regress {2}{U}
+Instant
+Return target permanent to its owner's hand.
+
+Regrowth {1}{G}
+Sorcery
+Return target card from your graveyard to your hand.
+
+Reinforcements {W}
+Instant
+Put up to three target creature cards from your graveyard on top of your library.
+
+Reiterate {1}{R}{R}
+Instant
+Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
+Copy target instant or sorcery spell. You may choose new targets for the copy.
+
+Reito Lantern {2}
+Artifact
+{3}: Put target card from a graveyard on the bottom of its owner's library.
+
+Reiver Demon {4}{B}{B}{B}{B}
+Creature — Demon 6/6
+Flying
+When this creature enters, if you cast it from your hand, destroy all nonartifact, nonblack creatures. They can't be regenerated.
+
+Reject {1}{U}
+Instant
+Counter target creature or planeswalker spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+Reject Imperfection {1}{U}{U}
+Instant
+Counter target spell. If that spell's mana value was 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Rejuvenate {3}{G}
+Sorcery
+You gain 6 life.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Rejuvenation Chamber {3}
+Artifact
+Fading 2 (This artifact enters with two fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)
+{T}: You gain 2 life.
+
+Reki, the History of Kamigawa {2}{G}
+Legendary Creature — Human Shaman 1/2
+Whenever you cast a legendary spell, draw a card.
+
+Rekindling Phoenix {2}{R}{R}
+Creature — Phoenix 4/3
+Flying
+When this creature dies, create a 0/1 red Elemental creature token with "At the beginning of your upkeep, sacrifice this token and return target card named Rekindling Phoenix from your graveyard to the battlefield. It gains haste until end of turn."
+
+Reknit {1}{G/W}
+Instant
+Regenerate target permanent.
+
+Relearn {1}{U}{U}
+Sorcery
+Return target instant or sorcery card from your graveyard to your hand.
+
+Release the Dogs {3}{W}
+Sorcery
+Create four 1/1 white Dog creature tokens.
+
+Release the Gremlins {X}{X}{R}
+Sorcery
+Destroy X target artifacts. Create X 2/2 red Gremlin creature tokens.
+
+Release to the Wind {2}{U}
+Instant
+Exile target nonland permanent. For as long as that card remains exiled, its owner may cast it without paying its mana cost.
+
+Relentless Advance {3}{U}
+Sorcery
+Amass Zombies 3. (Put three +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Relentless Dead {B}{B}
+Creature — Zombie 2/2
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature dies, you may pay {B}. If you do, return it to its owner's hand.
+When this creature dies, you may pay {X}. If you do, return another target Zombie creature card with mana value X from your graveyard to the battlefield.
+
+Relentless Hunter {1}{R}{G}
+Creature — Human Warrior 3/3
+{1}{R}{G}: This creature gets +1/+1 and gains trample until end of turn.
+
+Relentless Rohirrim {3}{R}
+Creature — Human Knight 4/3
+When this creature enters, the Ring tempts you.
+
+Relic Barrier {2}
+Artifact
+{T}: Tap target artifact.
+
+Relic Retriever {1}{R}
+Creature — Spirit Monkey 2/1
+First strike
+At the beginning of each end step, if a card left your graveyard this turn, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Relic Robber {2}{R}
+Creature — Goblin Rogue 2/2
+Haste
+Whenever this creature deals combat damage to a player, that player creates a 0/1 colorless Goblin Construct artifact creature token with "This token can't block" and "At the beginning of your upkeep, this token deals 1 damage to you."
+
+Relic Runner {1}{U}
+Creature — Human Rogue 2/1
+This creature can't be blocked if you've cast a historic spell this turn. (Artifacts, legendaries, and Sagas are historic.)
+
+Relic Sloth {3}{R}{W}
+Creature — Sloth Beast 4/4
+Vigilance
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Relic Vial {3}
+Artifact
+{2}, {T}, Sacrifice a creature: Draw a card.
+As long as you control a Cleric, this artifact has "Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life."
+
+Relic of Legends {3}
+Artifact
+{T}: Add one mana of any color.
+Tap an untapped legendary creature you control: Add one mana of any color.
+
+Relief Captain {2}{W}{W}
+Creature — Kor Knight Ally 3/2
+When this creature enters, support 3. (Put a +1/+1 counter on each of up to three other target creatures.)
+
+Reliquary Monk {2}{W}
+Creature — Human Monk Cleric 2/2
+When this creature dies, destroy target artifact or enchantment.
+
+Reliquary Tower
+Land
+You have no maximum hand size.
+{T}: Add {C}.
+
+Remember the Fallen {2}{W}
+Sorcery
+Choose one or both —
+• Return target creature card from your graveyard to your hand.
+• Return target artifact card from your graveyard to your hand.
+
+Remorseful Cleric {1}{W}
+Creature — Spirit Cleric 2/1
+Flying
+Sacrifice this creature: Exile target player's graveyard.
+
+Remote Farm
+Land
+This land enters tapped with two depletion counters on it.
+{T}, Remove a depletion counter from this land: Add {W}{W}. If there are no depletion counters on this land, sacrifice it.
+
+Remote Isle
+Land
+This land enters tapped.
+{T}: Add {U}.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Renari, Merchant of Marvels {3}{U}
+Legendary Creature — Dragon Artificer 2/4
+You may cast Dragon spells and artifact spells as though they had flash.
+Choose a Background (You can have a Background as a second commander.)
+
+Rend Flesh {2}{B}
+Instant — Arcane
+Destroy target non-Spirit creature.
+
+Rend Spirit {2}{B}
+Instant
+Destroy target Spirit.
+
+Rendclaw Trow {2}{B/G}
+Creature — Troll 2/2
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Render Inert {2}{B}
+Sorcery
+Remove up to five counters from target permanent.
+Draw a card.
+
+Rending Flame {2}{R}
+Instant
+Rending Flame deals 5 damage to target creature or planeswalker. If that permanent is a Spirit, Rending Flame also deals 2 damage to that permanent's controller.
+
+Rending Vines {1}{G}{G}
+Instant — Arcane
+Destroy target artifact or enchantment if its mana value is less than or equal to the number of cards in your hand.
+Draw a card.
+
+Renegade Demon {3}{B}{B}
+Creature — Demon 5/3
+
+Renegade Doppelganger {1}{U}
+Creature — Shapeshifter 0/1
+Whenever another creature you control enters, you may have this creature become a copy of that creature until end of turn. (If it does, it loses this ability for the rest of the turn.)
+
+Renegade Firebrand {2}{R}
+Creature — Human Warrior 3/2
+As long as you control a Chandra planeswalker, this creature gets +1/+0 and has first strike. (It deals combat damage before creatures without first strike.)
+
+Renegade Map {1}
+Artifact
+This artifact enters tapped.
+{T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+
+Renegade Rallier {1}{G}{W}
+Creature — Human Warrior 3/2
+Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, return target permanent card with mana value 2 or less from your graveyard to the battlefield.
+
+Renegade Silent {3}{U}
+Creature — Alien Horror 3/3
+At the beginning of your end step, goad up to one target creature you don't control and put a +1/+1 counter on this creature. This creature phases out. (Treat it and anything attached to it as though they don't exist until your next turn.)
+
+Renegade Tactics {R}
+Sorcery
+Target creature can't block this turn.
+Draw a card.
+
+Renegade Troops {4}{R}
+Creature — Human Soldier 4/2
+Haste
+
+Renegade Warlord {4}{R}
+Creature — Human Soldier 3/3
+First strike
+Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.
+
+Renegade Wheelsmith {1}{R}{W}
+Creature — Dwarf Pilot 3/2
+Whenever this creature becomes tapped, target creature can't block this turn.
+
+Renegade's Getaway {2}{B}
+Instant
+Target permanent gains indestructible until end of turn. Create a 1/1 colorless Servo artifact creature token. (Effects that say "destroy" don't destroy a permanent with indestructible, and if it's a creature, it can't be destroyed by damage.)
+
+Renewal {2}{G}
+Sorcery
+As an additional cost to cast this spell, sacrifice a land.
+Search your library for a basic land card, put that card onto the battlefield, then shuffle.
+Draw a card at the beginning of the next turn's upkeep.
+
+Renewed Faith {2}{W}
+Instant
+You gain 6 life.
+Cycling {1}{W} ({1}{W}, Discard this card: Draw a card.)
+When you cycle this card, you may gain 2 life.
+
+Renewed Solidarity {2}{W}
+Enchantment
+As this enchantment enters, choose a creature type.
+Creatures you control of the chosen type get +1/+0.
+At the beginning of your end step, for each token you control of the chosen type that entered this turn, create a token that's a copy of it.
+
+Renewing Touch {G}
+Sorcery
+Shuffle any number of target creature cards from your graveyard into your library.
+
+Renounce the Guilds {1}{W}
+Instant
+Each player sacrifices a multicolored permanent of their choice.
+
+Renowned Weaver {G}
+Creature — Human Shaman 1/1
+{1}{G}, Sacrifice this creature: Create a 1/3 green Spider enchantment creature token with reach. (It can block creatures with flying.)
+
+Repair and Recharge {3}{W}{W}
+Sorcery
+Return target artifact, enchantment, or planeswalker card from your graveyard to the battlefield. Create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
+
+Reparations {1}{W}{U}
+Enchantment
+Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.
+
+Repeating Barrage {1}{R}{R}
+Sorcery
+Repeating Barrage deals 3 damage to any target.
+Raid — {3}{R}{R}: Return this card from your graveyard to your hand. Activate only if you attacked this turn.
+
+Repel {3}{U}
+Instant
+Put target creature on top of its owner's library.
+
+Repel Intruders {3}{W/U}
+Instant
+Create two 1/1 white Kithkin Soldier creature tokens if {W} was spent to cast this spell. Counter up to one target creature spell if {U} was spent to cast this spell. (Do both if {W}{U} was spent.)
+
+Repel the Darkness {2}{W}
+Instant
+Tap up to two target creatures.
+Draw a card.
+
+Repentance {2}{W}
+Sorcery
+Target creature deals damage to itself equal to its power.
+
+Repentant Blacksmith {1}{W}
+Creature — Human 1/2
+Protection from red
+
+Replenish {3}{W}
+Sorcery
+Return all enchantment cards from your graveyard to the battlefield. (Auras with nothing to enchant remain in your graveyard.)
+
+Repository Skaab {3}{U}
+Creature — Zombie 3/3
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, return target instant or sorcery card from your graveyard to your hand.
+
+Reprisal {1}{W}
+Instant
+Destroy target creature with power 4 or greater. It can't be regenerated.
+
+Reprobation {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature loses all abilities and is a Coward creature with base power and toughness 0/1. (It keeps all supertypes but loses all other types and creature types.)
+
+Repudiate {G/U}{G/U}
+Instant
+Counter target activated or triggered ability. (Mana abilities can't be targeted.)
+//
+Replicate {1}{G}{U}
+Sorcery
+Create a token that's a copy of target creature you control.
+
+Repulsor Bots {4}{U}{U}
+Artifact Creature — Robot Hero 4/4
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, return up to two other target artifacts and/or creatures to their owners' hands.
+
+Repulsor Rays {R}
+Sorcery
+Repulsor Rays deals 3 damage to target creature.
+
+Requiem Angel {5}{W}
+Creature — Angel 5/5
+Flying
+Whenever another non-Spirit creature you control dies, create a 1/1 white Spirit creature token with flying.
+
+Rescind {1}{U}{U}
+Instant
+Return target permanent to its owner's hand.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Rescue {U}
+Instant
+Return target permanent you control to its owner's hand.
+
+Rescue Retriever {3}{W}{W}
+Creature — Dog Soldier 3/3
+Flash
+When this creature enters, put a +1/+1 counter on each other Soldier you control.
+Prevent all damage that would be dealt to other attacking Soldiers you control.
+
+Rescuer Chwinga {1}{W}
+Creature — Elemental Spirit 2/2
+Flash
+Natural Shelter — When this creature enters, you may return another permanent you control to its owner's hand.
+
+Resculpt {1}{U}
+Instant
+Exile target artifact or creature. Its controller creates a 4/4 blue and red Elemental creature token.
+
+Research Assistant {1}{U}
+Creature — Human Wizard 1/3
+{3}{U}, {T}: Draw a card, then discard a card.
+
+Reservoir Walker {5}
+Artifact Creature — Construct 3/3
+When this creature enters, you gain 3 life and get {E}{E}{E} (three energy counters).
+
+Reshape {X}{U}{U}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact.
+Search your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle.
+
+Reshape the Earth {6}{G}{G}{G}
+Sorcery
+Search your library for up to ten land cards, put them onto the battlefield tapped, then shuffle.
+
+Resilient Wanderer {2}{W}{W}
+Creature — Human Nomad 2/3
+First strike
+Discard a card: This creature gains protection from the color of your choice until end of turn.
+
+Resistance Reunited {1}{W}
+Instant
+Target creature gets +2/+2 until end of turn.
+Equipped creatures you control gain indestructible until end of turn. (Damage and effects that say "destroy" don't destroy them.)
+
+Resistance Skywarden {3}{R}{R}
+Creature — Ogre Rebel 5/5
+Reach (This creature can block creatures with flying.)
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Resistance Squad {2}{W}
+Creature — Human Soldier 3/2
+When this creature enters, if you control another Human, draw a card.
+
+Resolute Blademaster {3}{R}{W}
+Creature — Human Soldier Ally 2/2
+Rally — Whenever this creature or another Ally you control enters, creatures you control gain double strike until end of turn.
+
+Resolute Rider {W/B}{W/B}{W/B}{W/B}
+Creature — Human Knight 4/2
+{W/B}{W/B}: This creature gains lifelink until end of turn.
+{W/B}{W/B}{W/B}: This creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Resolute Strike {W}
+Instant
+Target creature gets +2/+2 until end of turn. If it's a Warrior, you may attach an Equipment you control to it.
+
+Resolute Watchdog {W}
+Creature — Dog 1/3
+Defender
+{1}, Sacrifice this creature: Target creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+
+Resounding Roar {1}{G}
+Instant
+Target creature gets +3/+3 until end of turn.
+Cycling {5}{R}{G}{W} ({5}{R}{G}{W}, Discard this card: Draw a card.)
+When you cycle this card, target creature gets +6/+6 until end of turn.
+
+Resounding Scream {2}{B}
+Sorcery
+Target player discards a card at random.
+Cycling {5}{U}{B}{R} ({5}{U}{B}{R}, Discard this card: Draw a card.)
+When you cycle this card, target player discards two cards at random.
+
+Resounding Silence {3}{W}
+Instant
+Exile target attacking creature.
+Cycling {5}{G}{W}{U} ({5}{G}{W}{U}, Discard this card: Draw a card.)
+When you cycle this card, exile up to two target attacking creatures.
+
+Resounding Thunder {2}{R}
+Instant
+Resounding Thunder deals 3 damage to any target.
+Cycling {5}{B}{R}{G} ({5}{B}{R}{G}, Discard this card: Draw a card.)
+When you cycle this card, it deals 6 damage to any target.
+
+Resounding Wave {2}{U}
+Instant
+Return target permanent to its owner's hand.
+Cycling {5}{W}{U}{B} ({5}{W}{U}{B}, Discard this card: Draw a card.)
+When you cycle this card, return two target permanents to their owners' hands.
+
+Resourceful Return {1}{B}
+Sorcery
+Return target creature card from your graveyard to your hand. If you control an artifact, draw a card.
+
+Respite {1}{G}
+Instant
+Prevent all combat damage that would be dealt this turn. You gain 1 life for each attacking creature.
+
+Resplendent Griffin {1}{W}{U}
+Creature — Griffin 2/2
+Flying
+Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+Whenever this creature attacks, if you have the city's blessing, put a +1/+1 counter on it.
+
+Resplendent Mentor {4}{W}
+Creature — Kithkin Cleric 2/2
+White creatures you control have "{T}: You gain 1 life."
+
+Response {R/W}{R/W}
+Instant
+Response deals 5 damage to target attacking or blocking creature.
+//
+Resurgence {3}{R}{W}
+Sorcery
+Creatures you control gain first strike and vigilance until end of turn. After this main phase, there is an additional combat phase followed by an additional main phase.
+
+Restless Apparition {W/B}{W/B}{W/B}
+Creature — Spirit 2/2
+{W/B}{W/B}{W/B}: This creature gets +3/+3 until end of turn.
+Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)
+
+Restless Bloodseeker {1}{B}
+Creature — Vampire 1/3
+At the beginning of your end step, if you gained life this turn, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+Sacrifice two Blood tokens: Transform this creature. Activate only as a sorcery.
+//
+Bloodsoaked Reveler
+Creature — Vampire 3/3
+Color indicator: {B}
+At the beginning of your end step, if you gained life this turn, create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
+{4}{B}: Each opponent loses 2 life and you gain 2 life.
+
+Restless Dead {1}{B}
+Creature — Skeleton 1/1
+{B}: Regenerate this creature.
+
+Restless Dreams {B}
+Sorcery
+As an additional cost to cast this spell, discard X cards.
+Return X target creature cards from your graveyard to your hand.
+
+Restock {3}{G}{G}
+Sorcery
+Return two target cards from your graveyard to your hand. Exile Restock.
+
+Restoration Gearsmith {2}{W}{B}
+Creature — Human Artificer 3/3
+When this creature enters, return target artifact or creature card from your graveyard to your hand.
+
+Restore {1}{G}
+Sorcery
+Put target land card from a graveyard onto the battlefield under your control.
+
+Restore the Peace {1}{W}{U}
+Instant
+Return each creature that dealt damage this turn to its owner's hand.
+
+Resupply {5}{W}
+Instant
+You gain 6 life.
+Draw a card.
+
+Resurgent Belief
+Sorcery
+Color indicator: {W}
+Suspend 2—{1}{W} (Rather than cast this card from your hand, pay {1}{W} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+Return all enchantment cards from your graveyard to the battlefield. (Auras with nothing to enchant remain in your graveyard.)
+
+Resurrection {2}{W}{W}
+Sorcery
+Return target creature card from your graveyard to the battlefield.
+
+Resurrection Orb {2}
+Artifact — Equipment
+Equipped creature has lifelink.
+Whenever equipped creature dies, return that card to the battlefield under its owner's control at the beginning of the next end step.
+Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
+
+Resuscitate {1}{G}
+Instant
+Until end of turn, creatures you control gain "{1}: Regenerate this creature."
+
+Retaliation {2}{G}
+Enchantment
+Creatures you control have "Whenever this creature becomes blocked by a creature, this creature gets +1/+1 until end of turn."
+
+Retaliator Griffin {1}{R}{G}{W}
+Creature — Griffin 2/2
+Flying
+Whenever a source an opponent controls deals damage to you, you may put that many +1/+1 counters on this creature.
+
+Rethink {2}{U}
+Instant
+Counter target spell unless its controller pays {X}, where X is its mana value.
+
+Retract {U}
+Instant
+Return all artifacts you control to their owner's hand.
+
+Retreat to Coralhelm {2}{U}
+Enchantment
+Landfall — Whenever a land you control enters, choose one —
+• You may tap or untap target creature.
+• Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Retreat to Emeria {3}{W}
+Enchantment
+Landfall — Whenever a land you control enters, choose one —
+• Create a 1/1 white Kor Ally creature token.
+• Creatures you control get +1/+1 until end of turn.
+
+Retreat to Hagra {2}{B}
+Enchantment
+Landfall — Whenever a land you control enters, choose one —
+• Target creature gets +1/+0 and gains deathtouch until end of turn.
+• Each opponent loses 1 life and you gain 1 life.
+
+Retreat to Kazandu {2}{G}
+Enchantment
+Landfall — Whenever a land you control enters, choose one —
+• Put a +1/+1 counter on target creature.
+• You gain 2 life.
+
+Retreat to Valakut {2}{R}
+Enchantment
+Landfall — Whenever a land you control enters, choose one —
+• Target creature gets +2/+0 until end of turn.
+• Target creature can't block this turn.
+
+Retribution of the Meek {2}{W}
+Sorcery
+Destroy all creatures with power 4 or greater. They can't be regenerated.
+
+Retributive Wand {3}
+Artifact
+{3}, {T}: This artifact deals 1 damage to any target.
+When this artifact is put into a graveyard from the battlefield, it deals 5 damage to any target.
+
+Retrieval Agent {3}{U}
+Creature — Human Soldier 2/5
+{2}: This creature gets +1/-1 until end of turn.
+
+Return from Extinction {1}{B}
+Sorcery
+Choose one —
+• Return target creature card from your graveyard to your hand.
+• Return two target creature cards that share a creature type from your graveyard to your hand.
+
+Return to Battle {B}
+Sorcery
+Return target creature card from your graveyard to your hand.
+
+Return to Dust {2}{W}{W}
+Instant
+Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment.
+
+Return to Nature {1}{G}
+Instant
+Choose one —
+• Destroy target artifact.
+• Destroy target enchantment.
+• Exile target card from a graveyard.
+
+Return to the Earth {3}{G}
+Instant
+Destroy target artifact, enchantment, or creature with flying.
+
+Returned Centaur {3}{B}
+Creature — Zombie Centaur 2/4
+When this creature enters, target player mills four cards.
+
+Returned Pastcaller {3}{R}{R/W}{W}
+Creature — Spirit Cleric 4/2
+Flying
+When this creature enters, return target Spirit, instant, or sorcery card from your graveyard to your hand.
+
+Returned Phalanx {1}{B}
+Creature — Zombie Soldier 3/3
+Defender
+{1}{U}: This creature can attack this turn as though it didn't have defender.
+
+Returned Reveler {1}{B}
+Creature — Zombie Satyr 1/3
+When this creature dies, each player mills three cards.
+
+Reveillark {4}{W}
+Creature — Elemental 4/3
+Flying
+When this creature leaves the battlefield, return up to two target creature cards with power 2 or less from your graveyard to the battlefield.
+Evoke {5}{W} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Reveille Squad {2}{W}{W}
+Creature — Human Rebel 3/3
+Whenever one or more creatures attack you, if this creature is untapped, you may untap all creatures you control.
+
+Revel Ruiner {3}{B}
+Creature — Octopus Rogue 3/1
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Revel in Riches {4}{B}
+Enchantment
+Whenever a creature an opponent controls dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+At the beginning of your upkeep, if you control ten or more Treasures, you win the game.
+
+Revel of the Fallen God {3}{R}{R}{G}{G}
+Sorcery
+Create four 2/2 red and green Satyr creature tokens with haste.
+
+Revelation of Power {1}{W}
+Instant
+Target creature gets +2/+2 until end of turn. If it has a counter on it, it also gains flying and lifelink until end of turn.
+
+Revelsong Horn {2}
+Artifact
+{1}, {T}, Tap an untapped creature you control: Target creature gets +1/+1 until end of turn.
+
+Revenant {4}{B}
+Creature — Spirit */*
+Flying
+Revenant's power and toughness are each equal to the number of creature cards in your graveyard.
+
+Revenge of the Drowned {3}{U}
+Instant
+Target creature's owner puts it on their choice of the top or bottom of their library. You create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
+
+Reverberate {R}{R}
+Instant
+Copy target instant or sorcery spell. You may choose new targets for the copy.
+
+Revered Dead {1}{W}
+Creature — Spirit Soldier 1/1
+{W}: Regenerate this creature.
+
+Reverent Hoplite {4}{W}
+Creature — Human Soldier 1/2
+When this creature enters, create a number of 1/1 white Human Soldier creature tokens equal to your devotion to white. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)
+
+Reverent Hunter {2}{G}
+Creature — Human Archer 1/1
+When this creature enters, put a number of +1/+1 counters on it equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+
+Revitalize {1}{W}
+Instant
+You gain 3 life.
+Draw a card.
+
+Revival {W/B}{W/B}
+Sorcery
+Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+//
+Revenge {4}{W}{B}
+Sorcery
+Double your life total. Target opponent loses half their life, rounded up.
+
+Revive {1}{G}
+Sorcery
+Return target green card from your graveyard to your hand.
+
+Revive the Shire {1}{G}
+Sorcery
+Return target permanent card from your graveyard to your hand. Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Reviving Dose {2}{W}
+Instant
+You gain 3 life.
+Draw a card.
+
+Reviving Melody {2}{G}
+Sorcery
+Choose one or both —
+• Return target creature card from your graveyard to your hand.
+• Return target enchantment card from your graveyard to your hand.
+
+Revoke Existence {1}{W}
+Sorcery
+Exile target artifact or enchantment.
+
+Revolutionary Rebuff {1}{U}
+Instant
+Counter target nonartifact spell unless its controller pays {2}.
+
+Revolutionist {5}{R}
+Creature — Human Wizard 3/3
+When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+Madness {3}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Rewards of Diversity {2}{W}
+Enchantment
+Whenever an opponent casts a multicolored spell, you gain 4 life.
+
+Rewind {2}{U}{U}
+Instant
+Counter target spell. Untap up to four lands.
+
+Reya Dawnbringer {6}{W}{W}{W}
+Legendary Creature — Angel 4/6
+Flying
+At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.
+
+Rhet-Crop Spearmaster {2}{W}
+Creature — Human Warrior 3/1
+You may exert this creature as it attacks. When you do, it gets +1/+0 and gains first strike until end of turn. (An exerted creature won't untap during your next untap step.)
+
+Rhet-Tomb Mystic {1}{U}
+Creature — Zombie Bird Wizard 2/1
+Flying
+Each creature card in your hand has cycling {1}{U}. ({1}{U}, Discard that card: Draw a card.)
+
+Rhino, Terrible Trampler {4}{G}{G}
+Legendary Creature — Human Villain 7/6
+Trample
+When Rhino enters, destroy target artifact or land. Distribute three +1/+1 counters among up to three other target creatures. They gain trample until end of turn.
+
+Rhonas the Indomitable {2}{G}
+Legendary Creature — God 5/5
+Deathtouch, indestructible
+Rhonas can't attack or block unless you control another creature with power 4 or greater.
+{2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.
+
+Rhonas's Monument {3}
+Legendary Artifact
+Green creature spells you cast cost {1} less to cast.
+Whenever you cast a creature spell, target creature you control gets +2/+2 and gains trample until end of turn.
+
+Rhox Bodyguard {3}{G}{W}
+Creature — Rhino Monk Soldier 2/3
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+When this creature enters, you gain 3 life.
+
+Rhox Brute {2}{R}{G}
+Creature — Rhino Warrior 4/4
+
+Rhox Charger {3}{G}
+Creature — Rhino Soldier 3/3
+Trample
+Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+
+Rhox Faithmender {3}{W}
+Creature — Rhino Monk 1/5
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+If you would gain life, you gain twice that much life instead.
+
+Rhox Meditant {3}{W}
+Creature — Rhino Monk 2/4
+When this creature enters, if you control a green permanent, draw a card.
+
+Rhox Oracle {4}{G}
+Creature — Rhino Monk 4/2
+When this creature enters, draw a card.
+
+Rhox Pikemaster {2}{W}{W}
+Creature — Rhino Soldier 3/3
+First strike (This creature deals combat damage before creatures without first strike.)
+Other Soldier creatures you control have first strike.
+
+Rhox Pummeler {5}{G}
+Creature — Rhino Soldier 6/3
+This creature enters with a shield counter on it. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
+This creature has trample as long as it has a shield counter on it.
+
+Rhox War Monk {G}{W}{U}
+Creature — Rhino Monk 3/4
+Lifelink
+
+Rhys the Exiled {2}{G}
+Legendary Creature — Elf Warrior 3/2
+Whenever Rhys attacks, you gain 1 life for each Elf you control.
+{B}, Sacrifice an Elf: Regenerate Rhys.
+
+Rhystic Deluge {2}{U}
+Enchantment
+{U}: Tap target creature unless its controller pays {1}.
+
+Rhythmic Water Vortex {3}{U}{U}
+Sorcery
+Return up to two target creatures to their owner's hand.
+Search your library and/or graveyard for a card named Mu Yanling, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Rib Cage Spider {2}{G}
+Creature — Spider 1/4
+Reach (This creature can block creatures with flying.)
+
+Ribbons of Night {4}{B}
+Sorcery
+Ribbons of Night deals 4 damage to target creature and you gain 4 life. If {U} was spent to cast this spell, draw a card.
+
+Ribbons of the Reikai {4}{U}
+Sorcery — Arcane
+Draw a card for each Spirit you control.
+
+Ribskiff {4}
+Artifact — Vehicle 4/4
+Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)
+When this Vehicle enters, draw a card.
+Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Ricochet Trap {3}{R}
+Instant — Trap
+If an opponent cast a blue spell this turn, you may pay {R} rather than pay this spell's mana cost.
+Change the target of target spell with a single target.
+
+Riddleform {1}{U}
+Enchantment
+Whenever you cast a noncreature spell, you may have this enchantment become a 3/3 Sphinx creature with flying in addition to its other types until end of turn.
+{2}{U}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Riddlemaster Sphinx {4}{U}{U}
+Creature — Sphinx 5/5
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+When this creature enters, you may return target creature an opponent controls to its owner's hand.
+
+Riddlesmith {1}{U}
+Creature — Human Artificer 2/1
+Whenever you cast an artifact spell, you may draw a card. If you do, discard a card.
+
+Riders of Rohan {3}{R}{W}
+Creature — Human Knight 4/4
+When this creature enters, create two 2/2 red Human Knight creature tokens with trample and haste.
+Dash {4}{R}{W} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)
+
+Ridge Rannet {5}{R}{R}
+Creature — Beast 6/4
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Ridged Kusite {B}
+Creature — Horror Spellshaper 1/1
+{1}{B}, {T}, Discard a card: Target creature gets +1/+0 and gains first strike until end of turn.
+
+Ridgeline Rager {2}{R}
+Creature — Beast 1/2
+{R}: This creature gets +1/+0 until end of turn.
+
+Ridgetop Raptor {3}{R}
+Creature — Dinosaur Beast 2/1
+Double strike (This creature deals both first-strike and regular combat damage.)
+
+Riding Red Hare {2}{W}
+Sorcery
+Target creature gets +3/+3 and gains horsemanship until end of turn. (It can't be blocked except by creatures with horsemanship.)
+
+Rienne, Angel of Rebirth {2}{R}{G}{W}
+Legendary Creature — Angel 5/4
+Flying
+Other multicolored creatures you control get +1/+0.
+Whenever another multicolored creature you control dies, return it to its owner's hand at the beginning of the next end step.
+
+Rift Sower {2}{G}
+Creature — Elf Druid 1/3
+{T}: Add one mana of any color.
+Suspend 2—{G} (Rather than cast this card from your hand, you may pay {G} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Rigging Runner {R}
+Creature — Goblin Pirate 1/1
+First strike
+Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.
+
+Right of Vengeance {3}{W}
+Instant
+Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.
+
+Righteous Avengers {4}{W}
+Creature — Human Soldier 3/1
+Plainswalk (This creature can't be blocked as long as defending player controls a Plains.)
+
+Righteous Blow {W}
+Instant
+Righteous Blow deals 2 damage to target attacking or blocking creature.
+
+Righteous Cause {3}{W}{W}
+Enchantment
+Whenever a creature attacks, you gain 1 life.
+
+Righteous Charge {1}{W}{W}
+Sorcery
+Creatures you control get +2/+2 until end of turn.
+
+Righteous Confluence {3}{W}{W}
+Sorcery
+Choose three. You may choose the same mode more than once.
+• Create a 2/2 white Knight creature token with vigilance.
+• Exile target enchantment.
+• You gain 5 life.
+
+Righteous War {1}{W}{B}
+Enchantment
+White creatures you control have protection from black.
+Black creatures you control have protection from white.
+
+Righteousness {W}
+Instant
+Target blocking creature gets +7/+7 until end of turn.
+
+Riku of Two Reflections {2}{G}{U}{R}
+Legendary Creature — Human Wizard 2/2
+Whenever you cast an instant or sorcery spell, you may pay {U}{R}. If you do, copy that spell. You may choose new targets for the copy.
+Whenever another nontoken creature you control enters, you may pay {G}{U}. If you do, create a token that's a copy of that creature.
+
+Rile {R}
+Sorcery
+Rile deals 1 damage to target creature you control. That creature gains trample until end of turn.
+Draw a card.
+
+Rilsa Rael, Kingpin {3}{U}{B}
+Legendary Creature — Human Rogue 2/5
+Deathtouch
+When Rilsa Rael enters, you take the initiative.
+Whenever you attack, target attacking creature gains deathtouch until end of turn. If you've completed a dungeon, that creature also gets +5/+0 and gains first strike and menace until end of turn.
+
+Rime Tender {1}{G}
+Snow Creature — Human Druid 2/2
+{T}: Untap another target snow permanent.
+
+Rimeshield Frost Giant {3}{U}{U}
+Creature — Giant Warrior 4/5
+Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)
+
+Rimewind Taskmage {1}{U}
+Creature — Human Wizard 1/2
+{1}, {T}: You may tap or untap target permanent. Activate only if you control four or more snow permanents.
+
+Rimewood Falls
+Snow Land — Forest Island
+({T}: Add {G} or {U}.)
+This land enters tapped.
+
+Rin and Seri, Inseparable {1}{R}{G}{W}
+Legendary Creature — Dog Cat 4/4
+Whenever you cast a Dog spell, create a 1/1 green Cat creature token.
+Whenever you cast a Cat spell, create a 1/1 white Dog creature token.
+{R}{G}{W}, {T}: Rin and Seri deals damage to any target equal to the number of Dogs you control. You gain life equal to the number of Cats you control.
+
+Ring of Gix {3}
+Artifact
+Echo {3} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+{1}, {T}: Tap target artifact, creature, or land.
+
+Ring of Renewal {5}
+Artifact
+{5}, {T}: Discard a card at random, then draw two cards.
+
+Ring of Three Wishes {5}
+Artifact
+This artifact enters with three wish counters on it.
+{5}, {T}, Remove a wish counter from this artifact: Search your library for a card, put that card into your hand, then shuffle.
+
+Ringwarden Owl {3}{U}{U}
+Creature — Bird 3/3
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Ringwraiths {4}{B}{B}
+Creature — Wraith Knight 5/5
+When this creature enters, target creature an opponent controls gets -3/-3 until end of turn. If that creature is legendary, its controller loses 3 life.
+When the Ring tempts you, return this card from your graveyard to your hand.
+
+Riot Control {2}{W}
+Instant
+You gain 1 life for each creature your opponents control. Prevent all damage that would be dealt to you this turn.
+
+Riot Devils {2}{R}
+Creature — Devil 2/3
+
+Riot Gear {2}
+Artifact — Equipment
+Equipped creature gets +1/+2.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Riot Piker {1}{R}
+Creature — Goblin Berserker 2/1
+First strike
+This creature attacks each combat if able.
+
+Riot Ringleader {2}{R}
+Creature — Human Warrior 2/2
+Whenever this creature attacks, Human creatures you control get +1/+0 until end of turn.
+
+Riot Spikes {B/R}
+Enchantment — Aura
+({B/R} can be paid with either {B} or {R}.)
+Enchant creature
+Enchanted creature gets +2/-1.
+
+Rip Apart {R}{W}
+Sorcery
+Choose one —
+• Rip Apart deals 3 damage to target creature or planeswalker.
+• Destroy target artifact or enchantment.
+
+Rip-Clan Crasher {R}{G}
+Creature — Human Warrior 2/2
+Haste
+
+Riparian Tiger {3}{G}{G}
+Creature — Cat 4/4
+Trample
+When this creature enters, you get {E}{E} (two energy counters).
+Whenever this creature attacks, you may pay {E}{E}. If you do, it gets +2/+2 until end of turn.
+
+Ripjaw Raptor {2}{G}{G}
+Creature — Dinosaur 4/5
+Enrage — Whenever this creature is dealt damage, draw a card.
+
+Ripscale Predator {4}{R}{R}
+Creature — Dinosaur 6/5
+Menace (This creature can't be blocked except by two or more creatures.)
+
+Riptide {U}
+Instant
+Tap all blue creatures.
+
+Riptide Biologist {1}{U}
+Creature — Human Wizard 1/2
+Protection from Beasts
+Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Riptide Chimera {2}{U}
+Enchantment Creature — Chimera 3/4
+Flying
+At the beginning of your upkeep, return an enchantment you control to its owner's hand.
+
+Riptide Crab {1}{W}{U}
+Creature — Crab 1/3
+Vigilance
+When this creature dies, draw a card.
+
+Riptide Director {2}{U}{U}
+Creature — Human Wizard 2/3
+{2}{U}{U}, {T}: Draw a card for each Wizard you control.
+
+Riptide Entrancer {1}{U}{U}
+Creature — Human Wizard 1/1
+Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, gain control of target creature that player controls. (This effect lasts indefinitely.)
+Morph {U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Riptide Laboratory
+Land
+{T}: Add {C}.
+{1}{U}, {T}: Return target Wizard you control to its owner's hand.
+
+Riptide Pilferer {1}{U}
+Creature — Merfolk Rogue 1/1
+Whenever this creature deals combat damage to a player, that player discards a card.
+Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Riptide Survivor {2}{U}
+Creature — Human Wizard 2/1
+Morph {1}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, discard two cards, then draw three cards.
+
+Riptide Turtle {1}{U}
+Creature — Turtle 0/5
+Flash
+Defender
+
+Rise Again {4}{B}
+Sorcery
+Return target creature card from your graveyard to the battlefield.
+
+Rise of Eagles {4}{U}{U}
+Sorcery
+Create two 2/2 blue Bird enchantment creature tokens with flying. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Rise of the Eldrazi {9}{C}{C}{C}
+Sorcery
+This spell can't be countered.
+Destroy target permanent. Target player draws four cards. Take an extra turn after this one.
+Exile Rise of the Eldrazi.
+
+Rise to Glory {3}{W}{B}
+Sorcery
+Choose one or both —
+• Return target creature card from your graveyard to the battlefield.
+• Return target Aura card from your graveyard to the battlefield.
+
+Rise to the Challenge {1}{R}
+Instant
+Target creature gets +2/+0 and gains first strike until end of turn.
+
+Risen Riptide {2}{U}
+Creature — Elemental 0/5
+Whenever you cast a kicked spell, this creature has base power and toughness 5/5 until end of turn.
+
+Risen Sanctuary {5}{G}{W}
+Creature — Elemental 8/8
+Vigilance
+
+Rishadan Airship {2}{U}
+Creature — Human Pirate 3/1
+Flying
+This creature can block only creatures with flying.
+
+Rishadan Brigand {4}{U}
+Creature — Human Pirate 3/2
+Flying
+When this creature enters, each opponent sacrifices a permanent of their choice unless they pay {3}.
+This creature can block only creatures with flying.
+
+Rishadan Cutpurse {2}{U}
+Creature — Human Pirate 1/1
+When this creature enters, each opponent sacrifices a permanent of their choice unless they pay {1}.
+
+Rishadan Dockhand {U}
+Creature — Merfolk 1/2
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+{1}, {T}: Tap target land.
+
+Rishadan Footpad {3}{U}
+Creature — Human Pirate 2/2
+When this creature enters, each opponent sacrifices a permanent of their choice unless they pay {2}.
+
+Rishadan Pawnshop {2}
+Artifact
+{2}, {T}: Shuffle target nontoken permanent you control into its owner's library.
+
+Rishadan Port
+Land
+{T}: Add {C}.
+{1}, {T}: Tap target land.
+
+Rising Populace {2}{W}
+Creature — Human 2/2
+Whenever another creature or planeswalker you control dies, put a +1/+1 counter on this creature.
+
+Rising of the Day {2}{R}
+Enchantment
+Creatures you control have haste.
+Legendary creatures you control get +1/+0.
+
+Rite of Passage {2}{G}
+Enchantment
+Whenever a creature you control is dealt damage, put a +1/+1 counter on it. (It must survive the damage to get the counter.)
+
+Rite of the Serpent {4}{B}{B}
+Sorcery
+Destroy target creature. If that creature had a +1/+1 counter on it, create a 1/1 green Snake creature token.
+
+Rites of Reaping {4}{B}{G}
+Sorcery
+Target creature gets +3/+3 until end of turn. Another target creature gets -3/-3 until end of turn.
+
+Rites of Refusal {1}{U}
+Instant
+Discard any number of cards. Counter target spell unless its controller pays {3} for each card discarded this way.
+
+Rites of Spring {1}{G}
+Sorcery
+Discard any number of cards. Search your library for up to that many basic land cards, reveal them, put them into your hand, then shuffle.
+
+Rith's Attendant {5}
+Artifact Creature — Golem 3/3
+{1}, Sacrifice this creature: Add {R}{G}{W}.
+
+Ritual Guardian {2}{W}
+Creature — Human Soldier 3/2
+Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains lifelink until end of turn.
+
+Ritual of Hope {1}{W}
+Instant
+Creatures you control get +1/+1 until end of turn.
+Coven — If you control three or more creatures with different powers, creatures you control get +2/+1 until end of turn instead.
+
+Ritual of Rejuvenation {2}{W}
+Instant
+You gain 4 life.
+Draw a card.
+
+Ritual of Restoration {W}
+Sorcery
+Return target artifact card from your graveyard to your hand.
+
+Ritual of Soot {2}{B}{B}
+Sorcery
+Destroy all creatures with mana value 3 or less.
+
+Ritual of Steel {2}{W}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw a card at the beginning of the next turn's upkeep.
+Enchanted creature gets +0/+2.
+
+Ritual of the Machine {2}{B}{B}
+Sorcery
+As an additional cost to cast this spell, sacrifice a creature.
+Gain control of target nonartifact, nonblack creature.
+
+Riven Turnbull {5}{U}{B}
+Legendary Creature — Human Advisor 5/7
+{T}: Add {B}.
+
+Rivendell
+Legendary Land
+Rivendell enters tapped unless you control a legendary creature.
+{T}: Add {U}.
+{1}{U}, {T}: Scry 2. Activate only if you control a legendary creature.
+
+River Bear {3}{G}
+Creature — Bear 3/3
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+
+River Darter {2}{U}
+Creature — Merfolk Warrior 2/3
+This creature can't be blocked by Dinosaurs.
+
+River Delta
+Land
+This land doesn't untap during your untap step if it has a depletion counter on it.
+At the beginning of your upkeep, remove a depletion counter from this land.
+{T}: Add {U} or {B}. Put a depletion counter on this land.
+
+River Hoopoe {G}{U}
+Creature — Bird 1/3
+Flying
+{3}{G}{U}: You gain 2 life and draw a card.
+
+River Kaijin {2}{U}
+Creature — Spirit 1/4
+
+River Serpent {5}{U}
+Creature — Serpent 5/5
+This creature can't attack unless there are five or more cards in your graveyard.
+Cycling {U} ({U}, Discard this card: Draw a card.)
+
+River Sneak {1}{U}
+Creature — Merfolk Warrior 1/1
+This creature can't be blocked.
+Whenever another Merfolk you control enters, this creature gets +1/+1 until end of turn.
+
+Riverglide Pathway
+Land
+{T}: Add {U}.
+//
+Lavaglide Pathway
+Land
+{T}: Add {R}.
+
+Riverwheel Aerialists {5}{U}
+Creature — Djinn Monk 4/5
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Riverwise Augur {3}{U}
+Creature — Merfolk Wizard 2/2
+When this creature enters, draw three cards, then put two cards from your hand on top of your library in any order.
+
+Riveteers Ascendancy {B}{R}{G}
+Enchantment
+Whenever you sacrifice a creature, you may return target creature card with lesser mana value from your graveyard to the battlefield tapped. Do this only once each turn.
+
+Riveteers Decoy {1}{G}
+Creature — Human Warrior 3/1
+This creature must be blocked if able.
+Blitz {3}{G} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Riveteers Initiate {1}{R}
+Creature — Lizard Citizen 2/2
+{1}{B/G}: This creature gains deathtouch until end of turn.
+
+Riveteers Requisitioner {1}{R}
+Creature — Lizard Rogue 3/1
+When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Blitz {2}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Rix Maadi, Dungeon Palace
+Land
+{T}: Add {C}.
+{1}{B}{R}, {T}: Each player discards a card. Activate only as a sorcery.
+
+Road {2}{G}
+Instant
+Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+//
+Ruin {1}{R}{R}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Ruin deals damage to target creature equal to the number of lands you control.
+
+Road of Return {G}{G}
+Sorcery
+Choose one —
+• Return target permanent card from your graveyard to your hand.
+• Put your commander into your hand from the command zone.
+Entwine {2} (Choose both if you pay the entwine cost.)
+
+Roadkill Rodney {2}
+Artifact Creature — Robot 2/1
+Squad {3} (As an additional cost to cast this spell, you may pay {3} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Deathtouch
+Whenever this creature deals combat damage to a player, create a Mutagen token.
+
+Roaming Ghostlight {3}{U}{U}
+Creature — Spirit 3/2
+Flying
+When this creature enters, return up to one target non-Spirit creature to its owner's hand.
+
+Roar of Challenge {2}{G}
+Sorcery
+All creatures able to block target creature this turn do so.
+Ferocious — That creature gains indestructible until end of turn if you control a creature with power 4 or greater.
+
+Roar of Reclamation {5}{W}{W}
+Sorcery
+Each player returns all artifact cards from their graveyard to the battlefield.
+
+Roar of the Crowd {3}{R}
+Sorcery
+Choose a creature type. Roar of the Crowd deals damage to any target equal to the number of permanents you control of the chosen type.
+
+Roar of the Kha {1}{W}
+Instant
+Choose one —
+• Creatures you control get +1/+1 until end of turn.
+• Untap all creatures you control.
+Entwine {1}{W} (Choose both if you pay the entwine cost.)
+
+Roaring Primadox {3}{G}
+Creature — Beast 4/4
+At the beginning of your upkeep, return a creature you control to its owner's hand.
+
+Roaring Slagwurm {5}{G}{G}
+Creature — Wurm 6/4
+Whenever this creature attacks, tap all artifacts.
+
+Roast {1}{R}
+Sorcery
+Roast deals 5 damage to target creature without flying.
+
+Robe of Mirrors {U}
+Enchantment — Aura
+Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)
+Enchanted creature has shroud. (It can't be the target of spells or abilities.)
+
+Roc Charger {2}{W}
+Creature — Bird 1/3
+Flying
+Whenever this creature attacks, target attacking creature without flying gains flying until end of turn.
+
+Roc Egg {2}{W}
+Creature — Bird Egg 0/3
+Defender (This creature can't attack.)
+When this creature dies, create a 3/3 white Bird creature token with flying.
+
+Roc Hatchling {R}
+Creature — Bird 0/1
+This creature enters with four shell counters on it.
+At the beginning of your upkeep, remove a shell counter from this creature.
+As long as this creature has no shell counters on it, it gets +3/+2 and has flying.
+
+Roc Hunter {1}{R}
+Creature — Human Soldier 3/1
+Reach
+
+Roc of Kher Ridges {3}{R}
+Creature — Bird 3/3
+Flying
+
+Rocco, Cabaretti Caterer {X}{R}{G}{W}
+Legendary Creature — Elf Druid 3/1
+When Rocco enters, if you cast it, you may search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.
+
+Rock Badger {4}{R}
+Creature — Badger Beast 3/3
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+
+Rock Slide {X}{R}
+Instant
+Rock Slide deals X damage divided as you choose among any number of target attacking or blocking creatures without flying.
+
+Rockcaster Platoon {5}{W}{W}
+Creature — Rhino Soldier 5/7
+{4}{G}: This creature deals 2 damage to each creature with flying and each player.
+
+Rockshard Elemental {5}{R}{R}
+Creature — Elemental 4/3
+Double strike (This creature deals both first-strike and regular combat damage.)
+Morph {4}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Rockslide Ambush {1}{R}
+Sorcery
+Rockslide Ambush deals damage to target creature equal to the number of Mountains you control.
+
+Rockslide Elemental {2}{R}
+Creature — Elemental 1/1
+First strike
+Whenever another creature dies, you may put a +1/+1 counter on this creature.
+
+Rockslide Sorcerer {3}{R}
+Creature — Human Wizard Sorcerer 3/3
+Whenever you cast an instant, sorcery, or Wizard spell, this creature deals 1 damage to any target.
+
+Rocky Tar Pit
+Land
+This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.
+
+Rod of Ruin {4}
+Artifact
+{3}, {T}: This artifact deals 1 damage to any target.
+
+Rodolf Duskbringer {5}{B}
+Legendary Creature — Vampire Angel 4/4
+Flying, deathtouch, lifelink
+Whenever you gain life, Rodolf Duskbringer gains indestructible until end of turn.
+At the beginning of your end step, you may pay {1}{W/B}. When you do, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.
+
+Rograkh, Son of Rohgahh {0}
+Legendary Creature — Kobold Warrior 0/1
+Color indicator: {R}
+First strike, menace, trample
+Partner (You can have two commanders if both have partner.)
+
+Rogue Kavu {1}{R}
+Creature — Kavu 1/1
+Whenever this creature attacks alone, it gets +2/+0 until end of turn.
+
+Rogue Refiner {1}{G}{U}
+Creature — Human Rogue 3/2
+When this creature enters, draw a card and you get {E}{E} (two energy counters).
+
+Rogue's Gloves {2}
+Artifact — Equipment
+Whenever equipped creature deals combat damage to a player, you may draw a card.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Rohgahh, Kher Keep Overlord {3}{B}{R}
+Legendary Creature — Kobold Warrior 4/4
+Other Kobolds you control get +2/+2.
+Whenever you cast a Kobold spell, you may pay {2}. If you do, create a 4/4 red Dragon creature token with flying.
+Whenever you cast a Dragon spell, create a 0/1 red Kobold creature token named Kobolds of Kher Keep.
+
+Rohirrim Lancer {R}
+Creature — Human Knight 1/1
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature dies, the Ring tempts you.
+
+Roil Elemental {3}{U}{U}{U}
+Creature — Elemental 3/2
+Flying
+Landfall — Whenever a land you control enters, you may gain control of target creature for as long as you control this creature.
+
+Roil Eruption {1}{R}
+Sorcery
+Kicker {5} (You may pay an additional {5} as you cast this spell.)
+Roil Eruption deals 3 damage to any target. If this spell was kicked, it deals 5 damage instead.
+
+Roil's Retribution {3}{W}{W}
+Instant
+Roil's Retribution deals 5 damage divided as you choose among any number of target attacking or blocking creatures.
+
+Roiling Regrowth {2}{G}
+Instant
+Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+
+Roiling Waters {5}{U}{U}
+Sorcery
+Return up to two target creatures your opponents control to their owners' hands. Target player draws two cards.
+
+Roilmage's Trick {3}{U}
+Instant
+Converge — Creatures your opponents control get -X/-0 until end of turn, where X is the number of colors of mana spent to cast this spell.
+Draw a card.
+
+Roku's Mastery {X}{R}{R}
+Instant
+Roku's Mastery deals X damage to target creature. If X is 4 or more, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Rollick of Abandon {3}{R}{R}
+Sorcery
+All creatures get +2/-2 until end of turn.
+
+Rolling Earthquake {X}{R}
+Sorcery
+Rolling Earthquake deals X damage to each creature without horsemanship and each player.
+
+Rolling Spoil {2}{G}{G}
+Sorcery
+Destroy target land. If {B} was spent to cast this spell, all creatures get -1/-1 until end of turn.
+
+Rolling Stones {1}{W}
+Enchantment
+Wall creatures can attack as though they didn't have defender.
+
+Rolling Temblor {2}{R}
+Sorcery
+Rolling Temblor deals 2 damage to each creature without flying.
+Flashback {4}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Rona's Vortex {U}
+Instant
+Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)
+Return target creature or planeswalker you don't control to its owner's hand. If this spell was kicked, put that permanent on the bottom of its owner's library instead.
+
+Ronin Cavekeeper {5}{R}
+Creature — Human Samurai 4/3
+Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
+
+Ronin Houndmaster {2}{R}
+Creature — Human Samurai 2/2
+Haste
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Ronin Warclub {3}
+Artifact — Equipment
+Equipped creature gets +2/+1.
+Whenever a creature you control enters, attach this Equipment to that creature.
+Equip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)
+
+Ronom Unicorn {1}{W}
+Creature — Unicorn 2/2
+Sacrifice this creature: Destroy target enchantment.
+
+Roofstalker Wight {1}{B}
+Creature — Zombie 2/1
+{1}{U}: This creature gains flying until end of turn.
+
+Rooftop Bypass {1}{U}{B}
+Enchantment
+Whenever one or more nontoken creatures you control deal combat damage to a player, create a 1/1 black Assassin creature token with menace. (It can't be blocked except by two or more creatures.)
+
+Roon of the Hidden Realm {2}{G}{W}{U}
+Legendary Creature — Rhino Soldier 4/4
+Vigilance, trample
+{2}, {T}: Exile another target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+
+Roost of Drakes {U}
+Enchantment
+Kicker {2}{U} (You may pay an additional {2}{U} as you cast this spell.)
+When this enchantment enters, if it was kicked, create a 2/2 blue Drake creature token with flying.
+Whenever you cast a kicked spell, create a 2/2 blue Drake creature token with flying.
+
+Root Cage {1}{G}
+Enchantment
+Mercenaries don't untap during their controllers' untap steps.
+
+Root Elemental {4}{G}{G}
+Creature — Elemental 6/5
+Morph {5}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, you may put a creature card from your hand onto the battlefield.
+
+Root Out {2}{G}
+Sorcery
+Destroy target artifact or enchantment.
+Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Root Snare {1}{G}
+Instant
+Prevent all combat damage that would be dealt this turn.
+
+Root Spider {3}{G}
+Creature — Spider 2/2
+Whenever this creature blocks, it gets +1/+0 and gains first strike until end of turn.
+
+Root-Kin Ally {4}{G}{G}
+Creature — Elemental Warrior 3/3
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Tap two untapped creatures you control: This creature gets +2/+2 until end of turn.
+
+Rootborn Defenses {2}{W}
+Instant
+Populate. Creatures you control gain indestructible until end of turn. (To populate, create a token that's a copy of a creature token you control.)
+
+Rootbreaker Wurm {5}{G}{G}
+Creature — Wurm 6/6
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Rootcast Apprenticeship {3}{G}
+Sorcery
+Choose three. You may choose the same mode more than once.
+• Put two +1/+1 counters on target creature.
+• Create a token that's a copy of target token you control.
+• Target player creates a 1/1 green Squirrel creature token.
+• Target opponent sacrifices a nontoken artifact of their choice.
+
+Rootgrapple {4}{G}
+Kindred Instant — Treefolk
+Destroy target noncreature permanent. If you control a Treefolk, draw a card.
+
+Rootha, Mercurial Artist {1}{U}{R}
+Legendary Creature — Orc Shaman 1/4
+{2}, Return Rootha to its owner's hand: Copy target instant or sorcery spell you control. You may choose new targets for the copy.
+
+Roots {3}{G}
+Enchantment — Aura
+Enchant creature without flying
+When this Aura enters, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+
+Roots of Life {1}{G}{G}
+Enchantment
+As this enchantment enters, choose Island or Swamp.
+Whenever a land of the chosen type an opponent controls becomes tapped, you gain 1 life.
+
+Rootwalla {2}{G}
+Creature — Lizard 2/2
+{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.
+
+Rootwater Alligator {3}{G}
+Creature — Crocodile 3/2
+Sacrifice a Forest: Regenerate this creature.
+
+Rootwater Commando {2}{U}
+Creature — Merfolk 2/2
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+
+Rootwater Diver {U}
+Creature — Merfolk 1/1
+{T}, Sacrifice this creature: Return target artifact card from your graveyard to your hand.
+
+Rootwater Hunter {2}{U}
+Creature — Merfolk 1/1
+{T}: This creature deals 1 damage to any target.
+
+Rootwater Mystic {U}
+Creature — Merfolk Wizard 1/1
+{1}{U}: Look at the top card of target player's library.
+
+Rorix Bladewing {3}{R}{R}{R}
+Legendary Creature — Dragon 6/5
+Flying, haste
+
+Rosa, Resolute White Mage {3}{W}
+Legendary Creature — Human Noble Cleric 2/3
+Reach (This creature can block creatures with flying.)
+At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. It gains lifelink until end of turn. (Damage dealt by the creature also causes you to gain that much life.)
+
+Rosemane Centaur {3}{G}{W}
+Creature — Centaur Soldier 4/4
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Vigilance
+
+Rosethorn Acolyte {2}{G}
+Creature — Elf Druid 2/3
+{T}: Add one mana of any color.
+//
+Seasonal Ritual {G}
+Sorcery — Adventure
+Add one mana of any color. (Then exile this card. You may cast the creature later from exile.)
+
+Rosethorn Halberd {G}
+Artifact — Equipment
+When this Equipment enters, attach it to target non-Human creature you control.
+Equipped creature gets +2/+1.
+Equip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)
+
+Rosnakht, Heir of Rohgahh {R}
+Legendary Creature — Kobold Warrior 0/1
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+Heroic — Whenever you cast a spell that targets Rosnakht, create a 0/1 red Kobold creature token named Kobolds of Kher Keep.
+
+Rot Shambler {1}{G}
+Creature — Fungus 1/1
+Whenever another creature you control dies, put a +1/+1 counter on this creature.
+
+Rot-Tide Gargantua {3}{B}{B}
+Creature — Zombie Kraken 5/4
+Exploit (When this creature enters, you may sacrifice a creature.)
+When this creature exploits a creature, each opponent sacrifices a creature of their choice.
+
+Rotcrown Ghoul {4}{U}
+Creature — Zombie 3/3
+When this creature dies, target player mills five cards.
+
+Rotlung Reanimator {2}{B}
+Creature — Zombie Cleric 2/2
+Whenever this creature or another Cleric dies, create a 2/2 black Zombie creature token.
+
+Rotted Hulk {3}{B}
+Creature — Elemental 2/5
+
+Rotted Hystrix {4}{G}
+Creature — Phyrexian Beast 3/6
+
+Rotten Reunion {B}
+Instant
+Exile up to one target card from a graveyard. Create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
+Flashback {1}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Rottenheart Ghoul {3}{B}
+Creature — Zombie 2/4
+When this creature dies, target player discards a card.
+
+Rotting Fensnake {3}{B}
+Creature — Zombie Snake 5/1
+
+Rotting Legion {4}{B}
+Creature — Zombie 4/5
+This creature enters tapped.
+
+Rotting Mastodon {4}{B}
+Creature — Zombie Elephant 2/8
+
+Rotting Rats {1}{B}
+Creature — Zombie Rat 1/1
+When this creature enters, each player discards a card.
+Unearth {1}{B} ({1}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Rotting Regisaur {2}{B}
+Creature — Zombie Dinosaur 7/6
+At the beginning of your upkeep, discard a card.
+
+Rotwidow Pack {2}{B}{G}
+Creature — Spider 2/4
+Reach
+{3}{B}{G}, Exile a creature card from your graveyard: Create a 1/2 green Spider creature token with reach, then each opponent loses 1 life for each Spider you control.
+
+Rough {1}{R}
+Sorcery
+Rough deals 2 damage to each creature without flying.
+//
+Tumble {5}{R}
+Sorcery
+Tumble deals 6 damage to each creature with flying.
+
+Roughshod Mentor {5}{G}
+Creature — Giant Warrior 5/4
+Green creatures you control have trample.
+
+Rouse {1}{B}
+Instant
+If you control a Swamp, you may pay 2 life rather than pay this spell's mana cost.
+Target creature gets +2/+0 until end of turn.
+
+Rousing Read {2}{U}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, draw two cards, then discard a card.
+Enchanted creature gets +1/+1 and has flying.
+
+Roving Harper {2}{W}
+Creature — Elf Scout 2/2
+When this creature enters, draw a card.
+
+Roving Keep {7}
+Artifact Creature — Wall 5/7
+Defender
+{7}: This creature gets +2/+0 and gains trample until end of turn. It can attack this turn as though it didn't have defender.
+
+Rowan Treefolk {3}{G}
+Creature — Treefolk 3/4
+
+Rowan's Battleguard {3}{R}
+Creature — Human Knight 3/3
+First strike
+As long as you control a Rowan planeswalker, this creature gets +3/+0.
+
+Rowan's Stalwarts {4}{R}
+Creature — Human Knight 5/2
+When this creature enters, you may search your library and/or graveyard for a card named Rowan, Fearless Sparkmage, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Rowan, Fearless Sparkmage {3}{R}{R}
+Legendary Planeswalker — Rowan 5
+[+1]: Up to one target creature gets +3/+0 and gains first strike until end of turn.
+[−2]: Rowan deals 1 damage to each of up to two target creatures. Those creatures can't block this turn.
+[−9]: Gain control of all creatures until end of turn. Untap them. They gain haste until end of turn.
+
+Royal Falcon {1}{W}
+Creature — Bird 1/1
+Flying
+
+Royal Trooper {2}{W}
+Creature — Human Soldier 2/2
+Whenever this creature blocks, it gets +2/+2 until end of turn.
+
+Royal Warden {3}{B}{B}
+Artifact Creature — Necron 3/2
+Phalanx Commander — When this creature enters, create two tapped 2/2 black Necron Warrior artifact creature tokens.
+Unearth {3}{B} ({3}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Rubble Reading {3}{R}
+Sorcery
+Destroy target land. Scry 2.
+
+Rubble Slinger {2}{R/G}
+Creature — Human Warrior 2/3
+Reach
+
+Rubbleback Rhino {4}{G}
+Creature — Rhino 3/4
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+
+Rubblebelt Boar {3}{R}
+Creature — Boar 3/3
+When this creature enters, target creature gets +2/+0 until end of turn.
+
+Rubblebelt Maaka {3}{R}
+Creature — Cat 3/3
+Bloodrush — {R}, Discard this card: Target attacking creature gets +3/+3 until end of turn.
+
+Rubblebelt Raiders {1}{R/G}{R/G}{R/G}
+Creature — Human Warrior 3/3
+Whenever this creature attacks, put a +1/+1 counter on it for each attacking creature you control.
+
+Rubblebelt Recluse {4}{R}
+Creature — Ogre Berserker 6/5
+This creature attacks each combat if able.
+
+Rubblebelt Rioters {1}{R}{G}
+Creature — Human Berserker 0/4
+Haste
+Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power among creatures you control.
+
+Rubblehulk {4}{R}{G}
+Creature — Elemental */*
+Rubblehulk's power and toughness are each equal to the number of lands you control.
+Bloodrush — {1}{R}{G}, Discard this card: Target attacking creature gets +X/+X until end of turn, where X is the number of lands you control.
+
+Ruhan of the Fomori {1}{U}{R}{W}
+Legendary Creature — Giant Warrior 7/7
+At the beginning of combat on your turn, choose an opponent at random. Ruhan attacks that player this combat if able.
+
+Ruin Ghost {1}{W}
+Creature — Spirit 1/1
+{W}, {T}: Exile target land you control, then return it to the battlefield under your control.
+
+Ruin Grinder {5}{R}
+Artifact Creature — Construct 7/4
+Menace
+When this creature dies, each player may discard their hand and draw seven cards.
+Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+Ruin Rat {1}{B}
+Creature — Rat 1/1
+Deathtouch
+When this creature dies, exile target card from an opponent's graveyard.
+
+Ruination {3}{R}
+Sorcery
+Destroy all nonbasic lands.
+
+Ruination Wurm {4}{R}{G}
+Creature — Wurm 7/6
+
+Ruinous Gremlin {R}
+Creature — Gremlin 1/1
+{2}{R}, Sacrifice this creature: Destroy target artifact.
+
+Ruinous Minotaur {1}{R}{R}
+Creature — Minotaur Warrior 5/2
+Whenever this creature deals damage to an opponent, sacrifice a land.
+
+Ruins Recluse {1}{G}
+Creature — Spider 1/1
+Reach, deathtouch
+{3}{G}: Put a +1/+1 counter on this creature.
+
+Ruins of Oran-Rief
+Land
+This land enters tapped.
+{T}: Add {C}. ({C} represents colorless mana.)
+{T}: Put a +1/+1 counter on target colorless creature that entered this turn.
+
+Ruins of Trokair
+Land
+This land enters tapped.
+{T}: Add {W}.
+{T}, Sacrifice this land: Add {W}{W}.
+
+Rukh Egg {3}{R}
+Creature — Bird Egg 0/3
+When this creature dies, create a 4/4 red Bird creature token with flying at the beginning of the next end step.
+
+Rule of Law {2}{W}
+Enchantment
+Each player can't cast more than one spell each turn.
+
+Rumbleweed {10}{G}
+Creature — Plant Elemental 8/8
+This spell costs {1} less to cast for each land card in your graveyard.
+Reach, vigilance, trample
+When this creature enters, other creatures you control get +3/+3 and gain trample until end of turn.
+
+Rumbling Baloth {2}{G}{G}
+Creature — Beast 4/4
+
+Rumbling Sentry {3}{W}{W}
+Creature — Giant 3/6
+When this creature enters, scry 1.
+
+Rumbling Slum {1}{R}{G}{G}
+Creature — Elemental 5/5
+At the beginning of your upkeep, this creature deals 1 damage to each player.
+
+Rummaging Goblin {2}{R}
+Creature — Goblin Rogue 1/1
+{T}, Discard a card: Draw a card.
+
+Rummaging Wizard {3}{U}
+Creature — Human Wizard 2/2
+{2}{U}: Surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)
+
+Rumor Gatherer {1}{W}{W}
+Creature — Elf Wizard 2/1
+Alliance — Whenever another creature you control enters, scry 1. If this is the second time this ability has resolved this turn, draw a card instead.
+
+Run Aground {3}{U}
+Instant
+Put target artifact or creature on top of its owner's library.
+
+Run Amok {1}{R}
+Instant
+Target attacking creature gets +3/+3 and gains trample until end of turn.
+
+Run Ashore {4}{U}{U}
+Instant
+Choose one or both —
+• The owner of target nonland permanent puts it on their choice of the top or bottom of their library.
+• Return target nonland permanent to its owner's hand.
+
+Run Out of Town {3}{U}
+Instant
+The owner of target nonland permanent puts it on their choice of the top or bottom of their library.
+
+Run Wild {G}
+Instant
+Until end of turn, target creature gains trample and "{G}: Regenerate this creature."
+
+Rune-Cervin Rider {3}{W}
+Creature — Elf Knight 2/2
+Flying
+{G/W}{G/W}: This creature gets +1/+1 until end of turn.
+
+Runeboggle {2}{U}
+Instant
+Counter target spell unless its controller pays {1}.
+Draw a card.
+
+Runebound Wolf {1}{R}
+Creature — Wolf 2/2
+{3}{R}, {T}: This creature deals damage equal to the number of Wolves and Werewolves you control to target opponent.
+
+Runeclaw Bear {1}{G}
+Creature — Bear 2/2
+
+Runed Servitor {2}
+Artifact Creature — Construct 2/2
+When this creature dies, each player draws a card.
+
+Runehorn Hellkite {5}{R}
+Creature — Dragon 5/5
+Flying
+{5}{R}, Exile this card from your graveyard: Each player discards their hand, then draws seven cards.
+
+Runewing {3}{U}
+Creature — Bird 2/2
+Flying
+When this creature dies, draw a card.
+
+Runic Shot {W}
+Sorcery
+Kicker {U} (You may pay an additional {U} as you cast this spell.)
+Destroy target tapped creature. If this spell was kicked, scry 2.
+
+Runner's Bane {1}{U}
+Enchantment — Aura
+Enchant creature with power 3 or less
+When this Aura enters, tap enchanted creature.
+Enchanted creature doesn't untap during its controller's untap step.
+
+Rupture Spire
+Land
+This land enters tapped.
+When this land enters, sacrifice it unless you pay {1}.
+{T}: Add one mana of any color.
+
+Rural Recruit {3}{G}
+Creature — Human Peasant 1/1
+Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
+When this creature enters, create a 3/1 green Boar creature token.
+
+Ruric Thar, the Unbowed {4}{R}{G}
+Legendary Creature — Ogre Warrior 6/6
+Reach, vigilance
+Ruric Thar attacks each combat if able.
+Whenever a player casts a noncreature spell, Ruric Thar deals 6 damage to that player.
+
+Rush of Adrenaline {R}
+Instant
+Target creature gets +2/+1 and gains trample until end of turn.
+
+Rush of Battle {3}{W}
+Sorcery
+Creatures you control get +2/+1 until end of turn. Warrior creatures you control gain lifelink until end of turn. (Damage dealt by those Warriors also causes their controller to gain that much life.)
+
+Rush of Blood {2}{R}
+Instant
+Target creature gets +X/+0 until end of turn, where X is its power.
+
+Rush of Knowledge {4}{U}
+Sorcery
+Draw cards equal to the greatest mana value among permanents you control.
+
+Rush of Vitality {1}{B}
+Instant
+Target creature gets +1/+0 and gains lifelink and indestructible until end of turn. (Damage dealt by that creature also causes its controller to gain that much life, and it can't be destroyed by damage or effects that say "destroy.")
+
+Rushing River {2}{U}
+Instant
+Kicker—Sacrifice a land. (You may sacrifice a land in addition to any other costs as you cast this spell.)
+Return target nonland permanent to its owner's hand. If this spell was kicked, return another target nonland permanent to its owner's hand.
+
+Rushwood Dryad {1}{G}
+Creature — Dryad 2/1
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Rushwood Elemental {G}{G}{G}{G}{G}
+Creature — Elemental 4/4
+Trample
+At the beginning of your upkeep, you may put a +1/+1 counter on this creature.
+
+Rushwood Herbalist {2}{G}
+Creature — Human Spellshaper 2/2
+{G}, {T}, Discard a card: Regenerate target creature.
+
+Russet Wolves {3}{R}
+Creature — Wolf 3/3
+
+Rust Goliath {10}
+Artifact Creature — Construct 10/10
+Prototype {3}{G}{G} — 3/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
+Reach, trample
+
+Rust Monster {2}{R}
+Creature — Beast 2/1
+First strike
+Sacrifice an artifact: This creature gets +2/+0 until end of turn.
+
+Rust Scarab {4}{G}
+Creature — Insect 4/5
+Whenever this creature becomes blocked, you may destroy target artifact or enchantment defending player controls.
+
+Rusted Relic {4}
+Artifact
+Metalcraft — This artifact is a 5/5 Golem artifact creature as long as you control three or more artifacts.
+
+Rusted Sentinel {4}
+Artifact Creature — Golem 3/4
+This creature enters tapped.
+
+Rusted Slasher {4}
+Artifact Creature — Phyrexian Horror 4/1
+Sacrifice an artifact: Regenerate this creature.
+
+Rustmouth Ogre {4}{R}{R}
+Creature — Ogre 5/4
+Whenever this creature deals combat damage to a player, you may destroy target artifact that player controls.
+
+Rustrazor Butcher {1}{R}
+Creature — Goblin Warrior 1/2
+First strike
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+
+Rustspore Ram {4}
+Artifact Creature — Sheep 1/3
+When this creature enters, destroy target Equipment.
+
+Rustvale Bridge
+Artifact Land
+This land enters tapped.
+Indestructible
+{T}: Add {R} or {W}.
+
+Rustvine Cultivator {G}
+Creature — Phyrexian Elf Druid 1/2
+{T}: Put an oil counter on this creature.
+{T}, Remove an oil counter from this creature: Untap target land.
+
+Rustwing Falcon {W}
+Creature — Bird 1/2
+Flying
+
+Ruthless Cullblade {1}{B}
+Creature — Vampire Warrior 2/1
+This creature gets +2/+1 as long as an opponent has 10 or less life.
+
+Ruthless Deathfang {4}{U}{B}
+Creature — Dragon 4/4
+Flying
+Whenever you sacrifice a creature, target opponent sacrifices a creature of their choice.
+
+Ruthless Disposal {4}{B}
+Sorcery
+As an additional cost to cast this spell, discard a card and sacrifice a creature.
+Two target creatures each get -13/-13 until end of turn.
+
+Ruthless Instincts {2}{G}
+Instant
+Choose one —
+• Target nonattacking creature gains reach and deathtouch until end of turn. Untap it.
+• Target attacking creature gets +2/+2 and gains trample until end of turn.
+
+Ruthless Invasion {3}{R/P}
+Sorcery
+({R/P} can be paid with either {R} or 2 life.)
+Nonartifact creatures can't block this turn.
+
+Ruthless Knave {2}{B}
+Creature — Orc Pirate 3/2
+{2}{B}, Sacrifice a creature: Create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+Sacrifice three Treasures: Draw a card.
+
+Ruthless Predation {1}{G}
+Sorcery
+Target creature you control gets +1/+2 until end of turn. It fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Ruthless Sniper {B}
+Creature — Human Archer 1/2
+Whenever you cycle or discard a card, you may pay {1}. If you do, put a -1/-1 counter on target creature.
+
+Ruthless Waterbender {1}{B}
+Creature — Human Soldier Ally 1/3
+Waterbend {2}: This creature gets +1/+1 until end of turn. Activate only during your turn. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+
+Ruthless Winnower {3}{B}{B}
+Creature — Elf Rogue 4/4
+At the beginning of each player's upkeep, that player sacrifices a non-Elf creature of their choice.
+
+Ryusei, the Falling Star {5}{R}
+Legendary Creature — Dragon Spirit 5/5
+Flying
+When Ryusei dies, it deals 5 damage to each creature without flying.

@@ -1,0 +1,2598 @@
+H.E.R.B.I.E., Lovable Robot {2}
+Legendary Artifact Creature — Robot Scout 1/1
+Flying
+At the beginning of combat on your turn, if you've cast a noncreature spell this turn, surveil 1.
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+
+HELIOS One
+Land
+{T}: Add {C}.
+{1}, {T}: You get {E} (an energy counter).
+{3}, {T}, Pay X {E}, Sacrifice this land: Destroy target nonland permanent with mana value X. Activate only as a sorcery.
+
+HYDRA Disintegrator {4}{B}
+Artifact — Equipment
+When this Equipment enters, create a 2/1 black Villain creature token with menace, then attach this Equipment to it. (A creature with menace can't be blocked except by two or more creatures.)
+Equipped creature gets +3/+3.
+Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
+
+Haazda Exonerator {W}
+Creature — Human Cleric 1/1
+{T}, Sacrifice this creature: Destroy target Aura.
+
+Haazda Marshal {W}
+Creature — Human Soldier 1/1
+Whenever this creature and at least two other creatures attack, create a 1/1 white Soldier creature token with lifelink.
+
+Haazda Officer {2}{W}
+Creature — Human Soldier 3/2
+When this creature enters, target creature you control gets +1/+1 until end of turn.
+
+Haazda Snare Squad {2}{W}
+Creature — Human Soldier 1/4
+Whenever this creature attacks, you may pay {W}. If you do, tap target creature an opponent controls.
+
+Hackrobat {1}{B}{R}
+Creature — Human Rogue 2/3
+Spectacle {B}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
+{B}: This creature gains deathtouch until end of turn.
+{R}: This creature gets +2/-2 until end of turn.
+
+Hada Freeblade {W}
+Creature — Human Soldier Ally 0/1
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Hada Spy Patrol {1}{U}
+Creature — Human Rogue 1/1
+Level up {2}{U} ({2}{U}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-2
+2/2
+This creature can't be blocked.
+LEVEL 3+
+3/3
+Shroud (This creature can't be the target of spells or abilities.)
+This creature can't be blocked.
+
+Hagi Mob {4}{R}
+Creature — Troll Berserker 5/4
+Boast — {1}{R}: This creature deals 1 damage to any target. (Activate only if this creature attacked this turn and only once each turn.)
+
+Hagra Constrictor {2}{B}
+Creature — Snake 0/0
+This creature enters with two +1/+1 counters on it.
+Each creature you control with a +1/+1 counter on it has menace. (A creature with menace can't be blocked except by two or more creatures.)
+
+Hagra Crocodile {3}{B}
+Creature — Crocodile 3/1
+This creature can't block.
+Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+
+Hagra Sharpshooter {2}{B}
+Creature — Human Assassin Ally 2/2
+{4}{B}: Target creature gets -1/-1 until end of turn.
+
+Hail of Arrows {X}{W}
+Instant
+Hail of Arrows deals X damage divided as you choose among any number of target attacking creatures.
+
+Hair-Strung Koto {6}
+Artifact
+Tap an untapped creature you control: Target player mills a card.
+
+Halberdier {3}{R}
+Creature — Human Barbarian 3/1
+First strike
+
+Halcyon Glaze {1}{U}{U}
+Enchantment
+Whenever you cast a creature spell, this enchantment becomes a 4/4 Illusion creature with flying in addition to its other types until end of turn.
+
+Haldir, Lórien Lieutenant {X}{G}
+Legendary Creature — Elf Soldier 0/0
+Haldir enters with X +1/+1 counters on it.
+Vigilance
+{5}{G}: Until end of turn, other Elves you control gain vigilance and get +1/+1 for each +1/+1 counter on Haldir.
+
+Half-Elf Monk {3}{W}
+Creature — Human Elf Monk 1/4
+Vigilance
+Stunning Strike — {1}{W}, {T}: Tap target creature.
+
+Halimar Depths
+Land
+This land enters tapped.
+When this land enters, look at the top three cards of your library, then put them back in any order.
+{T}: Add {U}.
+
+Halimar Excavator {1}{U}
+Creature — Human Wizard Ally 1/3
+Whenever this creature or another Ally you control enters, target player mills X cards, where X is the number of Allies you control.
+
+Halimar Wavewatch {1}{U}
+Creature — Merfolk Soldier 0/3
+Level up {2} ({2}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-4
+0/6
+LEVEL 5+
+6/6
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+
+Hall
+Land
+This land enters tapped.
+{T}: Add {R} or {W}.
+{4}, {T}: Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Hall Monitor {R}
+Creature — Lizard Shaman 1/1
+Haste
+{1}{R}, {T}: Target creature can't block this turn.
+
+Hall of Heliod's Generosity
+Legendary Land
+{T}: Add {C}.
+{1}{W}, {T}: Put target enchantment card from your graveyard on top of your library.
+
+Hall of Oracles
+Land
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+{T}: Put a +1/+1 counter on target creature. Activate only as a sorcery and only if you've cast an instant or sorcery spell this turn.
+
+Hall of Tagsin
+Land
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+{4}, {T}: Create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
+
+Hall of Triumph {3}
+Legendary Artifact
+As Hall of Triumph enters, choose a color.
+Creatures you control of the chosen color get +1/+1.
+
+Hallowed Ground {1}{W}
+Enchantment
+{W}{W}: Return target nonsnow land you control to its owner's hand.
+
+Hallowed Spiritkeeper {1}{W}{W}
+Creature — Avatar 3/2
+Vigilance
+When this creature dies, create X 1/1 white Spirit creature tokens with flying, where X is the number of creature cards in your graveyard.
+
+Halo Hopper {3}
+Artifact Creature — Frog 3/2
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+
+Halo Hunter {2}{B}{B}{B}
+Creature — Demon 6/3
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+When this creature enters, destroy target Angel.
+
+Halo Scarab {2}
+Artifact Creature — Insect 2/1
+{2}, Exile this card from your graveyard: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Halo-Charged Skaab {4}{U}
+Creature — Zombie 4/4
+When this creature enters, each player mills two cards. Then you may put an instant, sorcery, or battle card from your graveyard on top of your library. (To mill two cards, a player puts the top two cards of their library into their graveyard.)
+
+Halsin, Emerald Archdruid {3}{G}
+Legendary Creature — Elf Druid 2/4
+{1}: Until end of turn, target token you control becomes a green Bear creature with base power and toughness 4/4 in addition to its other colors and types.
+Choose a Background (You can have a Background as a second commander.)
+
+Halt Order {2}{U}
+Instant
+Counter target artifact spell.
+Draw a card.
+
+Hamato Ninpō {1}{W}
+Instant
+Hamato Ninpō deals 4 damage to target attacking or blocking creature.
+
+Hamlet Captain {1}{G}
+Creature — Human Warrior 2/2
+Whenever this creature attacks or blocks, other Humans you control get +1/+1 until end of turn.
+
+Hamletback Goliath {6}{R}
+Creature — Giant Warrior 6/6
+Whenever another creature enters, you may put X +1/+1 counters on this creature, where X is that creature's power.
+
+Hammer Dropper {2}{R}{W}
+Creature — Giant Soldier 5/2
+Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
+
+Hammer Mage {1}{R}
+Creature — Human Spellshaper 1/1
+{X}{R}, {T}, Discard a card: Destroy all artifacts with mana value X or less.
+
+Hammer of Bogardan {1}{R}{R}
+Sorcery
+Hammer of Bogardan deals 3 damage to any target.
+{2}{R}{R}{R}: Return this card from your graveyard to your hand. Activate only during your upkeep.
+
+Hammer of Purphoros {1}{R}{R}
+Legendary Enchantment Artifact
+Creatures you control have haste.
+{2}{R}, {T}, Sacrifice a land: Create a 3/3 colorless Golem enchantment artifact creature token.
+
+Hammer of Ruin {2}
+Artifact — Equipment
+Equipped creature gets +2/+0.
+Whenever equipped creature deals combat damage to a player, you may destroy target Equipment that player controls.
+Equip {2}
+
+Hammerfist Giant {4}{R}{R}
+Creature — Giant Warrior 5/4
+{T}: This creature deals 4 damage to each creature without flying and each player.
+
+Hammerhand {R}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, target creature can't block this turn.
+Enchanted creature gets +1/+1 and has haste.
+
+Hammerhead, Maggia Boss {1}{B}
+Legendary Creature — Human Rogue Villain 2/1
+Sacrifice another creature or artifact: Put a +1/+1 counter on Hammerhead.
+
+Hammerheim Deadeye {3}{R}
+Creature — Giant Warrior 3/3
+Echo {5}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, destroy target creature with flying.
+
+Hampering Snare {1}{U}
+Instant
+Creatures your opponents control get -2/-0 until end of turn.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Hamza, Guardian of Arashin {4}{G}{W}
+Legendary Creature — Elephant Warrior 5/5
+This spell costs {1} less to cast for each creature you control with a +1/+1 counter on it.
+Creature spells you cast cost {1} less to cast for each creature you control with a +1/+1 counter on it.
+
+Hana Kami {G}
+Creature — Spirit 1/1
+{1}{G}, Sacrifice this creature: Return target Arcane card from your graveyard to your hand.
+
+Hanabi Blast {1}{R}{R}
+Instant
+Hanabi Blast deals 2 damage to any target. Return Hanabi Blast to its owner's hand, then discard a card at random.
+
+Hand of Cruelty {B}{B}
+Creature — Human Samurai 2/2
+Protection from white
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Hand of Death {2}{B}
+Sorcery
+Destroy target nonblack creature.
+
+Hand of Honor {W}{W}
+Creature — Human Samurai 2/2
+Protection from black
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Hand of Justice {5}{W}
+Creature — Avatar 2/6
+{T}, Tap three untapped white creatures you control: Destroy target creature.
+
+Hand of Silumgar {1}{B}
+Creature — Human Warrior 2/1
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+
+Hand of the Praetors {3}{B}
+Creature — Phyrexian Zombie 3/2
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+Other creatures you control with infect get +1/+1.
+Whenever you cast a creature spell with infect, target player gets a poison counter.
+
+Hangar Scrounger {2}{R}
+Creature — Dwarf Pilot 2/1
+Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)
+Whenever this creature becomes tapped, you may discard a card. If you do, draw a card.
+
+Hangarback Walker {X}{X}
+Artifact Creature — Construct 0/0
+This creature enters with X +1/+1 counters on it.
+When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying for each +1/+1 counter on this creature.
+{1}, {T}: Put a +1/+1 counter on this creature.
+
+Hanged Executioner {2}{W}
+Creature — Spirit 1/1
+Flying
+When this creature enters, create a 1/1 white Spirit creature token with flying.
+{3}{W}, Exile this creature: Exile target creature.
+
+Hanna, Ship's Navigator {1}{W}{U}
+Legendary Creature — Human Artificer 1/2
+{1}{W}{U}, {T}: Return target artifact or enchantment card from your graveyard to your hand.
+
+Hanweir Battlements
+Land
+{T}: Add {C}.
+{R}, {T}: Target creature gains haste until end of turn.
+{3}{R}{R}, {T}: If you both own and control this land and a creature named Hanweir Garrison, exile them, then meld them into Hanweir, the Writhing Township.
+
+Hanweir Garrison {2}{R}
+Creature — Human Soldier 2/3
+Whenever this creature attacks, create two 1/1 red Human creature tokens that are tapped and attacking.
+(Melds with Hanweir Battlements.)
+
+Hanweir Militia Captain {1}{W}
+Creature — Human Soldier 2/2
+At the beginning of your upkeep, if you control four or more creatures, transform this creature.
+//
+Westvale Cult Leader
+Creature — Human Cleric */*
+Color indicator: {W}
+Westvale Cult Leader's power and toughness are each equal to the number of creatures you control.
+At the beginning of your end step, create a 1/1 white and black Human Cleric creature token.
+
+Hanweir Watchkeep {2}{R}
+Creature — Human Warrior Werewolf 1/5
+Defender
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Bane of Hanweir
+Creature — Werewolf 5/5
+Color indicator: {R}
+This creature attacks each combat if able.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Hapatra's Mark {G}
+Instant
+Target creature you control gains hexproof until end of turn. Remove all -1/-1 counters from it. (A creature with hexproof can't be the target of spells or abilities your opponents control.)
+
+Hapatra, Vizier of Poisons {B}{G}
+Legendary Creature — Human Cleric 2/2
+Whenever Hapatra deals combat damage to a player, you may put a -1/-1 counter on target creature.
+Whenever you put one or more -1/-1 counters on a creature, create a 1/1 green Snake creature token with deathtouch.
+
+Hapless Researcher {U}
+Creature — Human Wizard 1/1
+Sacrifice this creature: Draw a card, then discard a card.
+
+Happy Hogan, Bodyguard {5}{U}
+Legendary Creature — Human Advisor 3/3
+Vigilance
+When Happy Hogan enters, the owner of target creature an opponent controls puts it into their library second from the top or on the bottom.
+
+Happy Hogan, Dauntless Driver {R}
+Legendary Creature — Human Pilot 2/1
+
+Haradrim Spearmaster {2}{R}
+Creature — Human Warrior 2/3
+Reach
+At the beginning of combat on your turn, another target creature you control gets +1/+0 until end of turn.
+
+Harald Unites the Elves {2}{B}{G}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Mill three cards. You may put an Elf or Tyvar card from your graveyard onto the battlefield.
+II — Put a +1/+1 counter on each Elf you control.
+III — Whenever an Elf you control attacks this turn, target creature an opponent controls gets -1/-1 until end of turn.
+
+Harald, King of Skemfar {1}{B}{G}
+Legendary Creature — Elf Warrior 3/2
+Menace (This creature can't be blocked except by two or more creatures.)
+When Harald enters, look at the top five cards of your library. You may reveal an Elf, Warrior, or Tyvar card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Harbin, Vanguard Aviator {W}{U}
+Legendary Creature — Human Soldier 3/2
+Flying
+Whenever you attack with five or more Soldiers, creatures you control get +1/+1 and gain flying until end of turn.
+
+Harbinger of Night {2}{B}{B}
+Creature — Spirit 2/3
+At the beginning of your upkeep, put a -1/-1 counter on each creature.
+
+Harbinger of the Hunt {3}{R}{G}
+Creature — Dragon 5/3
+Flying
+{2}{R}: This creature deals 1 damage to each creature without flying.
+{2}{G}: This creature deals 1 damage to each other creature with flying.
+
+Harbor Bandit {2}{B}
+Creature — Human Rogue 2/2
+This creature gets +1/+1 as long as you control an Island.
+{1}{U}: This creature can't be blocked this turn.
+
+Harbor Serpent {4}{U}{U}
+Creature — Serpent 5/5
+Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
+This creature can't attack unless there are five or more Islands on the battlefield.
+
+Hard Cover {U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +0/+2 and has "{T}: Draw a card, then discard a card."
+
+Hardened Berserker {2}{R}
+Creature — Human Berserker 3/2
+Whenever this creature attacks, the next spell you cast this turn costs {1} less to cast.
+
+Hardened-Scale Armor {2}{G}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +3/+3.
+
+Hardy Veteran {1}{G}
+Creature — Human Warrior 2/2
+During your turn, this creature gets +0/+2.
+
+Harmattan Efreet {2}{U}{U}
+Creature — Efreet 2/2
+Flying
+{1}{U}{U}: Target creature gains flying until end of turn.
+
+Harmless Assault {2}{W}{W}
+Instant
+Prevent all combat damage that would be dealt this turn by attacking creatures.
+
+Harmless Offering {2}{R}
+Sorcery
+Target opponent gains control of target permanent you control.
+
+Harmonious Archon {4}{W}{W}
+Creature — Archon 4/5
+Flying
+Non-Archon creatures have base power and toughness 3/3.
+When this creature enters, create two 1/1 white Human creature tokens.
+
+Harnessed Lightning {1}{R}
+Instant
+Choose target creature. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Harnessed Lightning deals that much damage to that creature.
+
+Harnessed Snubhorn {3}{W}
+Creature — Dinosaur 2/5
+Vigilance
+Whenever this creature deals combat damage to a player, return target artifact or enchantment card from your graveyard to the battlefield.
+
+Harpoon Sniper {2}{W}
+Creature — Merfolk Archer 2/2
+{W}, {T}: This creature deals X damage to target attacking or blocking creature, where X is the number of Merfolk you control.
+
+Harried Artisan {2}{R}
+Creature — Human Artificer 2/3
+Haste
+{3}{W/P}: Transform this creature. Activate only as a sorcery. ({W/P} can be paid with either {W} or 2 life.)
+//
+Phyrexian Skyflayer
+Creature — Phyrexian Artificer 3/4
+Color indicator: {R}{W}
+Flying, haste
+
+Harrier Griffin {5}{W}
+Creature — Griffin 3/3
+Flying
+At the beginning of your upkeep, tap target creature.
+
+Harrier Naga {2}{G}
+Creature — Snake Warrior 3/3
+
+Harrow {2}{G}
+Instant
+As an additional cost to cast this spell, sacrifice a land.
+Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
+
+Harrowing Journey {4}{B}
+Sorcery
+Target player draws three cards and loses 3 life.
+
+Harsh Scrutiny {B}
+Sorcery
+Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.
+
+Harsh Sustenance {1}{W}{B}
+Instant
+Harsh Sustenance deals X damage to any target and you gain X life, where X is the number of creatures you control.
+
+Haru-Onna {3}{G}
+Creature — Spirit 2/1
+When this creature enters, draw a card.
+Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
+
+Harvest Gwyllion {2}{W/B}{W/B}
+Creature — Hag 2/4
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+
+Harvester Troll {3}{G}
+Creature — Troll 2/3
+When this creature enters, you may sacrifice a creature or land. If you do, put two +1/+1 counters on this creature.
+
+Harvester of Souls {4}{B}{B}
+Creature — Demon 5/5
+Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
+Whenever another nontoken creature dies, you may draw a card.
+
+Harvesttide Infiltrator {2}{R}
+Creature — Human Werewolf 3/2
+Trample
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Harvesttide Assailant
+Creature — Werewolf 4/4
+Color indicator: {R}
+Trample
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Harvesttide Sentry {1}{G}
+Creature — Human Warrior 3/1
+Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature can't be blocked by creatures with power 2 or less this turn.
+
+Hashaton, Scarab's Fist {W}{B}
+Legendary Creature — Zombie Wizard 1/3
+Whenever you discard a creature card, you may pay {2}{U}. If you do, create a tapped token that's a copy of that card, except it's a 4/4 black Zombie.
+
+Hashep Oasis
+Land — Desert
+{T}: Add {C}.
+{T}, Pay 1 life: Add {G}.
+{1}{G}{G}, {T}, Sacrifice a Desert: Target creature gets +3/+3 until end of turn. Activate only as a sorcery.
+
+Hasran Ogress {B}{B}
+Creature — Ogre 3/2
+Whenever this creature attacks, it deals 3 damage to you unless you pay {2}.
+
+Hate Weaver {1}{B}
+Creature — Zombie Wizard 2/1
+{2}: Target blue or red creature gets +1/+0 until end of turn.
+
+Hatred {3}{B}{B}
+Instant
+As an additional cost to cast this spell, pay X life.
+Target creature gets +X/+0 until end of turn.
+
+Haughty Djinn {1}{U}{U}
+Creature — Djinn */4
+Flying
+Haughty Djinn's power is equal to the number of instant and sorcery cards in your graveyard.
+Instant and sorcery spells you cast cost {1} less to cast.
+
+Haunt of the Dead Marshes {B}
+Creature — Nightmare Elf 1/1
+When this creature enters, scry 1.
+{2}{B}: Return this card from your graveyard to the battlefield tapped. Activate only if you control a legendary creature.
+
+Haunted Cadaver {3}{B}
+Creature — Zombie 2/2
+Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards three cards.
+Morph {1}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Haunted Cloak {3}
+Artifact — Equipment
+Equipped creature has vigilance, trample, and haste.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Haunted Crossroads {2}{B}
+Enchantment
+{B}: Put target creature card from your graveyard on top of your library.
+
+Haunted Guardian {2}
+Artifact Creature — Construct 2/1
+Defender, first strike
+
+Haunted Library {1}{W}
+Enchantment
+Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
+
+Haunted Mire
+Land — Swamp Forest
+({T}: Add {B} or {G}.)
+This land enters tapped.
+
+Haunter of Nightveil {3}{U}{B}
+Creature — Spirit 3/4
+Creatures your opponents control get -1/-0.
+
+Haunting Figment {1}{U}
+Creature — Illusion 2/1
+Vigilance
+This creature can't be blocked as long as you've cast an instant or sorcery spell this turn.
+
+Haunting Hymn {4}{B}{B}
+Instant
+Target player discards two cards. If you cast this spell during your main phase, that player discards four cards instead.
+
+Haunting Misery {1}{B}{B}
+Sorcery
+As an additional cost to cast this spell, exile X creature cards from your graveyard.
+Haunting Misery deals X damage to target player or planeswalker.
+
+Havengul Runebinder {2}{U}{U}
+Creature — Human Wizard 2/2
+{2}{U}, {T}, Exile a creature card from your graveyard: Create a 2/2 black Zombie creature token, then put a +1/+1 counter on each Zombie creature you control.
+
+Havengul Skaab {5}{U}
+Creature — Zombie Horror 4/5
+Whenever this creature attacks, return another creature you control to its owner's hand.
+
+Havengul Vampire {3}{R}
+Creature — Vampire 2/2
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+Whenever another creature dies, put a +1/+1 counter on this creature.
+
+Havenwood Battleground
+Land
+This land enters tapped.
+{T}: Add {G}.
+{T}, Sacrifice this land: Add {G}{G}.
+
+Havenwood Wurm {6}{G}
+Creature — Wurm 5/6
+Flash (You may cast this spell any time you could cast an instant.)
+Trample
+
+Havi, the All-Father {3}{R}{G}{W}
+Legendary Creature — God Warrior 6/6
+Havi has indestructible as long as there are four or more historic cards in your graveyard. (Artifacts, legendaries, and Sagas are historic.)
+Sage Project — Whenever Havi or another legendary creature you control dies, return target legendary creature card with lesser mana value from your graveyard to the battlefield tapped.
+
+Havoc {1}{R}
+Enchantment
+Whenever an opponent casts a white spell, they lose 2 life.
+
+Havoc Demon {5}{B}{B}
+Creature — Demon 5/5
+Flying
+When this creature dies, all creatures get -5/-5 until end of turn.
+
+Havoc Devils {2}{R}{R}
+Creature — Devil 4/3
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+
+Havoc Festival {4}{B}{R}
+Enchantment
+Players can't gain life.
+At the beginning of each player's upkeep, that player loses half their life, rounded up.
+
+Havoc Jester {4}{R}
+Creature — Devil 5/5
+Whenever you sacrifice a permanent, this creature deals 1 damage to any target.
+
+Havoc Sower {3}{B}
+Creature — Eldrazi Drone 3/3
+Devoid (This card has no color.)
+{1}{C}: This creature gets +2/+1 until end of turn. ({C} represents colorless mana.)
+
+Hawkeater Moth {3}{G}
+Creature — Insect 1/2
+Flying
+Shroud (This creature can't be the target of spells or abilities.)
+
+Hawkeye's Shot {4}{W}
+Sorcery
+This spell costs {2} less to cast if it targets a tapped creature.
+Exile target creature.
+
+Hawkeye, Bowslinger {2}{W}
+Legendary Creature — Human Archer Hero 3/3
+Reach, vigilance
+Whenever you cast a spell that targets a creature, put a +1/+1 counter on Hawkeye. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Hawkeye, Clint Barton {3}{W}
+Legendary Creature — Human Archer Hero 3/5
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Haystack {1}{W}
+Artifact
+{2}, {T}: Target creature you control phases out. (Treat it and anything attached to it as though they don't exist until your next turn.)
+
+Haytham Kenway {2}{W}{U}
+Legendary Creature — Human Knight 3/3
+Protection from Assassins
+Other Knights you control get +2/+2 and have protection from Assassins.
+When Haytham Kenway enters, for each opponent, exile up to one target creature that player controls until Haytham Kenway leaves the battlefield.
+
+Hazardous Blast {3}{R}
+Sorcery
+Hazardous Blast deals 1 damage to each creature your opponents control. Creatures your opponents control can't block this turn.
+
+Haze of Pollen {1}{G}
+Instant
+Prevent all combat damage that would be dealt this turn.
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Hazel's Brewmaster {3}{B}
+Creature — Squirrel Warlock 3/4
+Menace
+Whenever this creature enters or attacks, exile up to one target card from a graveyard and create a Food token.
+Foods you control have all activated abilities of all creature cards exiled with this creature.
+
+Hazerider Drake {2}{W}{U}
+Creature — Drake 2/3
+Flying, protection from red
+
+Hazoret the Fervent {3}{R}
+Legendary Creature — God 5/4
+Indestructible, haste
+Hazoret can't attack or block unless you have one or fewer cards in hand.
+{2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
+
+Hazoret's Monument {3}
+Legendary Artifact
+Red creature spells you cast cost {1} less to cast.
+Whenever you cast a creature spell, you may discard a card. If you do, draw a card.
+
+Head of Security {1}{W}
+Creature — Andorian Soldier 2/2
+First strike (This creature deals combat damage before creatures without first strike.)
+
+Headhunter {1}{B}
+Creature — Human Cleric 1/1
+Whenever this creature deals combat damage to a player, that player discards a card.
+Morph {B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Headless Horseman {2}{B}
+Creature — Zombie Knight 2/2
+
+Headless Rider {2}{B}
+Creature — Zombie 3/1
+Whenever this creature or another nontoken Zombie you control dies, create a 2/2 black Zombie creature token.
+
+Headless Skaab {2}{U}
+Creature — Zombie Warrior 3/6
+As an additional cost to cast this spell, exile a creature card from your graveyard.
+This creature enters tapped.
+
+Headless Specter {1}{B}{B}
+Creature — Specter 2/2
+Flying
+Hellbent — Whenever this creature deals combat damage to a player, if you have no cards in hand, that player discards a card at random.
+
+Headlong Rush {1}{R}
+Instant
+Attacking creatures gain first strike until end of turn.
+
+Headsplitter {1}{R}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 black Assassin creature token with menace, then attach this Equipment to it.
+Equipped creature gets +1/+0.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Headstone {1}{B}
+Instant
+Exile target card from a graveyard.
+Draw a card at the beginning of the next turn's upkeep.
+
+Headstrong Brute {2}{R}
+Creature — Orc Pirate 3/3
+This creature can't block.
+This creature has menace as long as you control another Pirate.
+
+Headwater Sentries {3}{U}
+Creature — Merfolk Warrior 2/5
+
+Healer of the Glade {G}
+Creature — Elemental 1/2
+When this creature enters, you gain 3 life.
+
+Healer of the Pride {3}{W}
+Creature — Cat Cleric 2/3
+Whenever another creature you control enters, you gain 2 life.
+
+Healer's Flock {W}{W}{W}
+Creature — Bird 3/3
+Flying, lifelink
+
+Healing Hands {2}{W}
+Sorcery
+Target player gains 4 life.
+Draw a card.
+
+Heap Doll {1}
+Artifact Creature — Scarecrow 1/1
+Sacrifice this creature: Exile target card from a graveyard.
+
+Heap Gate
+Land — Gate
+{T}: Add {C}.
+{1}, {T}: Add one mana of any color.
+{1}, {T}, Tap an untapped Gate you control: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Heart Warden {1}{G}
+Creature — Elf Druid 1/1
+{T}: Add {G}.
+{2}, Sacrifice this creature: Draw a card.
+
+Heart Wolf {3}{R}
+Creature — Wolf 2/2
+First strike
+{T}: Target Dwarf creature gets +2/+0 and gains first strike until end of turn. When that creature leaves the battlefield this turn, sacrifice this creature. Activate only during combat.
+
+Heart of Ramos {3}
+Artifact
+{T}: Add {R}.
+Sacrifice this artifact: Add {R}.
+
+Heart-Piercer Bow {2}
+Artifact — Equipment
+Whenever equipped creature attacks, this Equipment deals 1 damage to target creature defending player controls.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Heartfire {1}{R}
+Instant
+As an additional cost to cast this spell, sacrifice a creature or planeswalker.
+Heartfire deals 4 damage to any target.
+
+Hearth Charm {R}
+Instant
+Choose one —
+• Destroy target artifact creature.
+• Attacking creatures get +1/+0 until end of turn.
+• Target creature with power 2 or less can't be blocked this turn.
+
+Hearth Kami {1}{R}
+Creature — Spirit 2/1
+{X}, Sacrifice this creature: Destroy target artifact with mana value X.
+
+Hearthcage Giant {6}{R}{R}
+Creature — Giant Warrior 5/5
+When this creature enters, create two 3/1 red Elemental Shaman creature tokens.
+Sacrifice an Elemental: Target Giant creature gets +3/+1 until end of turn.
+
+Hearthfire Hobgoblin {R/W}{R/W}{R/W}
+Creature — Goblin Soldier 2/2
+Double strike
+
+Hearthhull, the Worldseed {1}{B}{R}{G}
+Legendary Artifact — Spacecraft 6/7
+Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
+2+ | {1}, {T}, Sacrifice a land: Draw two cards. You may play an additional land this turn.
+8+ | Flying, vigilance, haste
+Whenever you sacrifice a land, each opponent loses 2 life.
+
+Heartless Summoning {1}{B}
+Enchantment
+Creature spells you cast cost {2} less to cast.
+Creatures you control get -1/-1.
+
+Hearts on Fire {1}{R}
+Instant
+One or two target creatures each get +2/+1 until end of turn.
+
+Heartseeker {4}
+Artifact — Equipment
+Equipped creature gets +2/+1 and has "{T}, Unattach Heartseeker: Destroy target creature."
+Equip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)
+
+Heartstabber Mosquito {3}{B}
+Creature — Insect 2/2
+Kicker {2}{B} (You may pay an additional {2}{B} as you cast this spell.)
+Flying
+When this creature enters, if it was kicked, destroy target creature.
+
+Heartstone {3}
+Artifact
+Activated abilities of creatures cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.
+
+Heartwood Giant {3}{G}{G}
+Creature — Giant 4/4
+{T}, Sacrifice a Forest: This creature deals 2 damage to target player or planeswalker.
+
+Heartwood Shard {3}
+Artifact
+{3}, {T} or {G}, {T}: Target creature gains trample until end of turn.
+
+Heartwood Treefolk {2}{G}{G}
+Creature — Treefolk 3/4
+Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+
+Heat Ray {X}{R}
+Instant
+Heat Ray deals X damage to target creature.
+
+Heat of Battle {1}{R}
+Enchantment
+Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller.
+
+Heated Debate {2}{R}
+Instant
+This spell can't be countered. (This includes by the ward ability.)
+Heated Debate deals 4 damage to target creature or planeswalker.
+
+Heaven {X}{G}
+Instant
+Heaven deals X damage to each creature with flying.
+//
+Earth {X}{R}{R}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Earth deals X damage to each creature without flying.
+
+Heavenly Qilin {2}{W}
+Creature — Kirin 2/2
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Whenever this creature attacks, another target creature you control gains flying until end of turn.
+
+Heavy Arbalest {3}
+Artifact — Equipment
+Equipped creature doesn't untap during its controller's untap step.
+Equipped creature has "{T}: This creature deals 2 damage to any target."
+Equip {4}
+
+Heavy Ballista {3}{W}
+Creature — Human Soldier 2/3
+{T}: This creature deals 2 damage to target attacking or blocking creature.
+
+Heavy Infantry {4}{W}
+Creature — Human Soldier 3/4
+When this creature enters, tap target creature an opponent controls.
+
+Heavyweight Demolisher {7}
+Artifact Creature — Construct 8/6
+Menace
+At the beginning of your upkeep, tap this creature unless you pay {3}.
+Unearth {6}{R}{R} ({6}{R}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Hedge Troll {2}{G}
+Creature — Troll Cleric 2/2
+This creature gets +1/+1 as long as you control a Plains.
+{W}: Regenerate this creature.
+
+Hedgewitch's Mask {W}
+Artifact — Equipment
+Equipped creature gets +1/+1.
+Equipped creature can't be blocked by creatures with power 4 or greater.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hedron Archive {4}
+Artifact
+{T}: Add {C}{C}.
+{2}, {T}, Sacrifice this artifact: Draw two cards.
+
+Hedron Crawler {2}
+Artifact Creature — Construct 0/1
+{T}: Add {C}. ({C} represents colorless mana.)
+
+Hedron Detonator {2}{R}
+Creature — Goblin Artificer 2/3
+Whenever an artifact you control enters, this creature deals 1 damage to target opponent.
+{T}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.
+
+Hedron Rover {4}
+Artifact Creature — Construct 2/2
+Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+
+Hedron Scrabbler {2}
+Artifact Creature — Construct 1/1
+Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
+
+Heidar, Rimewind Master {4}{U}
+Legendary Creature — Human Wizard 3/3
+{2}, {T}: Return target permanent to its owner's hand. Activate only if you control four or more snow permanents.
+
+Heightened Reflexes {R}
+Instant
+Target creature gets +1/+0 until end of turn. Put a first strike counter on it.
+
+Heir of Falkenrath {1}{B}
+Creature — Vampire 2/1
+Discard a card: Transform this creature. Activate only once each turn.
+//
+Heir to the Night
+Creature — Vampire Berserker 3/2
+Color indicator: {B}
+Flying
+
+Heir of the Wilds {1}{G}
+Creature — Human Warrior 2/2
+Deathtouch
+Ferocious — Whenever this creature attacks, if you control a creature with power 4 or greater, this creature gets +1/+1 until end of turn.
+
+Heirs of Stromkirk {2}{R}{R}
+Creature — Vampire 2/2
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+
+Hekma Sentinels {2}{U}
+Creature — Human Cleric 2/3
+Whenever you cycle or discard a card, this creature gets +1/+1 until end of turn.
+
+Heliod's Emissary {3}{W}
+Enchantment Creature — Elk 3/3
+Bestow {6}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Whenever this creature or enchanted creature attacks, tap target creature an opponent controls.
+Enchanted creature gets +3/+3.
+
+Heliod, God of the Sun {3}{W}
+Legendary Enchantment Creature — God 5/6
+Indestructible
+As long as your devotion to white is less than five, Heliod isn't a creature. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)
+Other creatures you control have vigilance.
+{2}{W}{W}: Create a 2/1 white Cleric enchantment creature token.
+
+Heliod, Sun-Crowned {2}{W}
+Legendary Enchantment Creature — God 5/5
+Indestructible
+As long as your devotion to white is less than five, Heliod isn't a creature.
+Whenever you gain life, put a +1/+1 counter on target creature or enchantment you control.
+{1}{W}: Another target creature gains lifelink until end of turn.
+
+Helionaut {2}{W}
+Creature — Human Soldier 1/2
+Flying
+{1}, {T}: Add one mana of any color.
+
+Heliophial {5}
+Artifact
+Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)
+{2}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target.
+
+Helitrooper {1}{W}
+Creature — Human Soldier 1/2
+Flying
+Whenever this creature attacks, another target attacking creature gains flying until end of turn.
+Equip abilities you activate that target this creature cost {2} less to activate.
+
+Helium Squirter {4}{U}
+Creature — Beast Mutant 0/0
+Graft 3 (This creature enters with three +1/+1 counters on it. Whenever another creature enters, you may move a +1/+1 counter from this creature onto it.)
+{1}: Target creature with a +1/+1 counter on it gains flying until end of turn.
+
+Hell Mongrel {3}{B}
+Creature — Nightmare Dog 4/3
+Discard a card: This creature gets +1/+1 until end of turn.
+Madness {2}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Hell Swarm {B}
+Instant
+All creatures get -1/-0 until end of turn.
+
+Hell's Caretaker {3}{B}
+Creature — Horror 1/1
+{T}, Sacrifice a creature: Return target creature card from your graveyard to the battlefield. Activate only during your upkeep.
+
+Hell's Thunder {1}{R}{R}
+Creature — Elemental 4/4
+Flying, haste
+At the beginning of the end step, sacrifice this creature.
+Unearth {4}{R} ({4}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Hellfire Mongrel {2}{R}
+Creature — Elemental Dog 2/2
+At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to that player.
+
+Hellkite Igniter {5}{R}{R}
+Creature — Dragon 5/5
+Flying, haste
+{1}{R}: This creature gets +X/+0 until end of turn, where X is the number of artifacts you control.
+
+Hellkite Overlord {4}{B}{R}{R}{G}
+Creature — Dragon 8/8
+Flying, trample, haste
+{R}: This creature gets +1/+0 until end of turn.
+{B}{G}: Regenerate this creature.
+
+Hellkite Punisher {5}{R}{R}
+Creature — Dragon 6/6
+Flying
+{R}: This creature gets +1/+0 until end of turn.
+
+Hellkite Tyrant {4}{R}{R}
+Creature — Dragon 6/5
+Flying, trample
+Whenever this creature deals combat damage to a player, gain control of all artifacts that player controls.
+At the beginning of your upkeep, if you control twenty or more artifacts, you win the game.
+
+Hellkite Whelp {4}{R}
+Creature — Dragon 3/3
+Flying
+Whenever this creature attacks, it deals 1 damage to target creature defending player controls.
+
+Hellrider {2}{R}{R}
+Creature — Devil 3/3
+Haste
+Whenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.
+
+Hellspark Elemental {1}{R}
+Creature — Elemental 3/1
+Trample, haste
+At the beginning of the end step, sacrifice this creature.
+Unearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+Helm of Awakening {2}
+Artifact
+Spells cost {1} less to cast.
+
+Helm of the Gods {1}
+Artifact — Equipment
+Equipped creature gets +1/+1 for each enchantment you control.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hematite Golem {4}
+Artifact Creature — Golem 1/4
+{1}{R}: This creature gets +2/+0 until end of turn.
+
+Hematite Talisman {2}
+Artifact
+Whenever a player casts a red spell, you may pay {3}. If you do, untap target permanent.
+
+Hemlock Vial {1}{B}
+Artifact
+When this artifact enters, you draw a card and you lose 1 life.
+{B}, {T}, Sacrifice this artifact: Each equipped creature and Equipment you control gains deathtouch until end of turn.
+
+Henchfiend of Ukor {3}{R}
+Creature — Ogre 3/2
+Haste
+Echo {1}{B} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+{B/R}: This creature gets +1/+0 until end of turn.
+
+Henge Guardian {5}
+Artifact Creature — Dragon Wurm 3/4
+{2}: This creature gains trample until end of turn.
+
+Henge of Ramos
+Land
+{T}: Add {C}.
+{2}, {T}: Add one mana of any color.
+
+Hengegate Pathway
+Land
+{T}: Add {W}.
+//
+Mistgate Pathway
+Land
+{T}: Add {U}.
+
+Herald of Anguish {5}{B}{B}
+Creature — Demon 5/5
+Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
+Flying
+At the beginning of your end step, each opponent discards a card.
+{1}{B}, Sacrifice an artifact: Target creature gets -2/-2 until end of turn.
+
+Herald of Dromoka {1}{W}
+Creature — Human Warrior 2/2
+Vigilance
+Other Warrior creatures you control have vigilance.
+
+Herald of Faith {3}{W}{W}
+Creature — Angel 4/3
+Flying
+Whenever this creature attacks, you gain 2 life.
+
+Herald of Hoofbeats {3}{U}
+Creature — Human Knight 3/3
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Other Knights you control have horsemanship.
+
+Herald of Ilharg {2}{R}{G}
+Creature — Boar Beast 3/3
+Trample
+Whenever you cast a creature spell, put two +1/+1 counters on this creature. If that spell has mana value 5 or greater, this creature deals damage equal to the number of counters on it to each opponent.
+
+Herald of Kozilek {1}{U}{R}
+Creature — Eldrazi Drone 2/4
+Devoid (This card has no color.)
+Colorless spells you cast cost {1} less to cast.
+
+Herald of Secret Streams {3}{U}
+Creature — Merfolk Warrior 2/3
+Creatures you control with +1/+1 counters on them can't be blocked.
+
+Herald of Serra {2}{W}{W}
+Creature — Angel 3/4
+Flying, vigilance
+Echo {2}{W}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+
+Herald of Slaanesh {2}{R}
+Creature — Demon 2/2
+Locus of Slaanesh — Demon spells you cast cost {2} less to cast.
+Other Demons you control have haste.
+
+Herald of Torment {1}{B}{B}
+Enchantment Creature — Demon 3/3
+Bestow {3}{B}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Flying
+At the beginning of your upkeep, you lose 1 life.
+Enchanted creature gets +3/+3 and has flying.
+
+Herald of War {3}{W}{W}
+Creature — Angel 3/3
+Flying
+Whenever this creature attacks, put a +1/+1 counter on it.
+Angel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature.
+
+Herald of the Dreadhorde {3}{B}
+Creature — Zombie Warrior 3/2
+When this creature dies, amass Zombies 2. (Put two +1/+1 counters on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Herald of the Fair {2}{W}
+Creature — Human 3/2
+When this creature enters, target creature you control gets +1/+1 until end of turn.
+
+Herald of the Host {3}{W}{W}
+Creature — Angel 4/4
+Flying, vigilance
+Myriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)
+
+Herald of the Pantheon {1}{G}
+Creature — Centaur Shaman 2/2
+Enchantment spells you cast cost {1} less to cast.
+Whenever you cast an enchantment spell, you gain 1 life.
+
+Herald of the Sun {4}{W}{W}
+Creature — Angel 4/4
+Flying
+{3}{W}: Put a +1/+1 counter on another target creature with flying.
+
+Heralds of Tzeentch {4}{U}
+Creature — Demon 3/3
+Flying
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+
+Herbal Poultice {0}
+Artifact
+{3}, Sacrifice this artifact: Regenerate target creature.
+
+Herbology Instructor {1}{G}
+Creature — Treefolk Druid 1/3
+When this creature enters, you gain 3 life.
+{6}{B/P}: Transform this creature. Activate only as a sorcery. ({B/P} can be paid with either {B} or 2 life.)
+//
+Malady Invoker
+Creature — Phyrexian Treefolk 3/3
+Color indicator: {B}{G}
+When this creature transforms into Malady Invoker, target creature an opponent controls gets -0/-X until end of turn, where X is this creature's power.
+
+Herd Baloth {3}{G}{G}
+Creature — Beast 4/4
+Whenever one or more +1/+1 counters are put on this creature, you may create a 4/4 green Beast creature token.
+
+Herd Gnarr {3}{G}
+Creature — Beast 2/2
+Whenever another creature you control enters, this creature gets +2/+2 until end of turn.
+
+Herd Migration {6}{G}
+Sorcery
+Domain — Create a 3/3 green Beast creature token for each basic land type among lands you control.
+{1}{G}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle. You gain 3 life.
+
+Here Comes a New Hero! {X}{2}{U}
+Sorcery
+Target player draws X cards. Create a token that's a copy of up to one target creature with mana value X or less.
+
+Heritage Druid {G}
+Creature — Elf Druid 1/1
+Tap three untapped Elves you control: Add {G}{G}{G}.
+
+Hermes, Overseer of Elpis {3}{U}
+Legendary Creature — Elder Wizard 2/4
+Whenever you cast a noncreature spell, create a 1/1 blue Bird creature token with flying and vigilance.
+Whenever you attack with one or more Birds, scry 2.
+
+Hermetic Study {1}{U}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: This creature deals 1 damage to any target."
+
+Hermit of the Natterknolls {2}{G}
+Creature — Human Werewolf 2/3
+Whenever an opponent casts a spell during your turn, draw a card.
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Lone Wolf of the Natterknolls
+Creature — Werewolf 3/5
+Color indicator: {G}
+Whenever an opponent casts a spell during your turn, draw two cards.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Hero of Goma Fada {4}{W}
+Creature — Human Knight Ally 4/3
+Rally — Whenever this creature or another Ally you control enters, creatures you control gain indestructible until end of turn.
+
+Hero of Iroas {1}{W}
+Creature — Human Soldier 2/2
+Aura spells you cast cost {1} less to cast.
+Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.
+
+Hero of Leina Tower {G}
+Creature — Human Warrior 1/1
+Heroic — Whenever you cast a spell that targets this creature, you may pay {X}. If you do, put X +1/+1 counters on this creature.
+
+Hero of Oxid Ridge {2}{R}{R}
+Creature — Human Knight 4/2
+Haste
+Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+Whenever this creature attacks, creatures with power 1 or less can't block this turn.
+
+Hero of Precinct One {1}{W}
+Creature — Human Warrior 2/2
+Whenever you cast a multicolored spell, create a 1/1 white Human creature token.
+
+Hero of the Games {2}{R}
+Creature — Human Soldier 3/2
+Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.
+
+Hero of the Nyxborn {1}{R}{W}
+Enchantment Creature — Human Soldier 2/2
+When this creature enters, create a 1/1 white Human Soldier creature token.
+Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.
+
+Hero of the Winds {3}{W}
+Creature — Human Soldier 1/4
+Flying
+Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.
+
+Hero's Blade {2}
+Artifact — Equipment
+Equipped creature gets +3/+2.
+Whenever a legendary creature you control enters, you may attach this Equipment to it.
+Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hero's Demise {1}{B}
+Instant
+Destroy target legendary creature.
+
+Hero's Resolve {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+5.
+
+Heroes Remembered {6}{W}{W}{W}
+Sorcery
+You gain 20 life.
+Suspend 10—{W} (Rather than cast this card from your hand, you may pay {W} and exile it with ten time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+
+Heroes for Hire {3}{R}{R}
+Enchantment
+When this enchantment enters, create three Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+Sacrifice a Treasure: Exile the top card of your library. You may play it this turn.
+
+Heroes in a Half Shell {W}{U}{B}{R}{G}
+Legendary Creature — Mutant Ninja Turtle 5/5
+Vigilance, menace, trample, haste
+Whenever one or more Mutants, Ninjas, and/or Turtles you control deal combat damage to a player, put a +1/+1 counter on each of those creatures and draw a card.
+
+Heroes of the Revel {4}{R}
+Creature — Satyr Soldier 4/4
+When this creature enters, create a 1/1 red Satyr creature token with "This token can't block."
+Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.
+
+Heroes' Bane {3}{G}{G}
+Creature — Hydra 0/0
+This creature enters with four +1/+1 counters on it.
+{2}{G}{G}: Put X +1/+1 counters on this creature, where X is its power.
+
+Heroes' Reunion {G}{W}
+Instant
+Target player gains 7 life.
+
+Heroic Charge {2}{W}{W}
+Instant
+Kicker {1}{R} (You may pay an additional {1}{R} as you cast this spell.)
+Creatures you control get +2/+1 until end of turn. If this spell was kicked, those creatures also gain trample until end of turn.
+
+Heroic Teamwork {2}{W}
+Instant
+Teamwork 3 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 3 or more.)
+One or two target creatures each get +2/+1 until end of turn. If this spell was cast using teamwork, draw a card.
+
+Heron of Hope {3}{W}
+Creature — Bird 2/3
+Flying
+If you would gain life, you gain that much life plus 1 instead.
+{1}{W}: This creature gains lifelink until end of turn.
+
+Heron's Grace Champion {2}{G}{W}
+Creature — Human Knight 3/3
+Flash
+Lifelink
+When this creature enters, other Humans you control get +1/+1 and gain lifelink until end of turn.
+
+Heron-Blessed Geist {4}{W}
+Creature — Spirit 3/3
+Flying
+{3}{W}, Exile this card from your graveyard: Create two 1/1 white Spirit creature tokens with flying. Activate only if you control an enchantment and only as a sorcery.
+
+Heronblade Elite {2}{G}
+Creature — Human Warrior 1/1
+Vigilance
+Whenever another Human you control enters, put a +1/+1 counter on this creature.
+{T}: Add X mana of any one color, where X is this creature's power.
+
+Hexgold Halberd {1}{R}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+During your turn, equipped creature has first strike and trample.
+Equip {2}{R}
+
+Hexplate Golem {7}
+Artifact Creature — Golem 5/7
+
+Hexplate Wallbreaker {3}{R}{R}
+Artifact — Equipment
+For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
+Equipped creature gets +2/+2.
+Whenever equipped creature attacks, if it's the first combat phase of the turn, untap each attacking creature. After this phase, there is an additional combat phase.
+Equip {3}{R}
+
+Hibernation {2}{U}
+Instant
+Return all green permanents to their owners' hands.
+
+Hidden Blade {2}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. If that creature is an Assassin, it gains deathtouch until end of turn.
+Equipped creature gets +1/+0 and has first strike.
+Equip {2}
+
+Hidden Footblade {R}
+Artifact — Equipment
+Flash
+When this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.
+Equipped creature gets +1/+0 and has haste.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hidden Herbalists {1}{G}
+Creature — Human Druid 2/2
+Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, add {G}{G}.
+
+Hidden Horror {1}{B}{B}
+Creature — Horror 4/4
+When this creature enters, sacrifice it unless you discard a creature card.
+
+Hidden Path {2}{G}{G}{G}{G}
+Enchantment
+Green creatures have forestwalk. (They can't be blocked as long as defending player controls a Forest.)
+
+Hideous End {1}{B}{B}
+Instant
+Destroy target nonblack creature. Its controller loses 2 life.
+
+Hideous Laughter {2}{B}{B}
+Instant — Arcane
+All creatures get -2/-2 until end of turn.
+Splice onto Arcane {3}{B}{B} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
+
+Hideous Visage {2}{B}
+Sorcery
+Creatures you control gain intimidate until end of turn. (Each of those creatures can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
+Hieromancer's Cage {3}{W}
+Enchantment
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+
+Hierophant's Chalice {3}
+Artifact
+When this artifact enters, target opponent loses 1 life and you gain 1 life.
+{T}: Add {C}.
+
+High Ground {W}
+Enchantment
+Each creature you control can block an additional creature each combat.
+
+High Priest of Penance {W}{B}
+Creature — Human Cleric 1/1
+Whenever this creature is dealt damage, you may destroy target nonland permanent.
+
+High Score {2}{G}
+Enchantment
+If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.
+At the beginning of your end step, draw a card if you control a creature with the greatest power among creatures on the battlefield.
+
+High-Rise Sawjack {2}{G}
+Creature — Elf Citizen 2/3
+Reach (This creature can block creatures with flying.)
+Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.
+
+Highborn Ghoul {B}{B}
+Creature — Zombie 2/1
+Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)
+
+Highborn Vampire {3}{B}
+Creature — Vampire Warrior 4/3
+
+Highland Forest
+Snow Land — Mountain Forest
+({T}: Add {R} or {G}.)
+This land enters tapped.
+
+Highland Game {1}{G}
+Creature — Elk 2/1
+When this creature dies, you gain 2 life.
+
+Highland Giant {2}{R}{R}
+Creature — Giant 3/4
+
+Highland Lake
+Land
+This land enters tapped.
+{T}: Add {U} or {R}.
+
+Highland Weald
+Snow Land
+This land enters tapped.
+{T}: Add {R} or {G}.
+
+Highspire Artisan {2}{G}
+Creature — Elf Artificer 0/3
+Reach (This creature can block creatures with flying.)
+Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)
+
+Highspire Infusion {1}{G}
+Instant
+Target creature gets +3/+3 until end of turn. You get {E}{E} (two energy counters).
+
+Highspire Mantis {2}{R}{W}
+Creature — Insect 3/3
+Flying, trample
+
+Hightide Hermit {4}{U}
+Creature — Crab 4/4
+Defender
+When this creature enters, you get {E}{E}{E}{E} (four energy counters).
+Pay {E}{E}: This creature can attack this turn as though it didn't have defender.
+
+Highway Robber {2}{B}{B}
+Creature — Human Mercenary 2/2
+When this creature enters, target opponent loses 2 life and you gain 2 life.
+
+Higure, the Still Wind {3}{U}{U}
+Legendary Creature — Human Ninja 3/4
+Ninjutsu {2}{U}{U} ({2}{U}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever Higure deals combat damage to a player, you may search your library for a Ninja card, reveal it, put it into your hand, then shuffle.
+{2}: Target Ninja creature can't be blocked this turn.
+
+Hijack {1}{R}{R}
+Sorcery
+Gain control of target artifact or creature until end of turn. Untap it. It gains haste until end of turn.
+
+Hill Giant {3}{R}
+Creature — Giant 3/3
+
+Hill Giant Herdgorger {4}{G}{G}
+Creature — Giant 7/6
+When this creature enters, you gain 3 life.
+
+Hillcomber Giant {2}{W}{W}
+Creature — Giant Scout 3/3
+Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)
+
+Hindering Touch {3}{U}
+Instant
+Counter target spell unless its controller pays {2}.
+Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)
+
+Hinterland Hermit {1}{R}
+Creature — Human Werewolf 2/1
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Hinterland Scourge
+Creature — Werewolf 3/2
+Color indicator: {R}
+This creature must be blocked if able.
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Hinterland Logger {1}{G}
+Creature — Human Werewolf 2/1
+At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
+//
+Timber Shredder
+Creature — Werewolf 4/2
+Color indicator: {G}
+Trample
+At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
+
+Hinterland Sanctifier {W}
+Creature — Rabbit Cleric 1/2
+Whenever another creature you control enters, you gain 1 life.
+
+Hippo-Cows {4}{G}
+Creature — Hippo Ox 5/4
+Trample (This creature can deal excess combat damage to the player it's attacking.)
+
+Hired Blade {2}{B}
+Creature — Human Assassin 3/2
+Flash (You may cast this spell any time you could cast an instant.)
+
+Hired Hexblade {1}{B}
+Creature — Elf Warlock 2/2
+When this creature enters, if mana from a Treasure was spent to cast it, you draw a card and you lose 1 life.
+
+Hired Poisoner {B}
+Creature — Human Assassin 1/1
+Deathtouch
+
+Hisoka's Defiance {1}{U}
+Instant
+Counter target Spirit or Arcane spell.
+
+Historian of Zhalfir {2}{U}{U}
+Creature — Human Wizard 3/3
+Whenever this creature attacks, if you control a Teferi planeswalker, draw a card.
+
+History of Benalia {1}{W}{W}
+Enchantment — Saga
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Create a 2/2 white Knight creature token with vigilance.
+III — Knights you control get +2/+1 until end of turn.
+
+Hit-Monkey {3}{G}
+Legendary Creature — Monkey Assassin 3/3
+This spell can't be countered.
+Reach, vigilance, deathtouch, hexproof, haste
+
+Hitchclaw Recluse {2}{G}
+Creature — Spider 1/4
+Reach
+
+Hithlain Knots {1}{U}
+Instant
+Tap target creature. Scry 1.
+Draw a card.
+
+Hive Stirrings {2}{W}
+Sorcery
+Create two 1/1 colorless Sliver creature tokens.
+
+Hixus, Prison Warden {3}{W}{W}
+Legendary Creature — Human Soldier 4/4
+Flash (You may cast this spell any time you could cast an instant.)
+Whenever a creature deals combat damage to you, if Hixus entered this turn, exile that creature until Hixus leaves the battlefield. (That creature returns under its owner's control.)
+
+Hoar Shade {3}{B}
+Creature — Shade 1/2
+{B}: This creature gets +1/+1 until end of turn.
+
+Hoard Hauler {3}{R}
+Artifact — Vehicle 5/5
+Trample
+Whenever this Vehicle deals combat damage to a player, create a Treasure token for each artifact they control.
+Crew 3
+
+Hoard Robber {1}{B}
+Creature — Tiefling Rogue 1/3
+Whenever this creature deals combat damage to a player, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Hobbit's Sting {1}{W}
+Instant
+Hobbit's Sting deals X damage to target creature, where X is the number of creatures you control plus the number of Foods you control.
+
+Hobblefiend {1}{R}
+Creature — Devil 2/1
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.
+
+Hobbling Zombie {2}{B}
+Creature — Zombie 2/2
+Deathtouch
+When this creature dies, create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
+
+Hobgoblin Captain {1}{R}
+Creature — Goblin Barbarian 3/1
+Pack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, this creature gains first strike until end of turn.
+
+Hobgoblin Dragoon {2}{R/W}
+Creature — Goblin Knight 1/2
+Flying, first strike
+
+Hog-Monkey Rampage {1}{R/G}
+Instant
+Choose target creature you control and target creature an opponent controls. Put a +1/+1 counter on the creature you control if it has power 4 or greater. Then those creatures fight each other. (Each deals damage equal to its power to the other.)
+
+Hold the Gates {2}{W}
+Enchantment
+Creatures you control get +0/+1 for each Gate you control and have vigilance.
+
+Hold the Line {1}{W}{W}
+Instant
+Blocking creatures get +7/+7 until end of turn.
+
+Holdout Settlement
+Land
+{T}: Add {C}. ({C} represents colorless mana.)
+{T}, Tap an untapped creature you control: Add one mana of any color.
+
+Hollow Dogs {4}{B}
+Creature — Phyrexian Zombie Dog 3/3
+Whenever this creature attacks, it gets +2/+0 until end of turn.
+
+Hollowhead Sliver {2}{R}
+Creature — Sliver 2/2
+Sliver creatures you control have "{T}, Discard a card: Draw a card."
+
+Hollowhenge Beast {3}{G}{G}
+Creature — Beast 5/5
+
+Hollowhenge Scavenger {3}{G}{G}
+Creature — Elemental 4/5
+Morbid — When this creature enters, if a creature died this turn, you gain 5 life.
+
+Holy Armor {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +0/+2.
+{W}: Enchanted creature gets +0/+1 until end of turn.
+
+Holy Day {W}
+Instant
+Prevent all combat damage that would be dealt this turn.
+
+Holy Justiciar {3}{W}
+Creature — Human Cleric 2/1
+{2}{W}, {T}: Tap target creature. If that creature is a Zombie, exile it.
+
+Holy Light {2}{W}
+Instant
+Nonwhite creatures get -1/-1 until end of turn.
+
+Holy Mantle {2}{W}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +2/+2 and has protection from creatures.
+
+Holy Strength {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+2.
+
+Homarid Explorer {3}{U}
+Creature — Homarid Scout 3/3
+When this creature enters, target player mills four cards.
+
+Homarid Shaman {2}{U}{U}
+Creature — Homarid Shaman 2/1
+{U}: Tap target green creature.
+
+Homarid Spawning Bed {U}{U}
+Enchantment
+{1}{U}{U}, Sacrifice a blue creature: Create X 1/1 blue Camarid creature tokens, where X is the sacrificed creature's mana value.
+
+Homer, the Hermit {B}{G}{U}
+Legendary Creature — Crab Druid 0/9
+Landfall — Whenever a land you control enters, any number of target players each mill X cards, where X is twice the number of Crabs, Lobsters, Nautiluses, Starfish, and/or Trilobites you control.
+
+Homing Lightning {2}{R}{R}
+Instant
+Homing Lightning deals 4 damage to target creature and each other creature with the same name as that creature.
+
+Honden of Cleansing Fire {3}{W}
+Legendary Enchantment — Shrine
+At the beginning of your upkeep, you gain 2 life for each Shrine you control.
+
+Honden of Infinite Rage {2}{R}
+Legendary Enchantment — Shrine
+At the beginning of your upkeep, Honden of Infinite Rage deals damage to any target equal to the number of Shrines you control.
+
+Honden of Life's Web {4}{G}
+Legendary Enchantment — Shrine
+At the beginning of your upkeep, create a 1/1 colorless Spirit creature token for each Shrine you control.
+
+Honden of Night's Reach {3}{B}
+Legendary Enchantment — Shrine
+At the beginning of your upkeep, target opponent discards a card for each Shrine you control.
+
+Honden of Seeing Winds {4}{U}
+Legendary Enchantment — Shrine
+At the beginning of your upkeep, draw a card for each Shrine you control.
+
+Honed Khopesh {1}
+Artifact — Equipment
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Honey Mammoth {4}{G}{G}
+Creature — Elephant 6/6
+When this creature enters, you gain 4 life.
+
+Honeymoon Hearse {2}{R}
+Artifact — Vehicle 5/5
+Trample
+Tap two untapped creatures you control: This Vehicle becomes an artifact creature until end of turn.
+
+Honor Guard {W}
+Creature — Human Soldier 1/1
+{W}: This creature gets +0/+1 until end of turn.
+
+Honor of the Pure {1}{W}
+Enchantment
+White creatures you control get +1/+1.
+
+Honor the God-Pharaoh {2}{R}
+Sorcery
+As an additional cost to cast this spell, discard a card.
+Draw two cards. Amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+
+Honor's Reward {2}{W}
+Instant
+You gain 4 life. Bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)
+
+Honor-Worn Shaku {3}
+Artifact
+{T}: Add {C}.
+Tap an untapped legendary permanent you control: Untap this artifact.
+
+Honored Crop-Captain {R}{W}
+Creature — Human Warrior 3/2
+Whenever this creature attacks, other attacking creatures get +1/+0 until end of turn.
+
+Honored Heirloom {3}
+Artifact
+{T}: Add one mana of any color.
+{2}, {T}: Exile target card from a graveyard.
+
+Hooded Assassin {2}{B}
+Creature — Human Assassin 1/2
+When this creature enters, choose one —
+• Put a +1/+1 counter on this creature.
+• Destroy target creature that was dealt damage this turn.
+
+Hooded Brawler {2}{G}
+Creature — Snake Warrior 3/2
+You may exert this creature as it attacks. When you do, it gets +2/+2 until end of turn. (An exerted creature won't untap during your next untap step.)
+
+Hooded Kavu {2}{R}
+Creature — Kavu 2/2
+{B}: This creature gains fear until end of turn. (It can't be blocked except by artifact creatures and/or black creatures.)
+
+Hoodwink {1}{U}
+Instant
+Return target artifact, enchantment, or land to its owner's hand.
+
+Hoof Skulkin {3}
+Artifact Creature — Scarecrow 2/2
+{3}: Target green creature gets +1/+1 until end of turn.
+
+Hoofprints of the Stag {1}{W}
+Kindred Enchantment — Elemental
+Whenever you draw a card, you may put a hoofprint counter on this enchantment.
+{2}{W}, Remove four hoofprint counters from this enchantment: Create a 4/4 white Elemental creature token with flying. Activate only during your turn.
+
+Hook Swords {2}{R/W}
+Artifact — Equipment
+When this Equipment enters, create a 1/1 white Ally creature token, then attach this Equipment to it.
+During your turn, equipped creature gets +1/+1 and has first strike.
+Equip {3}
+
+Hookblade {1}{W}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +1/+0.
+During your turn, equipped creature has flying.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hookblade Veteran {U}
+Creature — Human Assassin 1/2
+During your turn, this creature has flying. (It can't be blocked except by creatures with flying or reach.)
+
+Hookhand Mariner {3}{G}
+Creature — Human Werewolf 4/4
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Riphook Raider
+Creature — Werewolf 6/4
+Color indicator: {G}
+This creature can't be blocked by creatures with power 2 or less.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Hope Charm {W}
+Instant
+Choose one —
+• Target creature gains first strike until end of turn.
+• Target player gains 2 life.
+• Destroy target Aura.
+
+Hope Tender {1}{G}
+Creature — Human Druid 2/2
+{1}, {T}: Untap target land.
+{1}, {T}, Exert this creature: Untap two target lands. (An exerted creature won't untap during your next untap step.)
+
+Hope and Glory {1}{W}
+Instant
+Untap two target creatures. Each of them gets +1/+1 until end of turn.
+
+Hopeful Eidolon {W}
+Enchantment Creature — Spirit 1/1
+Bestow {3}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+Enchanted creature gets +1/+1 and has lifelink.
+
+Hopping Automaton {3}
+Artifact Creature — Construct 2/2
+{0}: This creature gets -1/-1 and gains flying until end of turn.
+
+Horizon Chimera {2}{G}{U}
+Creature — Chimera 3/2
+Flash
+Flying, trample
+Whenever you draw a card, you gain 1 life.
+
+Horizon Drake {1}{U}{U}
+Creature — Drake 3/1
+Flying, protection from lands
+
+Horizon Scholar {5}{U}
+Creature — Sphinx 4/4
+Flying
+When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Horizon Seed {4}{W}
+Creature — Spirit 2/1
+Whenever you cast a Spirit or Arcane spell, regenerate target creature.
+
+Horizon Seeker {2}{G}
+Creature — Human Warrior 3/2
+Boast — {1}{G}: Search your library for a basic land card, reveal it, put it into your hand, then shuffle. (Activate only if this creature attacked this turn and only once each turn.)
+
+Horizon Spellbomb {1}
+Artifact
+{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+When this artifact is put into a graveyard from the battlefield, you may pay {G}. If you do, draw a card.
+
+Horizon of Progress
+Land
+{T}, Pay 1 life: Add one mana of any type that a land you control could produce.
+{3}, {T}: You may put a land card from your hand onto the battlefield tapped.
+{1}, {T}, Sacrifice this land: Draw a card.
+
+Hormagaunt Horde {X}{G}
+Creature — Tyranid 1/1
+Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)
+Endless Swarm — Whenever a land you control enters, you may pay {2}{G}. If you do, return this card from your graveyard to your hand.
+
+Horn of Gondor {3}
+Legendary Artifact
+When Horn of Gondor enters, create a 1/1 white Human Soldier creature token.
+{3}, {T}: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control.
+
+Horn of Ramos {3}
+Artifact
+{T}: Add {G}.
+Sacrifice this artifact: Add {G}.
+
+Horn of Valhalla {1}{W}
+Artifact — Equipment
+Equipped creature gets +1/+1 for each creature you control.
+Equip {3}
+//
+Ysgard's Call {X}{W}{W}
+Sorcery — Adventure
+Create X 1/1 white Soldier creature tokens. (Then exile this card. You may cast the artifact later from exile.)
+
+Horn of the Mark {2}
+Legendary Artifact
+Whenever two or more creatures you control attack a player, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Hornbash Mentor {2}{G}
+Creature — Human Warrior 3/3
+When this creature enters, put a trample counter on target non-Human creature you control.
+{2}{G}, {T}: Put a +1/+1 counter on each creature you control with trample.
+
+Horncaller's Chant {7}{G}
+Sorcery
+Create a 4/4 green Rhino creature token with trample, then populate. (Create a token that's a copy of a creature token you control.)
+
+Horned Cheetah {2}{G}{W}
+Creature — Cat 2/2
+Whenever this creature deals damage, you gain that much life.
+
+Horned Helm {2}
+Artifact — Equipment
+Equipped creature gets +1/+1 and has trample.
+{G}{G}: Attach this Equipment to target creature you control.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Horned Kavu {R}{G}
+Creature — Kavu 3/4
+When this creature enters, return a red or green creature you control to its owner's hand.
+
+Horned Stoneseeker {1}{R}
+Creature — Lizard 2/2
+Menace
+When this creature enters, create a tapped Powerstone token. (It's an artifact with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
+When this creature leaves the battlefield, sacrifice a Powerstone.
+
+Horned Troll {2}{G}
+Creature — Troll 2/2
+{G}: Regenerate this creature.
+
+Horned Turtle {2}{U}
+Creature — Turtle 1/4
+
+Hornet Cobra {1}{G}{G}
+Creature — Snake 2/1
+First strike
+
+Hornet Harasser {2}{B}{B}
+Creature — Goblin Shaman 2/2
+When this creature dies, target creature gets -2/-2 until end of turn.
+
+Hornet Nest {2}{G}
+Creature — Insect 0/2
+Defender (This creature can't attack.)
+Whenever this creature is dealt damage, create that many 1/1 green Insect creature tokens with flying and deathtouch. (Any amount of damage a creature with deathtouch deals to a creature is enough to destroy it.)
+
+Hornet Queen {4}{G}{G}{G}
+Creature — Insect 2/2
+Flying, deathtouch
+When this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch.
+
+Hornet Sting {G}
+Instant
+Hornet Sting deals 1 damage to any target.
+
+Hornswoggle {2}{U}
+Instant
+Counter target creature spell. You create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Horobi, Death's Wail {2}{B}{B}
+Legendary Creature — Spirit 4/4
+Flying
+Whenever a creature becomes the target of a spell or ability, destroy that creature.
+
+Horribly Awry {1}{U}
+Instant
+Devoid (This card has no color.)
+Counter target creature spell with mana value 4 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+Horrifying Revelation {B}
+Sorcery
+Target player discards a card, then mills a card.
+
+Horror of Horrors {3}{B}{B}
+Enchantment
+Sacrifice a Swamp: Regenerate target black creature. (The next time that creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Horror of the Broken Lands {4}{B}
+Creature — Horror 4/4
+Whenever you cycle or discard another card, this creature gets +2/+1 until end of turn.
+Cycling {B} ({B}, Discard this card: Draw a card.)
+
+Horror of the Dim {4}{B}
+Creature — Horror 3/4
+{U}: This creature gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+
+Horses of the Bruinen {3}{U}{U}
+Sorcery
+Return up to two target creatures to their owners' hands. Scry 1. The Ring tempts you.
+
+Horseshoe Crab {2}{U}
+Creature — Crab 1/3
+{U}: Untap this creature.
+
+Hostage Taker {2}{U}{B}
+Creature — Human Pirate 2/3
+When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
+
+Hostile Desert
+Land — Desert
+{T}: Add {C}.
+{2}, Exile a land card from your graveyard: This land becomes a 3/4 Elemental creature until end of turn. It's still a land.
+
+Hostile Minotaur {3}{R}
+Creature — Minotaur 3/3
+Haste (This creature can attack and {T} as soon as it comes under your control.)
+
+Hostile Realm {2}{R}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: Target creature can't block this turn."
+
+Hostile Takeover {2}{U}{B}{R}
+Sorcery
+Up to one target creature has base power and toughness 1/1 until end of turn. Up to one other target creature has base power and toughness 4/4 until end of turn. Then Hostile Takeover deals 3 damage to each creature.
+
+Hot Soup {1}
+Artifact — Equipment
+Equipped creature can't be blocked.
+Whenever equipped creature is dealt damage, destroy it.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Hound Tamer {2}{G}
+Creature — Human Werewolf 3/3
+Trample
+{3}{G}: Put a +1/+1 counter on target creature.
+Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
+//
+Untamed Pup
+Creature — Werewolf 4/4
+Color indicator: {G}
+Trample
+Other Wolves and Werewolves you control have trample.
+{3}{G}: Put a +1/+1 counter on target creature.
+Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
+
+Hound of the Farbogs {4}{B}
+Creature — Zombie Dog 5/3
+Delirium — This creature has menace as long as there are four or more card types among cards in your graveyard. (A creature with menace can't be blocked except by two or more creatures.)
+
+Hour of Devastation {3}{R}{R}
+Sorcery
+All creatures lose indestructible until end of turn. Hour of Devastation deals 5 damage to each creature and each non-Bolas planeswalker.
+
+Hour of Promise {4}{G}
+Sorcery
+Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 black Zombie creature tokens.
+
+Hour of Reckoning {4}{W}{W}{W}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Destroy all nontoken creatures.
+
+Hour of Revelation {3}{W}{W}{W}
+Sorcery
+This spell costs {3} less to cast if there are ten or more nonland permanents on the battlefield.
+Destroy all nonland permanents.
+
+House Guildmage {U}{B}
+Creature — Human Wizard 2/2
+{1}{U}, {T}: Target creature doesn't untap during its controller's next untap step.
+{2}{B}, {T}: Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Hover Barrier {2}{U}
+Creature — Illusion Wall 0/6
+Defender, flying
+
+Hoverguard Observer {2}{U}{U}
+Creature — Drone 3/3
+Flying
+This creature can block only creatures with flying.
+
+Hoverguard Sweepers {6}{U}{U}
+Creature — Drone 5/6
+Flying
+When this creature enters, you may return up to two target creatures to their owners' hands.
+
+Hovermyr {2}
+Artifact Creature — Myr 1/2
+Flying, vigilance
+
+Howl from Beyond {X}{B}
+Instant
+Target creature gets +X/+0 until end of turn.
+
+Howl of the Night Pack {6}{G}
+Sorcery
+Create a 2/2 green Wolf creature token for each Forest you control.
+
+Howling Banshee {2}{B}{B}
+Creature — Spirit 3/3
+Flying
+When this creature enters, each player loses 3 life.
+
+Howling Fury {2}{B}
+Sorcery
+Target creature gets +4/+0 until end of turn.
+
+Howling Gale {1}{G}
+Instant
+Howling Gale deals 1 damage to each creature with flying and each player.
+Flashback {1}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Howling Golem {3}
+Artifact Creature — Golem 2/3
+Whenever this creature attacks or blocks, each player draws a card.
+
+Howling Mine {2}
+Artifact
+At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.
+
+Howling Moon {2}{G}
+Enchantment
+At the beginning of combat on your turn, target Wolf or Werewolf you control gets +2/+2 until end of turn.
+Whenever an opponent casts their second spell each turn, create a 2/2 green Wolf creature token.
+
+Howling Wolf {2}{G}{G}
+Creature — Wolf 2/2
+When this creature enters, you may search your library for up to three cards named Howling Wolf, reveal them, put them into your hand, then shuffle.
+
+Howlpack Wolf {2}{R}
+Creature — Wolf 3/3
+This creature can't block unless you control another Wolf or Werewolf.
+
+Hua Tuo, Honored Physician {1}{G}{G}
+Legendary Creature — Human 1/2
+{T}: Put target creature card from your graveyard on top of your library. Activate only during your turn, before attackers are declared.
+
+Huang Zhong, Shu General {2}{W}{W}
+Legendary Creature — Human Soldier 2/3
+Huang Zhong can't be blocked by more than one creature.
+
+Huatli's Raptor {G}{W}
+Creature — Dinosaur 2/3
+Vigilance
+When this creature enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
+
+Huatli's Snubhorn {1}{W}
+Creature — Dinosaur 2/2
+Vigilance (Attacking doesn't cause this creature to tap.)
+
+Huatli's Spurring {R}
+Instant
+Target creature gets +2/+0 until end of turn. If you control a Huatli planeswalker, that creature gets +4/+0 until end of turn instead.
+
+Huatli, Dinosaur Knight {4}{R}{W}
+Legendary Planeswalker — Huatli 4
+[+2]: Put two +1/+1 counters on up to one target Dinosaur you control.
+[−3]: Target Dinosaur you control deals damage equal to its power to target creature you don't control.
+[−7]: Dinosaurs you control get +4/+4 until end of turn.
+
+Huatli, Radiant Champion {2}{G}{W}
+Legendary Planeswalker — Huatli 3
+[+1]: Put a loyalty counter on Huatli for each creature you control.
+[−1]: Target creature gets +X/+X until end of turn, where X is the number of creatures you control.
+[−8]: You get an emblem with "Whenever a creature you control enters, you may draw a card."
+
+Huatli, the Sun's Heart {2}{G/W}
+Legendary Planeswalker — Huatli 7
+Each creature you control assigns combat damage equal to its toughness rather than its power.
+[−3]: You gain life equal to the greatest toughness among creatures you control.
+
+Hulk, Always Angry {5}{R}{R}
+Legendary Creature — Gamma Berserker Hero 9/9
+Trample
+When Hulk enters, destroy all artifacts.
+Hulk attacks each combat if able.
+
+Hulk, Bruce Banner {3}{R}{R}
+Legendary Creature — Gamma Berserker Hero 7/4
+Trample (This creature can deal excess combat damage to the player he's attacking.)
+
+Hulk, Brutal Brawler {2}{G}{G}
+Legendary Creature — Gamma Berserker Hero 4/4
+Hulk attacks each combat if able.
+Whenever Hulk attacks, put a +1/+1 counter on each other creature you control.
+
+Hulk, Strongest There Is {2}{G}{G}
+Legendary Creature — Gamma Berserker Hero 3/3
+Trample
+Hulk enters with a +1/+1 counter on him.
+At the beginning of your upkeep, double the number of +1/+1 counters on each Gamma creature you control.
+
+Hulking Bugbear {1}{R}{R}
+Creature — Goblin 3/3
+Haste
+
+Hulking Cyclops {3}{R}{R}
+Creature — Cyclops 5/5
+This creature can't block.
+
+Hulking Devil {3}{R}
+Creature — Devil 5/2
+
+Hulking Goblin {1}{R}
+Creature — Goblin 2/2
+This creature can't block.
+
+Hulking Ogre {2}{R}
+Creature — Ogre 3/3
+This creature can't block.
+
+Hulkling, Young Avenger {2}{R}{R}
+Legendary Creature — Kree Skrull Hero 4/4
+Flying
+Whenever you cast a noncreature spell, Hulkling becomes a copy of up to one other target creature until end of turn, except his name is Hulkling, Young Avenger, he's 4/4, and he has flying and this ability.
+
+Hullbreaker Horror {5}{U}{U}
+Creature — Kraken Horror 7/8
+Flash
+This spell can't be countered.
+Whenever you cast a spell, choose up to one —
+• Return target spell you don't control to its owner's hand.
+• Return target nonland permanent to its owner's hand.
+
+Human Frailty {B}
+Instant
+Destroy target Human creature.
+
+Humble Budoka {1}{G}
+Creature — Human Monk 2/2
+Shroud (This creature can't be the target of spells or abilities.)
+
+Humble Naturalist {1}{G}
+Creature — Human Druid 1/3
+{T}: Add one mana of any color. Spend this mana only to cast a creature spell.
+
+Humble the Brute {4}{W}
+Instant
+Destroy target creature with power 4 or greater.
+Investigate.(Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Humbler of Mortals {4}{G}{G}
+Enchantment Creature — Elemental 5/5
+Constellation — Whenever this creature or another enchantment you control enters, creatures you control gain trample until end of turn.
+
+Humongulus {4}{U}
+Creature — Homunculus 2/5
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+
+Hundroog {6}{G}
+Creature — Beast 4/7
+Cycling {3} ({3}, Discard this card: Draw a card.)
+
+Hunger of the Howlpack {G}
+Instant
+Put a +1/+1 counter on target creature.
+Morbid — Put three +1/+1 counters on that creature instead if a creature died this turn.
+
+Hunger of the Nim {1}{B}
+Sorcery
+Target creature gets +1/+0 until end of turn for each artifact you control.
+
+Hungering Hydra {X}{G}
+Creature — Hydra 0/0
+This creature enters with X +1/+1 counters on it.
+This creature can't be blocked by more than one creature.
+Whenever this creature is dealt damage, put that many +1/+1 counters on it. (It must survive the damage to get the counters.)
+
+Hungry Flames {2}{R}
+Instant
+Hungry Flames deals 3 damage to target creature and 2 damage to target player or planeswalker.
+
+Hungry Lynx {1}{G}
+Creature — Cat 2/2
+Cats you control have protection from Rats. (They can't be blocked, targeted, or dealt damage by Rats.)
+At the beginning of your end step, target opponent creates a 1/1 black Rat creature token with deathtouch.
+Whenever a Rat dies, put a +1/+1 counter on each Cat you control.
+
+Hungry Megasloth {2}{G}
+Creature — Sloth Beast 3/3
+Reach (This creature can block creatures with flying.)
+{2}, {T}: Put a +1/+1 counter on this creature.
+
+Hungry Mist {2}{G}{G}
+Creature — Elemental 6/2
+At the beginning of your upkeep, sacrifice this creature unless you pay {G}{G}.
+
+Hungry Ridgewolf {1}{R}
+Creature — Wolf 2/2
+As long as you control another Wolf or Werewolf, this creature gets +1/+0 and has trample.
+
+Hungry Spriggan {2}{G}
+Creature — Goblin Warrior 1/1
+Trample
+Whenever this creature attacks, it gets +3/+3 until end of turn.
+
+Hungry for More {B}{R}
+Sorcery
+Create a 3/1 black and red Vampire creature token with trample, lifelink, and haste. Sacrifice it at the beginning of the next end step.
+Flashback {1}{B}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Hunt the Hunter {G}
+Sorcery
+Target green creature you control gets +2/+2 until end of turn. It fights target green creature an opponent controls.
+
+Hunt the Weak {3}{G}
+Sorcery
+Put a +1/+1 counter on target creature you control. Then that creature fights target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Hunted Dragon {3}{R}{R}
+Creature — Dragon 6/6
+Flying, haste
+When this creature enters, target opponent creates three 2/2 white Knight creature tokens with first strike.
+
+Hunted Lammasu {2}{W}{W}
+Creature — Lammasu 5/5
+Flying
+When this creature enters, target opponent creates a 4/4 black Horror creature token.
+
+Hunted Nightmare {1}{B}{B}
+Creature — Nightmare 4/5
+Menace
+When this creature enters, target opponent puts a deathtouch counter on a creature they control.
+
+Hunted Phantasm {1}{U}{U}
+Creature — Spirit 4/6
+This creature can't be blocked.
+When this creature enters, target opponent creates five 1/1 red Goblin creature tokens.
+
+Hunted Troll {2}{G}{G}
+Creature — Troll Warrior 8/4
+When this creature enters, target opponent creates four 1/1 blue Faerie creature tokens with flying.
+{G}: Regenerate this creature.
+
+Hunted Witness {W}
+Creature — Human 1/1
+When this creature dies, create a 1/1 white Soldier creature token with lifelink.
+
+Hunter of Eyeblights {3}{B}{B}
+Creature — Elf Assassin 3/3
+When this creature enters, put a +1/+1 counter on target creature you don't control.
+{2}{B}, {T}: Destroy target creature with a counter on it.
+
+Hunter's Bow {1}{G}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control. That creature deals damage equal to its power to up to one target creature you don't control.
+Equipped creature has reach and ward {2}.
+Equip {1}
+
+Hunter's Edge {3}{G}
+Sorcery
+Put a +1/+1 counter on target creature you control. Then that creature deals damage equal to its power to target creature you don't control.
+
+Hunter's Mark {3}{G}
+Instant
+This spell costs {3} less to cast if it targets a blue permanent you don't control.
+This spell can't be countered.
+Target creature you control gets +1/+1 until end of turn. Then it deals damage equal to its power to target creature or planeswalker you don't control.
+
+Hunter's Prowess {4}{G}
+Sorcery
+Until end of turn, target creature gets +3/+3 and gains trample and "Whenever this creature deals combat damage to a player, draw that many cards."
+
+Hunting Cheetah {2}{G}
+Creature — Cat 2/3
+Whenever this creature deals damage to an opponent, you may search your library for a Forest card, reveal that card, put it into your hand, then shuffle.
+
+Hunting Drake {4}{U}
+Creature — Drake 2/2
+Flying
+When this creature enters, put target red or green creature on top of its owner's library.
+
+Hunting Grounds {G}{W}
+Enchantment
+Threshold — As long as there are seven or more cards in your graveyard, this enchantment has "Whenever an opponent casts a spell, you may put a creature card from your hand onto the battlefield."
+
+Hunting Moa {2}{G}
+Creature — Bird Beast 3/2
+Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters or dies, put a +1/+1 counter on target creature.
+
+Hunting Pack {5}{G}{G}
+Instant
+Create a 4/4 green Beast creature token.
+Storm (When you cast this spell, copy it for each spell cast before it this turn.)
+
+Hunting Triad {3}{G}
+Kindred Sorcery — Elf
+Create three 1/1 green Elf Warrior creature tokens.
+Reinforce 3—{3}{G} ({3}{G}, Discard this card: Put three +1/+1 counters on target creature.)
+
+Hurler Cyclops {3}{R}{R}
+Creature — Cyclops 5/4
+{1}, Sacrifice another creature: This creature deals 1 damage to any target.
+
+Hurloon Battle Hymn {2}{R}
+Instant
+Kicker {W} (You may pay an additional {W} as you cast this spell.)
+Hurloon Battle Hymn deals 4 damage to target creature or planeswalker. If this spell was kicked, you gain 4 life.
+
+Hurloon Minotaur {1}{R}{R}
+Creature — Minotaur 2/3
+
+Hurloon Shaman {1}{R}{R}
+Creature — Minotaur Shaman 2/3
+When this creature dies, each player sacrifices a land of their choice.
+
+Hurly-Burly {1}{R}
+Sorcery
+Choose one —
+• Hurly-Burly deals 1 damage to each creature without flying.
+• Hurly-Burly deals 1 damage to each creature with flying.
+
+Hurricane {X}{G}
+Sorcery
+Hurricane deals X damage to each creature with flying and each player.
+
+Hush {3}{G}
+Sorcery
+Destroy all enchantments.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Hussar Patrol {2}{W}{U}
+Creature — Human Knight 2/4
+Flash (You may cast this spell any time you could cast an instant.)
+Vigilance
+
+Hyalopterous Lemure {4}{B}
+Creature — Spirit 4/3
+{0}: This creature gets -1/-0 and gains flying until end of turn.
+
+Hydra Broodmaster {4}{G}{G}
+Creature — Hydra 7/7
+{X}{X}{G}: Monstrosity X. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
+When this creature becomes monstrous, create X X/X green Hydra creature tokens.
+
+Hydra's Growth {2}{G}
+Enchantment — Aura
+Enchant creature
+When this Aura enters, put a +1/+1 counter on enchanted creature.
+At the beginning of your upkeep, double the number of +1/+1 counters on enchanted creature.
+
+Hydroform {G}{U}
+Instant
+Target land becomes a 3/3 Elemental creature with flying until end of turn. It's still a land.
+
+Hydrolash {2}{U}
+Instant
+Attacking creatures get -2/-0 until end of turn.
+Draw a card.
+
+Hydromorph Guardian {2}{U}
+Creature — Elemental 2/2
+{U}, Sacrifice this creature: Counter target spell that targets a creature you control.
+
+Hydromorph Gull {3}{U}{U}
+Creature — Elemental Bird 3/3
+Flying
+{U}, Sacrifice this creature: Counter target spell that targets a creature you control.
+
+Hydrosurge {U}
+Instant
+Target creature gets -5/-0 until end of turn.
+
+Hyena Pack {2}{R}{R}
+Creature — Hyena 3/4
+
+Hyena Umbra {W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has first strike.
+Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
+
+Hymn of Rebirth {3}{G}{W}
+Sorcery
+Put target creature card from a graveyard onto the battlefield under your control.
+
+Hypergenesis
+Sorcery
+Color indicator: {G}
+Suspend 3—{1}{G}{G}
+Starting with you, each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield. Repeat this process until no one puts a card onto the battlefield.
+
+Hyperion Blacksmith {1}{R}{R}
+Creature — Human Artificer 2/2
+{T}: You may tap or untap target artifact an opponent controls.
+
+Hyperion's Atomic Vision {1}{W}
+Instant
+As an additional cost to cast this spell, you may behold a Hero. (You may choose a Hero you control or reveal a Hero card from your hand.)
+Destroy target tapped creature. If a Hero was beheld, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
+
+Hypersonic Dragon {3}{U}{R}
+Creature — Dragon 4/4
+Flying, haste
+You may cast sorcery spells as though they had flash. (You may cast them any time you could cast an instant.)
+
+Hypervolt Grasp {2}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "{T}: This creature deals 1 damage to any target."
+{1}{U}: Return this Aura to its owner's hand.
+
+Hypnotic Cloud {1}{B}
+Sorcery
+Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Target player discards a card. If this spell was kicked, that player discards three cards instead.
+
+Hypnotic Grifter {U}
+Creature — Human Rogue 1/2
+{3}: This creature connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+Hypnotic Siren {U}
+Enchantment Creature — Siren 1/1
+Bestow {5}{U}{U} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Flying
+You control enchanted creature.
+Enchanted creature gets +1/+1 and has flying.
+
+Hypnotic Specter {1}{B}{B}
+Creature — Specter 2/2
+Flying
+Whenever this creature deals damage to an opponent, that player discards a card at random.
+
+Hyrax Tower Scout {2}{G}
+Creature — Human Scout 3/3
+When this creature enters, untap target creature.
+
+Hysterical Blindness {2}{U}
+Instant
+Creatures your opponents control get -4/-0 until end of turn.
+
+Hystrodon {4}{G}
+Creature — Beast 3/4
+Trample
+Whenever this creature deals combat damage to a player, you may draw a card.
+Morph {1}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+
+Hythonia the Cruel {4}{B}{B}
+Legendary Creature — Gorgon 4/6
+Deathtouch
+{6}{B}{B}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
+When Hythonia becomes monstrous, destroy all non-Gorgon creatures.

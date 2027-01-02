@@ -448,8 +448,8 @@ defmodule Doppelgang.OracleTest do
 
   describe "what it can't read is an error naming the text" do
     test "an unknown sentence" do
-      assert error("Yosei {G}\nInstant\nTarget player skips their next untap step.") ==
-               "target player skips their next untap step"
+      assert error("Yosei {G}\nInstant\nTarget player skips their next lunch.") ==
+               "target player skips their next lunch"
     end
 
     test "an unknown keyword" do
@@ -461,9 +461,9 @@ defmodule Doppelgang.OracleTest do
       assert error("Liliana {1}{B}{B}\nLegendary Conspiracy") == "card type conspiracy"
 
       assert error("Rat Colony {1}{B}\nCreature — Rat Snorkwump 2/1") == "subtype snorkwump"
-      # A subtype with rules the engine doesn't have yet (702.124i: Backgrounds).
-      assert error("Wizard Home {U}\nEnchantment — Background") == "subtype background"
-      assert error("Icehide Troll {2}{S}{G}\nSnow Creature — Troll 2/3") == "mana symbol S"
+      # A subtype with rules the engine doesn't have (717: Attractions).
+      assert error("Bumper Cars\nArtifact — Attraction") == "subtype attraction"
+      assert error("Icehide Troll {2}{L}{G}\nSnow Creature — Troll 2/3") == "mana symbol L"
     end
 
     test "an optional effect it can't read" do
@@ -485,7 +485,7 @@ defmodule Doppelgang.OracleTest do
 
       Yosei {G}
       Instant
-      Target player skips their next untap step.
+      Target player skips their next lunch.
       """)
 
       error = assert_raise ArgumentError, fn -> Oracle.read!(path) end

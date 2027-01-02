@@ -114,6 +114,17 @@ defmodule Doppelgang.Target do
     p != game.active and count.(p) > count.(game.active)
   end
 
+  # Filters on a number of it.
+  @sizes [
+    :max_power,
+    :min_power,
+    :max_toughness,
+    :min_toughness,
+    :max_mana_value,
+    :min_mana_value,
+    :mana_value
+  ]
+
   @doc """
   What `caster` could choose for `requirement`. `casting` is the id of the
   spell or ability on the stack the target is for, if it's there yet: 115.5,
@@ -206,6 +217,7 @@ defmodule Doppelgang.Target do
           # 113.3b-c.
           :triggered -> not Map.has_key?(o.ability, :costs)
           :activated -> Map.has_key?(o.ability, :costs)
+          other -> stack_filters?(game, o, [other], caster)
         end),
         do: {:spell, o.id}
   end
@@ -215,6 +227,13 @@ defmodule Doppelgang.Target do
     do: candidates(game, {:spell, []}, caster, casting, card)
 
   def candidates(game, {:spell, filters}, caster, casting, _card) do
+    # "Counter target spell with the chosen name."
+    filters =
+      Enum.map(
+        filters,
+        &if(&1 == :chosen, do: chosen_filter(game, source(game, casting)), else: &1)
+      )
+
     for spell <- game.stack,
         spell.id != casting,
         spell.ability == nil,
@@ -228,7 +247,7 @@ defmodule Doppelgang.Target do
   def candidates(game, {:card_in_your_graveyard, types}, caster, casting, card),
     do: candidates(game, {:card_in_your_graveyard, types, []}, caster, casting, card)
 
-  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, casting, _card) do
+  def candidates(game, {:card_in_your_graveyard, types, filters}, caster, casting, card) do
     filters = resolved_filters(game, filters, source(game, casting), caster)
 
     # "The top creature card of your graveyard": the first of those that fit.
@@ -240,7 +259,8 @@ defmodule Doppelgang.Target do
           Enum.all?(filters, &card_holds?(game, o, &1)),
           do: {:card, o.id}
 
-    if top == [], do: cards, else: Enum.take(cards, 1)
+    cards = if top == [], do: cards, else: Enum.take(cards, 1)
+    if untargetable?(game, caster, casting, card), do: [], else: cards
   end
 
   # 607.2a: the cards the source exiled that are still in exile.
@@ -253,8 +273,20 @@ defmodule Doppelgang.Target do
           {:owner, :you} ->
             p == caster
 
+          {:owner, :opponent} ->
+            p != caster
+
+          :adventure ->
+            card_holds?(o.card, :adventure) and o.seers == nil
+
+          {:ids, ids} ->
+            o.id in ids
+
           {:counter, kind} ->
             Map.get(o.counters, kind, 0) > 0
+
+          :face_up ->
+            o.seers == nil
 
           # 702.185: "exiled card with warp".
           :warp ->
@@ -274,13 +306,17 @@ defmodule Doppelgang.Target do
         do: {:card, o.id}
   end
 
+  def candidates(game, {:card_in_your_hand, types}, caster, _casting, _card),
+    do: for(o <- State.hand(game, caster), card_type?(o.card, types), do: {:card, o.id})
+
   def candidates(game, {:card_in_a_graveyard, types}, caster, casting, card),
     do: candidates(game, {:card_in_a_graveyard, types, []}, caster, casting, card)
 
-  def candidates(game, {:card_in_a_graveyard, types, filters}, caster, casting, _card) do
+  def candidates(game, {:card_in_a_graveyard, types, filters}, caster, casting, card) do
     filters = resolved_filters(game, filters, source(game, casting), caster)
 
     for p <- game.order,
+        not untargetable?(game, caster, casting, card),
         {:owner, :opponent} not in filters or p != caster,
         o <- game.players[p].graveyard,
         card_type?(o.card, types),
@@ -396,7 +432,7 @@ defmodule Doppelgang.Target do
   defp spell_holds?(spell, :x_in_cost, _caster, _game), do: :X in spell.card.mana_cost
 
   defp spell_holds?(spell, :kicked, _caster, _game),
-    do: spell.kicked and spell.card.additional_kicks != :teamwork
+    do: spell.kicked and spell.card.additional_kicks not in [:teamwork, {:way, 0}]
 
   defp spell_holds?(spell, :not_from_hand, _caster, _game),
     do: spell.copy or spell.cast_from not in [nil, :hand]
@@ -435,11 +471,34 @@ defmodule Doppelgang.Target do
     end
   end
 
+  # "With mana value less than or equal to the number of cards in its controller's graveyard".
+  defp spell_holds?(spell, :within_controllers_graveyard, caster, %{} = game),
+    do: spell_holds?(spell, {:max_mana_value, yard(game, spell.controller)}, caster, game)
+
+  defp spell_holds?(_spell, :within_controllers_graveyard, _caster, nil), do: true
+
+  defp spell_holds?(spell, {:any_number, n}, caster, game) do
+    Enum.any?([{:mana_value, n}, {:power, n}, {:toughness, n}], fn
+      {:mana_value, _} = value -> spell_holds?(spell, value, caster, game)
+      {:power, n} -> spell.card.power == n
+      {:toughness, n} -> spell.card.toughness == n
+    end)
+  end
+
   # 108.3: "a spell you don't own".
   defp spell_holds?(spell, {:owner, :opponent}, caster, _game), do: spell.owner != caster
   defp spell_holds?(spell, {:owner, :you}, caster, _game), do: spell.owner == caster
 
   defp spell_holds?(spell, filter, _caster, _game), do: card_holds?(spell.card, filter)
+
+  # "Cards in graveyards can't be the targets of spells or abilities." (What's chosen without being
+  # targeted is asked for with no spell or ability, or with its source alone.)
+  defp untargetable?(game, caster, casting, card),
+    do:
+      (is_integer(casting) or card != nil) and
+        State.player_has?(game, caster, :graveyards_untargetable)
+
+  defp yard(game, p), do: length(game.players[p].graveyard)
 
   @doc """
   Whether `object` is a permanent `caster` could target with this
@@ -527,6 +586,7 @@ defmodule Doppelgang.Target do
   defp protected?(game, o, card, caster, spell?),
     do:
       Characteristics.protected_from?(game, o, card) or
+        not_targeted_by?(game, o, card, caster, spell?) or
         (spell? and Characteristics.has?(game, o, {:protection, :spells})) or
         (not spell? and o.controller != caster and
            Characteristics.has?(game, o, {:hexproof_from, :abilities})) or
@@ -537,6 +597,28 @@ defmodule Doppelgang.Target do
                Characteristics.has?(game, o, {:protection, :opponents}))) or
            (o.chosen_type == {:player, caster} and
               Characteristics.has?(game, o, {:protection, :chosen_player})))
+
+  # "Can't be the target of black spells or abilities from black sources."
+  defp not_targeted_by?(game, o, card, caster, spell?) do
+    Enum.any?(Characteristics.keywords(game, o), fn
+      {:not_targeted_by, %{spells: spells, abilities: abilities, theirs: theirs}} ->
+        kinds = if spell?, do: spells, else: abilities
+
+        theirs?(theirs, o, caster) and
+          (kinds == :any or
+             (is_list(kinds) and
+                Enum.any?(kinds, &Characteristics.has_quality?(game, card, &1))))
+
+      _ ->
+        false
+    end)
+  end
+
+  # Whose spells and abilities: anyone's (false), or those of the opponents of a player, who's the
+  # object's own controller unless another permanent says it (`{:not, player}`).
+  defp theirs?(false, _o, _caster), do: true
+  defp theirs?(true, o, caster), do: o.controller != caster
+  defp theirs?({:not, player}, _o, caster), do: player != caster
 
   # Whether what's choosing targets is a spell: an object on the stack that isn't an ability, or a
   # card that's yet to be put there (nil).
@@ -583,6 +665,16 @@ defmodule Doppelgang.Target do
     end)
   end
 
+  # "With power less than or equal to the number of Islands you control".
+  defp amount(game, amount, source, caster) do
+    source =
+      source &&
+        (State.permanent(game, source) || get_in(game.last_known, [source, :object]) ||
+           Enum.find(game.stack, &(&1.id == source)))
+
+    Doppelgang.Resolution.amount_for(game, caster, source, amount)
+  end
+
   # "With mana value less than or equal to ~'s power": the source's power now, or as it last
   # existed on the battlefield (608.2h).
   defp resolved_filters(game, filters, source, caster) do
@@ -627,6 +719,19 @@ defmodule Doppelgang.Target do
       # "The amount of life you gained this turn."
       {:max_mana_value, :life_gained} ->
         {:max_mana_value, State.life_gained(game, caster)}
+
+      # "The number of permanent cards in your graveyard."
+      {:max_mana_value, {:amount, {:graveyard_matching, kinds}}} ->
+        there =
+          Enum.count(game.players[caster].graveyard, fn o ->
+            Enum.all?(kinds, &card_holds?(o.card, &1))
+          end)
+
+        {:max_mana_value, there}
+
+      # Any other amount.
+      {kind, {:amount, amount}} when kind in @sizes ->
+        {kind, amount(game, amount, source, caster)}
 
       {:mana_value, {:source_counters, kind}} ->
         {:mana_value, source_counters(game, source, kind)}
@@ -759,6 +864,16 @@ defmodule Doppelgang.Target do
 
   defp related?(_game, :different, first, other), do: first != other
 
+  # "Another target creature with the same controller".
+  defp related?(game, :same_controller, {:permanent, a}, {:permanent, b}),
+    do: a != b and permanent_of(game, a).controller == permanent_of(game, b).controller
+
+  # 202.3: "with equal or lesser mana value".
+  defp related?(game, :no_greater_mana_value, {:permanent, a}, {:permanent, b}) do
+    [a, b] = for id <- [a, b], do: Enum.find(game.battlefield, &(&1.id == id))
+    a != nil and b != nil and mana_value(game, b) <= mana_value(game, a)
+  end
+
   defp related?(_game, _relation, _first, _other), do: false
 
   defp permanent_of(game, id), do: Enum.find(game.battlefield, &(&1.id == id))
@@ -807,6 +922,9 @@ defmodule Doppelgang.Target do
   def card_holds?(card, {:colours, colours}), do: Enum.any?(Card.colours(card), &(&1 in colours))
   def card_holds?(card, {:not_colour, colour}), do: colour not in Card.colours(card)
   def card_holds?(card, :colourless), do: Card.colours(card) == []
+  # 113.3b.
+  def card_holds?(card, :has_activated_abilities), do: Card.abilities(card) != []
+  def card_holds?(card, :coloured), do: Card.colours(card) != []
   def card_holds?(card, :multicoloured), do: length(Card.colours(card)) > 1
   def card_holds?(card, :monocoloured), do: length(Card.colours(card)) == 1
   def card_holds?(card, {:supertype, supertype}), do: supertype in card.supertypes
@@ -842,6 +960,8 @@ defmodule Doppelgang.Target do
   # "That was put there this turn": it's a new object in the zone (400.7), made this turn.
   def card_holds?(_card, :put_there_this_turn), do: true
   def card_holds?(_card, {:put_there_this_turn, _from}), do: true
+  # (By the object, below.)
+  def card_holds?(_card, {:ids, _ids}), do: true
 
   def card_holds?(card, {:not_subtype, subtype}), do: subtype not in card.subtypes
   def card_holds?(card, {:not_type, type}), do: type not in card.types
@@ -871,8 +991,11 @@ defmodule Doppelgang.Target do
   # Of two cards with different names, the first may have any.
   def card_holds?(card, {:not_named, names}), do: card.name not in names
   # "Another": the source is on the battlefield, so never the card in a graveyard.
+  # 708.4: cast face down.
+  def card_holds?(card, :face_down), do: card.face_down
   def card_holds?(_card, :another), do: true
 
+  defp card_holds?(_game, object, {:ids, ids}) when is_list(ids), do: object.id in ids
   defp card_holds?(game, object, :put_there_this_turn), do: object.moved == game.turn
 
   defp card_holds?(game, object, {:put_there_this_turn, from}),
@@ -1044,7 +1167,7 @@ defmodule Doppelgang.Target do
   # number of targets: every target has the one requirement. 702.33d: a kicked spell's are the
   # ones it says instead, if it does.
   def requirement(%{ability: nil, card: card} = spell, index) do
-    case Card.targets(card, spell.kicked or spell.gifted) do
+    case Card.targets(card, spell.kicked or spell.gifted or spell.bargained) do
       [{kind, r}] when kind in [:x_times, :any_number_of] ->
         r
 
@@ -1076,7 +1199,7 @@ defmodule Doppelgang.Target do
   def divided_from(%{ability: %{targets: targets}}), do: divided_index(targets)
 
   def divided_from(%{card: card} = spell),
-    do: divided_index(Card.targets(card, spell.kicked or spell.gifted))
+    do: divided_index(Card.targets(card, spell.kicked or spell.gifted or spell.bargained))
 
   defp divided_index(targets),
     do: Enum.find_index(targets, &(divided(&1) != nil)) || 0
@@ -1109,7 +1232,15 @@ defmodule Doppelgang.Target do
   def with_x(requirement, _n), do: requirement
 
   defp filter_with_x({kind, :x}, n)
-       when kind in [:mana_value, :max_mana_value, :min_mana_value, :max_toughness] or
+       when kind in [
+              :mana_value,
+              :max_mana_value,
+              :min_mana_value,
+              :max_toughness,
+              :min_toughness,
+              :max_power,
+              :min_power
+            ] or
               kind == :total_mana_value,
        do: {kind, n}
 
@@ -1120,6 +1251,18 @@ defmodule Doppelgang.Target do
   defp filter_with_x(filter, _n), do: filter
 
   # "Creatures and nonbasic lands": the filters of one of the kinds hold.
+  defp holds?(game, o, {kind, {:amount, amount}}, caster, source) when kind in @sizes,
+    do: holds?(game, o, {kind, amount(game, amount, source, caster)}, caster, source)
+
+  # (Those `resolved_filters/4` knows.)
+  defp holds?(game, o, {:max_mana_value, amount}, caster, source)
+       when amount == :life_gained or (is_tuple(amount) and elem(amount, 0) == :count) do
+    [{:max_mana_value, n}] =
+      resolved_filters(game, [{:max_mana_value, amount}], source, caster)
+
+    mana_value(game, o) <= n
+  end
+
   defp holds?(game, o, {:any_of, groups}, caster, source),
     do:
       Enum.any?(groups, fn filters -> Enum.all?(filters, &holds?(game, o, &1, caster, source)) end)
@@ -1196,13 +1339,19 @@ defmodule Doppelgang.Target do
     do: Characteristics.creature?(game, o) and Characteristics.power(game, o) >= n
 
   defp holds?(game, o, {:power_than_source, than}, _caster, source) do
-    case source && State.permanent(game, source) do
+    # 113.7a: as it last was, once it's gone ("Sacrifice ~: Creatures with lesser power ...").
+    own =
+      case source && State.permanent(game, source) do
+        nil -> with({n, _} <- get_in(game.last_known, [source, :power_toughness]), do: n)
+        source -> Characteristics.power(game, source)
+      end
+
+    case own do
       nil ->
         false
 
-      source ->
+      own ->
         power = Characteristics.power(game, o)
-        own = Characteristics.power(game, source)
 
         Characteristics.creature?(game, o) and
           if(than == :less, do: power < own, else: power > own)
@@ -1275,6 +1424,22 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :colourless, _caster, _source),
     do: Characteristics.colours(game, o) == []
 
+  defp holds?(game, o, :has_activated_abilities, _caster, _source),
+    do: Characteristics.abilities(game, o) != []
+
+  # 201.2: named unlike what was sacrificed for the cost being paid.
+  defp holds?(game, o, :unlike_sacrificed, _caster, _source) do
+    case Map.get(game, :pending) do
+      {:casting, _, id, _, _} ->
+        game.events
+        |> Enum.take_while(&(not match?({:activate, _, _, ^id}, &1)))
+        |> Enum.all?(&(not match?({:sacrifice, _, name, _} when name == o.card.name, &1)))
+
+      _ ->
+        true
+    end
+  end
+
   defp holds?(game, o, :coloured, _caster, _source),
     do: Characteristics.colours(game, o) != []
 
@@ -1303,6 +1468,9 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, {:without, keyword}, _caster, _source),
     do: not Characteristics.has?(game, o, keyword)
 
+  defp holds?(game, o, {:with, :toxic}, _caster, _source),
+    do: Enum.any?(Characteristics.keywords(game, o), &match?({:toxic, _}, &1))
+
   defp holds?(game, o, {:with, keyword}, _caster, _source),
     do: Characteristics.has?(game, o, keyword)
 
@@ -1313,6 +1481,38 @@ defmodule Doppelgang.Target do
   # 709.5: a Room with a door still locked.
   defp holds?(_game, o, :locked_door, _caster, _source), do: Card.locked_doors(o.card) != []
   defp holds?(_game, o, :face_down, _caster, _source), do: o.card.face_down
+  # (A face-down one has no abilities, 708.2a.)
+  defp holds?(_game, o, :with_morph, _caster, _source),
+    do: not o.card.face_down and (o.card.morph not in [nil, []] or o.card.morph_cost != nil)
+
+  defp holds?(game, o, :within_controllers_graveyard, _caster, _source),
+    do: mana_value(game, o) <= yard(game, o.controller)
+
+  # 303.4: enchanted, with an Aura attached to it; `{:enchanted_by, :you}`, one of theirs.
+  defp holds?(game, o, :enchanted, _caster, _source),
+    do: Enum.any?(game.battlefield, &(&1.attached_to == o.id and :aura in &1.card.subtypes))
+
+  defp holds?(game, o, {:enchanted_by, :you}, caster, _source) do
+    Enum.any?(
+      game.battlefield,
+      &(&1.attached_to == o.id and &1.controller == caster and :aura in &1.card.subtypes)
+    )
+  end
+
+  # "That doesn't have the same name as a token you control" (201.2).
+  defp holds?(game, o, {:unlike, requirement}, caster, _source) do
+    not Enum.any?(
+      game.battlefield,
+      &(&1.id != o.id and &1.card.name == o.card.name and not &1.card.face_down and
+          matches?(game, &1, requirement, caster, nil))
+    )
+  end
+
+  defp holds?(_game, o, :suspected, _caster, _source), do: o.suspected
+
+  # Face up, with disguise.
+  defp holds?(_game, o, :disguised, _caster, _source),
+    do: o.card.disguise and not o.card.face_down
 
   # "Other than enchanted creature": not what the source is attached to.
   defp holds?(game, o, :not_host, _caster, source),
@@ -1328,8 +1528,28 @@ defmodule Doppelgang.Target do
   defp holds?(game, o, :blocking_or_blocked, _caster, _source),
     do: Enum.any?(game.blocks, fn {blocker, attacker} -> o.id in [blocker, attacker] end)
 
+  # (The other way round: the one the source is attached to.)
+  defp holds?(game, o, :host_of_source, _caster, source) do
+    aura = source && Enum.find(game.battlefield, &(&1.id == source))
+    aura != nil and aura.attached_to == o.id
+  end
+
   defp holds?(_game, o, :attached_to_source, _caster, source),
     do: source != nil and o.attached_to == source
+
+  # 509.1h: an attacker something was declared to block.
+  defp holds?(game, o, :blocked, _caster, _source),
+    do: Enum.any?(game.blocks, fn {_, attacker} -> attacker == o.id end)
+
+  # "Blocking ~", "blocked by ~", or either.
+  defp holds?(game, o, {:combat_with, how, who}, _caster, source) do
+    id = with({:permanent, id} <- who, do: id, else: (_ -> source))
+
+    Enum.any?(game.blocks, fn {blocker, attacker} ->
+      (how != :blocked_by and {blocker, attacker} == {o.id, id}) or
+        (how != :blocking and {blocker, attacker} == {id, o.id})
+    end)
+  end
 
   # Counters of that kind the player put on it this turn (122.6a).
   defp holds?(game, o, {:counters_put_this_turn, kind}, caster, _source) do
@@ -1435,6 +1655,21 @@ defmodule Doppelgang.Target do
 
   defp holds?(_game, _o, {:attached_to, _}, _caster, _source), do: false
 
+  # 113.1: no rules text, printed or gained, or what it had taken away.
+  defp holds?(game, o, :no_abilities, _caster, _source) do
+    (card_holds?(o.card, :no_abilities) or Characteristics.abilities_lost?(game, o)) and
+      Characteristics.keywords(game, o) == [] and Characteristics.abilities(game, o) == [] and
+      Characteristics.triggers(game, o) == []
+  end
+
+  # "Attached to a creature you control".
+  defp holds?(game, o, {:host_is, requirement}, caster, source) do
+    case is_integer(o.attached_to) && Enum.find(game.battlefield, &(&1.id == o.attached_to)) do
+      %{} = host -> matches?(game, host, requirement, caster, source)
+      _ -> false
+    end
+  end
+
   defp holds?(game, o, {:min_toughness, n}, _caster, _source),
     do: Characteristics.creature?(game, o) and Characteristics.toughness(game, o) >= n
 
@@ -1457,6 +1692,20 @@ defmodule Doppelgang.Target do
   # 702.122c: tapped this turn for the crew cost of the source.
   defp holds?(game, o, :crewed_source, _caster, source),
     do: {:crewed, o.id, source} in Doppelgang.State.this_turn(game)
+
+  # 509.1h: it blocks the source, the source blocks it, or either.
+  defp holds?(game, o, {:against_source, how}, _caster, source) do
+    Enum.any?(game.blocks, fn {blocker, attacker} ->
+      (how in [:blocks, :either] and blocker == o.id and attacker == source) or
+        (how in [:blocked, :either] and attacker == o.id and blocker == source)
+    end)
+  end
+
+  # 509.1h: once blockers are declared.
+  defp holds?(game, o, :unblocked, _caster, _source) do
+    o.id in game.attackers and not Enum.any?(game.blocks, fn {_, a} -> a == o.id end) and
+      game.step in [:declare_blockers, :first_strike_damage, :combat_damage, :end_of_combat]
+  end
 
   defp holds?(game, o, :blocking, _caster, _source),
     do: Enum.any?(game.blocks, fn {b, _} -> b == o.id end)
@@ -1499,7 +1748,18 @@ defmodule Doppelgang.Target do
     written != nil and Characteristics.name(game, o) == written.card.name
   end
 
+  defp holds?(game, o, {:not_named, :self}, caster, source),
+    do: not holds?(game, o, {:named, :self}, caster, source)
+
   defp holds?(_game, o, {:controller, :opponent}, caster, _source), do: o.controller != caster
+
+  # 303.4: of the player the source is attached to, or was last.
+  defp holds?(game, o, {:controller, :enchanted_player}, _caster, source) do
+    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
+      %{attached_to: {:player, p}} -> o.controller == p
+      _ -> false
+    end
+  end
 
   # 108.3: "permanents you don't own".
   defp holds?(_game, o, {:owner, :opponent}, caster, _source), do: o.owner != caster
@@ -1511,8 +1771,19 @@ defmodule Doppelgang.Target do
 
   # "Of the chosen type": the creature type its source chose as it entered (614.12).
   defp holds?(game, o, :chosen_type, _caster, source) do
+    case State.permanent(game, source) || get_in(game.last_known, [source, :object]) do
+      %{chosen_type: type} when type != nil ->
+        Enum.any?(List.wrap(type), &(&1 in Characteristics.subtypes(game, o)))
+
+      _ ->
+        false
+    end
+  end
+
+  # "Permanents of the chosen color": the one its source chose.
+  defp holds?(game, o, :chosen_colour, _caster, source) do
     case Enum.find(game.battlefield, &(&1.id == source)) do
-      %{chosen_type: type} when type != nil -> type in Characteristics.subtypes(game, o)
+      %{colour: colour} when colour != nil -> colour in Card.colours(o.card)
       _ -> false
     end
   end

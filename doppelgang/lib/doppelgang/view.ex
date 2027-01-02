@@ -45,20 +45,39 @@ defmodule Doppelgang.View do
     end)
   end
 
+  # What was chosen in secret.
+  defp secrets(objects, p) do
+    Enum.map(objects, fn
+      %{secret: true, controller: q} = o when q != p ->
+        %{o | chosen_type: nil}
+
+      o ->
+        o
+    end)
+  end
+
   # 401.5: "Play with the top card of your library revealed"; "You may look at the top card of
   # your library any time".
   defp known_top(s, p, me) do
     revealed =
-      Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)) or
+      top_revealed?(s, p) or
         Enum.any?(Characteristics.saying(s, :looks_at_top), &(&1.controller == p)) or
         Doppelgang.Casting.plays_top(s, p) != nil
 
     if revealed, do: max(me.known_top, 1), else: me.known_top
   end
 
+  # (`:everyone`: "players play with the top card of their libraries revealed".)
+  defp top_revealed?(s, p),
+    do:
+      Enum.any?(
+        Characteristics.saying(s, :top_revealed),
+        &(&1.controller == p or &1.card.top_revealed == :everyone)
+      )
+
   # 401.5: what every player sees of `p`'s library.
   defp revealed_top(s, p) do
-    if Enum.any?(Characteristics.saying(s, :top_revealed), &(&1.controller == p)),
+    if top_revealed?(s, p),
       do: Enum.take(State.player(s, p).library, 1),
       else: []
   end
@@ -93,7 +112,7 @@ defmodule Doppelgang.View do
       library_top: Enum.take(me.library, known_top(s, p, me)),
       mana: me.mana,
       lands_played: me.lands_played,
-      battlefield: seen(s, p),
+      battlefield: s |> seen(p) |> secrets(p),
       phased_out: s.phased_out,
       layered: s.layered,
       abilities_taken: s.abilities_taken,
@@ -113,6 +132,8 @@ defmodule Doppelgang.View do
       impossible: s.impossible,
       controlled: s.controlled,
       extra_upkeeps: s.extra_upkeeps,
+      later_upkeeps: s.later_upkeeps,
+      upkeeps_after: s.upkeeps_after,
       extra_beginnings: s.extra_beginnings,
       after_beginning: s.after_beginning,
       extra_turns: s.extra_turns,
@@ -153,6 +174,7 @@ defmodule Doppelgang.View do
              experience: player.experience,
              has: player.has,
              poison: player.poison,
+             rad: player.rad,
              speed: player.speed,
              dungeon: player.dungeon,
              dungeons_completed: player.dungeons_completed,

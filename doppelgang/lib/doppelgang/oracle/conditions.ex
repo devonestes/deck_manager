@@ -58,6 +58,9 @@ defmodule Doppelgang.Oracle.Conditions do
     "untapped" => :untapped,
     "saddled" => :saddled,
     "solved" => :solved,
+    "suspected" => :suspected,
+    "renowned" => :renowned,
+    "monstrous" => :monstrous,
     "attacking" => :attacking,
     "modified" => :modified,
     "prepared" => :prepared
@@ -67,6 +70,9 @@ defmodule Doppelgang.Oracle.Conditions do
     "offspring" => :offspring,
     "squad" => :squad,
     "sneak" => :sneak,
+    "surge" => :surge,
+    "prowl" => :prowl,
+    "freerunning" => :freerunning,
     "mayhem" => :mayhem
   }
 
@@ -75,6 +81,26 @@ defmodule Doppelgang.Oracle.Conditions do
   # Conditions said in one way only, as tokens.
   @fixed [
            {"you're the monarch", :monarch},
+           # 603.4: of a creature as it enters, or of those that did.
+           {"it wasn't cast or no mana was spent to cast it",
+            {:any_of, [{:not, :cast}, :nothing_spent_on]}},
+           {"none of them were cast or no mana was spent to cast them", :subjects_unpaid},
+           {"~'s power is exactly 20",
+            {:source_is, {:fits, [{:min_power, 20}, {:max_power, 20}]}}},
+           # "~ or another artifact", ~ being one.
+           {"~ or another artifact entered the battlefield under your control this turn",
+            {:happened,
+             [{:enters, {:permanent, [{:types, [:artifact]}, {:controller, :you}]}, %{}}], 1}},
+           {"a player has one or fewer cards in hand",
+            {:any_of, [{:hand_between, 0, 1}, {:opponent_hand_at_most, 1}]}},
+           {"red sources you controlled dealt 4 or more noncombat damage this turn",
+            {:sources_dealt_at_least, :R, 4}},
+           # 506.1.
+           {"it's your combat phase", {:all_of, [:in_combat, :your_turn]}},
+           {"~ is saddled", {:source_is, :saddled}},
+           {"an opponent searched their library this turn",
+            {:happened, [{:search, :opponent, %{}}], 1}},
+           {"~ doesn't have a flying counter on it", {:not, {:counters_at_least, :flying, 1}}},
            {"a land card was milled this way", {:milled_any, :land}},
            {"a creature card was milled this way", {:milled_any, :creature}},
            {"you have the initiative", :initiative},
@@ -83,8 +109,19 @@ defmodule Doppelgang.Oracle.Conditions do
            {"it wasn't the first land you played this turn",
             {:happened,
              [{:play_land, {:permanent, [{:types, [:land]}, {:controller, :you}]}, %{}}], 2}},
+           {"you have a full party", :full_party},
+           {"there is no monarch", {:monarch_is, :nobody}},
+           {"an opponent is the monarch", {:monarch_is, :opponent}},
+           {"defending player is the monarch", {:monarch_is, :opponent}},
+           # 903: nobody here has a commander.
+           {"you control your commander", {:control, {:permanent, [:commander]}}},
+           {"it's neither day nor night", {:day_night, nil}},
+           {"it's night", {:day_night, :night}},
+           {"it's day", {:day_night, :day}},
            {"you win the flip", {:flip, :won}},
            {"you lose the flip", {:flip, :lost}},
+           # 701.30d.
+           {"you win", {:clash, :won}},
            # 702.138: cast for its escape cost.
            {"it escaped", {:paid, :escape}},
            {"you have the city's blessing", :blessing},
@@ -188,6 +225,8 @@ defmodule Doppelgang.Oracle.Conditions do
            {"you cast it", :cast},
            # 601.2a, 603.6a: of what the ability triggered on.
            {"they entered or were cast from a graveyard", :subject_from_graveyard},
+           {"one or more of them entered from exile or was cast from exile",
+            {:subjects_from, :exile}},
            {"no mana was spent to cast it", :nothing_spent_on},
            {"{C} was spent to cast it", {:colour_spent_on, :C}},
            {"{C} wasn't spent to cast it", {:not, {:colour_spent_on, :C}}},
@@ -212,7 +251,72 @@ defmodule Doppelgang.Oracle.Conditions do
   @spec read(String.t() | [Lexer.token()]) :: {:ok, term()} | :error
   def read(text) when is_binary(text), do: read(Lexer.lex(text))
 
-  def read(tokens) do
+  # "You don't control another Dinosaur".
+  def read([{:word, "you"}, {:word, "don't"}, {:word, "control"}, {:word, "another"} | rest]) do
+    with {:ok, condition} <-
+           read([{:word, "you"}, {:word, "control"}, {:word, "another"} | rest]),
+         do: {:ok, {:not, condition}}
+  end
+
+  # 110.4a: "there are four or more permanent types among cards in your graveyard".
+  def read([
+        {:word, "there"},
+        {:word, "are"},
+        {:number, n},
+        {:word, "or"},
+        {:word, "more"},
+        {:noun, :permanent} | rest
+      ]) do
+    if rest == Lexer.lex("types among cards in your graveyard"),
+      do: {:ok, {:graveyard_permanent_types_at_least, n}},
+      else:
+        read_other([
+          {:word, "there"},
+          {:word, "are"},
+          {:number, n},
+          {:word, "or"},
+          {:word, "more"},
+          {:noun, :permanent} | rest
+        ])
+  end
+
+  # "The number of other Caves you control plus the number of Cave cards in your graveyard is three
+  # or greater".
+  def read([
+        {:word, "the"},
+        {:word, "number"},
+        {:word, "of"},
+        {:word, "other"},
+        {:plural, {:subtype, s}} | rest
+      ]) do
+    with [
+           {:word, "you"},
+           {:word, "control"},
+           {:word, "plus"},
+           {:word, "the"},
+           {:word, "number"},
+           {:word, "of"},
+           {:subtype, ^s} | rest
+         ] <- rest,
+         [
+           {:plural, {:noun, :card}},
+           {:word, "in"},
+           {:word, "your"},
+           {:word, "graveyard"},
+           {:word, "is"},
+           {:number, n},
+           {:word, "or"},
+           {:word, "greater"}
+         ] <- rest do
+      {:ok, {:others_and_in_graveyard, s, n}}
+    else
+      _ -> :error
+    end
+  end
+
+  def read(tokens), do: read_other(tokens)
+
+  defp read_other(tokens) do
     # 500.7: "... and haven't begun an extra turn this game".
     begun = Lexer.lex("and haven't begun an extra turn this game")
 
@@ -411,6 +515,7 @@ defmodule Doppelgang.Oracle.Conditions do
         [{:word, "a"}, {:noun, :token} | rest] -> {:token, rest}
         [{:word, "on"}, {:word, "the"}, {:word, "battlefield"} | rest] -> {:on_battlefield, rest}
         [{:word, "equipped"} | rest] -> {{:fits, [:equipped]}, rest}
+        [{:word, "suspected"} | rest] -> {:suspected, rest}
         _ -> {nil, tokens}
       end
 
@@ -1093,6 +1198,64 @@ defmodule Doppelgang.Oracle.Conditions do
   defp clause_of([{:word, "it's"}, {:word, state} | rest]) when is_map_key(@states, state),
     do: {:ok, {:source_is, @states[state]}, rest}
 
+  # "Three or more sources you controlled dealt damage this turn."
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :source}},
+         {:word, "you"},
+         {:word, "controlled"},
+         {:word, "dealt"},
+         {:word, "damage"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:sources_dealt_at_least, n}, rest}
+
+  # "Three or more creature cards were put into graveyards from anywhere this turn."
+  defp clause_of([
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:type, type},
+         {:plural, {:noun, :card}},
+         {:word, "were"},
+         {:word, "put"},
+         {:word, "into"},
+         {:word, "graveyards"},
+         {:word, "from"},
+         {:word, "anywhere"},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do: {:ok, {:happened, [{:to_graveyard, {:cards, [type]}, %{whose: :any}}], n}, rest}
+
+  # "You've cast four or more instant and/or sorcery spells this turn."
+  defp clause_of([
+         {:word, "you've"},
+         {:word, "cast"},
+         {:number, n},
+         {:word, "or"},
+         {:word, "more"},
+         {:type, a},
+         {:word, "or"},
+         {:type, b},
+         {:plural, {:noun, :spell}},
+         {:word, "this"},
+         {:word, "turn"} | rest
+       ])
+       when is_integer(n),
+       do:
+         {:ok, {:happened, [{:cast, {:spell, [{:types, [a, b]}, {:controller, :you}]}, %{}}], n},
+          rest}
+
+  # "~ attacked this combat."
+  defp clause_of([:self, {:word, "attacked"}, {:word, "this"}, {:word, "combat"} | rest]),
+    do: {:ok, {:source_is, :attacked}, rest}
+
   # 702.171b: "whenever this creature attacks while saddled": the source is.
   defp clause_of([{:word, "saddled"} | rest]), do: {:ok, {:source_is, :saddled}, rest}
 
@@ -1609,8 +1772,16 @@ defmodule Doppelgang.Oracle.Conditions do
   end
 
   defp clause_of([{:word, "an"}, {:noun, :opponent}, {:word, "controls"} | rest]) do
-    with {:ok, [requirement], rest} <- some(rest),
-         do: {:ok, {:opponent_controls, requirement}, rest}
+    case some(rest) do
+      {:ok, [requirement], rest} ->
+        {:ok, {:opponent_controls, requirement}, rest}
+
+      {:ok, [_, _ | _] = requirements, rest} ->
+        {:ok, {:any_of, Enum.map(requirements, &{:opponent_controls, &1})}, rest}
+
+      other ->
+        other
+    end
   end
 
   # 207.2c delirium: card types (205.2a) among the cards in your graveyard.

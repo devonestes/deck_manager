@@ -64,7 +64,7 @@ defmodule Doppelgang.Combat do
               o = State.permanent(s, id),
               must_attack?(s, o) or has?(s, o, :attacks_that_player),
               # 508.1d: nobody has to pay to attack.
-              attack_cost(s, s.active) == 0,
+              attack_cost(s, s.active) + own_cost(s, o, :attacks_for) == 0,
               do: id
 
         %{s | pending: {:declare_attackers, s.active, required}}
@@ -148,15 +148,17 @@ defmodule Doppelgang.Combat do
           not enough_attackers?(s, State.permanent(s, w), declared),
           do: w
 
-    # 508.1h: only as many attack the player as can be paid for.
-    each = attack_cost(s, p)
-    at_player = Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+    # 508.1h: only as many attack as can be paid for.
+    costs = {attack_cost(s, p), attack_cost(s, p, :walkers)}
+    spent = attacks_cost(s, declared, costs)
 
-    at_player? = fn id ->
-      each == 0 or
+    payable? = fn id, walker ->
+      cost = attacker_cost(s, id, walker, costs)
+
+      cost == 0 or
         s
         |> tapped_to_attack(declared ++ [id])
-        |> Doppelgang.Mana.affordable?(p, [each * (at_player + 1)])
+        |> Doppelgang.Mana.affordable?(p, [spent + cost])
     end
 
     # 506.5, 508.1c: one that can't attack alone is declared after another.
@@ -168,8 +170,8 @@ defmodule Doppelgang.Combat do
         id not in declared,
         not alone?.(id),
         option <-
-          if(at_player?.(id), do: [{:attack, id}], else: []) ++
-            for(w <- walkers, do: {:attack, id, w}),
+          if(payable?.(id, nil), do: [{:attack, id}], else: []) ++
+            for(w <- walkers, payable?.(id, w), do: {:attack, id, w}),
         do: option
       ) ++
         for(
@@ -178,6 +180,7 @@ defmodule Doppelgang.Combat do
           not is_map_key(s.attack_targets, id),
           o = State.permanent(s, id),
           must_attack?(s, o) and not has?(s, o, :attacks_that_player),
+          payable?.(id, w),
           do: {:attack, id, w}
         ) ++ [:done]
 
@@ -194,9 +197,15 @@ defmodule Doppelgang.Combat do
     }
 
   def decision(%State{pending: {:declare_blockers, p, blocks}} = s) do
+    # 509.1c: only as many block as can be paid for, and nobody has to pay to block.
+    each = block_cost(s, p)
+    more = if each == 0, do: :any, else: more_blockers(s, p, each, blocks)
+
     # 509.1b: one that can't block alone is declared after another.
     free =
       for o <- State.creatures(s, p),
+          more == :any or more > 0 or Enum.any?(blocks, &(elem(&1, 0) == o.id)),
+          block_payable?(s, p, each, o, blocks),
           not o.tapped,
           blocks_left?(s, o, blocks),
           blocks != [] or not has?(s, o, :cant_block_alone),
@@ -206,7 +215,13 @@ defmodule Doppelgang.Combat do
 
     options =
       case {half_blocked_menace(s, attackers, blocks),
-            provoked(s, free, attackers, blocks) ++ must_block(s, free, attackers, blocks)} do
+            if(each == 0,
+              do:
+                provoked(s, free, attackers, blocks) ++
+                  blocks_if_able(s, free, attackers, blocks) ++
+                  must_block(s, free, attackers, blocks),
+              else: []
+            )} do
         # 509.1b: a menace attacker with one blocker needs another before blocks are done.
         {%{} = attacker, _} ->
           for b <- free,
@@ -225,6 +240,8 @@ defmodule Doppelgang.Combat do
                 {b.id, a.id} not in blocks,
                 can_block?(s, b, a),
                 menace_satisfiable?(s, a, blocks, free),
+                more == :any or min_blockers(s, a) in [1 | Enum.to_list(1..more//1)] or
+                  Enum.any?(blocks, &(elem(&1, 1) == a.id)),
                 not enough_blockers?(s, a, blocks),
                 do: {:block, b.id, a.id}
 
@@ -280,10 +297,12 @@ defmodule Doppelgang.Combat do
     do: %{s | pending: {:declare_blockers, p, blocks ++ [{blocker, attacker}]}}
 
   # 509.2: once blocks are declared the active player gets priority.
+  # (509.1d: once what blocking costs is paid.)
   def apply(%State{pending: {:declare_blockers, p, blocks}} = s, :done) do
-    %{s | pending: nil, blocks: blocks}
-    |> State.event({:block, p, blocks})
-    |> Turn.give_priority(s.active)
+    case blocks_cost(s, block_cost(s, p), blocks) do
+      0 -> blocks_paid(s, p, blocks)
+      n -> Doppelgang.Casting.start_block_cost(s, p, n, blocks)
+    end
   end
 
   def apply(
@@ -307,7 +326,7 @@ defmodule Doppelgang.Combat do
   # 508.1f: attacking creatures tap, unless they have vigilance (702.20b). 508.1h-j: then what
   # attacking costs is paid. 508.2: then the active player gets priority.
   defp declared(s, p, declared, exerted) do
-    n = attack_cost(s, p) * Enum.count(declared, &(not is_map_key(s.attack_targets, &1)))
+    n = attacks_cost(s, declared, {attack_cost(s, p), attack_cost(s, p, :walkers)})
     s = tapped_to_attack(s, declared)
 
     if n == 0,
@@ -323,22 +342,111 @@ defmodule Doppelgang.Combat do
 
   # "Creatures can't attack you unless their controller pays {1} for each of those creatures"
   # (`player_has: {:attack_costs, n}`), of `p`'s opponent's permanents.
-  defp attack_cost(s, p) do
+  #
+  # Those that say "attack you or planeswalkers you control" (`{:attack_costs, n, :walkers}`) cost as much
+  # for one that attacks a planeswalker, and "planeswalkers you control" (`:only_walkers`) only that.
+  defp attack_cost(s, p, attacked \\ :player) do
     Enum.sum(
       for o <- Characteristics.saying(s, :player_has),
           o.controller != p,
           said <- o.card.player_has,
-          n = attack_costs(s, o, said),
+          n = attack_costs(s, o, said, attacked),
           do: n
-    ) + Enum.sum(for %{attack_costs: n, player: q} <- s.effects, q != p, do: n)
+    ) +
+      Enum.sum(
+        for %{attack_costs: n, player: q} = effect <- s.effects,
+            q != p,
+            attacked == :player or Map.get(effect, :walkers, false),
+            do: n
+      )
   end
 
-  defp attack_costs(_s, _o, {:attack_costs, n}), do: n
+  defp attack_costs(_s, _o, {:attack_costs, n}, :player), do: n
 
-  defp attack_costs(s, o, {:if, condition, {:attack_costs, n}}),
-    do: if(Doppelgang.Condition.holds?(s, condition, o.controller, o), do: n)
+  defp attack_costs(s, o, {:attack_costs, n, of}, attacked) do
+    if of == :walkers or (of == :player and attacked == :player) or
+         (of == :only_walkers and attacked == :walkers),
+       do: Doppelgang.Tally.count(s, o, n)
+  end
 
-  defp attack_costs(_s, _o, _said), do: nil
+  defp attack_costs(s, o, {:if, condition, costs}, attacked)
+       when elem(costs, 0) == :attack_costs,
+       do:
+         if(Doppelgang.Condition.holds?(s, condition, o.controller, o),
+           do: attack_costs(s, o, costs, attacked)
+         )
+
+  defp attack_costs(_s, _o, _said, _attacked), do: nil
+
+  # What all of `declared` attacking costs, with what each of them does at a player and at a planeswalker.
+  defp attacks_cost(s, declared, costs),
+    do: Enum.sum(for id <- declared, do: attacker_cost(s, id, s.attack_targets[id], costs))
+
+  defp attacker_cost(s, id, walker, {at_player, at_walker}) do
+    # (A battle is no planeswalker.)
+    walker = walker && State.permanent(s, walker)
+
+    cost =
+      cond do
+        walker == nil -> at_player
+        :planeswalker in walker.card.types -> at_walker
+        true -> 0
+      end
+
+    cost + own_cost(s, State.permanent(s, id), :attacks_for)
+  end
+
+  # "Enchanted creature can't attack or block unless its controller pays {3}": `{:attacks_for, 3}`,
+  # `{:blocks_for, 3}`.
+  defp own_cost(_s, nil, _kind), do: 0
+
+  defp own_cost(s, o, kind),
+    do: Enum.sum(for {^kind, n} <- Characteristics.keywords(s, o), do: n)
+
+  @doc "The blocks declared, once what they cost is paid."
+  def blocks_paid(s, p, blocks) do
+    %{s | pending: nil, blocks: blocks}
+    |> State.event({:block, p, blocks})
+    |> Turn.give_priority(s.active)
+  end
+
+  defp blockers(blocks), do: blocks |> Enum.uniq_by(&elem(&1, 0)) |> length()
+
+  # "As long as ~ is attacking, creatures can't block unless their controller pays {1} for each of
+  # those creatures": whoever controls the permanent that says so.
+  defp block_cost(s, p) do
+    Enum.sum(
+      for o <- Characteristics.saying(s, :player_has),
+          o.controller != p,
+          {:if, condition, {:block_costs, n}} <- o.card.player_has,
+          Doppelgang.Condition.holds?(s, condition, o.controller, o),
+          do: n
+    )
+  end
+
+  defp blocks_cost(s, each, blocks) do
+    Enum.sum(
+      for id <- blocks |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+          do: each + own_cost(s, State.permanent(s, id), :blocks_for)
+    )
+  end
+
+  # Whether what blocking costs this creature itself can be paid with the rest.
+  defp block_payable?(s, p, each, o, blocks) do
+    own = own_cost(s, o, :blocks_for)
+
+    own == 0 or Enum.any?(blocks, &(elem(&1, 0) == o.id)) or
+      Doppelgang.Mana.affordable?(s, p, [blocks_cost(s, each, blocks) + each + own])
+  end
+
+  # How many more creatures than those declared `p` could pay for blocking with.
+  defp more_blockers(s, p, each, blocks) do
+    there = blockers(blocks)
+
+    Enum.find(length(State.creatures(s, p))..1//-1, 0, fn k ->
+      Doppelgang.Mana.affordable?(s, p, [each * (there + k)])
+    end)
+  end
 
   @doc "The attack declared, once what it costs is paid."
   def attack_paid(s, p, declared, exerted) do
@@ -385,7 +493,8 @@ defmodule Doppelgang.Combat do
       not block_barred?(game, blocker, attacker) and
       :decayed not in blocking and :unblockable not in attacking and
       not Characteristics.protected_from?(game, attacker, blocker) and
-      :shadow in attacking == :shadow in blocking and
+      (:shadow in attacking == :shadow in blocking or
+         (:shadow in attacking and :blocks_shadow in blocking)) and
       (:flying not in attacking or :flying in blocking or :reach in blocking) and
       not Enum.any?(
         for({:cant_be_blocked_by, quality} <- attacking, do: quality),
@@ -400,8 +509,10 @@ defmodule Doppelgang.Combat do
         &Target.matches?(game, attacker, &1, blocker.controller, blocker.id)
       ) and
       Enum.all?(attacking, &evaded?(game, &1, blocker, blocking)) and
+      not outpowered?(game, attacker, blocker, attacking) and
       not ring_evades?(game, attacker, blocker) and
       not too_weak?(game, attacker, blocker, attacking) and
+      not intimidated?(game, attacker, blocker, attacking) and
       Enum.all?(blocking, &blocks?(&1, attacking))
   end
 
@@ -436,11 +547,20 @@ defmodule Doppelgang.Combat do
   defp evaded?(_game, {:only_blocked_by, keyword}, _blocker, blocking),
     do: Enum.any?(List.wrap(keyword), &(&1 in blocking))
 
+  defp evaded?(game, {:landwalk_of, lands}, blocker, _blocking) do
+    not Enum.any?(
+      game.battlefield,
+      &(&1.controller == blocker.controller and Target.matches?(game, &1, lands, nil, nil))
+    )
+  end
+
   defp evaded?(game, {:landwalk, type}, blocker, _blocking) do
-    not Enum.any?(game.battlefield, fn o ->
-      o.controller == blocker.controller and Card.land?(o.card) and
-        type in Characteristics.subtypes(game, o)
-    end)
+    State.player_has?(game, blocker.controller, {:landwalk_ignored, type}) or
+      State.player_has?(game, blocker.controller, {:landwalk_ignored, :any}) or
+      not Enum.any?(game.battlefield, fn o ->
+        o.controller == blocker.controller and Card.land?(o.card) and
+          type in Characteristics.subtypes(game, o)
+      end)
   end
 
   # 702.36b: fear, blocked only by artifact creatures and/or black creatures.
@@ -449,12 +569,24 @@ defmodule Doppelgang.Combat do
       :artifact in Characteristics.types(game, blocker) or
         :B in Characteristics.colours(game, blocker)
 
+  # (702.118b, skulk: `outpowered?/4`.)
+
+  # 702.31b: horsemanship, blocked only by creatures with horsemanship.
+  defp evaded?(_game, :horsemanship, _blocker, blocking), do: :horsemanship in blocking
+
   # "Can't be blocked by creatures with power 2 or greater" (or less).
   defp evaded?(game, {:cant_be_blocked_by_power, :at_least, n}, blocker, _blocking),
     do: Characteristics.power(game, blocker) < n
 
   defp evaded?(game, {:cant_be_blocked_by_power, :at_most, n}, blocker, _blocking),
     do: Characteristics.power(game, blocker) > n
+
+  # "Can't be blocked except by Walls and/or creatures with flying", "can't be blocked by Vampires".
+  defp evaded?(game, {:blocked_only_by, what}, blocker, _blocking),
+    do: Enum.any?(what, &Target.matches?(game, blocker, &1, nil, nil))
+
+  defp evaded?(game, {:not_blocked_by, what}, blocker, _blocking),
+    do: not Enum.any?(what, &Target.matches?(game, blocker, &1, nil, nil))
 
   defp evaded?(_game, _keyword, _blocker, _blocking), do: true
 
@@ -464,11 +596,28 @@ defmodule Doppelgang.Combat do
       :not_blocked_by_weaker in attacking and
         Characteristics.power(game, blocker) < Characteristics.power(game, attacker)
 
+  # 702.118b: skulk, not blocked by creatures with greater power.
+  defp outpowered?(game, attacker, blocker, attacking),
+    do:
+      :skulk in attacking and
+        Characteristics.power(game, blocker) > Characteristics.power(game, attacker)
+
+  # 702.13b: intimidate, blocked only by artifact creatures and creatures that share a colour with it.
+  defp intimidated?(game, attacker, blocker, attacking) do
+    :intimidate in attacking and :artifact not in Characteristics.types(game, blocker) and
+      Enum.all?(
+        Characteristics.colours(game, attacker),
+        &(&1 not in Characteristics.colours(game, blocker))
+      )
+  end
+
   # 509.1a: each creature blocks one attacker, or one more with "can block an additional
   # creature each combat".
   defp blocks_left?(s, o, blocks) do
     n = Enum.count(blocks, &(elem(&1, 0) == o.id))
-    n == 0 or (n == 1 and has?(s, o, :extra_block))
+
+    n == 0 or (n == 1 and has?(s, o, :extra_block)) or has?(s, o, :blocks_any_number) or
+      Enum.any?(Characteristics.keywords(s, o), &match?({:extra_blocks, more} when n <= more, &1))
   end
 
   # Blocks a provoked creature still has to make (702.39a): one if it can block the
@@ -485,6 +634,18 @@ defmodule Doppelgang.Combat do
         do: {:block, b, a}
   end
 
+  # 509.1c: a creature that "blocks if able" and isn't blocking yet: any attacker it can.
+  defp blocks_if_able(s, free, attackers, blocks) do
+    for b <- free,
+        has?(s, b, :blocks_each_combat),
+        not Enum.any?(blocks, &(elem(&1, 0) == b.id)),
+        a <- attackers,
+        not enough_blockers?(s, a, blocks),
+        can_block?(s, b, a),
+        menace_satisfiable?(s, a, blocks, free),
+        do: {:block, b.id, a.id}
+  end
+
   # 509.1c: "must be blocked if able": while no creature blocks it, a block of it, if any
   # creature can make one.
   # ("All creatures able to block it do so", `:lure`: every one of them, not just one.)
@@ -495,6 +656,7 @@ defmodule Doppelgang.Combat do
         not enough_blockers?(s, a, blocks),
         menace_satisfiable?(s, a, blocks, free),
         b <- free,
+        {b.id, a.id} not in blocks,
         can_block?(s, b, a),
         do: {:block, b.id, a.id}
   end
@@ -647,6 +809,9 @@ defmodule Doppelgang.Combat do
   # Loot, the Anomaly: a negative power as though it were positive.
   defp damage_amount(game, o) do
     cond do
+      has?(game, o, :assigns_none) ->
+        0
+
       has?(game, o, :assigns_toughness) ->
         Characteristics.toughness(game, o)
 
@@ -687,6 +852,27 @@ defmodule Doppelgang.Combat do
     blockers = for {b, a} <- game.blocks, a == attacker.id, live?(game, b), do: b
     trample? = has?(game, attacker, :trample)
 
+    # 510.1c: as though it weren't blocked, if its controller wants.
+    whole =
+      if blocked? and defender != nil and has?(game, attacker, :assigns_unblocked),
+        do: [[{defender, amount}]],
+        else: []
+
+    whole ++
+      blocked_assignments(
+        game,
+        attacker,
+        {defender, amount, blocked?, blockers, trample?},
+        assigned
+      )
+  end
+
+  defp blocked_assignments(
+         game,
+         attacker,
+         {defender, amount, blocked?, blockers, trample?},
+         assigned
+       ) do
     cond do
       # 506.4: the planeswalker it attacks is gone, so an unblocked attacker deals no damage.
       defender == nil and (not blocked? or (blockers == [] and trample?)) ->

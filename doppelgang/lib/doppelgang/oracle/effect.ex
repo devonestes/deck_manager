@@ -324,6 +324,16 @@ defmodule Doppelgang.Oracle.Effect do
          {:ok, object, exceptions, rest} <- Copy.read(rest) do
       copy = %{copy_of: object, except: exceptions}
 
+      # "... and that's tapped and attacking".
+      {to, rest} =
+        with [{:word, "and"}, {:word, w} | more] when w in ["that's", "that"] <- rest,
+             more = with([{:word, "are"} | more] <- more, do: more),
+             {said, []} when said != nil and to == nil <- tapped(more) do
+          {said, []}
+        else
+          _ -> {to, rest}
+        end
+
       {n, rest} =
         with [{:word, "for"}, {:word, "each"} | more] <- rest,
              1 <- n,
@@ -934,6 +944,17 @@ defmodule Doppelgang.Oracle.Effect do
     until_end_of_turn(%__MODULE__{verb: :gain, subject: subject, keywords: keywords}, rest)
   end
 
+  defp predicate(subject, [
+         {:word, gain},
+         {:word, "protection"},
+         {:word, "from"},
+         {:colour, colour} | rest
+       ])
+       when gain in ["gain", "gains"] do
+    keywords = [{:protection, {:colour, colour}}]
+    until_end_of_turn(%__MODULE__{verb: :gain, subject: subject, keywords: keywords}, rest)
+  end
+
   defp predicate(subject, [{:word, gain}, {:word, "protection"}, {:word, "from"} | rest])
        when gain in ["gain", "gains"] do
     {choices, rest} =
@@ -1263,6 +1284,14 @@ defmodule Doppelgang.Oracle.Effect do
     with {:ok, n, [{:word, "poison"}, {:word, counters} | rest]}
          when counters in ["counter", "counters"] <- amount(rest),
          do: {:ok, %__MODULE__{verb: :get_poison, subject: subject, amount: n}, rest},
+         else: (_ -> player_predicate(subject, "get_rad", rest))
+  end
+
+  # 728.1: "target player gets four rad counters".
+  defp player_predicate(subject, "get_rad", rest) do
+    with {:ok, n, [{:word, "rad"}, {:word, counters} | rest]}
+         when counters in ["counter", "counters"] <- amount(rest),
+         do: {:ok, %__MODULE__{verb: :get_rad, subject: subject, amount: n}, rest},
          else: (_ -> :error)
   end
 
@@ -1788,6 +1817,13 @@ defmodule Doppelgang.Oracle.Effect do
   # "That permanent's controller", of the object an effect before acted on.
   defp recipient([{:word, "that"}, {:word, whose}, {:word, "controller"} | rest])
        when whose in ["permanent's", "creature's"],
+       do: {:ok, {:ref, :its_controller}, rest}
+
+  defp recipient([{:word, "its"}, {:word, "controller"} | rest]),
+    do: {:ok, {:ref, :its_controller}, rest}
+
+  defp recipient([{:word, "the"}, {:word, whose}, {:word, "controller"} | rest])
+       when whose in ["permanent's", "creature's", "artifact's", "land's"],
        do: {:ok, {:ref, :its_controller}, rest}
 
   # 506.3: the player or planeswalker the creature attacks: the subject of the trigger

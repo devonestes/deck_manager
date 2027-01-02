@@ -1,0 +1,1559 @@
+Naban, Dean of Iteration {1}{U}
+Legendary Creature — Human Wizard 2/1
+If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+
+Nacatl Outlander {R}{G}
+Creature — Cat Scout 2/2
+Protection from blue
+
+Nacatl Savage {1}{G}
+Creature — Cat Warrior 2/1
+Protection from artifacts
+
+Nacre Talisman {2}
+Artifact
+Whenever a player casts a white spell, you may pay {3}. If you do, untap target permanent.
+
+Nadier, Agent of the Duskenel {5}{B}
+Legendary Creature — Elf Warrior 3/3
+Whenever a token you control leaves the battlefield, put a +1/+1 counter on Nadier.
+When Nadier leaves the battlefield, create a number of 1/1 green Elf Warrior creature tokens equal to its power.
+Partner (You can have two commanders if both have partner.)
+
+Nadir Kraken {1}{U}{U}
+Creature — Kraken 2/3
+Whenever you draw a card, you may pay {1}. If you do, put a +1/+1 counter on this creature and create a 1/1 blue Tentacle creature token.
+
+Naga Eternal {2}{U}
+Creature — Zombie Snake 3/2
+
+Naga Oracle {3}{U}
+Creature — Snake Cleric 2/4
+When this creature enters, surveil 3. (Look at the top three cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Naga Vitalist {1}{G}
+Creature — Snake Druid 1/2
+{T}: Add one mana of any type that a land you control could produce.
+
+Nagao, Bound by Honor {3}{W}
+Legendary Creature — Human Samurai 3/3
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+Whenever Nagao attacks, Samurai creatures you control get +1/+1 until end of turn.
+
+Nagging Thoughts {1}{U}
+Sorcery
+Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+Madness {1}{U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Nahiri's Binding {1}{W}{W}
+Enchantment — Aura
+Enchant creature or planeswalker
+Enchanted permanent can't attack or block, and its activated abilities can't be activated.
+
+Nahiri's Machinations {1}{W}
+Enchantment
+At the beginning of combat on your turn, target creature you control gains indestructible until end of turn.
+{1}{R}: This enchantment deals 1 damage to target blocking creature.
+
+Nahiri's Sacrifice {1}{R}
+Sorcery
+As an additional cost to cast this spell, sacrifice an artifact or creature with mana value X.
+Nahiri's Sacrifice deals X damage divided as you choose among any number of target creatures.
+
+Nahiri's Stoneblades {1}{R}
+Instant
+Up to two target creatures each get +2/+0 until end of turn.
+
+Nahiri, Heir of the Ancients {2}{R}{W}
+Legendary Planeswalker — Nahiri 4
+[+1]: Create a 1/1 white Kor Warrior creature token. You may attach an Equipment you control to it.
+[−2]: Look at the top six cards of your library. You may reveal a Warrior or Equipment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+[−3]: Nahiri deals damage to target creature or planeswalker equal to twice the number of Equipment you control.
+
+Nahiri, the Harbinger {2}{R}{W}
+Legendary Planeswalker — Nahiri 4
+[+2]: You may discard a card. If you do, draw a card.
+[−2]: Exile target enchantment, tapped artifact, or tapped creature.
+[−8]: Search your library for an artifact or creature card, put it onto the battlefield, then shuffle. It gains haste. Return it to your hand at the beginning of the next end step.
+
+Namor, Scourge of the Seas {3}{U}{U}
+Legendary Creature — Mutant Merfolk Villain 4/4
+Flying
+Each other Merfolk you control with a +1/+1 counter on it has flying.
+At the beginning of combat on your turn, target creature you control connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+Namora, the Sea Queen {2}{U}
+Legendary Creature — Mutant Merfolk Hero 2/3
+Flying
+Power-up — {5}{U}: Put a +1/+1 counter on Namora. Create two 1/1 blue Merfolk creature tokens. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
+
+Nanogene Conversion {3}{U}
+Sorcery
+Choose target creature you control. Each other creature becomes a copy of that creature until end of turn, except it isn't legendary.
+
+Nantuko Calmer {2}{G}{G}
+Creature — Insect Druid 2/3
+{G}, {T}, Sacrifice this creature: Destroy target enchantment.
+Threshold — This creature gets +1/+1 as long as there are seven or more cards in your graveyard.
+
+Nantuko Disciple {3}{G}
+Creature — Insect Druid 2/2
+{G}, {T}: Target creature gets +2/+2 until end of turn.
+
+Nantuko Elder {2}{G}
+Creature — Insect Druid 1/2
+{T}: Add {C}{G}.
+
+Nantuko Husk {2}{B}
+Creature — Zombie Insect 2/2
+Sacrifice a creature: This creature gets +2/+2 until end of turn.
+
+Nantuko Monastery
+Land
+{T}: Add {C}.
+Threshold — {G}{W}: This land becomes a 4/4 green and white Insect Monk creature with first strike until end of turn. It's still a land. Activate only if there are seven or more cards in your graveyard.
+
+Nantuko Shade {B}{B}
+Creature — Insect Shade 2/1
+{B}: This creature gets +1/+1 until end of turn.
+
+Nantuko Shaman {2}{G}
+Creature — Insect Shaman 3/2
+When this creature enters, if you control no tapped lands, draw a card.
+Suspend 1—{2}{G}{G} (Rather than cast this card from your hand, you may pay {2}{G}{G} and exile it with a time counter on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
+
+Nantuko Tracer {1}{G}
+Creature — Insect Druid 2/1
+When this creature enters, you may put target card from a graveyard on the bottom of its owner's library.
+
+Nantuko Vigilante {3}{G}
+Creature — Insect Druid Mutant 3/2
+Morph {1}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
+When this creature is turned face up, destroy target artifact or enchantment.
+
+Narcissism {2}{G}
+Enchantment
+{G}, Discard a card: Target creature gets +2/+2 until end of turn.
+{G}, Sacrifice this enchantment: Target creature gets +2/+2 until end of turn.
+
+Narnam Cobra {2}
+Artifact Creature — Snake 2/1
+{G}: This creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
+
+Narnam Renegade {G}
+Creature — Elf Warrior 1/2
+Deathtouch
+Revolt — This creature enters with a +1/+1 counter on it if a permanent left the battlefield under your control this turn.
+
+Narrow Escape {2}{W}
+Instant
+Return target permanent you control to its owner's hand. You gain 4 life.
+
+Narstad Scrapper {5}
+Artifact Creature — Construct 3/3
+{2}: This creature gets +1/+0 until end of turn.
+
+Naru Meha, Master Wizard {2}{U}{U}
+Legendary Creature — Human Wizard 3/3
+Flash
+When Naru Meha enters, copy target instant or sorcery spell you control. You may choose new targets for the copy.
+Other Wizards you control get +1/+1.
+
+Narwhal {2}{U}{U}
+Creature — Whale 2/2
+First strike, protection from red
+
+Nath's Buffoon {1}{B}
+Creature — Goblin Rogue 1/1
+Protection from Elves
+
+Natural Affinity {2}{G}
+Instant
+All lands become 2/2 creatures until end of turn. They're still lands.
+
+Natural Connection {2}{G}
+Instant
+Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+Natural End {2}{G}
+Instant
+Destroy target artifact or enchantment. You gain 3 life.
+
+Natural Obsolescence {1}{G}
+Instant
+Put target artifact on the bottom of its owner's library.
+
+Natural Reclamation {4}{G}
+Instant
+Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+Destroy target artifact or enchantment.
+
+Natural Spring {3}{G}{G}
+Sorcery
+Target player gains 8 life.
+
+Natural State {G}
+Instant
+Destroy target artifact or enchantment with mana value 3 or less.
+
+Naturalize {1}{G}
+Instant
+Destroy target artifact or enchantment.
+
+Nature's Chant {1}{G/W}
+Instant
+Destroy target artifact or enchantment.
+
+Nature's Lore {1}{G}
+Sorcery
+Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+
+Nature's Ruin {2}{B}
+Sorcery
+Destroy all green creatures.
+
+Nature's Spiral {1}{G}
+Sorcery
+Return target permanent card from your graveyard to your hand.
+
+Nature's Way {1}{G}
+Sorcery
+Target creature you control gains vigilance and trample until end of turn. It deals damage equal to its power to target creature you don't control.
+
+Nausea {1}{B}
+Sorcery
+All creatures get -1/-1 until end of turn.
+
+Nautiloid Ship {4}
+Artifact — Vehicle 5/5
+Flying
+When this Vehicle enters, exile target player's graveyard.
+Whenever this Vehicle deals combat damage to a player, you may put a creature card exiled with this Vehicle onto the battlefield under your control.
+Crew 3
+
+Nav Squad Commandos {4}{W}
+Creature — Human Soldier 3/5
+Battalion — Whenever this creature and at least two other creatures attack, this creature gets +1/+1 until end of turn. Untap it.
+
+Navigation Orb {3}
+Artifact
+{2}, {T}, Sacrifice this artifact: Search your library for up to two basic land cards and/or Gate cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+Navigator's Ruin {2}{U}
+Enchantment
+Raid — At the beginning of your end step, if you attacked this turn, target opponent mills four cards.
+
+Naya Battlemage {2}{G}
+Creature — Human Shaman 2/2
+{R}, {T}: Target creature gets +2/+0 until end of turn.
+{W}, {T}: Tap target creature.
+
+Naya Charm {R}{G}{W}
+Instant
+Choose one —
+• Naya Charm deals 3 damage to target creature.
+• Return target card from a graveyard to its owner's hand.
+• Tap all creatures target player controls.
+
+Naya Hushblade {R/W}{G}
+Creature — Elf Rogue 2/1
+As long as you control another multicolored permanent, this creature gets +1/+1 and has shroud. (It can't be the target of spells or abilities.)
+
+Naya Panorama
+Land
+{T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle.
+
+Naya Sojourners {2}{R}{G}{W}
+Creature — Elf Shaman 5/3
+When you cycle this card and when this creature dies, you may put a +1/+1 counter on target creature.
+Cycling {2}{G} ({2}{G}, Discard this card: Draw a card.)
+
+Nazar, the Velvet Fang {3}{B}
+Legendary Creature — Vampire Warlock 3/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Whenever you gain life, put a feeding counter on Nazar.
+Whenever Nazar attacks, you may remove three feeding counters from it. If you do, you draw three cards and you lose 3 life.
+
+Nazgûl {2}{B}
+Creature — Wraith Knight 1/2
+Deathtouch
+When this creature enters, the Ring tempts you.
+Whenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.
+A deck can have up to nine cards named Nazgûl.
+
+Nearheath Chaplain {3}{W}
+Creature — Human Cleric 3/1
+Lifelink
+{2}{W}, Exile this card from your graveyard: Create two 1/1 white Spirit creature tokens with flying. Activate only as a sorcery.
+
+Nebelgast Beguiler {4}{W}
+Creature — Spirit 2/5
+{W}, {T}: Tap target creature.
+
+Nebelgast Herald {2}{U}
+Creature — Spirit 2/1
+Flash
+Flying
+Whenever this creature or another Spirit you control enters, tap target creature an opponent controls.
+
+Nebelgast Intruder {2}{U}
+Creature — Spirit 2/1
+Flash
+Flying
+When this creature enters, up to one target creature an opponent controls gets -2/-0 until end of turn.
+
+Neck Snap {3}{W}
+Instant
+Destroy target attacking or blocking creature.
+
+Necklace of Girion {2}{G}
+Legendary Artifact
+Whenever you cast a green spell and whenever a Forest you control enters, put a +1/+1 counter on target creature you control.
+{T}: Add {G}.
+
+Necra Sanctuary {2}{B}
+Enchantment
+At the beginning of your upkeep, if you control a green or white permanent, target player loses 1 life. If you control a green permanent and a white permanent, that player loses 3 life instead.
+
+Necrobite {2}{B}
+Instant
+Target creature gains deathtouch until end of turn. Regenerate it. (The next time that creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+
+Necroduality {3}{U}
+Enchantment
+Whenever a nontoken Zombie you control enters, create a token that's a copy of that creature.
+
+Necrogen Censer {3}
+Artifact
+This artifact enters with two charge counters on it.
+{T}, Remove a charge counter from this artifact: Target player loses 2 life.
+
+Necrogen Communion {1}{B}
+Enchantment — Aura
+Enchant creature you control
+Enchanted creature has toxic 2. (Players dealt combat damage by it also get two poison counters.)
+When enchanted creature dies, return that card to the battlefield under your control.
+
+Necrogen Mists {2}{B}
+Enchantment
+At the beginning of each player's upkeep, that player discards a card.
+
+Necrogen Scudder {2}{B}
+Creature — Phyrexian Horror 3/3
+Flying
+When this creature enters, you lose 3 life.
+
+Necrogen Spellbomb {1}
+Artifact
+{B}, Sacrifice this artifact: Target player discards a card.
+{1}, Sacrifice this artifact: Draw a card.
+
+Necrogenesis {B}{G}
+Enchantment
+{2}: Exile target creature card from a graveyard. Create a 1/1 green Saproling creature token.
+
+Necromancer's Assistant {2}{B}
+Creature — Zombie 3/1
+When this creature enters, mill three cards.
+
+Necromancer's Familiar {3}{B}
+Creature — Bird Spirit 3/1
+Flying
+Hellbent — This creature has lifelink as long as you have no cards in hand.
+{B}, Discard a card: This creature gains indestructible until end of turn. Tap it.
+
+Necromantic Summons {4}{B}
+Sorcery
+Put target creature card from a graveyard onto the battlefield under your control.
+Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, that creature enters with two additional +1/+1 counters on it.
+
+Necromantic Thirst {2}{B}{B}
+Enchantment — Aura
+Enchant creature
+Whenever enchanted creature deals combat damage to a player, you may return target creature card from your graveyard to your hand.
+
+Necron Overlord {2}{B}{B}
+Artifact Creature — Necron Noble 2/5
+Relentless March — {X}, {T}, Tap X untapped artifacts you control: Target opponent loses X life.
+
+Necropede {2}
+Artifact Creature — Phyrexian Insect 1/1
+Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
+When this creature dies, you may put a -1/-1 counter on target creature.
+
+Necroplasm {1}{B}{B}
+Creature — Ooze 1/1
+At the beginning of your upkeep, put a +1/+1 counter on this creature.
+At the beginning of your end step, destroy each creature with mana value equal to the number of +1/+1 counters on this creature.
+Dredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)
+
+Necropolis Regent {3}{B}{B}{B}
+Creature — Vampire 6/5
+Flying
+Whenever a creature you control deals combat damage to a player, put that many +1/+1 counters on it.
+
+Necropouncer {6}
+Artifact — Equipment
+Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +3/+1 and has haste.
+Equip {2}
+
+Necrosavant {3}{B}{B}{B}
+Creature — Zombie Giant 5/5
+{3}{B}{B}, Sacrifice a creature: Return this card from your graveyard to the battlefield. Activate only during your upkeep.
+
+Necroskitter {1}{B}{B}
+Creature — Elemental 1/4
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Whenever a creature an opponent controls with a -1/-1 counter on it dies, you may return that card to the battlefield under your control.
+
+Necrosquito {3}{B}
+Creature — Phyrexian Insect 0/0
+Flying
+This creature enters with two oil counters on it.
+This creature gets +1/+1 for each oil counter on it.
+Whenever another creature or artifact you control is put into a graveyard from the battlefield, put an oil counter on this creature.
+
+Necrosynthesis {1}{B}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever another creature dies, put a +1/+1 counter on this creature."
+When enchanted creature dies, look at the top X cards of your library, where X is its power. Put one of those cards into your hand and the rest on the bottom of your library in a random order.
+
+Necrotic Fumes {1}{B}{B}
+Sorcery — Lesson
+As an additional cost to cast this spell, exile a creature you control.
+Exile target creature or planeswalker.
+
+Necrotic Hex {6}{B}
+Sorcery
+Each player sacrifices six creatures of their choice. You create six tapped 2/2 black Zombie creature tokens.
+
+Necrotic Wound {B}
+Instant
+Undergrowth — Target creature gets -X/-X until end of turn, where X is the number of creature cards in your graveyard. If that creature would die this turn, exile it instead.
+
+Nectar Faerie {1}{B}
+Creature — Faerie Wizard 1/1
+Flying
+{B}, {T}: Target Faerie or Elf gains lifelink until end of turn. (Damage dealt by the creature also causes its controller to gain that much life.)
+
+Need for Speed {R}
+Enchantment
+Sacrifice a land: Target creature gains haste until end of turn.
+
+Needle Specter {1}{B}{B}
+Creature — Specter 1/1
+Flying
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Whenever this creature deals combat damage to a player, that player discards that many cards.
+
+Needle Storm {2}{G}
+Sorcery
+Needle Storm deals 4 damage to each creature with flying.
+
+Needlebite Trap {5}{B}{B}
+Instant — Trap
+If an opponent gained life this turn, you may pay {B} rather than pay this spell's mana cost.
+Target player loses 5 life and you gain 5 life.
+
+Needlebug {4}
+Artifact Creature — Insect 2/2
+Flash
+Protection from artifacts
+
+Needlepeak Spider {3}{R}
+Creature — Spider 4/2
+Reach
+
+Needleshot Gourna {4}{G}{G}
+Creature — Beast 3/6
+Reach (This creature can block creatures with flying.)
+
+Needlethorn Drake {G}{U}
+Creature — Drake 1/1
+Flying, deathtouch
+
+Needletooth Raptor {3}{R}
+Creature — Dinosaur 2/2
+Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.
+
+Needleverge Pathway
+Land
+{T}: Add {R}.
+//
+Pillarverge Pathway
+Land
+{T}: Add {W}.
+
+Nef-Crop Entangler {1}{R}
+Creature — Human Warrior 2/1
+Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+You may exert this creature as it attacks. When you do, it gets +1/+2 until end of turn. (An exerted creature won't untap during your next untap step.)
+
+Nefarious Imp {2}{B}
+Creature — Imp 2/1
+Flying
+Whenever one or more permanents you control leave the battlefield, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Nefashu {4}{B}{B}
+Creature — Zombie Mutant 5/3
+Whenever this creature attacks, up to five target creatures each get -1/-1 until end of turn.
+
+Neheb, the Worthy {1}{B}{R}
+Legendary Creature — Minotaur Warrior 2/2
+First strike
+Other Minotaurs you control have first strike.
+As long as you have one or fewer cards in hand, Minotaurs you control get +2/+0.
+Whenever Neheb deals combat damage to a player, each player discards a card.
+
+Nekusar, the Mindrazer {2}{U}{B}{R}
+Legendary Creature — Zombie Wizard 2/4
+At the beginning of each player's draw step, that player draws an additional card.
+Whenever an opponent draws a card, Nekusar deals 1 damage to that player.
+
+Nema Siltlurker {4}{G}
+Creature — Lizard 3/5
+
+Nemata, Grove Guardian {4}{G}{G}
+Legendary Creature — Treefolk 4/5
+{2}{G}: Create a 1/1 green Saproling creature token.
+Sacrifice a Saproling: Saproling creatures get +1/+1 until end of turn.
+
+Nemata, Primeval Warden {2}{B}{G}
+Legendary Creature — Treefolk 3/4
+Reach
+If a creature an opponent controls would die, exile it instead. When you do, create a 1/1 green Saproling creature token.
+{G}, Sacrifice a Saproling: Nemata gets +2/+2 until end of turn.
+{1}{B}, Sacrifice two Saprolings: Draw a card.
+
+Nemesis of Mortals {4}{G}{G}
+Creature — Snake 5/5
+This spell costs {1} less to cast for each creature card in your graveyard.
+{7}{G}{G}: Monstrosity 5. This ability costs {1} less to activate for each creature card in your graveyard. (If this creature isn't monstrous, put five +1/+1 counters on it and it becomes monstrous.)
+
+Nemesis of Reason {3}{U}{B}
+Creature — Leviathan Horror 3/7
+Whenever this creature attacks, defending player mills ten cards.
+
+Nephalia Drownyard
+Land
+{T}: Add {C}.
+{1}{U}{B}, {T}: Target player mills three cards.
+
+Nephalia Moondrakes {5}{U}{U}
+Creature — Drake 5/5
+Flying
+When this creature enters, target creature gains flying until end of turn.
+{4}{U}{U}, Exile this card from your graveyard: Creatures you control gain flying until end of turn.
+
+Nephalia Seakite {3}{U}
+Creature — Bird 2/3
+Flash (You may cast this spell any time you could cast an instant.)
+Flying
+
+Nephalia Smuggler {U}
+Creature — Human Rogue 1/1
+{3}{U}, {T}: Exile another target creature you control, then return that card to the battlefield under your control.
+
+Nessian Asp {4}{G}
+Creature — Snake 4/5
+Reach
+{6}{G}: Monstrosity 4. (If this creature isn't monstrous, put four +1/+1 counters on it and it becomes monstrous.)
+
+Nessian Courser {2}{G}
+Creature — Centaur Warrior 3/3
+
+Nessian Game Warden {3}{G}{G}
+Creature — Beast 4/5
+When this creature enters, look at the top X cards of your library, where X is the number of Forests you control. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+
+Nest Robber {1}{R}
+Creature — Dinosaur 2/1
+Haste
+
+Nest of Scarabs {2}{B}
+Enchantment
+Whenever you put one or more -1/-1 counters on a creature, create that many 1/1 black Insect creature tokens.
+
+Nesting Dovehawk {3}{W}
+Creature — Bird 2/2
+Flying
+At the beginning of combat on your turn, populate. (Create a token that's a copy of a creature token you control.)
+Whenever a creature token you control enters, put a +1/+1 counter on this creature.
+
+Nesting Wurm {4}{G}{G}
+Creature — Wurm 4/3
+Trample
+When this creature enters, you may search your library for up to three cards named Nesting Wurm, reveal them, put them into your hand, then shuffle.
+
+Netcaster Spider {2}{G}
+Creature — Spider 2/3
+Reach (This creature can block creatures with flying.)
+Whenever this creature blocks a creature with flying, this creature gets +2/+0 until end of turn.
+
+Nether Horror {3}{B}
+Creature — Horror 4/2
+
+Nether Traitor {B}{B}
+Creature — Spirit 1/1
+Haste
+Shadow (This creature can block or be blocked by only creatures with shadow.)
+Whenever another creature is put into your graveyard from the battlefield, you may pay {B}. If you do, return this card from your graveyard to the battlefield.
+
+Netherborn Altar {1}{B}
+Artifact
+{T}, Put a soul counter on this artifact: Put your commander into your hand from the command zone. Then you lose 3 life for each soul counter on this artifact.
+
+Netter en-Dal {W}
+Creature — Human Spellshaper 1/1
+{W}, {T}, Discard a card: Target creature can't attack this turn.
+
+Nettle Drone {2}{R}
+Creature — Eldrazi Drone 3/1
+Devoid (This card has no color.)
+{T}: This creature deals 1 damage to each opponent.
+Whenever you cast a colorless spell, untap this creature.
+
+Nettle Sentinel {G}
+Creature — Elf Warrior 2/2
+This creature doesn't untap during your untap step.
+Whenever you cast a green spell, you may untap this creature.
+
+Nettle Swine {3}{G}
+Creature — Boar 4/3
+
+Nettletooth Djinn {3}{G}
+Creature — Djinn 4/4
+At the beginning of your upkeep, this creature deals 1 damage to you.
+
+Neurok Commando {1}{U}{U}
+Creature — Human Rogue 2/1
+Shroud (This creature can't be the target of spells or abilities.)
+Whenever this creature deals combat damage to a player, you may draw a card.
+
+Neurok Hoversail {1}
+Artifact — Equipment
+Equipped creature has flying.
+Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
+
+Neurok Invisimancer {1}{U}{U}
+Creature — Human Wizard 2/1
+This creature can't be blocked.
+When this creature enters, target creature can't be blocked this turn.
+
+Neurok Replica {3}
+Artifact Creature — Wizard 1/4
+{1}{U}, Sacrifice this creature: Return target creature to its owner's hand.
+
+Neurok Stealthsuit {2}
+Artifact — Equipment
+Equipped creature has shroud. (It can't be the target of spells or abilities.)
+{U}{U}: Attach this Equipment to target creature you control.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Neutralize {1}{U}{U}
+Instant
+Counter target spell.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Neutralizing Blast {1}{U}
+Instant
+Counter target multicolored spell.
+
+Nev, the Practical Dean {2}{G}
+Legendary Creature — Merfolk Wizard 2/2
+Creatures you control with counters on them have trample.
+Whenever you cast your first spell with {X} in its mana cost each turn, put X +1/+1 counters on Nev.
+
+Never {1}{B}{B}
+Sorcery
+Destroy target creature or planeswalker.
+//
+Return {3}{B}
+Sorcery
+Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Exile target card from a graveyard. Create a 2/2 black Zombie creature token.
+
+Nevermaker {3}{U}
+Creature — Elemental 2/3
+Flying
+When this creature leaves the battlefield, put target nonland permanent on top of its owner's library.
+Evoke {3}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+
+Neverwinter Dryad {G}
+Creature — Dryad 1/1
+{2}, Sacrifice this creature: Search your library for a basic Forest card, put it onto the battlefield tapped, then shuffle.
+
+Nevinyrral's Disk {4}
+Artifact
+This artifact enters tapped.
+{1}, {T}: Destroy all artifacts, creatures, and enchantments.
+
+New Benalia
+Land
+This land enters tapped.
+When this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+{T}: Add {W}.
+
+New Horizons {2}{G}
+Enchantment — Aura
+Enchant land
+When this Aura enters, put a +1/+1 counter on target creature you control.
+Enchanted land has "{T}: Add two mana of any one color."
+
+New Prahv Guildmage {W}{U}
+Creature — Human Wizard 2/2
+{W}{U}: Target creature gains flying until end of turn.
+{3}{W}{U}: Detain target nonland permanent an opponent controls. (Until your next turn, that permanent can't attack or block and its activated abilities can't be activated.)
+
+Nexus Wardens {2}{G}
+Creature — Satyr Archer 1/4
+Reach
+Constellation — Whenever an enchantment you control enters, you gain 2 life.
+
+Nezumi Bone-Reader {1}{B}
+Creature — Rat Shaman 1/1
+{B}, Sacrifice a creature: Target player discards a card. Activate only as a sorcery.
+
+Nezumi Cutthroat {1}{B}
+Creature — Rat Warrior 2/1
+Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
+This creature can't block.
+
+Nezumi Freewheeler {3}{B}
+Creature — Rat Samurai 3/3
+Menace
+When this creature enters, each player mills three cards. (To mill three cards, a player puts the top three cards of their library into their graveyard.)
+{5}{W/P}: Transform this creature. Activate only as a sorcery. ({W/P} can be paid with either {W} or 2 life.)
+//
+Hideous Fleshwheeler
+Creature — Phyrexian Rat 4/5
+Color indicator: {B}{W}
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature transforms into Hideous Fleshwheeler, put target permanent card with mana value 2 or less from a graveyard onto the battlefield under your control.
+
+Nezumi Informant {1}{B}
+Creature — Rat Rogue 1/1
+When this creature enters, each opponent discards a card.
+
+Nezumi Ronin {2}{B}
+Creature — Rat Samurai 3/1
+Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
+
+Nezumi Shadow-Watcher {B}
+Creature — Rat Warrior 1/1
+Sacrifice this creature: Destroy target Ninja.
+
+Niall Silvain {G}{G}{G}
+Creature — Ouphe 2/2
+{G}{G}{G}{G}, {T}: Regenerate target creature.
+
+Niambi, Faithful Healer {1}{W}{U}
+Legendary Creature — Human Cleric 2/2
+When Niambi enters, you may search your library and/or graveyard for a card named Teferi, Timebender, reveal it, and put it into your hand. If you search your library this way, shuffle.
+
+Niblis of Dusk {2}{U}
+Creature — Spirit 2/1
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Niblis of Frost {2}{U}{U}
+Creature — Spirit 3/3
+Flying
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+
+Niblis of the Breath {2}{U}
+Creature — Spirit 2/1
+Flying
+{U}, {T}: You may tap or untap target creature.
+
+Niblis of the Mist {2}{W}
+Creature — Spirit 2/1
+Flying
+When this creature enters, you may tap target creature.
+
+Niblis of the Urn {1}{W}
+Creature — Spirit 1/1
+Flying
+Whenever this creature attacks, you may tap target creature.
+
+Nico Minoru, Runaway {3}{R}
+Legendary Creature — Human Warlock Hero 2/4
+Whenever you cast a spell from anywhere other than your hand, Nico Minoru deals 2 damage to each opponent.
+{2}{R}, {T}, Discard a card: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost.
+
+Nicol Bolas {2}{U}{U}{B}{B}{R}{R}
+Legendary Creature — Elder Dragon 7/7
+Flying
+At the beginning of your upkeep, sacrifice Nicol Bolas unless you pay {U}{B}{R}.
+Whenever Nicol Bolas deals damage to an opponent, that player discards their hand.
+
+Nicol Bolas, the Deceiver {5}{U}{B}{R}
+Legendary Planeswalker — Bolas 5
+[+3]: Each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.
+[−3]: Destroy target creature. Draw a card.
+[−11]: Nicol Bolas deals 7 damage to each opponent. You draw seven cards.
+
+Night {B}
+Instant
+Target creature gets -1/-1 until end of turn.
+//
+Day {2}{W}
+Instant
+Creatures target player controls get +1/+1 until end of turn.
+
+Night Market Aeronaut {3}{B}
+Creature — Aetherborn Warrior 2/2
+Flying
+Revolt — This creature enters with a +1/+1 counter on it if a permanent left the battlefield under your control this turn.
+
+Night Market Guard {3}
+Artifact Creature — Construct 3/1
+This creature can block an additional creature each combat.
+
+Night Market Lookout {B}
+Creature — Human Rogue 1/1
+Whenever this creature becomes tapped, each opponent loses 1 life and you gain 1 life.
+
+Night Revelers {4}{R}
+Creature — Vampire 4/4
+This creature has haste as long as an opponent controls a Human.
+
+Night Terrors {2}{B}
+Sorcery
+Target player reveals their hand. You choose a nonland card from it. Exile that card.
+
+Nightbird's Clutches {1}{R}
+Sorcery
+Up to two target creatures can't block this turn.
+Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Nightfire Giant {4}{B}
+Creature — Zombie Giant 4/3
+This creature gets +1/+1 as long as you control a Mountain.
+{4}{R}: This creature deals 2 damage to any target.
+
+Nightguard Patrol {2}{W}
+Creature — Human Soldier 2/1
+First strike, vigilance
+
+Nighthawk, Dark Defender {1}{W}
+Legendary Creature — Human Hero 2/1
+Flying
+Whenever Nighthawk or another Hero you control enters, target creature gets +1/+1 until end of turn.
+
+Nightmare {5}{B}
+Creature — Nightmare Horse */*
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+Nightmare's power and toughness are each equal to the number of Swamps you control.
+
+Nightmare Lash {4}
+Artifact — Equipment
+Equipped creature gets +1/+1 for each Swamp you control.
+Equip—Pay 3 life. (Pay 3 life: Attach to target creature you control. Equip only as a sorcery.)
+
+Nightmare Shepherd {2}{B}{B}
+Enchantment Creature — Demon 4/4
+Flying
+Whenever another nontoken creature you control dies, you may exile it. If you do, create a token that's a copy of that creature, except it's 1/1 and it's a Nightmare in addition to its other types.
+
+Nightmare Void {3}{B}
+Sorcery
+Target player reveals their hand. You choose a card from it. That player discards that card.
+Dredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)
+
+Nightmare's Thirst {B}
+Instant
+You gain 1 life. Target creature gets -X/-X until end of turn, where X is the amount of life you gained this turn.
+
+Nightmarish End {2}{B}
+Instant
+Target creature gets -X/-X until end of turn, where X is the number of cards in your hand.
+
+Nightscape Apprentice {B}
+Creature — Zombie Wizard 1/1
+{U}, {T}: Put target creature you control on top of its owner's library.
+{R}, {T}: Target creature gains first strike until end of turn.
+
+Nightscape Battlemage {2}{B}
+Creature — Zombie Wizard 2/2
+Kicker {2}{U} and/or {2}{R} (You may pay an additional {2}{U} and/or {2}{R} as you cast this spell.)
+When this creature enters, if it was kicked with its {2}{U} kicker, return up to two target nonblack creatures to their owners' hands.
+When this creature enters, if it was kicked with its {2}{R} kicker, destroy target land.
+
+Nightscape Master {2}{B}{B}
+Creature — Zombie Wizard 2/2
+{U}{U}, {T}: Return target creature to its owner's hand.
+{R}{R}, {T}: This creature deals 2 damage to target creature.
+
+Nightshade Harvester {3}{B}
+Creature — Elf Shaman 2/2
+Whenever a land an opponent controls enters, that player loses 1 life. Put a +1/+1 counter on this creature.
+
+Nightshade Stinger {B}
+Creature — Faerie Rogue 1/1
+Flying
+This creature can't block.
+
+Nightsnare {3}{B}
+Sorcery
+Target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card. If you don't, that player discards two cards.
+
+Nightsquad Commando {2}{B}
+Creature — Human Soldier 2/3
+When this creature enters, if you attacked this turn, create a 1/1 white Human Soldier creature token.
+
+Nightstalker Engine {4}{B}
+Creature — Nightstalker */3
+Nightstalker Engine's power is equal to the number of creature cards in your graveyard.
+
+Nightveil Predator {U}{U}{B}{B}
+Creature — Vampire 3/3
+Flying, deathtouch
+Hexproof (This creature can't be the target of spells or abilities your opponents control.)
+
+Nightveil Sprite {1}{U}
+Creature — Faerie Rogue 1/2
+Flying
+Whenever this creature attacks, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Nightwind Glider {2}{W}
+Creature — Human Rebel 2/1
+Flying, protection from black
+
+Nightwing Shade {4}{B}
+Creature — Shade 2/2
+Flying
+{1}{B}: This creature gets +1/+1 until end of turn.
+
+Nihil Spellbomb {1}
+Artifact
+{T}, Sacrifice this artifact: Exile target player's graveyard.
+When this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.
+
+Nihilistic Glee {2}{B}{B}
+Enchantment
+{2}{B}, Discard a card: Target opponent loses 1 life and you gain 1 life.
+Hellbent — {1}, Pay 2 life: Draw a card. Activate only if you have no cards in hand.
+
+Nikko-Onna {2}{W}
+Creature — Spirit 2/2
+When this creature enters, destroy target enchantment.
+Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
+
+Niko Aris {X}{W}{U}{U}
+Legendary Planeswalker — Niko 3
+When Niko Aris enters, create X Shard tokens. (They're enchantments with "{2}, Sacrifice this token: Scry 1, then draw a card.")
+[+1]: Up to one target creature you control can't be blocked this turn. Whenever that creature deals damage this turn, return it to its owner's hand.
+[−1]: Niko Aris deals 2 damage to target tapped creature for each card you've drawn this turn.
+[−1]: Create a Shard token.
+
+Nim Abomination {2}{B}
+Creature — Zombie 3/4
+At the beginning of your end step, if this creature is untapped, you lose 3 life.
+
+Nim Devourer {3}{B}{B}
+Creature — Zombie 4/1
+This creature gets +1/+0 for each artifact you control.
+{B}{B}: Return this card from your graveyard to the battlefield, then sacrifice a creature. Activate only during your upkeep.
+
+Nim Grotesque {6}{B}
+Creature — Zombie 3/6
+This creature gets +1/+0 for each artifact you control.
+
+Nim Lasher {2}{B}
+Creature — Zombie 1/1
+This creature gets +1/+0 for each artifact you control.
+
+Nim Replica {3}
+Artifact Creature — Zombie 3/1
+{2}{B}, Sacrifice this creature: Target creature gets -1/-1 until end of turn.
+
+Nim Shambler {2}{B}{B}
+Creature — Zombie 2/1
+This creature gets +1/+0 for each artifact you control.
+Sacrifice a creature: Regenerate this creature.
+
+Nim Shrieker {3}{B}
+Creature — Zombie 0/1
+Flying
+This creature gets +1/+0 for each artifact you control.
+
+Nimana Sell-Sword {3}{B}
+Creature — Human Warrior Ally 2/2
+Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.
+
+Nimana Skydancer {2}{B}
+Creature — Human Rogue 2/1
+Flash
+Flying
+When this creature enters, target opponent mills two cards. (They put the top two cards of their library into their graveyard.)
+
+Nimble Birdsticker {2}{R}
+Creature — Goblin 2/3
+Reach (This creature can block creatures with flying.)
+
+Nimble Innovator {3}{U}
+Creature — Vedalken Artificer 2/2
+When this creature enters, draw a card.
+
+Nimble Mongoose {G}
+Creature — Mongoose 1/1
+Shroud (This creature can't be the target of spells or abilities.)
+Threshold — This creature gets +2/+2 as long as there are seven or more cards in your graveyard.
+
+Nimble-Blade Khenra {1}{R}
+Creature — Jackal Warrior 1/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+
+Nimbleclaw Adept {3}{U}
+Creature — Dragon Wizard 2/3
+Bigby's Hand — {T}: Untap two other target permanents. Activate only as a sorcery and only once each turn.
+
+Nimblewright Schematic {2}
+Artifact
+When this artifact enters or is put into a graveyard from the battlefield, create a 1/1 colorless Construct artifact creature token.
+
+Nimbus Maze
+Land
+{T}: Add {C}.
+{T}: Add {W}. Activate only if you control an Island.
+{T}: Add {U}. Activate only if you control a Plains.
+
+Nimbus Naiad {2}{U}
+Enchantment Creature — Nymph 2/2
+Bestow {4}{U} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Flying
+Enchanted creature gets +2/+2 and has flying.
+
+Nimbus Swimmer {X}{G}{U}
+Creature — Leviathan 0/0
+Flying
+This creature enters with X +1/+1 counters on it.
+
+Nimbus Wings {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+2 and has flying.
+
+Nimbus of the Isles {4}{U}
+Creature — Elemental 3/3
+Flying (This creature can't be blocked except by creatures with flying or reach.)
+
+Nimraiser Paladin {4}{B}
+Creature — Phyrexian Knight 4/4
+Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)
+When this creature enters, return target creature card with mana value 3 or less from your graveyard to your hand.
+
+Nimrodel Watcher {1}{U}
+Creature — Elf Scout 2/1
+Whenever you scry, this creature gets +1/+0 until end of turn and can't be blocked this turn. This ability triggers only once each turn.
+
+Nine-Ringed Bo {3}
+Artifact
+{T}: This artifact deals 1 damage to target Spirit creature. If that creature would die this turn, exile it instead.
+
+Nine-Tail White Fox {2}{U}
+Creature — Fox Spirit 2/2
+Whenever this creature deals combat damage to a player, draw a card.
+
+Ninja Pizza {2}{G}
+Enchantment
+Foods you control have "{T}, Sacrifice this artifact: Add one mana of any color."
+At the beginning of your second main phase, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+
+Ninja of the New Moon {3}{B}{B}
+Creature — Spirit Ninja 6/3
+Ninjutsu {3}{B} ({3}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+
+Ninth Bridge Patrol {1}{W}
+Creature — Dwarf Soldier 1/1
+Whenever another creature you control leaves the battlefield, put a +1/+1 counter on this creature.
+
+Nip Gwyllion {W/B}
+Creature — Hag 1/1
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+
+Nirkana Assassin {2}{B}
+Creature — Vampire Assassin Ally 2/3
+Whenever you gain life, this creature gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
+
+Nirkana Cutthroat {2}{B}
+Creature — Vampire Warrior 3/2
+Level up {2}{B} ({2}{B}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-2
+4/3
+Deathtouch
+LEVEL 3+
+5/4
+First strike, deathtouch
+
+Nirkana Revenant {4}{B}{B}
+Creature — Vampire Shade 4/4
+Whenever you tap a Swamp for mana, add an additional {B}.
+{B}: This creature gets +1/+1 until end of turn.
+
+Nissa Revane {2}{G}{G}
+Legendary Planeswalker — Nissa 2
+[+1]: Search your library for a card named Nissa's Chosen, put it onto the battlefield, then shuffle.
+[+1]: You gain 2 life for each Elf you control.
+[−7]: Search your library for any number of Elf creature cards, put them onto the battlefield, then shuffle.
+
+Nissa's Expedition {4}{G}
+Sorcery
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+
+Nissa's Renewal {5}{G}
+Sorcery
+Search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle. You gain 7 life.
+
+Nissa, Leyline Tamer {3}{W}{U}{B}{R}
+Legendary Creature — Elf Wizard 5/5
+Deathtouch, vigilance
+Landfall — Whenever a land you control enters, draw a card. Then if this is the first time this ability has resolved this turn, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random order.
+
+Nissa, Nature's Artisan {4}{G}{G}
+Legendary Planeswalker — Nissa 5
+[+3]: You gain 3 life.
+[−4]: Reveal the top two cards of your library. Put all land cards from among them onto the battlefield and the rest into your hand.
+[−12]: Creatures you control get +5/+5 and gain trample until end of turn.
+
+Nissa, Voice of Zendikar {1}{G}{G}
+Legendary Planeswalker — Nissa 3
+[+1]: Create a 0/1 green Plant creature token.
+[−2]: Put a +1/+1 counter on each creature you control.
+[−7]: You gain X life and draw X cards, where X is the number of lands you control.
+
+Niv-Mizzet, Dracogenius {2}{U}{U}{R}{R}
+Legendary Creature — Dragon Wizard 5/5
+Flying
+Whenever Niv-Mizzet deals damage to a player, you may draw a card.
+{U}{R}: Niv-Mizzet deals 1 damage to any target.
+
+Niv-Mizzet, Parun {U}{U}{U}{R}{R}{R}
+Legendary Creature — Dragon Wizard 5/5
+This spell can't be countered.
+Flying
+Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
+Whenever a player casts an instant or sorcery spell, you draw a card.
+
+Niv-Mizzet, the Firemind {2}{U}{U}{R}{R}
+Legendary Creature — Dragon Wizard 4/4
+Flying
+Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
+{T}: Draw a card.
+
+Nivix Barrier {3}{U}
+Creature — Illusion Wall 0/4
+Flash (You may cast this spell any time you could cast an instant.)
+Defender (This creature can't attack.)
+When this creature enters, target attacking creature gets -4/-0 until end of turn.
+
+Nivix Cyclops {1}{U}{R}
+Creature — Cyclops 1/4
+Defender
+Whenever you cast an instant or sorcery spell, this creature gets +3/+0 until end of turn and can attack this turn as though it didn't have defender.
+
+Nivix Guildmage {U}{R}
+Creature — Human Wizard 2/2
+{1}{U}{R}: Draw a card, then discard a card.
+{2}{U}{R}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.
+
+Nix {U}
+Instant
+Counter target spell if no mana was spent to cast it.
+
+No Escape {2}{U}
+Instant
+Counter target creature or planeswalker spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+Scry 1.
+
+No-Dachi {2}
+Artifact — Equipment
+Equipped creature gets +2/+0 and has first strike.
+Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
+
+Nobilis of War {R/W}{R/W}{R/W}{R/W}{R/W}
+Creature — Spirit Avatar 3/4
+Flying
+Attacking creatures you control get +2/+0.
+
+Noble Panther {1}{G}{W}
+Creature — Cat 3/3
+{1}: This creature gains first strike until end of turn.
+
+Noble Purpose {3}{W}{W}
+Enchantment
+Whenever a creature you control deals combat damage, you gain that much life.
+
+Noble Stand {4}{W}
+Enchantment
+Whenever a creature you control blocks, you gain 2 life.
+
+Noble Steeds {2}{W}
+Enchantment
+{1}{W}: Target creature gains first strike until end of turn.
+
+Noble Templar {5}{W}
+Creature — Human Cleric Soldier 3/6
+Vigilance
+Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)
+
+Nocturnal Feeder {2}{B}
+Creature — Vampire Rogue 2/1
+Flying
+When this creature dies, each opponent loses 2 life and you gain 2 life.
+
+Nocturnal Raid {2}{B}{B}
+Instant
+Black creatures get +2/+0 until end of turn.
+
+Noggle Bandit {1}{U/R}{U/R}
+Creature — Noggle Rogue 2/2
+This creature can't be blocked except by creatures with defender.
+
+Noggle Bridgebreaker {2}{U/R}{U/R}
+Creature — Noggle Rogue 4/3
+When this creature enters, return a land you control to its owner's hand.
+
+Noggle Hedge-Mage {2}{U/R}
+Creature — Noggle Wizard 2/2
+When this creature enters, if you control two or more Islands, you may tap two target permanents.
+When this creature enters, if you control two or more Mountains, you may have this creature deal 2 damage to target player or planeswalker.
+
+Noggle Ransacker {2}{U/R}
+Creature — Noggle Rogue 2/1
+When this creature enters, each player draws two cards, then discards a card at random.
+
+Nogi, Draco-Zealot {1}{R}{R}
+Legendary Creature — Kobold Shaman 3/3
+Dragon spells you cast cost {1} less to cast.
+Whenever Nogi attacks, if you control three or more Dragons, until end of turn, Nogi becomes a Dragon with base power and toughness 5/5 and gains flying.
+
+Nomad Decoy {2}{W}
+Creature — Human Nomad 1/2
+{W}, {T}: Tap target creature.
+Threshold — {W}{W}, {T}: Tap two target creatures. Activate only if there are seven or more cards in your graveyard.
+
+Nomad Stadium
+Land
+{T}: Add {W}. This land deals 1 damage to you.
+Threshold — {W}, {T}, Sacrifice this land: You gain 4 life. Activate only if there are seven or more cards in your graveyard.
+
+Nomadic Elf {1}{G}
+Creature — Elf Nomad 2/2
+{1}{G}: Add one mana of any color.
+
+Nomads' Assembly {4}{W}{W}
+Sorcery
+Create a 1/1 white Kor Soldier creature token for each creature you control.
+Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
+
+Noose Constrictor {1}{G}
+Creature — Snake 2/2
+Reach
+Discard a card: This creature gets +1/+1 until end of turn.
+
+Noosegraf Mob {4}{B}{B}
+Creature — Zombie 0/0
+This creature enters with five +1/+1 counters on it.
+Whenever a player casts a spell, remove a +1/+1 counter from this creature. If you do, create a 2/2 black Zombie creature token.
+
+Norn's Wellspring {1}{W}
+Artifact
+Whenever a creature you control dies, scry 1 and put an oil counter on this artifact.
+{1}, {T}, Remove two oil counters from this artifact: Draw a card.
+
+Northern Paladin {2}{W}{W}
+Creature — Human Knight 3/3
+{W}{W}, {T}: Destroy target black permanent.
+
+Norwood Archers {3}{G}
+Creature — Elf Archer 3/3
+Reach (This creature can block creatures with flying.)
+
+Norwood Priestess {2}{G}{G}
+Creature — Elf Druid 1/1
+{T}: You may put a green creature card from your hand onto the battlefield. Activate only during your turn, before attackers are declared.
+
+Norwood Ranger {G}
+Creature — Elf Scout Ranger 1/2
+
+Norwood Riders {3}{G}
+Creature — Elf 3/3
+This creature can't be blocked by more than one creature.
+
+Norwood Warrior {2}{G}
+Creature — Elf Warrior 2/2
+Whenever this creature becomes blocked, it gets +1/+1 until end of turn.
+
+Nostalgic Dreams {G}{G}
+Sorcery
+As an additional cost to cast this spell, discard X cards.
+Return X target cards from your graveyard to your hand. Exile Nostalgic Dreams.
+
+Nosy Goblin {2}{R}
+Creature — Goblin 2/1
+{T}, Sacrifice this creature: Destroy target face-down creature.
+
+Not of This World {7}
+Kindred Instant — Eldrazi
+Counter target spell or ability that targets a permanent you control.
+This spell costs {7} less to cast if it targets a spell or ability that targets a creature you control with power 7 or greater.
+
+Notion Rain {1}{U}{B}
+Sorcery
+Surveil 2, then draw two cards. Notion Rain deals 2 damage to you. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Notorious Assassin {3}{B}
+Creature — Human Spellshaper Assassin 2/2
+{2}{B}, {T}, Discard a card: Destroy target nonblack creature. It can't be regenerated.
+
+Nourish {G}{G}
+Instant
+You gain 6 life.
+
+Nova Chaser {3}{R}
+Creature — Elemental Warrior 10/2
+Trample
+Champion an Elemental (When this enters, sacrifice it unless you exile another Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)
+
+Nova Cleric {W}
+Creature — Human Cleric 1/2
+{2}{W}, {T}, Sacrifice this creature: Destroy all enchantments.
+
+Nova Flame {X}{2}{R}{R}
+Sorcery
+Put X +1/+1 counters on target creature you control. It deals damage equal to its power to each other creature.
+
+Novablast Wurm {3}{G}{G}{W}{W}
+Creature — Wurm 7/7
+Whenever this creature attacks, destroy all other creatures.
+
+Novice Dissector {3}{B}
+Creature — Troll Warlock 3/3
+{1}, Sacrifice another creature: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+
+Novice Occultist {1}{B}
+Creature — Human Wizard 1/2
+When this creature dies, you draw a card and you lose 1 life.
+
+Novijen Sages {4}{U}{U}
+Creature — Human Advisor Mutant 0/0
+Graft 4 (This creature enters with four +1/+1 counters on it. Whenever another creature enters, you may move a +1/+1 counter from this creature onto it.)
+{1}, Remove two +1/+1 counters from among creatures you control: Draw a card.
+
+Novijen, Heart of Progress
+Land
+{T}: Add {C}.
+{G}{U}, {T}: Put a +1/+1 counter on each creature that entered this turn.
+
+Now for Wrath, Now for Ruin! {3}{W}
+Sorcery
+Put a +1/+1 counter on each creature you control. They gain vigilance until end of turn. The Ring tempts you.
+
+Noxious Dragon {4}{B}{B}
+Creature — Dragon 4/4
+Flying
+When this creature dies, you may destroy target creature with mana value 3 or less.
+
+Noxious Field {1}{B}{B}
+Enchantment — Aura
+Enchant land
+Enchanted land has "{T}: This land deals 1 damage to each creature and each player."
+
+Noxious Ghoul {3}{B}{B}
+Creature — Zombie 3/3
+Whenever this creature or another Zombie enters, all non-Zombie creatures get -1/-1 until end of turn.
+
+Noxious Grasp {1}{B}
+Instant
+Destroy target creature or planeswalker that's green or white. You gain 1 life.
+
+Noxious Groodion {2}{B}
+Creature — Beast 2/2
+Deathtouch
+
+Noxious Hatchling {3}{B/G}
+Creature — Elemental 6/6
+This creature enters with four -1/-1 counters on it.
+Wither (This deals damage to creatures in the form of -1/-1 counters.)
+Whenever you cast a black spell, remove a -1/-1 counter from this creature.
+Whenever you cast a green spell, remove a -1/-1 counter from this creature.
+
+Noxious Toad {2}{B}
+Creature — Frog 1/1
+When this creature dies, each opponent discards a card.
+
+Nucklavee {4}{U/R}{U/R}
+Creature — Beast 4/4
+When this creature enters, you may return target red sorcery card from your graveyard to your hand.
+When this creature enters, you may return target blue instant card from your graveyard to your hand.
+
+Nuisance Engine {3}
+Artifact
+{2}, {T}: Create a 0/1 colorless Pest artifact creature token.
+
+Nuka-Cola Vending Machine {3}
+Artifact
+{1}, {T}: Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Whenever you sacrifice a Food, create a tapped Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Null Brooch {4}
+Artifact
+{2}, {T}, Discard your hand: Counter target noncreature spell.
+
+Null Caller {3}{B}
+Creature — Vampire Shaman 2/4
+{3}{B}, Exile a creature card from your graveyard: Create a tapped 2/2 black Zombie creature token.
+
+Null Champion {1}{B}
+Creature — Zombie Warrior 1/1
+Level up {3} ({3}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 1-3
+4/2
+LEVEL 4+
+7/3
+{B}: Regenerate this creature.
+
+Null Rod {2}
+Artifact
+Activated abilities of artifacts can't be activated.
+
+Nullify {U}{U}
+Instant
+Counter target creature or Aura spell.
+
+Nullmage Advocate {2}{G}
+Creature — Insect Druid 2/3
+{T}: Return two target cards from an opponent's graveyard to their hand. Destroy target artifact or enchantment.
+
+Nullmage Shepherd {3}{G}
+Creature — Elf Shaman 2/4
+Tap four untapped creatures you control: Destroy target artifact or enchantment.
+
+Nullpriest of Oblivion {1}{B}
+Creature — Vampire Cleric 2/1
+Kicker {3}{B} (You may pay an additional {3}{B} as you cast this spell.)
+Lifelink
+Menace (This creature can't be blocked except by two or more creatures.)
+When this creature enters, if it was kicked, return target creature card from your graveyard to the battlefield.
+
+Numai Outcast {3}{B}
+Creature — Human Samurai 1/1
+Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
+{B}, Pay 5 life: Regenerate this creature.
+
+Numot, the Devastator {3}{U}{R}{W}
+Legendary Creature — Dragon 6/6
+Flying
+Whenever Numot deals combat damage to a player, you may pay {2}{R}. If you do, destroy up to two target lands.
+
+Nurgle's Rot {B}
+Enchantment — Aura
+Enchant creature an opponent controls
+When enchanted creature dies, return this card to its owner's hand and you create a 1/3 black Demon creature token named Plaguebearer of Nurgle.
+
+Nurturer Initiate {G}
+Creature — Elf Shaman 1/1
+Whenever a player casts a green spell, you may pay {1}. If you do, target creature gets +1/+1 until end of turn.
+
+Nurturing Presence {1}{W}
+Enchantment — Aura
+Enchant creature
+Enchanted creature has "Whenever a creature you control enters, this creature gets +1/+1 until end of turn."
+When this Aura enters, create a 1/1 white Spirit creature token with flying.
+
+Nykthos Paragon {4}{W}{W}
+Enchantment Creature — Human Soldier 4/6
+Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do this only once each turn.
+
+Nylea's Colossus {6}{G}
+Enchantment Creature — Giant 6/6
+Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.
+
+Nylea's Disciple {2}{G}{G}
+Creature — Centaur Archer 3/3
+When this creature enters, you gain life equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+
+Nylea's Emissary {3}{G}
+Enchantment Creature — Cat 3/3
+Bestow {5}{G} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Trample
+Enchanted creature gets +3/+3 and has trample.
+
+Nylea's Forerunner {4}{G}
+Enchantment Creature — Beast 5/3
+Trample
+Other creatures you control have trample.
+
+Nylea's Huntmaster {3}{G}
+Creature — Centaur Shaman 4/3
+When this creature enters, target creature you control gets +X/+0 until end of turn, where X is your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+
+Nylea's Intervention {X}{G}{G}
+Sorcery
+Choose one —
+• Search your library for up to X land cards, reveal them, put them into your hand, then shuffle.
+• Nylea's Intervention deals twice X damage to each creature with flying.
+
+Nylea, God of the Hunt {3}{G}
+Legendary Enchantment Creature — God 6/6
+Indestructible
+As long as your devotion to green is less than five, Nylea isn't a creature. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+Other creatures you control have trample.
+{3}{G}: Target creature gets +2/+2 until end of turn.
+
+Nyx-Fleece Ram {1}{W}
+Enchantment Creature — Sheep 0/5
+At the beginning of your upkeep, you gain 1 life.
+
+Nyxborn Behemoth {10}{G}{G}
+Enchantment Creature — Beast 10/10
+This spell costs {X} less to cast, where X is the total mana value of noncreature enchantments you control.
+Trample
+{1}{G}, Sacrifice another enchantment: This creature gains indestructible until end of turn.
+
+Nyxborn Brute {3}{R}{R}
+Enchantment Creature — Cyclops 7/3
+
+Nyxborn Colossus {3}{G}{G}{G}
+Enchantment Creature — Giant 6/7
+
+Nyxborn Courser {1}{W}{W}
+Enchantment Creature — Centaur Scout 2/4
+
+Nyxborn Eidolon {1}{B}
+Enchantment Creature — Spirit 2/1
+Bestow {4}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature gets +2/+1.
+
+Nyxborn Marauder {2}{B}{B}
+Enchantment Creature — Minotaur 4/3
+
+Nyxborn Rollicker {R}
+Enchantment Creature — Satyr 1/1
+Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature gets +1/+1.
+
+Nyxborn Seaguard {2}{U}{U}
+Enchantment Creature — Merfolk Soldier 2/5
+
+Nyxborn Shieldmate {W}
+Enchantment Creature — Human Soldier 1/2
+Bestow {2}{W} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature gets +1/+2.
+
+Nyxborn Triton {2}{U}
+Enchantment Creature — Merfolk 2/3
+Bestow {4}{U} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature gets +2/+3.
+
+Nyxborn Wolf {2}{G}
+Enchantment Creature — Wolf 3/1
+Bestow {4}{G} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)
+Enchanted creature gets +3/+1.

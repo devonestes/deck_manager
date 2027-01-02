@@ -1,0 +1,667 @@
+booster|draft
+variant|2|basic=1,common=9,enchantingTales=1,rareMythicWithShowcase=1,uncommon=3
+variant|1|basic=1,common=8,enchantingTales=1,foilWithShowcase=1,rareMythicWithShowcase=1,uncommon=3
+sheet|basic|plain|false
+card|Forest|3
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Swamp|3
+sheet|common|plain|true
+card|Aquatic Alchemist|1|U
+card|Archon's Glory|1|W
+card|Armory Mice|1|W
+card|Barrow Naughty|1|B
+card|Beanstalk Wurm|1|G
+card|Bellowing Bruiser|1|R
+card|Beluna's Gatekeeper|1|U
+card|Besotted Knight|1|W
+card|Bespoke Battlegarb|1|R
+card|Bestial Bloodline|1|G
+card|Brave the Wilds|1|G
+card|Break the Spell|1|W
+card|Candy Grapple|1|B
+card|Candy Trail|1|
+card|Charmed Clothier|1|W
+card|Commune with Nature|1|G
+card|Conceited Witch|1|B
+card|Cooped Up|1|W
+card|Crystal Grotto|1|
+card|Curse of the Werefox|1|G
+card|Cut In|1|R
+card|Diminisher Witch|1|U
+card|Edgewall Pack|1|R
+card|Eriette's Whisper|1|B
+card|Evolving Wilds|1|
+card|Feed the Cauldron|1|B
+card|Fell Horseman|1|B
+card|Ferocious Werefox|1|G
+card|Flick a Coin|1|R
+card|Frantic Firebolt|1|R
+card|Freeze in Place|1|U
+card|Frostbridge Guard|1|W
+card|Gingerbrute|1|
+card|Gnawing Crescendo|1|R
+card|Grabby Giant|1|R
+card|Grand Ball Guest|1|R
+card|Hamlet Glutton|1|G
+card|Harried Spearguard|1|R
+card|Hollow Scavenger|1|G
+card|Hopeful Vigil|1|W
+card|Hopeless Nightmare|1|B
+card|Ice Out|1|U
+card|Into the Fae Court|1|U
+card|Johann's Stopgap|1|U
+card|Kellan's Lightblades|1|W
+card|Kindled Heroism|1|R
+card|Leaping Ambush|1|G
+card|Living Lectern|1|U
+card|Merfolk Coralsmith|1|U
+card|Merry Bards|1|R
+card|Minecart Daredevil|1|R
+card|Mintstrosity|1|B
+card|Misleading Motes|1|U
+card|Mocking Sprite|1|U
+card|Moment of Valor|1|W
+card|Not Dead After All|1|B
+card|Obyra's Attendants|1|U
+card|Plunge into Winter|1|W
+card|Prophetic Prism|1|
+card|Protective Parents|1|W
+card|Quick Study|1|U
+card|Rat Out|1|B
+card|Ratcatcher Trainee|1|R
+card|Redcap Thief|1|R
+card|Redtooth Genealogist|1|G
+card|Return Triumphant|1|W
+card|Return from the Wilds|1|G
+card|Rimefur Reindeer|1|W
+card|Rootrider Faun|1|G
+card|Rowan's Grim Search|1|B
+card|Savior of the Sleeping|1|W
+card|Scarecrow Guide|1|
+card|Scream Puff|1|B
+card|Shatter the Oath|1|B
+card|Skewer Slinger|1|R
+card|Skybeast Tracker|1|G
+card|Sleight of Hand|1|U
+card|Slumbering Keepguard|1|W
+card|Snaremaster Sprite|1|U
+card|Spell Stutter|1|U
+card|Spider Food|1|G
+card|Stingblade Assassin|1|B
+card|Stockpiling Celebrant|1|W
+card|Stormkeld Prowler|1|U
+card|Sugar Rush|1|B
+card|Sweettooth Witch|1|B
+card|Territorial Witchstalker|1|G
+card|Titanic Growth|1|G
+card|Toadstool Admirer|1|G
+card|Torch the Tower|1|R
+card|Troublemaker Ouphe|1|G
+card|Tuinvale Guide|1|W
+card|Unassuming Sage|1|W
+card|Unruly Catapult|1|R
+card|Vantress Transmuter|1|U
+card|Verdant Outrider|1|G
+card|Voracious Vermin|1|B
+card|Warehouse Tabby|1|B
+card|Water Wings|1|U
+card|Wicked Visitor|1|B
+card|Witch's Mark|1|R
+sheet|enchantingTales|plain|false
+card|Aggravated Assault|8
+card|As Foretold|8
+card|Bitterblossom|4
+card|Blind Obedience|8
+card|Blood Moon|4
+card|Compulsion|16
+card|Copy Enchantment|8
+card|Curiosity|16
+card|Dark Tutelage|16
+card|Dawn of Hope|8
+card|Defense of the Heart|4
+card|Doubling Season|4
+card|Dragon Mantle|16
+card|Fiery Emancipation|8
+card|Forced Fruition|8
+card|Fraying Sanity|8
+card|Garruk's Uprising|16
+card|Goblin Bombardment|8
+card|Grasp of Fate|16
+card|Grave Pact|4
+card|Greater Auramancy|4
+card|Griffin Aerie|16
+card|Ground Seal|16
+card|Hardened Scales|8
+card|Hatching Plans|16
+card|Impact Tremors|16
+card|Intangible Virtue|16
+card|Intruder Alarm|8
+card|Karmic Justice|8
+card|Kindred Discovery|4
+card|Knightly Valor|16
+card|Land Tax|4
+card|Leyline of Abundance|8
+card|Leyline of Anticipation|8
+card|Leyline of Lightning|8
+card|Leyline of Sanctity|8
+card|Leyline of the Void|8
+card|Mana Flare|8
+card|Nature's Will|8
+card|Necropotence|4
+card|Omniscience|4
+card|Oppression|8
+card|Oversold Cemetery|8
+card|Parallel Lives|4
+card|Phyrexian Unlife|8
+card|Polluted Bonds|8
+card|Primal Vigor|8
+card|Prismatic Omen|8
+card|Raid Bombardment|16
+card|Repercussion|4
+card|Rest in Peace|8
+card|Rhystic Study|4
+card|Sanguine Bond|8
+card|Season of Growth|16
+card|Shared Animosity|8
+card|Smothering Tithe|4
+card|Sneak Attack|4
+card|Spreading Seas|16
+card|Stab Wound|16
+card|Unnatural Growth|8
+card|Utopia Sprawl|16
+card|Vampiric Rites|16
+card|Waste Not|8
+sheet|foilWithShowcase|foil|false
+card|A Tale for the Ages|34104
+card|Agatha of the Vile Cauldron|17052
+card|Agatha's Champion|62350
+card|Agatha's Soul Cauldron|17052
+card|Aggravated Assault|34104
+card|Aquatic Alchemist|126420
+card|Archive Dragon|62350
+card|Archon of the Wild Rose|34104
+card|Archon's Glory|126420
+card|Armory Mice|126420
+card|As Foretold|34104
+card|Ash, Party Crasher|62350
+card|Ashiok's Reaper|62350
+card|Ashiok, Wicked Manipulator|17052
+card|Asinine Antics|17052
+card|Back for Seconds|62350
+card|Barrow Naughty|126420
+card|Beanstalk Wurm|126420
+card|Belligerent of the Ball|62350
+card|Bellowing Bruiser|126420
+card|Beluna Grandsquall|17052
+card|Beluna's Gatekeeper|126420
+card|Beseech the Mirror|17052
+card|Besotted Knight|126420
+card|Bespoke Battlegarb|126420
+card|Bestial Bloodline|126420
+card|Bitter Chill|62350
+card|Bitterblossom|17052
+card|Blind Obedience|34104
+card|Blood Moon|17052
+card|Blossoming Tortoise|17052
+card|Boundary Lands Ranger|62350
+card|Bramble Familiar|34104
+card|Brave the Wilds|126420
+card|Break the Spell|126420
+card|Callous Sell-Sword|62350
+card|Candy Grapple|126420
+card|Candy Trail|126420
+card|Chancellor of Tales|62350
+card|Charmed Clothier|126420
+card|Charming Scoundrel|34104
+card|Cheeky House-Mouse|62350
+card|Collector's Vault|62350
+card|Commune with Nature|126420
+card|Compulsion|62350
+card|Conceited Witch|126420
+card|Cooped Up|126420
+card|Copy Enchantment|34104
+card|Cruel Somnophage|34104
+card|Crystal Grotto|126420
+card|Curiosity|62350
+card|Curse of the Werefox|126420
+card|Cursed Courtier|62350
+card|Cut In|126420
+card|Dark Tutelage|62350
+card|Dawn of Hope|34104
+card|Decadent Dragon|34104
+card|Defense of the Heart|17052
+card|Devouring Sugarmaw|34104
+card|Diminisher Witch|126420
+card|Discerning Financier|62350
+card|Disdainful Stroke|62350
+card|Doubling Season|17052
+card|Dragon Mantle|62350
+card|Dream Spoilers|62350
+card|Dutiful Griffin|62350
+card|Edgewall Inn|62350
+card|Edgewall Pack|126420
+card|Eerie Interference|62350
+card|Ego Drain|62350
+card|Elusive Otter|34104
+card|Elvish Archivist|34104
+card|Embereth Veteran|62350
+card|Eriette of the Charmed Apple|17052
+card|Eriette's Tempting Apple|62350
+card|Eriette's Whisper|126420
+card|Evolving Wilds|126420
+card|Expel the Interlopers|34104
+card|Extraordinary Journey|34104
+card|Faerie Dreamthief|62350
+card|Faerie Fencing|62350
+card|Farsight Ritual|34104
+card|Faunsbane Troll|34104
+card|Feed the Cauldron|126420
+card|Fell Horseman|126420
+card|Feral Encounter|34104
+card|Ferocious Werefox|126420
+card|Fiery Emancipation|34104
+card|Flick a Coin|126420
+card|Food Fight|34104
+card|Forced Fruition|34104
+card|Forest|379260
+card|Frantic Firebolt|126420
+card|Fraying Sanity|34104
+card|Freeze in Place|126420
+card|Frolicking Familiar|62350
+card|Frostbridge Guard|126420
+card|Gadwick's First Duel|62350
+card|Gallant Pie-Wielder|62350
+card|Galvanic Giant|62350
+card|Garruk's Uprising|62350
+card|Gingerbread Hunter|62350
+card|Gingerbrute|126420
+card|Glass Casket|62350
+card|Gnawing Crescendo|126420
+card|Goblin Bombardment|34104
+card|Goddric, Cloaked Reveler|34104
+card|Grabby Giant|126420
+card|Graceful Takedown|62350
+card|Grand Ball Guest|126420
+card|Grasp of Fate|62350
+card|Grave Pact|17052
+card|Greater Auramancy|17052
+card|Greta, Sweettooth Scourge|62350
+card|Griffin Aerie|62350
+card|Ground Seal|62350
+card|Gruff Triplets|34104
+card|Gumdrop Poisoner|34104
+card|Hamlet Glutton|126420
+card|Hardened Scales|34104
+card|Harried Spearguard|126420
+card|Hatching Plans|62350
+card|Heartflame Duelist|34104
+card|Hearth Elemental|62350
+card|High Fae Negotiator|62350
+card|Hollow Scavenger|126420
+card|Hopeful Vigil|126420
+card|Hopeless Nightmare|126420
+card|Horned Loch-Whale|34104
+card|Howling Galefang|62350
+card|Hylda of the Icy Crown|17052
+card|Hylda's Crown of Winter|34104
+card|Ice Out|126420
+card|Icewrought Sentry|62350
+card|Imodane's Recruiter|62350
+card|Imodane, the Pyrohammer|34104
+card|Impact Tremors|62350
+card|Ingenious Prodigy|34104
+card|Intangible Virtue|62350
+card|Into the Fae Court|126420
+card|Intruder Alarm|34104
+card|Island|379260
+card|Johann's Stopgap|126420
+card|Johann, Apprentice Sorcerer|62350
+card|Karmic Justice|34104
+card|Kellan's Lightblades|126420
+card|Kellan, the Fae-Blooded|17052
+card|Kindled Heroism|126420
+card|Kindred Discovery|17052
+card|Knight of Doves|62350
+card|Knightly Valor|62350
+card|Korvold and the Noble Thief|62350
+card|Land Tax|17052
+card|Leaping Ambush|126420
+card|Leyline of Abundance|34104
+card|Leyline of Anticipation|34104
+card|Leyline of Lightning|34104
+card|Leyline of Sanctity|34104
+card|Leyline of the Void|34104
+card|Lich-Knights' Conquest|34104
+card|Likeness Looter|34104
+card|Living Lectern|126420
+card|Lord Skitter's Blessing|34104
+card|Lord Skitter's Butcher|62350
+card|Lord Skitter, Sewer King|34104
+card|Mana Flare|34104
+card|Merfolk Coralsmith|126420
+card|Merry Bards|126420
+card|Minecart Daredevil|126420
+card|Mintstrosity|126420
+card|Misleading Motes|126420
+card|Mocking Sprite|126420
+card|Moment of Valor|126420
+card|Monstrous Rage|62350
+card|Moonshaker Cavalry|17052
+card|Mosswood Dreadknight|34104
+card|Mountain|379260
+card|Nature's Will|34104
+card|Necropotence|17052
+card|Neva, Stalked by Nightmares|62350
+card|Night of the Sweets' Revenge|62350
+card|Not Dead After All|126420
+card|Obyra's Attendants|126420
+card|Obyra, Dreaming Duelist|62350
+card|Omniscience|17052
+card|Oppression|34104
+card|Oversold Cemetery|34104
+card|Parallel Lives|17052
+card|Phyrexian Unlife|34104
+card|Picklock Prankster|62350
+card|Picnic Ruiner|62350
+card|Plains|379260
+card|Plunge into Winter|126420
+card|Pollen-Shield Hare|34104
+card|Polluted Bonds|34104
+card|Primal Vigor|34104
+card|Prismatic Omen|34104
+card|Prophetic Prism|126420
+card|Protective Parents|126420
+card|Questing Druid|34104
+card|Quick Study|126420
+card|Raging Battle Mouse|34104
+card|Raid Bombardment|62350
+card|Rankle's Prank|34104
+card|Rat Out|126420
+card|Ratcatcher Trainee|126420
+card|Realm-Scorcher Hellkite|17052
+card|Redcap Gutter-Dweller|34104
+card|Redcap Thief|126420
+card|Redtooth Genealogist|126420
+card|Redtooth Vanguard|62350
+card|Regal Bunnicorn|34104
+card|Repercussion|17052
+card|Rest in Peace|34104
+card|Restless Bivouac|34104
+card|Restless Cottage|34104
+card|Restless Fortress|34104
+card|Restless Spire|34104
+card|Restless Vinestalk|34104
+card|Return Triumphant|126420
+card|Return from the Wilds|126420
+card|Rhystic Study|17052
+card|Rimefur Reindeer|126420
+card|Rootrider Faun|126420
+card|Rotisserie Elemental|34104
+card|Rowan's Grim Search|126420
+card|Rowan, Scion of War|17052
+card|Royal Treatment|62350
+card|Ruby, Daring Tracker|62350
+card|Sanguine Bond|34104
+card|Savior of the Sleeping|126420
+card|Scalding Viper|34104
+card|Scarecrow Guide|126420
+card|Scream Puff|126420
+card|Season of Growth|62350
+card|Sentinel of Lost Lore|34104
+card|Sharae of Numbing Depths|62350
+card|Shared Animosity|34104
+card|Shatter the Oath|126420
+card|Shrouded Shepherd|62350
+card|Skewer Slinger|126420
+card|Skybeast Tracker|126420
+card|Sleep-Cursed Faerie|34104
+card|Sleight of Hand|126420
+card|Slumbering Keepguard|126420
+card|Smothering Tithe|17052
+card|Snaremaster Sprite|126420
+card|Sneak Attack|17052
+card|Solitary Sanctuary|62350
+card|Song of Totentanz|34104
+card|Soul-Guide Lantern|62350
+card|Specter of Mortality|34104
+card|Spell Stutter|126420
+card|Spellbook Vendor|34104
+card|Spellscorn Coven|62350
+card|Spider Food|126420
+card|Spiteful Hexmage|34104
+card|Splashy Spellcaster|62350
+card|Spreading Seas|62350
+card|Stab Wound|62350
+card|Stingblade Assassin|126420
+card|Stockpiling Celebrant|126420
+card|Stonesplitter Bolt|62350
+card|Stormkeld Prowler|126420
+card|Stormkeld Vanguard|62350
+card|Stroke of Midnight|62350
+card|Succumb to the Cold|62350
+card|Sugar Rush|126420
+card|Swamp|379260
+card|Sweettooth Witch|126420
+card|Syr Armont, the Redeemer|62350
+card|Syr Ginger, the Meal Ender|34104
+card|Taken by Nightmares|62350
+card|Talion's Messenger|34104
+card|Talion, the Kindly Lord|17052
+card|Tangled Colony|34104
+card|Tanglespan Lookout|62350
+card|Tattered Ratter|62350
+card|Tempest Hart|62350
+card|Tenacious Tomeseeker|62350
+card|Territorial Witchstalker|126420
+card|The Apprentice's Folly|34104
+card|The End|34104
+card|The Goose Mother|34104
+card|The Huntsman's Redemption|34104
+card|The Irencrag|34104
+card|The Princess Takes Flight|62350
+card|The Witch's Vanity|62350
+card|Threadbind Clique|62350
+card|Three Blind Mice|34104
+card|Three Bowls of Porridge|62350
+card|Thunderous Debut|34104
+card|Titanic Growth|126420
+card|Toadstool Admirer|126420
+card|Torch the Tower|126420
+card|Totentanz, Swarm Piper|62350
+card|Tough Cookie|62350
+card|Troublemaker Ouphe|126420
+card|Troyan, Gutsy Explorer|62350
+card|Tuinvale Guide|126420
+card|Twining Twins|34104
+card|Twisted Fealty|62350
+card|Twisted Sewer-Witch|62350
+card|Two-Headed Hunter|62350
+card|Unassuming Sage|126420
+card|Unnatural Growth|34104
+card|Unruly Catapult|126420
+card|Up the Beanstalk|62350
+card|Utopia Sprawl|62350
+card|Vampiric Rites|62350
+card|Vantress Transmuter|126420
+card|Verdant Outrider|126420
+card|Virtue of Courage|17052
+card|Virtue of Knowledge|17052
+card|Virtue of Loyalty|17052
+card|Virtue of Persistence|17052
+card|Virtue of Strength|17052
+card|Voracious Vermin|126420
+card|Warehouse Tabby|126420
+card|Waste Not|34104
+card|Water Wings|126420
+card|Welcome to Sweettooth|62350
+card|Werefox Bodyguard|34104
+card|Wicked Visitor|126420
+card|Will, Scion of Peace|17052
+card|Witch's Mark|126420
+card|Witchstalker Frenzy|62350
+card|Woodland Acolyte|62350
+card|Yenna, Redtooth Regent|34104
+sheet|rareMythicWithShowcase|plain|false
+card|A Tale for the Ages|12
+card|Agatha of the Vile Cauldron|6
+card|Agatha's Soul Cauldron|6
+card|Archon of the Wild Rose|12
+card|Ashiok, Wicked Manipulator|6
+card|Asinine Antics|6
+card|Beluna Grandsquall|6
+card|Beseech the Mirror|6
+card|Blossoming Tortoise|6
+card|Bramble Familiar|12
+card|Charming Scoundrel|12
+card|Cruel Somnophage|12
+card|Decadent Dragon|12
+card|Devouring Sugarmaw|12
+card|Elusive Otter|12
+card|Elvish Archivist|12
+card|Eriette of the Charmed Apple|6
+card|Expel the Interlopers|12
+card|Extraordinary Journey|12
+card|Farsight Ritual|12
+card|Faunsbane Troll|12
+card|Feral Encounter|12
+card|Food Fight|12
+card|Goddric, Cloaked Reveler|12
+card|Gruff Triplets|12
+card|Gumdrop Poisoner|12
+card|Heartflame Duelist|12
+card|Horned Loch-Whale|12
+card|Hylda of the Icy Crown|6
+card|Hylda's Crown of Winter|12
+card|Imodane, the Pyrohammer|12
+card|Ingenious Prodigy|12
+card|Kellan, the Fae-Blooded|6
+card|Lich-Knights' Conquest|12
+card|Likeness Looter|12
+card|Lord Skitter's Blessing|12
+card|Lord Skitter, Sewer King|12
+card|Moonshaker Cavalry|6
+card|Mosswood Dreadknight|12
+card|Pollen-Shield Hare|12
+card|Questing Druid|12
+card|Raging Battle Mouse|12
+card|Rankle's Prank|12
+card|Realm-Scorcher Hellkite|6
+card|Redcap Gutter-Dweller|12
+card|Regal Bunnicorn|12
+card|Restless Bivouac|12
+card|Restless Cottage|12
+card|Restless Fortress|12
+card|Restless Spire|12
+card|Restless Vinestalk|12
+card|Rotisserie Elemental|12
+card|Rowan, Scion of War|6
+card|Scalding Viper|12
+card|Sentinel of Lost Lore|12
+card|Sleep-Cursed Faerie|12
+card|Song of Totentanz|12
+card|Specter of Mortality|12
+card|Spellbook Vendor|12
+card|Spiteful Hexmage|12
+card|Syr Ginger, the Meal Ender|12
+card|Talion's Messenger|12
+card|Talion, the Kindly Lord|6
+card|Tangled Colony|12
+card|The Apprentice's Folly|12
+card|The End|12
+card|The Goose Mother|12
+card|The Huntsman's Redemption|12
+card|The Irencrag|12
+card|Three Blind Mice|12
+card|Thunderous Debut|12
+card|Twining Twins|12
+card|Virtue of Courage|6
+card|Virtue of Knowledge|6
+card|Virtue of Loyalty|6
+card|Virtue of Persistence|6
+card|Virtue of Strength|6
+card|Werefox Bodyguard|12
+card|Will, Scion of Peace|6
+card|Yenna, Redtooth Regent|12
+sheet|uncommon|plain|false
+card|Agatha's Champion|1
+card|Archive Dragon|1
+card|Ash, Party Crasher|1
+card|Ashiok's Reaper|1
+card|Back for Seconds|1
+card|Belligerent of the Ball|1
+card|Bitter Chill|1
+card|Boundary Lands Ranger|1
+card|Callous Sell-Sword|1
+card|Chancellor of Tales|1
+card|Cheeky House-Mouse|1
+card|Collector's Vault|1
+card|Cursed Courtier|1
+card|Discerning Financier|1
+card|Disdainful Stroke|1
+card|Dream Spoilers|1
+card|Dutiful Griffin|1
+card|Edgewall Inn|1
+card|Eerie Interference|1
+card|Ego Drain|1
+card|Embereth Veteran|1
+card|Eriette's Tempting Apple|1
+card|Faerie Dreamthief|1
+card|Faerie Fencing|1
+card|Frolicking Familiar|1
+card|Gadwick's First Duel|1
+card|Gallant Pie-Wielder|1
+card|Galvanic Giant|1
+card|Gingerbread Hunter|1
+card|Glass Casket|1
+card|Graceful Takedown|1
+card|Greta, Sweettooth Scourge|1
+card|Hearth Elemental|1
+card|High Fae Negotiator|1
+card|Howling Galefang|1
+card|Icewrought Sentry|1
+card|Imodane's Recruiter|1
+card|Johann, Apprentice Sorcerer|1
+card|Knight of Doves|1
+card|Korvold and the Noble Thief|1
+card|Lord Skitter's Butcher|1
+card|Monstrous Rage|1
+card|Neva, Stalked by Nightmares|1
+card|Night of the Sweets' Revenge|1
+card|Obyra, Dreaming Duelist|1
+card|Picklock Prankster|1
+card|Picnic Ruiner|1
+card|Redtooth Vanguard|1
+card|Royal Treatment|1
+card|Ruby, Daring Tracker|1
+card|Sharae of Numbing Depths|1
+card|Shrouded Shepherd|1
+card|Solitary Sanctuary|1
+card|Soul-Guide Lantern|1
+card|Spellscorn Coven|1
+card|Splashy Spellcaster|1
+card|Stonesplitter Bolt|1
+card|Stormkeld Vanguard|1
+card|Stroke of Midnight|1
+card|Succumb to the Cold|1
+card|Syr Armont, the Redeemer|1
+card|Taken by Nightmares|1
+card|Tanglespan Lookout|1
+card|Tattered Ratter|1
+card|Tempest Hart|1
+card|Tenacious Tomeseeker|1
+card|The Princess Takes Flight|1
+card|The Witch's Vanity|1
+card|Threadbind Clique|1
+card|Three Bowls of Porridge|1
+card|Totentanz, Swarm Piper|1
+card|Tough Cookie|1
+card|Troyan, Gutsy Explorer|1
+card|Twisted Fealty|1
+card|Twisted Sewer-Witch|1
+card|Two-Headed Hunter|1
+card|Up the Beanstalk|1
+card|Welcome to Sweettooth|1
+card|Witchstalker Frenzy|1
+card|Woodland Acolyte|1

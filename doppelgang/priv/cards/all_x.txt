@@ -1,0 +1,35 @@
+X-23, Deadly Weapon {2}{G}
+Legendary Creature — Mutant Berserker Hero 3/3
+Whenever another Mutant you control enters, put a +1/+1 counter on that creature and a +1/+1 counter on X-23.
+
+Xande, Dark Mage {2}{U}{B}
+Legendary Creature — Human Wizard 3/3
+Menace (This creature can't be blocked except by two or more creatures.)
+Xande gets +1/+1 for each noncreature, nonland card in your graveyard.
+
+Xanthic Statue {8}
+Artifact
+{5}: Until end of turn, this artifact becomes an 8/8 Golem artifact creature with trample.
+
+Xathrid Necromancer {2}{B}
+Creature — Human Wizard 2/2
+Whenever this creature or another Human creature you control dies, create a tapped 2/2 black Zombie creature token.
+
+Xerex Strobe-Knight {2}{U}
+Creature — Human Knight 2/2
+Flying, vigilance
+{T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn.
+
+Xiahou Dun, the One-Eyed {2}{B}{B}
+Legendary Creature — Human Soldier 3/2
+Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
+Sacrifice Xiahou Dun: Return target black card from your graveyard to your hand. Activate only during your turn, before attackers are declared.
+
+Xira Arien {B}{R}{G}
+Legendary Creature — Insect Wizard 1/2
+Flying
+{B}{R}{G}, {T}: Target player draws a card.
+
+Xun Yu, Wei Advisor {1}{B}{B}
+Legendary Creature — Human Advisor 1/1
+{T}: Target creature you control gets +2/+0 until end of turn. Activate only during your turn, before attackers are declared.

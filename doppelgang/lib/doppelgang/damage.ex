@@ -47,79 +47,83 @@ defmodule Doppelgang.Damage do
       dealt
       |> Enum.filter(fn {_source, _target, amount} -> amount > 0 end)
       |> Enum.map(fn {source, target, amount} -> {source, redirected(s, target), amount} end)
-      |> Enum.reduce({s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
-        source = dealer(s, source)
+      |> shielded(s, kind)
+      |> then(fn {deals, s} ->
+        Enum.reduce(deals, {s, [], []}, fn {source, target, amount}, {s, done, phantoms} ->
+          source = dealer(s, source)
 
-        permanent =
-          case target do
-            {:permanent, id} -> State.permanent(s, id)
-            _ -> nil
+          permanent =
+            case target do
+              {:permanent, id} -> State.permanent(s, id)
+              _ -> nil
+            end
+
+          cond do
+            guard = preventable?(s, source, kind) && guard(s, source, target, permanent) ->
+              s = State.event(s, {:prevented, source.card.name, target, amount})
+              {guarded(s, guard, source, amount), done, phantoms}
+
+            prevented?(s, source, target, permanent, kind) ->
+              {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
+
+            permanent != nil and Characteristics.has?(s, permanent, :phantom) and
+                preventable?(s, source, kind) ->
+              s = State.event(s, {:prevented, source.card.name, target, amount})
+              {s, done, [permanent.id | phantoms]}
+
+            # "Prevent that damage and put [so many counters] on ~" (`Card.damage_to_counters`).
+            (keeper = counters_instead_of(s, target, permanent)) != nil and
+                preventable?(s, source, kind) ->
+              %{n: n, kind: counter} = keeper.card.damage_to_counters
+              s = State.event(s, {:prevented, source.card.name, target, amount})
+              n = if n == :damage, do: amount, else: n
+              {State.add_counters(s, keeper.id, counter, n, keeper.controller), done, phantoms}
+
+            # 122.1c: a shield counter: "if damage would be dealt to this permanent, prevent that
+            # damage and remove a shield counter from this permanent".
+            permanent != nil and Map.get(permanent.counters, :shield, 0) > 0 and
+                preventable?(s, source, kind) ->
+              s = State.event(s, {:prevented, source.card.name, target, amount})
+              {s, done, [{:shield, permanent.id} | phantoms]}
+
+            # "Prevent that damage and each opponent mills that many cards": unless it can't
+            # be prevented (615.12).
+            mills_instead?(s, source, target) and preventable?(s, source, kind) ->
+              {:player, p} = target
+
+              s =
+                s
+                |> State.event({:prevented, source.card.name, target, amount})
+                |> State.mill(p, amount)
+
+              {s, done, phantoms}
+
+            # 614.1a: "put that many -1/-1 counters on that creature instead": no damage is dealt.
+            counters = permanent && counters_instead(s, source, permanent, kind) ->
+              {State.add_counters(s, permanent.id, counters, amount, source.controller), done,
+               phantoms}
+
+            true ->
+              # 614.1a: damage not prevented may be changed ("deals double that damage").
+              amount = replaced(s, source, target, amount, kind)
+              excess = excess(s, source, permanent, amount)
+
+              s =
+                s
+                |> mark(source, target, amount, kind)
+                |> State.event(damage_event(s, source, target, amount, kind))
+                |> excess_event(source, target, excess)
+                |> lone_target(source, target, amount)
+                |> to_player(source, target, amount, kind)
+
+              # "If damage would be dealt to this creature, prevent that damage": it can't be,
+              # but the counter goes all the same (615.12).
+              phantom? = permanent != nil and Characteristics.has?(s, permanent, :phantom)
+
+              {s, [{source, amount} | done],
+               if(phantom?, do: [permanent.id | phantoms], else: phantoms)}
           end
-
-        cond do
-          guard = preventable?(s, source, kind) && guard(s, source, target, permanent) ->
-            s = State.event(s, {:prevented, source.card.name, target, amount})
-            {guarded(s, guard, source, amount), done, phantoms}
-
-          prevented?(s, source, target, permanent, kind) ->
-            {State.event(s, {:prevented, source.card.name, target, amount}), done, phantoms}
-
-          permanent != nil and Characteristics.has?(s, permanent, :phantom) and
-              preventable?(s, source, kind) ->
-            s = State.event(s, {:prevented, source.card.name, target, amount})
-            {s, done, [permanent.id | phantoms]}
-
-          # "Prevent that damage and put [so many counters] on ~" (`Card.damage_to_counters`).
-          (keeper = counters_instead_of(s, target, permanent)) != nil and
-              preventable?(s, source, kind) ->
-            %{n: n, kind: counter} = keeper.card.damage_to_counters
-            s = State.event(s, {:prevented, source.card.name, target, amount})
-            n = if n == :damage, do: amount, else: n
-            {State.add_counters(s, keeper.id, counter, n, keeper.controller), done, phantoms}
-
-          # 122.1c: a shield counter: "if damage would be dealt to this permanent, prevent that
-          # damage and remove a shield counter from this permanent".
-          permanent != nil and Map.get(permanent.counters, :shield, 0) > 0 and
-              preventable?(s, source, kind) ->
-            s = State.event(s, {:prevented, source.card.name, target, amount})
-            {s, done, [{:shield, permanent.id} | phantoms]}
-
-          # "Prevent that damage and each opponent mills that many cards": unless it can't
-          # be prevented (615.12).
-          mills_instead?(s, source, target) and preventable?(s, source, kind) ->
-            {:player, p} = target
-
-            s =
-              s
-              |> State.event({:prevented, source.card.name, target, amount})
-              |> State.mill(p, amount)
-
-            {s, done, phantoms}
-
-          # 614.1a: "put that many -1/-1 counters on that creature instead": no damage is dealt.
-          counters = permanent && counters_instead(s, source, permanent, kind) ->
-            {State.add_counters(s, permanent.id, counters, amount, source.controller), done,
-             phantoms}
-
-          true ->
-            # 614.1a: damage not prevented may be changed ("deals double that damage").
-            amount = replaced(s, source, target, amount, kind)
-            excess = excess(s, source, permanent, amount)
-
-            s =
-              s
-              |> mark(source, target, amount, kind)
-              |> State.event(damage_event(s, source, target, amount, kind))
-              |> excess_event(source, target, excess)
-              |> to_player(source, target, amount, kind)
-
-            # "If damage would be dealt to this creature, prevent that damage": it can't be,
-            # but the counter goes all the same (615.12).
-            phantom? = permanent != nil and Characteristics.has?(s, permanent, :phantom)
-
-            {s, [{source, amount} | done],
-             if(phantom?, do: [permanent.id | phantoms], else: phantoms)}
-        end
+        end)
       end)
 
     s = phantoms |> Enum.uniq() |> Enum.reduce(s, &counter_off(&2, &1))
@@ -138,8 +142,332 @@ defmodule Doppelgang.Damage do
       |> lifelink(source, total)
       # "Whenever enchanted creature deals damage" sees `{:deals_damage, ...}`.
       |> State.event({:deals_damage, id, total, kind})
+      |> State.event({:source_dealt, source.controller, id})
     end)
   end
+
+  # 615.1, 614.9: what the shields there are (`{:shield, _}` in `Doppelgang.Resolution`, `%{shield: _}` in a
+  # card's `prevents`) leave of what's dealt at once: each stops some or all of it once, or has it dealt to
+  # something else, whose own shields count then. ("The next time" it would deal damage is all of what it
+  # deals at once, to however many.)
+  defp shielded(deals, s, kind) do
+    if Enum.any?(s.effects, &is_map_key(&1, :damage_shield)) or
+         Characteristics.saying(s, :prevents) != [] do
+      {deals, {s, _}} =
+        Enum.flat_map_reduce(deals, {s, []}, fn {source, _, _} = deal, {before, over} ->
+          id = source_id(dealer(before, source))
+          again = for {^id, effect} <- over, do: effect
+          {left, s} = shield_deal(before, deal, kind, {[], again})
+
+          ended =
+            for %{damage_shield: %{once: true}} = e <- before.effects,
+                e not in s.effects,
+                do: {id, e}
+
+          {left, {s, ended ++ over}}
+        end)
+
+      {deals, s}
+    else
+      {deals, s}
+    end
+  end
+
+  defp shield_deal(s, {_source, _target, amount}, _kind, _used) when amount <= 0, do: {[], s}
+
+  defp shield_deal(s, {source, target, amount} = deal, kind, {used, again}) do
+    from = dealer(s, source)
+
+    permanent =
+      case target do
+        {:permanent, id} -> State.permanent(s, id)
+        _ -> nil
+      end
+
+    # (What's prevented anyway uses none up.)
+    found =
+      if not prevented?(s, from, target, permanent, kind) do
+        preventable? = preventable?(s, from, kind)
+
+        Enum.find(shields(s, again), fn {key, shield, p, by} ->
+          key not in used and
+            (shield.instead != nil or is_map_key(shield, :change) or preventable?) and
+            shield.damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
+            shielding?(s, shield, from, target, permanent, p, by)
+        end)
+      end
+
+    case found do
+      nil ->
+        {[deal], s}
+
+      {key, %{change: change} = shield, _p, _by} ->
+        changed =
+          case change do
+            {:times, n} -> amount * n
+            {:plus, n} -> max(amount + n, 0)
+            :half -> div(amount, 2)
+          end
+
+        s = if shield.once, do: shield_used(s, key, shield, changed), else: s
+        shield_deal(s, {source, target, changed}, kind, {[key | used], again})
+
+      {key, shield, p, by} ->
+        stopped =
+          case shield.amount do
+            :all -> amount
+            :half_up -> div(amount + 1, 2)
+            :half_down -> div(amount, 2)
+            {:all_but, n} -> max(amount - n, 0)
+            n -> min(n, amount)
+          end
+
+        used = {[key | used], again}
+        s = shield_used(s, key, shield, stopped)
+
+        {moved, s} =
+          cond do
+            stopped == 0 ->
+              {[], s}
+
+            shield.instead == nil ->
+              s = State.event(s, {:prevented, from.card.name, target, stopped})
+
+              {[],
+               Enum.reduce(shield.then, s, &prevented_then(&2, &1, from, target, stopped, p, by))}
+
+            true ->
+              case shield_instead(s, shield.instead, from, permanent) do
+                nil -> {[{source, target, stopped}], s}
+                to -> shield_deal(s, {source, to, stopped}, kind, used)
+              end
+          end
+
+        {left, s} = shield_deal(s, {source, target, amount - stopped}, kind, used)
+        {moved ++ left, s}
+    end
+  end
+
+  # Those that stop everything come first, so that the others aren't used up for nothing, and those that
+  # have more dealt last, when there's least left of it (616.1).
+  defp shields(s, again) do
+    turn =
+      for %{damage_shield: shield} = e <- again ++ s.effects, do: {e, shield, e.player, e.by}
+
+    lasting =
+      for o <- Characteristics.saying(s, :prevents),
+          {%{shield: shield}, i} <- Enum.with_index(o.card.prevents),
+          Doppelgang.Condition.holds?(s, Map.get(shield, :while), o.controller, o),
+          do: {{o.id, i}, shield_of(s, shield, o), o.controller, o}
+
+    Enum.sort_by(turn ++ lasting, fn {_, shield, _, _} ->
+      {more(shield), shield.amount != :all, shield.once, shield.instead != nil}
+    end)
+  end
+
+  defp more(%{change: {:plus, n}}) when n > 0, do: 2
+  defp more(%{change: {:times, _}}), do: 1
+  defp more(_shield), do: 0
+
+  defp shield_amount(s, {:all_but, n}, o), do: {:all_but, shield_amount(s, n, o)}
+
+  defp shield_amount(s, {:amount, amount}, o),
+    do: Doppelgang.Resolution.amount_for(s, o.controller, o, amount)
+
+  defp shield_amount(_s, n, _o), do: n
+
+  defp shield_of(s, shield, o) do
+    %{
+      shield
+      | to: shield_side(shield.to, o),
+        by: shield_side(shield.by, o),
+        instead: shield_side(shield.instead, o),
+        amount: shield_amount(s, shield.amount, o)
+    }
+  end
+
+  defp shield_side({both, side}, o), do: {both, shield_side(side, o)}
+
+  defp shield_side(sides, o) when is_list(sides) do
+    Enum.flat_map(sides, fn
+      :you ->
+        [{:player, o.controller}]
+
+      :source ->
+        [{:permanent, o.id}]
+
+      :attached ->
+        [{:permanent, o.attached_to}]
+
+      chosen when chosen in [:chosen_colour, :chosen_type] ->
+        chosen(chosen, o)
+
+      {:source, %{of: kinds} = from} ->
+        [{:source, %{from | of: Enum.map(kinds, &kinds_of(&1, o))}}]
+
+      other ->
+        [other]
+    end)
+  end
+
+  defp shield_side(side, _o), do: side
+
+  @doc "The colour or creature type chosen for an object as what a shield says, or nothing."
+  def chosen(:chosen_colour, %{colour: colour}) when colour != nil,
+    do: [{:quality, {:colour, colour}}]
+
+  def chosen(:chosen_type, %{chosen_type: type}) when is_atom(type) and type != nil,
+    do: [{:all, {:creature, [subtype: type]}}]
+
+  def chosen(_what, _object), do: []
+
+  defp kinds_of(kinds, o) do
+    Enum.flat_map(kinds, fn
+      :chosen_colour -> for {:quality, quality} <- chosen(:chosen_colour, o), do: quality
+      kind -> [kind]
+    end)
+  end
+
+  # 615.7: "the next 3 damage" is less by what it stopped, "the next time" is over.
+  defp shield_used(s, %{damage_shield: _} = effect, shield, stopped) do
+    left = if is_integer(shield.amount), do: shield.amount - stopped, else: shield.amount
+    at = Enum.find_index(s.effects, &(&1 == effect))
+
+    effects =
+      cond do
+        # (Over already, by what the same source deals at the same time.)
+        at == nil -> s.effects
+        shield.once or left == 0 -> List.delete_at(s.effects, at)
+        true -> List.replace_at(s.effects, at, put_in(effect.damage_shield.amount, left))
+      end
+
+    %{s | effects: effects}
+  end
+
+  defp shield_used(s, _key, _shield, _stopped), do: s
+
+  # "To and dealt by that creature" is either.
+  defp shielding?(s, %{to: {:or_by, sides}}, from, target, permanent, p, by),
+    do: dealt_to?(s, target, permanent, sides, p, by) or deals?(s, from, sides, p, by)
+
+  defp shielding?(s, shield, from, target, permanent, p, by),
+    do: dealt_to?(s, target, permanent, shield.to, p, by) and deals?(s, from, shield.by, p, by)
+
+  defp dealt_to?(_s, _target, _permanent, nil, _p, _by), do: true
+
+  defp dealt_to?(s, target, permanent, sides, p, by) do
+    Enum.any?(sides, fn
+      :players -> elem(target, 0) == :player
+      :opponents -> elem(target, 0) == :player and target != {:player, p}
+      {:all, what} -> permanent != nil and Target.matches?(s, permanent, what, p, shield_id(by))
+      side -> side == target
+    end)
+  end
+
+  @doc "Whether a source is one of those a shield says (`nil`: any); `p` is the shield's controller."
+  def deals?(_s, _source, nil, _p, _by), do: true
+
+  def deals?(s, source, sides, p, by) do
+    Enum.any?(sides, fn
+      {:quality, quality} ->
+        Characteristics.has_quality?(s, source, quality)
+
+      :theirs ->
+        source.controller != p
+
+      # (Each list one of which it has to be.)
+      {:source, %{other: other?, of: kinds, spell: spell?, whose: whose}} ->
+        (whose == nil or whose == :yours == (source.controller == p)) and
+          not (other? and source_id(source) == shield_id(by)) and
+          (not spell? or
+             (source.ability == nil and Enum.any?(s.stack, &(&1.id == source.id)))) and
+          Enum.all?(kinds, fn kinds ->
+            Enum.any?(kinds, &Characteristics.has_quality?(s, source, &1))
+          end)
+
+      {:all, what} ->
+        source.ability == nil and
+          (State.permanent(s, source.id) != nil or is_map_key(s.last_known, source.id)) and
+          Target.matches?(s, source, what, p, shield_id(by))
+
+      {kind, id} when kind in [:permanent, :spell] ->
+        source_id(source) == id
+
+      _ ->
+        false
+    end)
+  end
+
+  defp shield_id(nil), do: nil
+  defp shield_id(by), do: source_id(by)
+
+  # Where it's dealt instead, if that's still there (614.9: if not, nothing changes).
+  defp shield_instead(s, instead, from, permanent \\ nil)
+
+  defp shield_instead(_s, :target_controller, _from, permanent),
+    do: permanent && {:player, permanent.controller}
+
+  defp shield_instead(s, instead, from, _permanent) do
+    case shield_whom(s, instead, from) do
+      {:permanent, id} = to -> if State.permanent(s, id), do: to
+      to -> to
+    end
+  end
+
+  defp shield_whom(_s, :source_controller, from), do: {:player, from.controller}
+  defp shield_whom(_s, :source, from), do: {:permanent, source_id(from)}
+  defp shield_whom(_s, [to | _], _from), do: to
+
+  # (`{:amount, :x}` in it is what was prevented.)
+  defp prevented_then(s, {:do, effects}, _from, _target, n, _p, by),
+    do: Doppelgang.Resolution.instead(s, {put_amount(effects, n), by})
+
+  defp prevented_then(s, {:from, quality, then}, from, target, n, p, by) do
+    if Characteristics.has_quality?(s, from, quality),
+      do: prevented_then(s, then, from, target, n, p, by),
+      else: s
+  end
+
+  defp prevented_then(s, :gain_life, _from, _target, n, p, _by),
+    do: Doppelgang.Events.apply(s, {:gain_life, p, n})
+
+  defp prevented_then(s, {:deal, to}, from, _target, n, _p, by) do
+    case shield_instead(s, to, from) do
+      nil -> s
+      to -> %{s | dealt_back: s.dealt_back ++ [{by, to, n}]}
+    end
+  end
+
+  defp prevented_then(s, {:counters_off, kind, on}, _from, target, n, _p, by) do
+    with {:permanent, id} <- shield_on(on, target, by), %{} = o <- State.permanent(s, id) do
+      n = min(n, Map.get(o.counters, kind, 0))
+      if n > 0, do: Doppelgang.Activation.remove_counters(s, id, kind, n), else: s
+    else
+      _ -> s
+    end
+  end
+
+  defp prevented_then(s, {:counters, kind, on}, _from, target, n, p, by) do
+    case shield_on(on, target, by) do
+      {:permanent, id} ->
+        if State.permanent(s, id), do: State.add_counters(s, id, kind, n, p), else: s
+
+      _ ->
+        s
+    end
+  end
+
+  defp put_amount({:amount, :x}, n), do: n
+  defp put_amount(terms, n) when is_list(terms), do: Enum.map(terms, &put_amount(&1, n))
+
+  defp put_amount(term, n) when is_tuple(term),
+    do: term |> Tuple.to_list() |> put_amount(n) |> List.to_tuple()
+
+  defp put_amount(term, _n), do: term
+
+  defp shield_on(:damaged, target, _by), do: target
+  defp shield_on([:source], _target, by), do: {:permanent, source_id(by)}
+  defp shield_on([on], _target, _by), do: on
 
   # 615.7: what's in the way of damage to a player from the source they chose, or from any source an
   # opponent controls (to their planeswalkers too): the effect (`Resolution`, `guard_from`), or nil.
@@ -150,6 +478,13 @@ defmodule Doppelgang.Damage do
           (target == {:player, p} or
              (permanent != nil and permanent.controller == p and
                 :planeswalker in Characteristics.types(s, permanent)))
+
+      # "Prevent all damage that would be dealt to you and creatures you control this turn by creatures."
+      %{guard_from: :creatures, player: p} ->
+        source.ability == nil and Characteristics.creature?(s, source) and
+          (target == {:player, p} or
+             (permanent != nil and permanent.controller == p and
+                Characteristics.creature?(s, permanent)))
 
       %{guard_from: id, player: p} ->
         target == {:player, p} and source_id(source) == id
@@ -171,6 +506,8 @@ defmodule Doppelgang.Damage do
 
     %{s | dealt_back: s.dealt_back ++ [{by, to, amount}]}
   end
+
+  defp guarded(s, %{guard_from: :creatures}, _source, _amount), do: s
 
   defp guarded(s, %{by: by, then: then} = guard, source, amount) do
     s = %{s | effects: List.delete(s.effects, guard)}
@@ -233,7 +570,8 @@ defmodule Doppelgang.Damage do
     Doppelgang.Events.replace(s, :damage, to, amount,
       by: source.controller,
       source: source,
-      kind: if(kind == :combat_damage, do: :combat, else: :noncombat)
+      kind: if(kind == :combat_damage, do: :combat, else: :noncombat),
+      to: elem(target, 0)
     )
   end
 
@@ -327,7 +665,12 @@ defmodule Doppelgang.Damage do
   # 615.12: unless damage can't be prevented this turn, or it's combat damage of a creature
   # whose controller's can't be.
   defp preventable?(s, source, kind) do
-    not Enum.any?(s.effects, &(&1.object == nil and Map.get(&1, :unpreventable, false))) and
+    not Enum.any?(
+      s.effects,
+      &(&1.object == nil and
+          (Map.get(&1, :unpreventable, false) or
+             (is_map_key(&1, :unpreventable_by) and &1.unpreventable_by == source_id(source))))
+    ) and
       not (Characteristics.saying(s, :player_has) != [] and
              State.player_has?(s, source.controller, :damage_unpreventable)) and
       not (kind == :combat_damage and
@@ -366,12 +709,16 @@ defmodule Doppelgang.Damage do
   # would be dealt to other creatures you control" (`prevents` in its card).
   defp statically_prevented?(s, permanent, kind) do
     Enum.any?(Characteristics.saying(s, :prevents), fn o ->
-      Enum.any?(o.card.prevents, fn %{damage: damage, to: requirement} ->
-        damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
-          if(requirement == :self,
-            do: permanent.id == o.id,
-            else: Target.matches?(s, permanent, requirement, o.controller, o.id)
-          )
+      Enum.any?(o.card.prevents, fn
+        %{damage: damage, to: requirement} ->
+          damage in [:any, if(kind == :combat_damage, do: :combat, else: :noncombat)] and
+            if(requirement == :self,
+              do: permanent.id == o.id,
+              else: Target.matches?(s, permanent, requirement, o.controller, o.id)
+            )
+
+        %{shield: _} ->
+          false
       end)
     end)
   end
@@ -434,6 +781,9 @@ defmodule Doppelgang.Damage do
   # 120.4a: damage dealt to a creature beyond what's lethal for it, or that its source's
   # deathtouch makes lethal (702.2c). The event `{:excess_damage, source id, target, n}`
   # follows the damage event.
+  @doc "What `amount` of damage from a spell or ability would be beyond what's lethal for a permanent."
+  def excess_of(s, source, target, amount), do: excess(s, dealer(s, source), target, amount)
+
   defp excess(s, source, %{} = target, amount) do
     if Characteristics.creature?(s, target) do
       lethal =
@@ -462,14 +812,35 @@ defmodule Doppelgang.Damage do
 
   # 702.90b: damage from a source with infect gives a player that many poison counters rather
   # than making them lose life, so its event isn't life lost.
-  defp damage_event(s, source, {:player, _} = target, amount, kind) do
-    if Characteristics.has?(s, source, :infect),
+  defp damage_event(s, source, {:player, p} = target, amount, kind) do
+    if infects?(s, source, p),
       do: {:infect_damage, source.card.name, target, amount, kind},
       else: {kind, source.card.name, target, amount}
   end
 
   defp damage_event(_s, source, target, amount, kind),
     do: {kind, source.card.name, target, amount}
+
+  # An instant or sorcery spell that targets a single creature dealing damage to it.
+  defp lone_target(
+         s,
+         %{ability: nil, targets: targets, card: %{types: types}} = source,
+         target,
+         n
+       ) do
+    lone? =
+      match?({:permanent, _}, target) and Enum.reject(targets || [], &is_nil/1) == [target] and
+        Enum.any?(types, &(&1 in [:instant, :sorcery])) and
+        Characteristics.creature?(s, State.permanent(s, elem(target, 1)))
+
+    if lone?, do: State.event(s, {:spell_damage, source.controller, n}), else: s
+  end
+
+  defp lone_target(s, _source, _target, _n), do: s
+
+  # 702.90b, or as though it had infect.
+  defp infects?(s, source, p),
+    do: Characteristics.has?(s, source, :infect) or State.player_has?(s, p, :damaged_as_infect)
 
   defp mark(s, source, {:player, p}, amount, kind) do
     # 702.164c: combat damage from a source with toxic also gives the player poison counters, its
@@ -481,7 +852,7 @@ defmodule Doppelgang.Damage do
 
     s = if toxic > 0, do: State.poison(s, p, toxic, source.controller), else: s
 
-    if Characteristics.has?(s, source, :infect),
+    if infects?(s, source, p),
       do: State.poison(s, p, amount, source.controller),
       else: Doppelgang.Events.apply(s, {:damage_life, p, amount})
   end

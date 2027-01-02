@@ -147,6 +147,8 @@ defmodule Doppelgang.State do
             resuming: nil,
             resume: nil,
             spending_on: nil,
+            # What may be tapped to pay the cost being worked out (`Doppelgang.Casting.helping/3`).
+            helping: [],
             hiding: nil,
             miracle: nil,
             loop_resolutions: 0,
@@ -166,6 +168,9 @@ defmodule Doppelgang.State do
             # 500.8: how many upkeep steps follow this one, and how many beginning phases follow this
             # main phase; and the step that comes after such a phase.
             extra_upkeeps: 0,
+            # Upkeep steps to come once this phase is over (500.8), and the step they come after.
+            later_upkeeps: 0,
+            upkeeps_after: nil,
             extra_beginnings: 0,
             after_beginning: nil,
             # What the tokens an effect creates are: `:ask`, `:plain` or `{:copies, permanent_id}`
@@ -298,8 +303,15 @@ defmodule Doppelgang.State do
     %{s | events: [event | s.events], event_count: s.event_count + 1}
     |> end_exiles(event)
     |> end_effects(event)
+    |> changes_sides(event)
     |> enters_attacking(event)
   end
+
+  # 506.4: what another player controls now is removed from combat.
+  defp changes_sides(s, {:control_from, from, to, id}) when from != to,
+    do: remove_from_combat(s, id)
+
+  defp changes_sides(s, _event), do: s
 
   # 614.1c: "The next time one or more enchantment creatures you control enter this turn": this
   # was the time, for everything that enters at this moment (`entering_counters/3`).
@@ -331,14 +343,18 @@ defmodule Doppelgang.State do
 
   # 611.2b: "for as long as you control ~" ends as another player gains control of it.
   defp end_effects(%{effects: [_ | _]} = s, {:gain_control, p, id}) do
-    over? = &match?(%{until: {:leaves, ^id}, controlled_by: q} when q != p, &1)
-    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+    over? =
+      &match?(
+        %{until: {kind, ^id}, controlled_by: q} when q != p and kind in [:leaves, :while_tapped],
+        &1
+      )
+
+    end_those(s, over?)
   end
 
   # "For as long as ~ remains tapped."
   defp end_effects(%{effects: [_ | _]} = s, {:becomes_untapped, id}) do
-    over? = &match?(%{until: {:while_tapped, ^id}}, &1)
-    if Enum.any?(s.effects, over?), do: %{s | effects: Enum.reject(s.effects, over?)}, else: s
+    end_those(s, &match?(%{until: {:while_tapped, ^id}}, &1))
   end
 
   # "For as long as it has a flood counter on it."
@@ -352,6 +368,19 @@ defmodule Doppelgang.State do
   end
 
   defp end_effects(s, _event), do: s
+
+  # (Control one of them took goes back.)
+  defp end_those(s, over?) do
+    case Enum.split_with(s.effects, over?) do
+      {[], _} ->
+        s
+
+      {ended, left} ->
+        ended
+        |> Enum.filter(&is_map_key(&1, :control))
+        |> Enum.reduce(%{s | effects: left}, &give_back(&2, &1))
+    end
+  end
 
   # 614.1c, 508.4: "If a creature you control would enter while you control an attacking creature,
   # instead it enters tapped and attacking." (`player_has: :enters_attacking`): the player, or a
@@ -383,7 +412,23 @@ defmodule Doppelgang.State do
   defp enters_attacking(s, _event), do: s
 
   @doc "Whether `p` plays with their hand revealed this turn."
-  def hand_revealed?(s, p), do: Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1))
+  def hand_revealed?(s, p),
+    do:
+      Enum.any?(s.effects, &match?(%{hand_revealed: ^p}, &1)) or
+        player_has?(s, p, :hand_revealed)
+
+  @doc "701.9b: `n` cards of `p`'s hand, at random."
+  def discard_random(s, p, n) do
+    {keyed, rng} =
+      Enum.map_reduce(hand(s, p), s.rng, fn o, rng ->
+        {key, rng} = :rand.uniform_s(rng)
+        {{key, o.id}, rng}
+      end)
+
+    for {_, id} <- keyed |> Enum.sort() |> Enum.take(n), reduce: %{s | rng: rng} do
+      s -> s |> discard(p, id) |> elem(1)
+    end
+  end
 
   @doc "What `p` learns by looking at `q`'s hand (`seen`): nobody else does."
   def look_at_hand(s, p, q) do
@@ -469,6 +514,18 @@ defmodule Doppelgang.State do
   @doc "119.3: the life `player` gained this turn."
   def life_gained(s, player),
     do: for({:gain_life, ^player, n} <- this_turn(s), reduce: 0, do: (total -> total + n))
+
+  @doc "The life `player` lost this turn: from damage, paying it or losing it."
+  def life_lost(s, player) do
+    for event <- this_turn(s), reduce: 0 do
+      total ->
+        case event do
+          {kind, ^player, n} when kind in [:lose_life, :pay_life, :more_life_lost] -> total + n
+          {kind, _, {:player, ^player}, n} when kind in [:damage, :combat_damage] -> total + n
+          _ -> total
+        end
+    end
+  end
 
   @doc "The events of the current turn, newest first (for \"this turn\" conditions)."
   def this_turn(%{events: events}), do: Enum.take_while(events, &(not match?({:turn, _, _}, &1)))
@@ -601,14 +658,26 @@ defmodule Doppelgang.State do
           id -> with %{controller: p} <- permanent(s, id), do: p
         end
 
+      # Only while something holds.
       true ->
-        nil
+        Enum.find_value(o.card.player_has, fn
+          {:if, condition, ^flag} ->
+            if Doppelgang.Condition.holds?(s, condition, o.controller, o), do: o.controller
+
+          _ ->
+            nil
+        end)
     end
   end
 
   @doc "119.4, 119.8: whether `p` can pay `n` life: they have it, and their life total can change."
   def can_pay_life?(_s, _p, n) when n <= 0, do: true
-  def can_pay_life?(s, p, n), do: player(s, p).life >= n and not player_has?(s, p, :life_locked)
+
+  def can_pay_life?(s, p, n) do
+    # (Or that many cards from the library, as `Doppelgang.Events` pays it then.)
+    (player(s, p).life >= n and not player_has?(s, p, :life_locked)) or
+      (player_has?(s, p, :pays_life_with_library) and length(player(s, p).library) >= n)
+  end
 
   @doc "The players `p` may attack: the other players in the game."
   def defenders(s, p), do: Enum.reject(s.order, &(&1 == p or player(s, &1).lost))
@@ -812,7 +881,19 @@ defmodule Doppelgang.State do
   defp do_phase_in(s, p) do
     {back, still} = Enum.split_with(s.phased_out, &(elem(&1, 0) == p))
     objects = Enum.flat_map(back, &elem(&1, 1))
-    %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
+    s = %{put_battlefield(s, s.battlefield ++ objects) | phased_out: still}
+    Enum.reduce(objects, s, &event(&2, {:phases_in, &1.id}))
+  end
+
+  @doc "702.26a: as `p`'s untap step begins, theirs with phasing phase out as the others phase in."
+  def phasing(s, p) do
+    out =
+      for o <- s.battlefield,
+          o.controller == p,
+          Doppelgang.Characteristics.has?(s, o, :phasing),
+          do: o.id
+
+    Enum.reduce(out, phase_in(s, p), &phase_out(&2, &1))
   end
 
   @doc """
@@ -898,7 +979,7 @@ defmodule Doppelgang.State do
     # 614.1a: "if ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     # into its owner's library instead".
     own_zone = if lost?, do: to, else: redirected_zone(object.card, to)
-    shuffled? = own_zone != to
+    shuffled? = own_zone == :library and to != :library
     {to, put_with, exiler} = instead_of_graveyard(s, p, object, own_zone)
     to = if to == :graveyard and object.then_exile, do: :exile, else: to
     # A permanent spell keeps how it was cast, and X, on the battlefield.
@@ -967,6 +1048,7 @@ defmodule Doppelgang.State do
         paid: if(resolves?, do: object.paid, else: %{}),
         delved: if(resolves?, do: object.delved, else: []),
         spent: if(resolves?, do: object.spent, else: %{}),
+        mana_from: if(resolves?, do: object.mana_from, else: []),
         cast: resolves? and not object.copy,
         # 707.10b: a copy of a permanent spell becomes a token as it resolves.
         token: object.token or (resolves? and object.copy),
@@ -1004,7 +1086,10 @@ defmodule Doppelgang.State do
         pay_life_or_tap: if(to == :battlefield, do: pay_life_or_tap(card)),
         enters_for: if(to == :battlefield, do: card.enters_unless),
         monstrous: false,
+        renowned: false,
         solved: false,
+        suspected: false,
+        secret: false,
         put_by: nil,
         spliced: [],
         choose_host: false,
@@ -1090,9 +1175,9 @@ defmodule Doppelgang.State do
   something, as another card type). `:attached` says `:with` attaches it.
   """
   def put_onto_battlefield(s, owner, from, id, opts \\ []) do
-    p = opts[:controller] || owner
-    aura? = unattached_aura?(s, owner, from, id, opts)
     entering = opts[:face] || card_in(s, owner, from, id)
+    p = entering_controller(s, entering, opts[:controller] || owner)
+    aura? = unattached_aura?(s, owner, from, id, opts)
 
     # 303.4g: an Aura that nothing here could be enchanted by stays where it is.
     # 400.4a: and so does an instant or sorcery card (a double-faced one enters front face up).
@@ -1103,6 +1188,10 @@ defmodule Doppelgang.State do
        do: {nil, s},
        else: do_put_onto_battlefield(s, owner, from, id, p, aura?, opts)
   end
+
+  @doc "110.2a: who controls a permanent that `p` puts onto the battlefield: them, unless it says otherwise."
+  def entering_controller(s, %{enters_under: :opponent}, p), do: next_player(s, p)
+  def entering_controller(_s, _card, p), do: p
 
   defp whole_card_in(s, owner, zone, id),
     do: s |> card_in(owner, zone, id) |> Copy.original() |> Card.whole()
@@ -1174,6 +1263,13 @@ defmodule Doppelgang.State do
           })
         end)
         |> event({:put_onto_battlefield, p, o.card.name, o.id})
+        # 701.3b: attached as it enters.
+        |> then(
+          &if(is_integer(o.attached_to),
+            do: event(&1, {:becomes_attached, o.id, o.attached_to}),
+            else: &1
+          )
+        )
 
       {permanent(s, o.id), s}
     end
@@ -1221,6 +1317,7 @@ defmodule Doppelgang.State do
   anywhere and says it's shuffled into its owner's library instead (`Card.graveyard_to_library`).
   """
   def redirected_zone(%Card{graveyard_to_library: true}, :graveyard), do: :library
+  def redirected_zone(%Card{graveyard_to_exile: true}, :graveyard), do: :exile
   def redirected_zone(_card, to), do: to
 
   @doc """
@@ -1334,9 +1431,42 @@ defmodule Doppelgang.State do
     do: s |> update_player(p, &%{&1 | energy: &1.energy - n}) |> event({:energy, p, -n})
 
   @doc "708.8: `p` turns the face-down permanent `id` face up: it has its card's characteristics again."
-  def turn_face_up(s, p, id) do
+  def turn_face_up(s, p, id, x \\ nil) do
     card = permanent(s, id).card.original
-    s |> update_permanent(id, &%{&1 | card: card}) |> event({:turn_face_up, p, card.name, id})
+    s = update_permanent(s, id, &%{&1 | card: card, x: x || &1.x})
+    o = permanent(s, id)
+
+    # 614.1e: "as it's turned face up, put a counter on it".
+    s =
+      for {kind, n} <- x_counters(card.turned_up_with, o, s, o.controller), reduce: s do
+        s -> add_counters(s, id, kind, n, o.controller)
+      end
+
+    event(s, {:turn_face_up, p, card.name, id})
+  end
+
+  @doc """
+  701.60: the permanent `id` becomes suspected, with menace and unable to block for as long as it
+  is (once: one that's suspected already, or can't be, stays as it is), or no longer is.
+  """
+  def suspect(s, id) do
+    o = permanent(s, id)
+
+    if o.suspected or Characteristics.has?(s, o, :cant_be_suspected),
+      do: s,
+      else:
+        s
+        |> update_permanent(id, &%{&1 | suspected: true})
+        |> add_effect(id, %{
+          keywords: [:menace, :cant_block],
+          until: :indefinite,
+          suspected: true
+        })
+  end
+
+  def unsuspect(s, id) do
+    s = update_permanent(s, id, &%{&1 | suspected: false})
+    %{s | effects: Enum.reject(s.effects, &(&1.object == id and is_map_key(&1, :suspected)))}
   end
 
   @doc "402.2: `p`'s maximum hand size: seven, or what the latest permanent of theirs says."
@@ -1480,7 +1610,7 @@ defmodule Doppelgang.State do
 
   # A shockland enters untapped; its controller then chooses to pay the life or tap it.
   def enters_tapped?(_s, _p, %{enters_tapped: {unless, _}})
-      when unless in [:unless_pay_life, :unless_behold],
+      when unless in [:unless_pay_life, :unless_behold, :unless_reveal],
       do: false
 
   def enters_tapped?(s, p, %{enters_tapped: :unless_your_turn}), do: p != s.active
@@ -1497,6 +1627,7 @@ defmodule Doppelgang.State do
   @doc "The life its controller may pay for it not to enter tapped (614.1c), if any."
   def pay_life_or_tap(%{enters_tapped: {:unless_pay_life, n}}), do: n
   def pay_life_or_tap(%{enters_tapped: {:unless_behold, subtype}}), do: {:behold, subtype}
+  def pay_life_or_tap(%{enters_tapped: {:unless_reveal, filters}}), do: {:reveal, filters}
   def pay_life_or_tap(_card), do: nil
 
   defp take(s, _p, :stack, id) do
@@ -1649,6 +1780,10 @@ defmodule Doppelgang.State do
     event(s, {:dredge, p, card.card.name})
   end
 
+  # Any creature, or only those of a player's opponents.
+  defp exile_dying?(%{exile_dying: {:opponents_of, p}}, object), do: object.controller != p
+  defp exile_dying?(effect, _object), do: Map.get(effect, :exile_dying, false)
+
   @doc """
   A permanent leaves the battlefield for its owner's graveyard, hand or
   exile (400.3), with the event saying so: `{:dies, owner, name, id}` for a
@@ -1665,7 +1800,7 @@ defmodule Doppelgang.State do
     to =
       if to == :graveyard and creature? and
            (Characteristics.has?(s, object, :exile_if_dies) or
-              Enum.any?(s.effects, &Map.get(&1, :exile_dying, false))),
+              Enum.any?(s.effects, &exile_dying?(&1, object))),
          do: :exile,
          else: to
 
@@ -1757,7 +1892,13 @@ defmodule Doppelgang.State do
           s
       end
 
-    {moved, s |> end_while_on_battlefield(object.id) |> end_copies({:leaves, object.id})}
+    s =
+      s
+      |> end_while_on_battlefield(object.id)
+      |> end_copies({:leaves, object.id})
+      |> end_copies({:while_attached, object.id})
+
+    {moved, s}
   end
 
   @doc "707.2: copy effects that last until now end; each copy is what it was before again."
@@ -1823,7 +1964,7 @@ defmodule Doppelgang.State do
   defp end_while_on_battlefield(s, id) do
     {ended, effects} =
       Enum.split_with(s.effects, fn
-        %{until: {kind, source}} = e when kind in [:leaves, :while_tapped] ->
+        %{until: {kind, source}} = e when kind in [:leaves, :while_tapped, :while_attached] ->
           source == id or e.object == id
 
         _ ->
@@ -2013,6 +2154,16 @@ defmodule Doppelgang.State do
        else: do_set_attached(s, id, host)
   end
 
+  # 611.2b: "for as long as ~ is attached to it".
+  defp end_while_attached(s, id) do
+    {ended, effects} = Enum.split_with(s.effects, &match?(%{until: {:while_attached, ^id}}, &1))
+
+    ended
+    |> Enum.filter(&match?(%{control: _}, &1))
+    |> Enum.reduce(%{s | effects: effects}, &give_back(&2, &1))
+    |> end_copies({:while_attached, id})
+  end
+
   defp do_set_attached(s, id, host) do
     before = with %{attached_to: attached} <- permanent(s, id), do: attached
     was = match?(%{attached_to: was} when was != nil and was != host, permanent(s, id))
@@ -2026,7 +2177,7 @@ defmodule Doppelgang.State do
       end)
 
     s = if host in [nil, before], do: s, else: no_creature_before(s, id)
-    s = if was, do: event(s, {:becomes_unattached, id, old}), else: s
+    s = if was, do: s |> event({:becomes_unattached, id, old}) |> end_while_attached(id), else: s
     if host in [nil, before], do: s, else: event(s, {:becomes_attached, id, host})
   end
 
@@ -2068,6 +2219,9 @@ defmodule Doppelgang.State do
   defp entering_amount({:amount, {:plus, n, more}}, object, s, p),
     do: n + entering_amount({:amount, more}, object, s, p)
 
+  defp entering_amount({:amount, {:times, n, more}}, object, s, p),
+    do: n * entering_amount({:amount, more}, object, s, p)
+
   defp entering_amount({:amount, :greatest_exiled_mana_value}, _object, s, _p) do
     for {_, player} <- s.players, o <- player.exile, reduce: 0 do
       most -> max(most, Doppelgang.Card.mana_value(o.card))
@@ -2105,6 +2259,10 @@ defmodule Doppelgang.State do
       &(types == :any or Enum.any?(types, fn t -> t in &1.card.types end))
     )
   end
+
+  # Any other amount, of the game as it is before it enters.
+  defp entering_amount({:amount, amount}, object, s, p),
+    do: Doppelgang.Resolution.amount_for(s, p, object, amount)
 
   defp entering_amount(n, _object, _s, _p), do: n
 
@@ -2426,6 +2584,14 @@ defmodule Doppelgang.State do
       |> Enum.take_while(&(not match?({:turn, _, _}, &1)))
       |> Enum.any?(&match?({:lore, ^id, _, _}, &1))
   end
+
+  # "Until the beginning of your next upkeep", "during your next turn", "until end of combat on your
+  # next turn".
+  def open?(s, {:before_turn, turn}), do: s.turn < turn or (s.turn == turn and s.step == :untap)
+  def open?(s, {:in_turn, turn}), do: s.turn == turn
+
+  def open?(s, {:combat_of, turn}),
+    do: s.turn < turn or (s.turn == turn and s.step not in [:main2, :end, :cleanup])
 
   def open?(s, turn), do: s.turn <= turn
 

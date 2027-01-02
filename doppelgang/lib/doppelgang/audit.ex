@@ -56,10 +56,46 @@ defmodule Doppelgang.Audit do
           {:error, reason} -> [{:option_refused, {option, reason}}]
         end
       rescue
-        e -> [{:option_raised, {option, Exception.format(:error, e, __STACKTRACE__)}}]
+        e -> [{:option_raised, {option, told(e, __STACKTRACE__, s, option)}}]
       end
     end)
   end
+
+  @doc """
+  What was raised, by which function, with which arguments (but not the state and the objects), and the
+  cards it's about: what resolves, or what the action names.
+  """
+  def told(e, stack, s, action) do
+    about = for o <- Enum.take(s.stack, 1) ++ named(s, action), do: o.card.name
+
+    args =
+      case stack do
+        [{_, _, args, _} | _] when is_list(args) ->
+          for a <- args, not is_struct(a), do: inspect(a, limit: 60, width: 400)
+
+        _ ->
+          []
+      end
+
+    calls =
+      for {m, f, a, at} <- Enum.take(stack, 5),
+          do: "#{inspect(m)}.#{f}/#{if(is_list(a), do: length(a), else: a)}:#{at[:line]}"
+
+    Enum.join(
+      [
+        e |> Exception.message() |> String.slice(0, 300),
+        "  #{Enum.join(calls, " < ")}",
+        "  args #{Enum.join(args, " | ")}",
+        "  about #{inspect(about)}"
+      ],
+      "\n"
+    )
+  end
+
+  defp named(s, action) when is_tuple(action),
+    do: for({_, o} <- objects(s), o.id == elem(action, 1), do: o)
+
+  defp named(_s, _action), do: []
 
   defp no_options(option, s) do
     case Doppelgang.decision(s) do
@@ -184,11 +220,13 @@ defmodule Doppelgang.Audit do
         change = State.player(s, p).life - State.player(before, p).life,
         told = new |> Enum.map(&life_change(&1, p)) |> Enum.sum(),
         told != change,
+        # ("Damage that would reduce your life total to less than 1 reduces it to 1 instead.")
+        not (State.player_has?(before, p, :damage_leaves_one) and State.player(s, p).life == 1),
         do: {:life_unexplained, {p, change, told, Enum.uniq(for e <- new, do: elem(e, 0))}}
   end
 
   defp life_change({:gain_life, p, n}, p), do: n
-  defp life_change({kind, p, n}, p) when kind in [:lose_life, :pay_life], do: -n
+  defp life_change({kind, p, n}, p) when kind in [:lose_life, :pay_life, :more_life_lost], do: -n
 
   defp life_change({kind, _, {:player, p}, n}, p) when kind in [:damage, :combat_damage],
     do: -n
@@ -386,7 +424,9 @@ defmodule Doppelgang.Audit do
           o <-
             if(q == p,
               do: Enum.drop(player.library, top(s, p)),
-              else: Enum.drop(player.library, revealed(s, q)) ++ player.hand ++ player.sideboard
+              else:
+                Enum.drop(player.library, revealed(s, q)) ++
+                  if(State.hand_revealed?(s, q), do: [], else: player.hand) ++ player.sideboard
             ),
           into: MapSet.new(),
           do: o.id
@@ -428,7 +468,11 @@ defmodule Doppelgang.Audit do
 
   # 401.5: a card on top of a library played with it revealed is seen by all.
   defp revealed(s, p),
-    do: Enum.count(s.battlefield, &(&1.controller == p and &1.card.top_revealed)) |> min(1)
+    do: Enum.count(s.battlefield, &top_shown?(&1, p)) |> min(1)
+
+  # (`:everyone`: "players play with the top card of their libraries revealed".)
+  defp top_shown?(%{card: %{top_revealed: :everyone}}, _p), do: true
+  defp top_shown?(o, p), do: o.controller == p and o.card.top_revealed
 
   defp top(s, p) do
     known = State.player(s, p).known_top
@@ -436,8 +480,8 @@ defmodule Doppelgang.Audit do
     looks? =
       Enum.any?(
         s.battlefield,
-        &(&1.controller == p and (&1.card.top_revealed or &1.card.looks_at_top))
-      )
+        &(top_shown?(&1, p) or (&1.controller == p and &1.card.looks_at_top))
+      ) or Doppelgang.Casting.plays_top(s, p) != nil
 
     if looks?, do: max(known, 1), else: known
   end

@@ -13,7 +13,16 @@ defmodule Doppelgang.DayNight do
   alias Doppelgang.{Card, Characteristics, State}
 
   @doc "What daybound and nightbound do as the game is now."
-  def check(%State{battlefield: battlefield} = s) do
+  def check(%State{day_night: nil, battlefield: battlefield} = s) do
+    # "If it's neither day nor night, it becomes day as ~ enters."
+    if Enum.any?(battlefield, &(:brings_day in &1.card.keywords)),
+      do: s |> become(:day) |> check_bound(),
+      else: check_bound(s)
+  end
+
+  def check(s), do: check_bound(s)
+
+  defp check_bound(%State{battlefield: battlefield} = s) do
     case Enum.filter(battlefield, &bound(&1.card)) do
       [] ->
         s
@@ -63,7 +72,15 @@ defmodule Doppelgang.DayNight do
     end
   end
 
-  defp become(s, now), do: State.event(%{s | day_night: now}, {:day_night, now})
+  @doc "\"It becomes night\": from now on, whatever it was."
+  def set(%{day_night: now} = s, now), do: s
+  def set(s, now), do: become(s, now)
+
+  # 731.1: day becoming night or night day is what triggers, not the game getting its first.
+  defp become(%{day_night: before} = s, now) do
+    s = State.event(%{s | day_night: now}, {:day_night, now})
+    if before == nil, do: s, else: State.event(s, {:day_turns, now})
+  end
 
   @doc "702.145d: the face a card enters the battlefield with at night, or nil for its front."
   def face(%{day_night: :night}, %Card{back: back} = card) when back != nil,

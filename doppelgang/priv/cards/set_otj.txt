@@ -1,0 +1,1381 @@
+# Outlaws of Thunder Junction (OTJ): the cards other files don't have already, with those of its bonus sheets.
+
+Abrupt Decay {B}{G}
+Instant
+This spell can't be countered.
+Destroy target nonland permanent with mana value 3 or less.
+
+Akul the Unrepentant {B}{B}{R}{R}
+Legendary Creature — Scorpion Dragon Rogue 5/5
+Flying, trample
+Sacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.
+
+Aloe Alchemist {1}{G}
+Creature — Plant Warlock 3/2
+Trample
+When this card becomes plotted, target creature gets +3/+2 and gains trample until end of turn.
+Plot {1}{G} (You may pay {1}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Ambush Gigapede {4}{B}{B}
+Creature — Insect 6/2
+Flash
+When this creature enters, target creature an opponent controls gets -2/-2 until end of turn.
+
+Ancient Cornucopia {2}{G}
+Artifact
+Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.
+{T}: Add one mana of any color.
+
+Anguished Unmaking {1}{W}{B}
+Instant
+Exile target nonland permanent. You lose 3 life.
+
+Ankle Biter {G}
+Creature — Snake 1/1
+Deathtouch
+
+Annie Flash, the Veteran {3}{R}{G}{W}
+Legendary Creature — Human Rogue 4/5
+Flash
+When Annie Flash enters, if you cast it, return target permanent card with mana value 3 or less from your graveyard to the battlefield tapped.
+Whenever Annie Flash becomes tapped, exile the top two cards of your library. You may play those cards this turn.
+
+Annie Joins Up {1}{R}{G}{W}
+Legendary Enchantment
+When Annie Joins Up enters, it deals 5 damage to target creature or planeswalker an opponent controls.
+If a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.
+
+Another Round {X}{X}{2}{W}
+Sorcery
+Exile any number of creatures you control, then return them to the battlefield under their owner's control. Then repeat this process X more times.
+
+Archangel of Tithes {1}{W}{W}{W}
+Creature — Angel 3/5
+Flying
+As long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.
+As long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures.
+
+Archive Trap {3}{U}{U}
+Instant — Trap
+If an opponent searched their library this turn, you may pay {0} rather than pay this spell's mana cost.
+Target opponent mills thirteen cards.
+
+Archmage's Charm {U}{U}{U}
+Instant
+Choose one —
+• Counter target spell.
+• Target player draws two cards.
+• Gain control of target nonland permanent with mana value 1 or less.
+
+Archmage's Newt {1}{U}
+Creature — Salamander Mount 2/2
+Whenever this creature deals combat damage to a player, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. That card gains flashback {0} until end of turn instead if this creature is saddled. (You may cast that card from your graveyard for its flashback cost. Then exile it.)
+Saddle 3
+
+Arid Archway
+Land — Desert
+This land enters tapped.
+When this land enters, return a land you control to its owner's hand. If another Desert was returned this way, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+{T}: Add {C}{C}.
+
+Armored Armadillo {W}
+Creature — Armadillo 0/4
+Ward {1} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)
+{3}{W}: This creature gets +X/+0 until end of turn, where X is its toughness.
+
+Assimilation Aegis {1}{W}{U}
+Artifact — Equipment
+When this Equipment enters, exile up to one target creature until this Equipment leaves the battlefield.
+Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.
+Equip {2}
+
+At Knifepoint {1}{B}{R}
+Enchantment
+During your turn, outlaws you control have first strike. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+Whenever you commit a crime, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery." This ability triggers only once each turn.
+
+Back for More {4}{B}{G}
+Instant
+Return target creature card from your graveyard to the battlefield. When you do, it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)
+
+Badlands Revival {3}{B}{G}
+Sorcery
+Return up to one target creature card from your graveyard to the battlefield. Return up to one target permanent card from your graveyard to your hand.
+
+Bandit's Haul {3}
+Artifact
+Whenever you commit a crime, put a loot counter on this artifact. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+{T}: Add one mana of any color.
+{2}, {T}, Remove two loot counters from this artifact: Draw a card.
+
+Baron Bertram Graywater {2}{W}{B}
+Legendary Creature — Vampire Noble 3/4
+Whenever one or more tokens you control enter, create a 1/1 black Vampire Rogue creature token with lifelink. This ability triggers only once each turn.
+{1}{B}, Sacrifice another creature or artifact: Draw a card.
+
+Beastbond Outcaster {2}{G}
+Creature — Human Druid 3/3
+When this creature enters, if you control a creature with power 4 or greater, draw a card.
+Plot {1}{G} (You may pay {1}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Bedevil {B}{B}{R}
+Instant
+Destroy target artifact, creature, or planeswalker.
+
+Betrayal at the Vault {4}{G}{G}
+Instant
+Target creature you control deals damage equal to its power to each of two other target creatures.
+
+Binding Negotiation {1}{B}
+Sorcery
+Target opponent reveals their hand. You may choose a nonland card from it. If you do, they discard it. Otherwise, you may put a face-up exiled card they own into their graveyard.
+
+Blacksnag Buzzard {2}{B}
+Creature — Bird 2/1
+Flying
+This creature enters with a +1/+1 counter on it if a creature died this turn.
+Plot {1}{B} (You may pay {1}{B} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Blood Hustler {1}{B}
+Creature — Vampire Rogue 1/1
+Whenever you commit a crime, put a +1/+1 counter on this creature. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+{3}{B}: Target opponent loses 1 life and you gain 1 life.
+
+Boneyard Desecrator {3}{B}
+Creature — Zombie Mercenary 3/4
+Menace
+{1}{B}, Sacrifice another creature: Put a +1/+1 counter on this creature. If an outlaw was sacrificed this way, create a Treasure token. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+
+Boom Box {2}
+Artifact
+{6}, {T}, Sacrifice this artifact: Destroy up to one target artifact, up to one target creature, and up to one target land.
+
+Bounding Felidar {5}{W}
+Creature — Cat Beast Mount 4/7
+Whenever this creature attacks while saddled, put a +1/+1 counter on each other creature you control. You gain 1 life for each of those creatures.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Bovine Intervention {1}{W}
+Instant
+Destroy target artifact or creature. Its controller creates a 2/2 white Ox creature token.
+
+Breeches, the Blastmaker {1}{U}{R}
+Legendary Creature — Goblin Pirate 3/3
+Menace
+Whenever you cast your second spell each turn, you may sacrifice an artifact. If you do, flip a coin. When you win the flip, copy that spell. You may choose new targets for the copy. When you lose the flip, Breeches deals damage equal to that spell's mana value to any target.
+
+Bridled Bighorn {3}{W}
+Creature — Sheep Mount 3/4
+Vigilance
+Whenever this creature attacks while saddled, create a 1/1 white Sheep creature token.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Brimstone Roundup {1}{R}
+Enchantment
+Whenever you cast your second spell each turn, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+Plot {2}{R} (You may pay {2}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Bristlebud Farmer {2}{G}{G}
+Creature — Plant Druid 5/5
+Trample
+When this creature enters, create two Food tokens. (They're artifacts with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+Whenever this creature attacks, you may sacrifice a Food. If you do, mill three cards. You may put a permanent card from among them into your hand.
+
+Bristlepack Sentry {1}{G}
+Creature — Plant Wolf 3/3
+Defender
+As long as you control a creature with power 4 or greater, this creature can attack as though it didn't have defender.
+
+Bruse Tarl, Roving Rancher {2}{R}{W}
+Legendary Creature — Human Warrior 4/3
+Oxen you control have double strike.
+Whenever Bruse Tarl enters or attacks, exile the top card of your library. If it's a land card, create a 2/2 white Ox creature token. Otherwise, you may cast it until the end of your next turn.
+
+Bucolic Ranch
+Land — Desert
+{T}: Add {C}.
+{T}: Add one mana of any color. Spend this mana only to cast a Mount spell.
+{3}, {T}: Look at the top card of your library. If it's a Mount card, you may reveal it and put it into your hand. If you don't put it into your hand, you may put it on the bottom of your library.
+
+Cactarantula {4}{G}{G}
+Creature — Plant Spider 6/5
+This spell costs {1} less to cast if you control a Desert.
+Reach
+Whenever this creature becomes the target of a spell or ability an opponent controls, you may draw a card.
+
+Caught in the Crossfire {R}{R}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — Caught in the Crossfire deals 2 damage to each outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
++ {1} — Caught in the Crossfire deals 2 damage to each non-outlaw creature.
+
+Claim Jumper {2}{W}
+Creature — Rabbit Mercenary 3/3
+Vigilance
+When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once. If you search your library this way, shuffle.
+
+Clear Shot {2}{G}
+Instant
+Target creature you control gets +1/+1 until end of turn. It deals damage equal to its power to target creature you don't control.
+
+Collective Defiance {1}{R}{R}
+Sorcery
+Escalate {1} (Pay this cost for each mode chosen beyond the first.)
+Choose one or more —
+• Target player discards all the cards in their hand, then draws that many cards.
+• Collective Defiance deals 4 damage to target creature.
+• Collective Defiance deals 3 damage to target opponent or planeswalker.
+
+Colossal Rattlewurm {2}{G}{G}
+Creature — Wurm 6/5
+Colossal Rattlewurm has flash as long as you control a Desert.
+Trample
+{1}{G}, Exile this card from your graveyard: Search your library for a Desert card, put it onto the battlefield tapped, then shuffle.
+
+Commandeer {5}{U}{U}
+Instant
+You may exile two blue cards from your hand rather than pay this spell's mana cost.
+Gain control of target noncreature spell. You may choose new targets for it. (If that spell is an artifact, enchantment, or planeswalker, the permanent enters under your control.)
+
+Congregation Gryff {1}{G}{W}
+Creature — Hippogriff Mount 1/4
+Flying, lifelink
+Whenever this creature attacks while saddled, it gets +X/+X until end of turn, where X is the number of Mounts you control.
+Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Consuming Ashes {2}{B}{B}
+Instant
+Exile target creature. If it had mana value 3 or less, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Contagion Engine {6}
+Artifact
+When this artifact enters, put a -1/-1 counter on each creature target player controls.
+{4}, {T}: Proliferate twice. (Choose any number of permanents and/or players, then give each another counter of each kind already there. Then do it again.)
+
+Corrupted Conviction {B}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Draw two cards.
+
+Creosote Heath
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {G} or {W}.
+
+Crime {3}{W}{B}
+Sorcery
+Put target creature or enchantment card from an opponent's graveyard onto the battlefield under your control.
+//
+Punishment {X}{B}{G}
+Sorcery
+Destroy each artifact, creature, and enchantment with mana value X.
+
+Cruel Ultimatum {U}{U}{B}{B}{B}{R}{R}
+Sorcery
+Target opponent sacrifices a creature of their choice, discards three cards, then loses 5 life. You return a creature card from your graveyard to your hand, draw three cards, then gain 5 life.
+
+Cunning Coyote {1}{R}
+Creature — Coyote 2/2
+Haste
+When this creature enters, another target creature you control gets +1/+1 and gains haste until end of turn.
+Plot {1}{R} (You may pay {1}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Daring Thunder-Thief {3}{U}
+Creature — Turtle Rogue 4/4
+Flash
+This creature enters tapped.
+
+Deadeye Duelist {1}{R}
+Creature — Human Assassin 1/3
+Reach
+{1}, {T}: This creature deals 1 damage to target opponent.
+
+Decimate {2}{R}{G}
+Sorcery
+Destroy target artifact, target creature, target enchantment, and target land. (You can't cast this spell unless you have legal choices for all its targets.)
+
+Decisive Denial {G}{U}
+Instant
+Choose one —
+• Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)
+• Counter target noncreature spell unless its controller pays {3}.
+
+Deepmuck Desperado {2}{U}
+Creature — Homarid Mercenary 2/4
+Whenever you commit a crime, each opponent mills three cards. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Demonic Ruckus {1}{R}
+Enchantment — Aura
+Enchant creature
+Enchanted creature gets +1/+1 and has menace and trample.
+When this Aura is put into a graveyard from the battlefield, draw a card.
+Plot {R} (You may pay {R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Desert's Due {1}{B}
+Instant
+Target creature gets -2/-2 until end of turn. It gets an additional -1/-1 until end of turn for each Desert you control.
+
+Desertion {3}{U}{U}
+Instant
+Counter target spell. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard.
+
+Desperate Bloodseeker {1}{B}
+Creature — Vampire 2/2
+Lifelink
+When this creature enters, target player mills two cards. (They put the top two cards of their library into their graveyard.)
+
+Detention Sphere {1}{W}{U}
+Enchantment
+When this enchantment enters, you may exile target nonland permanent not named Detention Sphere and all other permanents with the same name as that permanent.
+When this enchantment leaves the battlefield, return the exiled cards to the battlefield under their owner's control.
+
+Discerning Peddler {1}{R}
+Creature — Human Rogue 2/2
+When this creature enters, you may discard a card. If you do, draw a card.
+
+Djinn of Fool's Fall {4}{U}
+Creature — Djinn 4/3
+Flying
+Plot {3}{U} (You may pay {3}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Doc Aurlock, Grizzled Genius {G}{U}
+Legendary Creature — Bear Druid 2/3
+Spells you cast from your graveyard or from exile cost {2} less to cast.
+Plotting cards from your hand costs {2} less.
+
+Double Down {3}{U}
+Enchantment
+Whenever you cast an outlaw spell, copy that spell. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Copies of permanent spells become tokens.)
+
+Drover Grizzly {2}{G}
+Creature — Bear Mount 4/2
+Whenever this creature attacks while saddled, creatures you control gain trample until end of turn.
+Saddle 1 (Tap any number of other creatures you control with total power 1 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Duelist of the Mind {1}{U}
+Creature — Human Advisor */3
+Flying, vigilance
+Duelist of the Mind's power is equal to the number of cards you've drawn this turn.
+Whenever you commit a crime, you may draw a card. If you do, discard a card. This ability triggers only once each turn.
+
+Dust Animus {1}{W}
+Creature — Spirit 2/3
+Flying
+If you control five or more untapped lands, this creature enters with two +1/+1 counters and a lifelink counter on it.
+Plot {1}{W} (You may pay {1}{W} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Electrodominance {X}{R}{R}
+Instant
+Electrodominance deals X damage to any target. You may cast a spell with mana value X or less from your hand without paying its mana cost.
+
+Emergent Haunting {1}{U}
+Enchantment
+At the beginning of your end step, if you haven't cast a spell from your hand this turn and this enchantment isn't a creature, it becomes a 3/3 Spirit creature with flying in addition to its other types.
+{2}{U}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Endless Detour {G}{W}{U}
+Instant
+The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library.
+
+Eriette's Lullaby {1}{W}
+Sorcery
+Destroy target tapped creature. You gain 2 life.
+
+Eriette, the Beguiler {1}{W}{U}{B}
+Legendary Creature — Human Warlock 4/4
+Lifelink
+Whenever an Aura you control becomes attached to a nonland permanent an opponent controls with mana value less than or equal to that Aura's mana value, gain control of that permanent for as long as that Aura is attached to it.
+
+Ertha Jo, Frontier Mentor {2}{R}{W}
+Legendary Creature — Kor Advisor 2/4
+When Ertha Jo enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+Whenever you activate an ability that targets a creature or player, copy that ability. You may choose new targets for the copy.
+
+Esoteric Duplicator {2}{U}
+Artifact — Clue
+Whenever you sacrifice this artifact or another artifact, you may pay {2}. If you do, at the beginning of the next end step, create a token that's a copy of that artifact.
+{2}, Sacrifice this artifact: Draw a card.
+
+Explosive Derailment {R}
+Instant
+Spree (Choose one or more additional costs.)
++ {2} — Explosive Derailment deals 4 damage to target creature.
++ {2} — Destroy target artifact.
+
+Failed Fording {1}{U}
+Instant
+Return target nonland permanent to its owner's hand. If you control a Desert, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+
+Fblthp, Lost on the Range {1}{U}{U}
+Legendary Creature — Homunculus 1/1
+Ward {2}
+You may look at the top card of your library any time.
+The top card of your library has plot. The plot cost is equal to its mana cost.
+You may plot nonland cards from the top of your library.
+
+Fell the Mighty {4}{W}
+Sorcery
+Destroy all creatures with power greater than target creature's power.
+
+Ferocification {2}{R}
+Enchantment
+At the beginning of combat on your turn, choose one —
+• Target creature you control gets +2/+0 until end of turn.
+• Target creature you control gains menace and haste until end of turn.
+
+Festering Gulch
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {B} or {G}.
+
+Fierce Retribution {1}{W}
+Instant
+Cleave {5}{W} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)
+Destroy target [attacking] creature.
+
+Fleeting Reflection {1}{U}
+Instant
+Target creature you control gains hexproof until end of turn. Untap that creature. Until end of turn, it becomes a copy of up to one other target creature.
+
+Fling {1}{R}
+Instant
+As an additional cost to cast this spell, sacrifice a creature.
+Fling deals damage equal to the sacrificed creature's power to any target.
+
+Forlorn Flats
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {W} or {B}.
+
+Form a Posse {X}{R}{W}
+Sorcery
+Create X 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Fortune, Loyal Steed {2}{W}
+Legendary Creature — Beast Mount 2/4
+When Fortune enters, scry 2.
+Whenever Fortune attacks while saddled, at end of combat, exile it and up to one creature that saddled it this turn, then return those cards to the battlefield under their owner's control.
+Saddle 1
+
+Freestrider Commando {2}{G}
+Creature — Centaur Mercenary 3/3
+This creature enters with two +1/+1 counters on it if it wasn't cast or no mana was spent to cast it.
+Plot {3}{G} (You may pay {3}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Freestrider Lookout {2}{G}
+Creature — Human Rogue 3/3
+Reach
+Whenever you commit a crime, look at the top five cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Frontier Seeker {1}{W}
+Creature — Human Scout 2/1
+When this creature enters, look at the top five cards of your library. You may reveal a Mount creature card or a Plains card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+
+Full Steam Ahead {3}{G}{G}
+Sorcery
+Until end of turn, each creature you control gets +2/+2 and gains trample and "This creature can't be blocked by more than one creature."
+
+Geralf, the Fleshwright {2}{U}
+Legendary Creature — Human Warlock 2/3
+Whenever you cast a spell during your turn other than your first spell that turn, create a 2/2 blue and black Zombie Rogue creature token.
+Whenever a Zombie you control enters, put a +1/+1 counter on it for each other Zombie that entered the battlefield under your control this turn.
+
+Geyser Drake {2}{U}
+Creature — Drake 2/3
+Flying
+During turns other than yours, spells you cast cost {1} less to cast.
+
+Ghired, Mirror of the Wilds {R}{G}{W}
+Legendary Creature — Human Shaman 3/3
+Haste
+Nontoken creatures you control have "{T}: Create a token that's a copy of target token you control that entered this turn."
+
+Giant Beaver {3}{G}
+Creature — Beaver Mount 4/4
+Vigilance
+Whenever this creature attacks while saddled, put a +1/+1 counter on target creature that saddled it this turn.
+Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Gila Courser {2}{R}
+Creature — Lizard Mount 4/2
+Whenever this creature attacks while saddled, exile the top card of your library. Until the end of your next turn, you may play that card.
+Saddle 1 (Tap any number of other creatures you control with total power 1 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Gisa, the Hellraiser {3}{B}{B}
+Legendary Creature — Human Warlock 4/4
+Ward—{2}, Pay 2 life.
+Skeletons and Zombies you control get +1/+1 and have menace.
+Whenever you commit a crime, create two tapped 2/2 blue and black Zombie Rogue creature tokens. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Gold Pan {2}
+Artifact — Equipment
+When this Equipment enters, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+Equipped creature gets +1/+1.
+Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Gold Rush {1}{G}
+Instant
+Create a Treasure token. Until end of turn, up to one target creature gets +2/+2 for each Treasure you control.
+
+Grand Abolisher {W}{W}
+Creature — Human Cleric 2/2
+During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.
+
+Great Train Heist {R}
+Instant
+Spree (Choose one or more additional costs.)
++ {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.
++ {2} — Creatures you control get +1/+0 and gain first strike until end of turn.
++ {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.
+
+Greed's Gambit {3}{B}
+Enchantment
+When this enchantment enters, you draw three cards, gain 6 life, and create three 2/1 black Bat creature tokens with flying.
+At the beginning of your end step, you discard a card, lose 2 life, and sacrifice a creature.
+When this enchantment leaves the battlefield, you discard three cards, lose 6 life, and sacrifice three creatures.
+
+Hardbristle Bandit {1}{G}
+Creature — Plant Rogue 1/1
+{T}: Add one mana of any color.
+Whenever you commit a crime, untap this creature. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Heartless Pillage {2}{B}
+Sorcery
+Target opponent discards two cards.
+Raid — If you attacked this turn, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Hell to Pay {X}{R}
+Sorcery
+Hell to Pay deals X damage to target creature. Create a number of tapped Treasure tokens equal to the amount of excess damage dealt to that creature this way.
+
+Hellspur Brute {4}{R}
+Creature — Minotaur Mercenary 5/4
+Affinity for outlaws (This spell costs {1} less to cast for each Assassin, Mercenary, Pirate, Rogue, and/or Warlock you control.)
+Trample
+
+Hellspur Posse Boss {2}{R}{R}
+Creature — Lizard Rogue 2/4
+Other outlaws you control have haste. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+When this creature enters, create two 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+High Noon {1}{W}
+Enchantment
+Each player can't cast more than one spell each turn.
+{4}{R}, Sacrifice this enchantment: It deals 5 damage to any target.
+
+Holy Cow {2}{W}
+Creature — Ox Angel 2/2
+Flash
+Flying
+When this creature enters, you gain 2 life and scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Hypothesizzle {3}{U}{R}
+Instant
+Draw two cards. Then you may discard a nonland card. When you do, Hypothesizzle deals 4 damage to target creature.
+
+Imp's Mischief {1}{B}
+Instant
+Change the target of target spell with a single target. You lose life equal to that spell's mana value.
+
+Indomitable Creativity {X}{R}{R}{R}
+Sorcery
+Destroy X target artifacts and/or creatures. For each permanent destroyed this way, its controller reveals cards from the top of their library until an artifact or creature card is revealed and exiles that card. Those players put the exiled cards onto the battlefield, then shuffle.
+
+Insatiable Avarice {B}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {2} — Search your library for a card, then shuffle and put that card on top.
++ {B}{B} — Target player draws three cards and loses 3 life.
+
+Intrepid Stablemaster {1}{G}
+Creature — Human Scout 2/2
+Reach
+{T}: Add {G}.
+{T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.
+
+Inventive Wingsmith {2}{W}
+Creature — Dwarf Artificer 2/4
+At the beginning of your end step, if you haven't cast a spell from your hand this turn and this creature doesn't have a flying counter on it, put a flying counter on it.
+
+Ionize {1}{U}{R}
+Instant
+Counter target spell. Ionize deals 2 damage to that spell's controller.
+
+Irascible Wolverine {2}{R}
+Creature — Wolverine 3/2
+When this creature enters, exile the top card of your library. Until end of turn, you may play that card.
+Plot {2}{R} (You may pay {2}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Iron-Fist Pulverizer {4}{R}
+Creature — Giant Warrior 4/5
+Reach
+Whenever you cast your second spell each turn, this creature deals 2 damage to target opponent. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Jace Reawakened {U}{U}
+Legendary Planeswalker — Jace 3
+You can't cast Jace Reawakened during your first, second, or third turns of the game.
+[+1]: Draw a card, then discard a card.
+[+1]: You may exile a nonland card with mana value 3 or less from your hand. If you do, it becomes plotted.
+[−6]: Until end of turn, whenever you cast a spell, copy it. You may choose new targets for the copy.
+
+Jagged Barrens
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {B} or {R}.
+
+Jailbreak Scheme {U}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {3} — Put a +1/+1 counter on target creature. It can't be blocked this turn.
++ {2} — Target artifact or creature's owner puts it on their choice of the top or bottom of their library.
+
+Jem Lightfoote, Sky Explorer {2}{W}{U}
+Legendary Creature — Human Scout 3/3
+Flying, vigilance
+At the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card.
+
+Jolene, Plundering Pugilist {1}{R}{G}
+Legendary Creature — Human Mercenary 4/2
+Whenever you attack with one or more creatures with power 4 or greater, create a Treasure token.
+{1}{R}, Sacrifice a Treasure: Jolene deals 1 damage to any target.
+
+Kambal, Profiteering Mayor {1}{W}{B}
+Legendary Creature — Human Advisor 2/4
+Whenever one or more tokens your opponents control enter, for each of them, create a tapped token that's a copy of it. This ability triggers only once each turn.
+Whenever one or more tokens you control enter, each opponent loses 1 life and you gain 1 life.
+
+Kellan Joins Up {G}{W}{U}
+Legendary Enchantment
+When Kellan Joins Up enters, you may exile a nonland card with mana value 3 or less from your hand. If you do, it becomes plotted. (You may cast it as a sorcery on a later turn without paying its mana cost.)
+Whenever a legendary creature you control enters, put a +1/+1 counter on each creature you control.
+
+Kellan, the Kid {G}{W}{U}
+Legendary Creature — Human Faerie Rogue 3/3
+Flying, lifelink
+Whenever you cast a spell from anywhere other than your hand, you may cast a permanent spell with equal or lesser mana value from your hand without paying its mana cost. If you don't, you may put a land card from your hand onto the battlefield.
+
+Kraum, Violent Cacophony {2}{U}{R}
+Legendary Creature — Zombie Horror 2/3
+Flying
+Whenever you cast your second spell each turn, put a +1/+1 counter on Kraum and draw a card.
+
+Lassoed by the Law {3}{W}
+Enchantment
+When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+When this enchantment enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Laughing Jasper Flint {1}{B}{R}
+Legendary Creature — Lizard Rogue 4/3
+Creatures you control but don't own are Mercenaries in addition to their other types.
+At the beginning of your upkeep, exile the top X cards of target opponent's library, where X is the number of outlaws you control. Until end of turn, you may cast spells from among those cards, and mana of any type can be spent to cast those spells.
+
+Lazav, Familiar Stranger {1}{U}{B}
+Legendary Creature — Shapeshifter 1/4
+Whenever you commit a crime, put a +1/+1 counter on Lazav. Then you may exile a card from a graveyard. If a creature card was exiled this way, you may have Lazav become a copy of that card until end of turn. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Lilah, Undefeated Slickshot {1}{U}{R}
+Legendary Creature — Human Rogue 3/3
+Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
+Whenever you cast a multicolored instant or sorcery spell from your hand, exile that spell instead of putting it into your graveyard as it resolves. If you do, it becomes plotted. (You may cast it as a sorcery on a later turn without paying its mana cost.)
+
+Loan Shark {3}{U}
+Creature — Shark Rogue 3/4
+When this creature enters, if you've cast two or more spells this turn, draw a card.
+Plot {3}{U} (You may pay {3}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Lonely Arroyo
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {W} or {U}.
+
+Longhorn Sharpshooter {2}{R}
+Creature — Minotaur Rogue 3/3
+Reach
+When this card becomes plotted, it deals 2 damage to any target.
+Plot {3}{R} (You may pay {3}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Loot, the Key to Everything {G}{U}{R}
+Legendary Creature — Beast Noble 1/2
+Ward {1}
+At the beginning of your upkeep, exile the top X cards of your library, where X is the number of card types among other nonland permanents you control. You may play those cards this turn.
+
+Lost Jitte {1}
+Legendary Artifact — Equipment
+Whenever equipped creature deals combat damage, put a charge counter on Lost Jitte.
+Remove a charge counter from Lost Jitte: Choose one —
+• Untap target land.
+• Target creature can't block this turn.
+• Put a +1/+1 counter on equipped creature.
+Equip {1}
+
+Lotus Ring {3}
+Artifact — Equipment
+Indestructible
+Equipped creature gets +3/+3 and has vigilance and "{T}, Sacrifice this creature: Add three mana of any one color."
+Equip {3}
+
+Lush Oasis
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {G} or {U}.
+
+Luxurious Locomotive {5}
+Artifact — Vehicle 6/5
+Whenever this Vehicle attacks, create a Treasure token for each creature that crewed it this turn. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+Crew 1. Activate only once each turn. (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
+
+Magda, the Hoardmaster {1}{R}
+Legendary Creature — Dwarf Berserker 2/2
+Whenever you commit a crime, create a tapped Treasure token. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+Sacrifice three Treasures: Create a 4/4 red Scorpion Dragon creature token with flying and haste. Activate only as a sorcery.
+
+Magebane Lizard {1}{R}
+Creature — Lizard 1/4
+Whenever a player casts a noncreature spell, this creature deals damage to that player equal to the number of noncreature spells they've cast this turn.
+
+Malcolm, the Eyes {U}{R}
+Legendary Creature — Siren Pirate 2/2
+Flying, haste
+Whenever you cast your second spell each turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+
+Map the Frontier {3}{G}
+Sorcery
+Search your library for up to two basic land cards and/or Desert cards, put them onto the battlefield tapped, then shuffle.
+
+Marchesa, Dealer of Death {U}{B}{R}
+Legendary Creature — Human Rogue 3/4
+Whenever you commit a crime, you may pay {1}. If you do, look at the top two cards of your library. Put one of them into your hand and the other into your graveyard. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Memory Vessel {3}{R}{R}
+Artifact
+{T}, Exile this artifact: Each player exiles the top seven cards of their library. Until your next turn, players may play cards they exiled this way, and they can't play cards from their hand. Activate only as a sorcery.
+
+Metamorphic Blast {U}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — Until end of turn, target creature becomes a white Rabbit with base power and toughness 0/1.
++ {3} — Target player draws two cards.
+
+Mindslaver {6}
+Legendary Artifact
+{4}, {T}, Sacrifice Mindslaver: You control target player during that player's next turn. (You see all cards that player could see and make all decisions for them.)
+
+Mine Raider {2}{R}
+Creature — Human Rogue 3/2
+Trample
+When this creature enters, if you control another outlaw, create a Treasure token. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. A Treasure token is an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Mirage Mesa
+Land — Desert
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+
+Miriam, Herd Whisperer {G}{W}
+Legendary Creature — Human Druid 3/2
+During your turn, Mounts and Vehicles you control have hexproof.
+Whenever a Mount or Vehicle you control attacks, put a +1/+1 counter on it.
+
+Molten Duplication {1}{R}
+Sorcery
+Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Mourner's Surprise {1}{B}
+Sorcery
+Return up to one target creature card from your graveyard to your hand. Create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Mystical Tether {2}{W}
+Enchantment
+You may cast this spell as though it had flash if you pay {2} more to cast it.
+When this enchantment enters, exile target artifact or creature an opponent controls until this enchantment leaves the battlefield.
+
+Neutralize the Guards {2}{B}
+Instant
+Creatures target opponent controls get -1/-1 until end of turn. Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Nexus of Becoming {6}
+Artifact
+At the beginning of combat on your turn, draw a card. Then you may exile an artifact or creature card from your hand. If you do, create a token that's a copy of the exiled card, except it's a 3/3 Golem artifact creature in addition to its other types.
+
+Nezumi Linkbreaker {B}
+Creature — Rat Warlock 1/1
+When this creature dies, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Nimble Brigand {2}{U}
+Creature — Human Rogue 1/3
+This creature can't be blocked if you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+Whenever this creature deals combat damage to a player, draw a card.
+
+Notion Thief {2}{U}{B}
+Creature — Human Rogue 3/1
+Flash
+If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.
+
+Oasis Gardener {3}
+Artifact Creature — Scarecrow 2/2
+When this creature enters, you gain 2 life.
+{T}: Add one mana of any color.
+
+Obeka, Splitter of Seconds {1}{U}{B}{R}
+Legendary Creature — Ogre Warlock 2/5
+Menace
+Whenever Obeka deals combat damage to a player, you get that many additional upkeep steps after this phase.
+
+Oko, the Ringleader {2}{G}{U}
+Legendary Planeswalker — Oko 3
+At the beginning of combat on your turn, Oko becomes a copy of up to one target creature you control until end of turn, except he has hexproof.
+[+1]: Draw two cards. If you've committed a crime this turn, discard a card. Otherwise, discard two cards.
+[−1]: Create a 3/3 green Elk creature token.
+[−5]: For each other nonland permanent you control, create a token that's a copy of that permanent.
+
+Oltec Matterweaver {2}{W}
+Creature — Human Artificer 2/4
+Whenever you cast a creature spell, choose one —
+• Create a 1/1 colorless Gnome artifact creature token.
+• Create a token that's a copy of target artifact token you control.
+
+Omenpath Journey {3}{G}
+Enchantment
+When this enchantment enters, search your library for up to five land cards that have different names, exile them, then shuffle.
+At the beginning of your end step, choose a card at random exiled with this enchantment and put it onto the battlefield tapped.
+
+Omenport Vigilante {1}{W}
+Creature — Human Mercenary 2/2
+This creature has double strike as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+One Last Job {2}{W}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {2} — Return target creature card from your graveyard to the battlefield.
++ {1} — Return target Mount or Vehicle card from your graveyard to the battlefield.
++ {1} — Return target Aura or Equipment card from your graveyard to the battlefield attached to a creature you control.
+
+Outcaster Greenblade {2}{G}
+Creature — Human Mercenary 1/2
+When this creature enters, search your library for a basic land card or a Desert card, reveal it, put it into your hand, then shuffle.
+This creature gets +1/+1 for each Desert you control.
+
+Outcaster Trailblazer {2}{G}
+Creature — Human Druid 4/2
+When this creature enters, add one mana of any color.
+Whenever another creature you control with power 4 or greater enters, draw a card.
+Plot {2}{G} (You may pay {2}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Outlaw Stitcher {3}{U}
+Creature — Human Warlock 1/4
+When this creature enters, create a 2/2 blue and black Zombie Rogue creature token, then put two +1/+1 counters on that token for each spell you've cast this turn other than the first.
+Plot {4}{U} (You may pay {4}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Outlaws' Fury {2}{R}
+Instant
+Creatures you control get +2/+0 until end of turn. If you control an outlaw, exile the top card of your library. Until the end of your next turn, you may play that card. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+
+Outlaws' Merriment {1}{R}{W}{W}
+Enchantment
+At the beginning of your upkeep, choose one at random. Create a red and white creature token with those characteristics.
+• 3/1 Human Warrior with trample and haste.
+• 2/1 Human Cleric with lifelink and haste.
+• 1/2 Human Rogue with haste and "When this token enters, it deals 1 damage to any target."
+
+Overwhelming Forces {6}{B}{B}
+Sorcery
+Destroy all creatures target opponent controls. Draw a card for each creature destroyed this way.
+
+Overzealous Muscle {4}{B}
+Creature — Ogre Mercenary 5/4
+Whenever you commit a crime during your turn, this creature gains indestructible until end of turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime. Damage and effects that say "destroy" don't destroy a creature with indestructible.)
+
+Pariah {2}{W}
+Enchantment — Aura
+Enchant creature
+All damage that would be dealt to you is dealt to enchanted creature instead.
+
+Patient Naturalist {2}{G}
+Creature — Human Scout 2/3
+When this creature enters, mill three cards. Put a land card from among the milled cards into your hand. If you can't, create a Treasure token. (To mill three cards, put the top three cards of your library into your graveyard.)
+
+Peerless Ropemaster {4}{U}
+Creature — Human Rogue 4/4
+When this creature enters, return up to one target tapped creature to its owner's hand.
+
+Pest Control {W}{B}
+Sorcery
+Destroy all nonland permanents with mana value 1 or less.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+
+Plan the Heist {2}{U}{U}
+Sorcery
+Surveil 3 if you have no cards in hand. Then draw three cards. (To surveil 3, look at the top three cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+Plot {3}{U} (You may pay {3}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Port Razer {3}{R}{R}
+Creature — Orc Pirate 4/4
+Whenever this creature deals combat damage to a player, untap each creature you control. After this phase, there is an additional combat phase.
+This creature can't attack a player it has already attacked this turn.
+
+Prairie Dog {1}{W}
+Creature — Squirrel 2/2
+Lifelink
+At the beginning of your end step, if you haven't cast a spell from your hand this turn, put a +1/+1 counter on this creature.
+{4}{W}: Until end of turn, if you would put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1 counters on it instead.
+
+Prickly Pair {2}{R}
+Creature — Plant Mercenary 2/2
+When this creature enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Primal Command {3}{G}{G}
+Sorcery
+Choose two —
+• Target player gains 7 life.
+• Put target noncreature permanent on top of its owner's library.
+• Target player shuffles their graveyard into their library.
+• Search your library for a creature card, reveal it, put it into your hand, then shuffle.
+
+Prosperity Tycoon {3}{W}
+Creature — Human Noble 4/2
+When this creature enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+{2}, Sacrifice a token: This creature gains indestructible until end of turn. Tap it. (Damage and effects that say "destroy" don't destroy it.)
+
+Quick Draw {R}
+Instant
+Target creature you control gets +1/+1 and gains first strike until end of turn. Creatures target opponent controls lose first strike and double strike until end of turn.
+
+Quilled Charger {3}{R}
+Creature — Porcupine Mount 4/3
+Whenever this creature attacks while saddled, it gets +1/+2 and gains menace until end of turn. (It can't be blocked except by two or more creatures.)
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Rakdos Joins Up {3}{B}{R}
+Legendary Enchantment
+When Rakdos Joins Up enters, return target creature card from your graveyard to the battlefield with two additional +1/+1 counters on it.
+Whenever a legendary creature you control dies, Rakdos Joins Up deals damage equal to that creature's power to target opponent.
+
+Rakdos, the Muscle {2}{B}{B}{R}
+Legendary Creature — Demon Mercenary 6/5
+Flying, trample
+Whenever you sacrifice another creature, exile cards equal to its mana value from the top of target player's library. Until your next end step, you may play those cards, and mana of any type can be spent to cast those spells.
+Sacrifice another creature: Rakdos gains indestructible until end of turn. Tap it. Activate only once each turn.
+
+Rakish Crew {2}{B}
+Enchantment
+When this enchantment enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+Whenever an outlaw you control dies, each opponent loses 1 life and you gain 1 life. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+
+Rambling Possum {2}{G}
+Creature — Possum Mount 3/3
+Whenever this creature attacks while saddled, it gets +1/+2 until end of turn. Then you may return any number of creatures that saddled it this turn to their owner's hand.
+Saddle 1 (Tap any number of other creatures you control with total power 1 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Rattleback Apothecary {2}{B}
+Creature — Gorgon Warlock 3/2
+Deathtouch
+Whenever you commit a crime, target creature you control gains your choice of menace or lifelink until end of turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Raucous Entertainer {1}{G}
+Creature — Plant Bard 2/2
+{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn.
+
+Raven of Fell Omens {1}{B}
+Creature — Bird 1/2
+Flying
+Whenever you commit a crime, each opponent loses 1 life and you gain 1 life. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Razzle-Dazzler {1}{U}
+Creature — Human Wizard 1/2
+Whenever you cast your second spell each turn, put a +1/+1 counter on this creature. It can't be blocked this turn.
+
+Reach for the Sky {3}{G}
+Enchantment — Aura
+Flash
+Enchant creature
+Enchanted creature gets +3/+2 and has reach.
+When this Aura is put into a graveyard from the battlefield, draw a card.
+
+Reckless Lackey {R}
+Creature — Goblin Pirate 1/2
+First strike, haste
+{2}{R}, Sacrifice this creature: Draw a card and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Redrock Sentinel {3}
+Artifact Creature — Golem 2/4
+Defender
+{2}, {T}, Sacrifice a land: Draw a card and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Resilient Roadrunner {1}{R}
+Creature — Bird 2/2
+Haste, protection from Coyotes
+{3}: This creature can't be blocked this turn except by creatures with haste.
+
+Rictus Robber {3}{B}
+Creature — Zombie Rogue 4/3
+When this creature enters, if a creature died this turn, create a 2/2 blue and black Zombie Rogue creature token.
+Plot {2}{B} (You may pay {2}{B} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Ride Down {R}{W}
+Instant
+Destroy target blocking creature. Creatures that were blocked by that creature this combat gain trample until end of turn.
+
+Rise of the Varmints {3}{G}
+Sorcery
+Create X 2/1 green Varmint creature tokens, where X is the number of creature cards in your graveyard.
+Plot {2}{G} (You may pay {2}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Rodeo Pyromancers {3}{R}
+Creature — Human Mercenary 3/4
+Whenever you cast your first spell each turn, add {R}{R}.
+
+Rooftop Assassin {3}{B}
+Creature — Vampire Assassin 2/2
+Flash
+Flying, lifelink
+When this creature enters, destroy target creature an opponent controls that was dealt damage this turn.
+
+Rush of Dread {1}{B}{B}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {1} — Target opponent sacrifices half the creatures they control of their choice, rounded up.
++ {2} — Target opponent discards half the cards in their hand, rounded up.
++ {2} — Target opponent loses half their life, rounded up.
+
+Rustler Rampage {W}
+Instant
+Spree (Choose one or more additional costs.)
++ {1} — Untap all creatures target player controls.
++ {1} — Target creature gains double strike until end of turn.
+
+Sandstorm Salvager {2}{G}
+Creature — Human Artificer 1/1
+When this creature enters, create a 3/3 colorless Golem artifact creature token.
+{2}, {T}: Put a +1/+1 counter on each creature token you control. They gain trample until end of turn.
+
+Sandstorm Verge
+Land — Desert
+{T}: Add {C}.
+{3}, {T}: Target creature can't block this turn. Activate only as a sorcery.
+
+Satoru, the Infiltrator {U}{B}
+Legendary Creature — Human Ninja Rogue 2/3
+Menace
+Whenever Satoru and/or one or more other nontoken creatures you control enter, if none of them were cast or no mana was spent to cast them, draw a card.
+
+Scalestorm Summoner {2}{R}
+Creature — Human Warlock 3/3
+Whenever this creature attacks, create a 3/1 red Dinosaur creature token if you control a creature with power 4 or greater.
+
+Scorching Shot {R}{R}
+Sorcery
+Scorching Shot deals 5 damage to target creature.
+
+Seize the Secrets {2}{U}
+Sorcery
+This spell costs {1} less to cast if you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+Draw two cards.
+
+Servant of the Stinger {1}{B}
+Creature — Human Warlock 1/3
+Deathtouch
+Whenever this creature deals combat damage to a player, if you've committed a crime this turn, you may sacrifice this creature. If you do, search your library for a card, put it into your hand, then shuffle. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Shackle Slinger {2}{U}
+Creature — Human Soldier 3/2
+Whenever you cast your second spell each turn, choose target creature an opponent controls. If it's tapped, put a stun counter on it. Otherwise, tap it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+
+Sheriff of Safe Passage {2}{W}
+Creature — Human Knight 0/0
+This creature enters with a +1/+1 counter on it plus an additional +1/+1 counter on it for each other creature you control.
+Plot {1}{W} (You may pay {1}{W} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Shifting Grift {U}{U}
+Sorcery
+Spree (Choose one or more additional costs.)
++ {2} — Exchange control of two target creatures.
++ {1} — Exchange control of two target artifacts.
++ {1} — Exchange control of two target enchantments.
+
+Shoot the Sheriff {1}{B}
+Instant
+Destroy target non-outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Everyone else is fair game.)
+
+Silver Deputy {2}
+Artifact Creature — Mercenary 1/2
+When this creature enters, you may search your library for a basic land card or a Desert card, reveal it, then shuffle and put it on top.
+{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.
+
+Siphon Insight {U}{B}
+Instant
+Look at the top two cards of target opponent's library. Exile one of them face down and put the other on the bottom of that library. You may play the exiled card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell.
+Flashback {1}{U}{B}
+
+Skulduggery {B}
+Instant
+Until end of turn, target creature you control gets +1/+1 and target creature an opponent controls gets -1/-1.
+
+Skullcrack {1}{R}
+Instant
+Players can't gain life this turn. Damage can't be prevented this turn. Skullcrack deals 3 damage to target player or planeswalker.
+
+Slick Sequence {U}{R}
+Instant
+Slick Sequence deals 2 damage to any target. If you've cast another spell this turn, draw a card.
+
+Slickshot Vault-Buster {2}{U}
+Creature — Human Rogue 1/4
+Vigilance
+This creature gets +2/+0 as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+
+Smuggler's Surprise {G}
+Instant
+Spree (Choose one or more additional costs.)
++ {2} — Mill four cards. You may put up to two creature and/or land cards from among the milled cards into your hand.
++ {4}{G} — You may put up to two creature cards from your hand onto the battlefield.
++ {1} — Creatures you control with power 4 or greater gain hexproof and indestructible until end of turn.
+
+Soured Springs
+Land — Desert
+This land enters tapped.
+When this land enters, it deals 1 damage to target opponent.
+{T}: Add {U} or {B}.
+
+Spring Splasher {1}{U}
+Creature — Frog Beast 2/1
+Whenever this creature attacks, target creature defending player controls gets -3/-0 until end of turn.
+
+Stagecoach Security {4}{W}
+Creature — Human Soldier 4/5
+When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.
+Plot {3}{W} (You may pay {3}{W} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Steer Clear {W}
+Instant
+Steer Clear deals 2 damage to target attacking or blocking creature. Steer Clear deals 4 damage to that creature instead if you controlled a Mount as you cast this spell.
+
+Step Between Worlds {3}{U}{U}
+Sorcery
+Each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards. Exile Step Between Worlds.
+Plot {4}{U}{U} (You may pay {4}{U}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Sterling Hound {3}
+Artifact Creature — Dog 3/2
+When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+
+Sterling Keykeeper {1}{W}
+Creature — Human Mercenary 2/2
+{2}, {T}: Tap target non-Mount creature.
+
+Sterling Supplier {4}{W}
+Creature — Bird Soldier 3/4
+Flying
+When this creature enters, put a +1/+1 counter on another target creature you control.
+
+Stop Cold {3}{U}
+Enchantment — Aura
+Flash
+Enchant artifact or creature
+When this Aura enters, tap enchanted permanent.
+Enchanted permanent loses all abilities and doesn't untap during its controller's untap step.
+
+Surgical Extraction {B/P}
+Instant
+({B/P} can be paid with either {B} or 2 life.)
+Choose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for any number of cards with the same name as that card and exile them. Then that player shuffles.
+
+Sword of Wealth and Power {3}
+Artifact — Equipment
+Equipped creature gets +2/+2 and has protection from instants and from sorceries.
+Whenever equipped creature deals combat damage to a player, create a Treasure token. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
+Equip {2}
+
+Taii Wakeen, Perfect Shot {R}{W}
+Legendary Creature — Human Mercenary 2/3
+Whenever a source you control deals noncombat damage to a creature equal to that creature's toughness, draw a card.
+{X}, {T}: If a source you control would deal noncombat damage to a permanent or player this turn, it deals that much damage plus X instead.
+
+Take for a Ride {2}{R}
+Sorcery
+Take for a Ride has flash as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.
+
+Take the Fall {U}
+Instant
+Target creature gets -1/-0 until end of turn. It gets -4/-0 until end of turn instead if you control an outlaw. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+Draw a card.
+
+Tarnation Vista
+Land
+This land enters tapped. As it enters, choose a color.
+{T}: Add one mana of the chosen color.
+{1}, {T}: For each color among monocolored permanents you control, add one mana of that color.
+
+Terminal Agony {2}{B}{R}
+Sorcery
+Destroy target creature.
+Madness {B}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
+
+Territory Forge {4}{R}
+Artifact
+When this artifact enters, if you cast it, exile target artifact or land.
+This artifact has all activated abilities of the exiled card.
+
+The Gitrog, Ravenous Ride {3}{B}{G}
+Legendary Creature — Frog Horror Mount 6/5
+Trample, haste
+Whenever The Gitrog deals combat damage to a player, you may sacrifice a creature that saddled it this turn. If you do, draw X cards, then put up to X land cards from your hand onto the battlefield tapped, where X is the sacrificed creature's power.
+Saddle 1
+
+The Key to the Vault {1}{U}
+Legendary Artifact — Equipment
+Whenever equipped creature deals combat damage to a player, look at that many cards from the top of your library. You may exile a nonland card from among them. Put the rest on the bottom of your library in a random order. You may cast the exiled card without paying its mana cost.
+Equip {2}{U}
+
+Thornado {2}{G}
+Instant
+Destroy target creature with flying.
+Cycling {1}{G} ({1}{G}, Discard this card: Draw a card.)
+
+Throw from the Saddle {1}{G}
+Sorcery
+Target creature you control gets +1/+1 until end of turn. Put a +1/+1 counter on it instead if it's a Mount. Then it deals damage equal to its power to target creature you don't control.
+
+Thunder Lasso {2}{W}
+Artifact — Equipment
+When this Equipment enters, attach it to target creature you control.
+Equipped creature gets +1/+1.
+Whenever equipped creature attacks, tap target creature defending player controls.
+Equip {2}
+
+Thunder Salvo {1}{R}
+Instant
+Thunder Salvo deals X damage to target creature, where X is 2 plus the number of other spells you've cast this turn.
+
+Tinybones Joins Up {B}
+Legendary Enchantment
+When Tinybones Joins Up enters, any number of target players each discard a card.
+Whenever a legendary creature you control enters, any number of target players each mill a card and lose 1 life.
+
+Tomb Trawler {2}
+Artifact Creature — Golem 0/4
+{2}: Put target card from your graveyard on the bottom of your library.
+
+Torpor Orb {2}
+Artifact
+Creatures entering don't cause abilities to trigger.
+
+Trained Arynx {1}{W}
+Creature — Cat Beast Mount 3/1
+Whenever this creature attacks while saddled, it gains first strike until end of turn. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Transmutation Font {5}
+Artifact
+{T}: Create your choice of a Blood token, a Clue token, or a Food token.
+{3}, {T}, Sacrifice three artifact tokens with different names: Search your library for an artifact card, put it onto the battlefield, then shuffle. Activate only as a sorcery.
+
+Treasure Dredger {1}{B}
+Creature — Human Rogue 2/2
+{1}, {T}, Pay 1 life: Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Trick Shot {4}{R}
+Instant
+Trick Shot deals 6 damage to target creature and 2 damage to up to one other target creature token.
+
+Tumbleweed Rising {1}{G}
+Sorcery
+Create an X/X green Elemental creature token, where X is the greatest power among creatures you control.
+Plot {2}{G} (You may pay {2}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Tyrant's Scorn {U}{B}
+Instant
+Choose one —
+• Destroy target creature with mana value 3 or less.
+• Return target creature to its owner's hand.
+
+Unfortunate Accident {B}
+Instant
+Spree (Choose one or more additional costs.)
++ {2}{B} — Destroy target creature.
++ {1} — Create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Unlicensed Hearse {2}
+Artifact — Vehicle */*
+{T}: Exile up to two target cards from a single graveyard.
+Unlicensed Hearse's power and toughness are each equal to the number of cards exiled with it.
+Crew 2
+
+Unscrupulous Contractor {2}{B}
+Creature — Human Assassin 3/2
+When this creature enters, you may sacrifice a creature. When you do, target player draws two cards and loses 2 life.
+Plot {2}{B} (You may pay {2}{B} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Vadmir, New Blood {1}{B}
+Legendary Creature — Vampire Rogue 2/2
+Whenever you commit a crime, put a +1/+1 counter on Vadmir. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
+As long as Vadmir has four or more +1/+1 counters on it, it has menace and lifelink.
+
+Vanishing Verse {W}{B}
+Instant
+Exile target monocolored permanent.
+
+Vault Plunderer {2}{B}
+Creature — Human Rogue 3/1
+When this creature enters, target player draws a card and loses 1 life.
+
+Vengeful Townsfolk {2}{W}
+Creature — Human Citizen 3/3
+Whenever one or more other creatures you control die, put a +1/+1 counter on this creature.
+
+Vial Smasher, Gleeful Grenadier {B}{R}
+Legendary Creature — Goblin Mercenary 3/2
+Whenever another outlaw you control enters, Vial Smasher deals 1 damage to target opponent. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)
+
+Villainous Wealth {X}{B}{G}{U}
+Sorcery
+Target opponent exiles the top X cards of their library. You may cast any number of spells with mana value X or less from among them without paying their mana costs.
+
+Visage Bandit {3}{U}
+Creature — Shapeshifter Rogue 2/2
+You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its other types.
+Plot {2}{U} (You may pay {2}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
+
+Void Rend {W}{U}{B}
+Instant
+This spell can't be countered.
+Destroy target nonland permanent.
+
+Voidslime {G}{U}{U}
+Instant
+Counter target spell, activated ability, or triggered ability. (Mana abilities can't be targeted.)
+
+Vraska Joins Up {B}{G}
+Legendary Enchantment
+When Vraska Joins Up enters, put a deathtouch counter on each creature you control.
+Whenever a legendary creature you control deals combat damage to a player, draw a card.
+
+Vraska, the Silencer {1}{B}{G}
+Legendary Creature — Gorgon Assassin 3/3
+Deathtouch
+Whenever a nontoken creature an opponent controls dies, you may pay {1}. If you do, return that card to the battlefield tapped under your control. It's a Treasure artifact with "{T}, Sacrifice this artifact: Add one mana of any color," and it loses all other card types.
+
+Wanted Griffin {3}{W}
+Creature — Griffin 3/2
+Flying
+When this creature dies, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
+
+Worldwalker Helm {2}{U}
+Artifact
+If you would create one or more artifact tokens, instead create those tokens plus an additional Map token. (It's an artifact with "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.")
+{1}{U}, {T}: Create a token that's a copy of target artifact token you control.
+
+Wrangler of the Damned {3}{W}{U}
+Creature — Human Soldier 1/4
+Flash
+At the beginning of your end step, if you haven't cast a spell from your hand this turn, create a 2/2 white Spirit creature token with flying.
+
+Wylie Duke, Atiin Hero {1}{G}{W}
+Legendary Creature — Human Ranger 4/2
+Vigilance
+Whenever Wylie Duke becomes tapped, you gain 1 life and draw a card.

@@ -16,11 +16,15 @@ defmodule Doppelgang.Audit.Play do
   whose cards the decks are made of first, or of the cards `only`; `did` the instructions
   already seen to do something (`Coverage.following/2`). `each` is called with the state before
   each action, the action and the state after it.
+
+  Where the parts are `{:cast, name}`, only whether each card has been cast or played counts: many cards
+  are gone through quickly, the decks made of those not cast yet.
   """
   def game(names, unused, did, seed, only \\ nil, each \\ fn _, _, _ -> :ok end) do
+    quick? = match?([{:cast, _} | _], Enum.take(unused, 1))
     :rand.seed(:exsss, seed)
     wanted = only || wanted(unused, names)
-    decks = for _ <- 1..2, do: deck(names, wanted)
+    decks = for _ <- 1..2, do: deck(names, wanted, if(quick?, do: 30, else: 8))
     s = Doppelgang.new(decks, seed: seed, shuffle: false)
 
     acc = %{
@@ -30,12 +34,13 @@ defmodule Doppelgang.Audit.Play do
       unused: by_card(unused),
       told: %{},
       did: did,
-      each: each
+      each: each,
+      quick?: quick?
     }
 
-    tracer = Coverage.trace()
+    tracer = if quick?, do: nil, else: Coverage.trace()
     acc = play(s, Audit.start(s), acc, rem(seed, 4) != 0)
-    steps = Coverage.traced(tracer)
+    steps = if quick?, do: MapSet.new(), else: Coverage.traced(tracer)
     %{actions: acc.actions, used: MapSet.union(acc.used, steps), did: acc.did, faults: acc.faults}
   end
 
@@ -56,7 +61,7 @@ defmodule Doppelgang.Audit.Play do
 
   # 60 cards, those wanted on top. A third of the decks have a companion, if the cube has any,
   # and are made of the cards that suit it.
-  defp deck(names, wanted) do
+  defp deck(names, wanted, n) do
     companions = for name <- names, Card.get(name).companion != nil, do: name
 
     if companions != [] and :rand.uniform(3) == 1 do
@@ -68,25 +73,28 @@ defmodule Doppelgang.Audit.Play do
 
       suited
       |> Enum.to_list()
-      |> shuffled(Enum.filter(wanted, &(&1 in suited)), condition)
+      |> shuffled(Enum.filter(wanted, &(&1 in suited)), condition, n)
       |> Companion.attach(companion)
     else
-      shuffled(names, wanted, nil)
+      shuffled(names, wanted, nil, n)
     end
   end
 
-  defp shuffled(names, wanted, condition) do
-    first = Enum.take_random(wanted, 8)
+  defp shuffled(names, wanted, condition, n) do
+    first = Enum.take_random(wanted, n)
     # One of each card, for a condition on what's together in the deck.
     names = if condition == nil, do: names, else: names -- first
-    rest = Enum.take_random(names, 27)
+    rest = Enum.take_random(names, 35 - n)
     lands = Enum.flat_map(@basics, &List.duplicate(&1, 5))
     {top, below} = (rest ++ lands) |> Enum.shuffle() |> Enum.split(4)
     Enum.shuffle(top ++ Enum.take(first, 5)) ++ Enum.shuffle(Enum.drop(first, 5) ++ below)
   end
 
   defp play(s, start, acc, rich?) do
-    case Doppelgang.decision(s) do
+    case decision(s) do
+      {:raised, message} ->
+        fault(acc, {:raised, {:decision, message}}, s, nil)
+
       nil ->
         acc
 
@@ -113,10 +121,7 @@ defmodule Doppelgang.Audit.Play do
             faults = Audit.check(start, s, next)
             acc = Enum.reduce(faults, acc, &fault(&2, &1, s, action))
 
-            acc =
-              if :rand.uniform(4) == 1 or acts?(s, action), do: ablate(s, action, acc), else: acc
-
-            acc = followed(acc, s, action)
+            acc = used(acc, s, action)
             acc = %{acc | actions: acc.actions + 1}
             play(next, start, acc, rich?)
 
@@ -124,6 +129,19 @@ defmodule Doppelgang.Audit.Play do
             fault(acc, {:raised, {action, message}}, s, action)
         end
     end
+  end
+
+  defp used(%{quick?: true} = acc, s, action) do
+    if is_tuple(action) and elem(action, 0) in [:cast, :cast_with, :flashback, :play_land],
+      do:
+        for(o <- of_action(s, action), do: {:cast, Card.whole(o.card).name})
+        |> Enum.reduce(acc, &%{&2 | used: MapSet.put(&2.used, &1)}),
+      else: acc
+  end
+
+  defp used(acc, s, action) do
+    acc = if :rand.uniform(4) == 1 or acts?(s, action), do: ablate(s, action, acc), else: acc
+    followed(acc, s, action)
   end
 
   # Casting, activating and resolving are where a part is used; choices less often.
@@ -134,10 +152,16 @@ defmodule Doppelgang.Audit.Play do
 
   defp acts?(_s, _action), do: false
 
+  defp decision(s) do
+    Doppelgang.decision(s)
+  rescue
+    e -> {:raised, Audit.told(e, __STACKTRACE__, s, nil)}
+  end
+
   defp act(s, action) do
     {:ok, _} = Doppelgang.act(s, action)
   rescue
-    e -> {:raised, Exception.format(:error, e, __STACKTRACE__)}
+    e -> {:raised, Audit.told(e, __STACKTRACE__, s, action)}
   end
 
   defp options(s, %{options: options}, acc) do

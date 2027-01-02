@@ -54,6 +54,9 @@ defmodule Doppelgang.Oracle.Words do
     "flash",
     "delve",
     "shadow",
+    "skulk",
+    "intimidate",
+    "horsemanship",
     "shroud",
     "decayed",
     "compleated",
@@ -68,8 +71,8 @@ defmodule Doppelgang.Oracle.Words do
   @keyword_atoms Map.new(@keywords, &{&1, :"#{String.replace(&1, " ", "_")}"})
 
   @colours %{"white" => :W, "blue" => :U, "black" => :B, "red" => :R, "green" => :G}
-  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G, "C" => :C}
-  @supertypes Map.new(~w(basic legendary snow)a, &{Atom.to_string(&1), &1})
+  @mana %{"W" => :W, "U" => :U, "B" => :B, "R" => :R, "G" => :G, "C" => :C, "S" => :S}
+  @supertypes Map.new(~w(basic legendary snow world)a, &{Atom.to_string(&1), &1})
 
   # Kinds of card a target or search can ask for: card types (205.2a) the engine has.
   @types Map.new(
@@ -85,7 +88,7 @@ defmodule Doppelgang.Oracle.Words do
   # planeswalker types): a card with a new one reads without adding it here. Those that do
   # have rules of their own are read only once the engine has them: these it hasn't.
   @unsupported_subtypes ~w(attraction contraption fortification
-                           background)a
+                           )a
 
   @vocabulary for {word, atom, plural, kind} <- Doppelgang.Oracle.Vocabulary.subtypes(),
                   atom not in @unsupported_subtypes,

@@ -631,7 +631,7 @@ defmodule Doppelgang.Decks do
       |> Enum.sort_by(&Enum.find_index(@order, fn c -> c == &1 end))
 
     pool =
-      for name <- Keyword.get_lazy(opts, :pool, &Card.known/0),
+      for name <- Keyword.get_lazy(opts, :pool, &Card.core/0),
           card = Card.get(name),
           not Card.land?(card),
           Card.castable_with?(card, colours),

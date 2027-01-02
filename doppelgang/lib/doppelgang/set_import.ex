@@ -111,7 +111,8 @@ defmodule Doppelgang.SetImport do
               "adventure",
               "prepare",
               "reversible_card",
-              "split"
+              "split",
+              "aftermath"
             ],
        do: card["name"] |> String.split(" // ") |> hd()
 

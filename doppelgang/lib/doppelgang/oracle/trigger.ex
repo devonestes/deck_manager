@@ -150,8 +150,13 @@ defmodule Doppelgang.Oracle.Trigger do
                     :becomes_untapped,
                     :becomes_unattached,
                     :becomes_monstrous,
+                    :becomes_renowned,
+                    :mutates,
+                    :phases_in,
+                    :phases_out,
                     :transforms,
-                    :becomes_saddled
+                    :becomes_saddled,
+                    :becomes_plotted
                   ] ++
                   [:put_into_graveyard, :trains, :exiled, :returned_to_hand, :turned_face_up]
 
@@ -417,7 +422,8 @@ defmodule Doppelgang.Oracle.Trigger do
     {host, rest} =
       case Enum.split(rest, -4) do
         {[{:word, "the"} | _] = step,
-         [{:word, "of"}, {:word, "enchanted"}, {:word, "creature's"}, {:word, "controller"}]} ->
+         [{:word, "of"}, {:word, "enchanted"}, {:word, host}, {:word, "controller"}]}
+        when host in ~w(creature's land's artifact's enchantment's permanent's) ->
           {:host, step}
 
         _ ->
@@ -455,8 +461,12 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp whose([{:word, "your"} | rest]), do: {:ok, :you, rest}
   defp whose([{:word, "each"}, {:word, "of"}, {:word, "your"} | rest]), do: {:ok, :you, rest}
+  # (Of an Aura on a player.)
+  defp whose([{:word, "enchanted"}, {:word, "player's"} | rest]), do: {:ok, :enchanted, rest}
   defp whose([{:word, "each"}, {:word, "opponent's"} | rest]), do: {:ok, :opponents, rest}
   defp whose([{:word, "each"}, {:word, "player's"} | rest]), do: {:ok, nil, rest}
+
+  # 303.4: of the player a Curse is on.
   defp whose([{:word, w} | rest]) when w in ["each", "the"], do: {:ok, nil, rest}
   defp whose(_), do: :error
 
@@ -468,6 +478,12 @@ defmodule Doppelgang.Oracle.Trigger do
   # "The beginning of combat on each player's turn".
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "each"}, {:word, "player's"}, _turn], nil),
     do: {:ok, :beginning_of_combat, nil}
+
+  defp step(
+         [{:word, "combat"}, {:word, "on"}, {:word, "each"}, {:word, "opponent's"}, _turn],
+         nil
+       ),
+       do: {:ok, :beginning_of_combat, :opponents}
 
   # "The beginning of combat on your turn" (507.1).
   defp step([{:word, "combat"}, {:word, "on"}, {:word, "your"}, {:word, "turn"}], nil),
@@ -625,6 +641,9 @@ defmodule Doppelgang.Oracle.Trigger do
          do: {:ok, {:object, object}, [{:counters_put, nil} | rest]}
   end
 
+  defp subject([{:word, "you're"}, {:word, "dealt"}, {:word, "combat"}, {:word, "damage"} | rest]),
+    do: {:ok, :you, [:dealt_combat_damage | rest]}
+
   # 120.3: "combat damage is dealt to you": once for all that's dealt at once (510.2, 603.2c).
   defp subject([
          {:word, "combat"},
@@ -716,6 +735,12 @@ defmodule Doppelgang.Oracle.Trigger do
        when attached in ["enchanted", "equipped"],
        do: {:ok, :attached, rest}
 
+  defp subject([{:word, "enchanted"}, {:type, type} | rest])
+       when type in [:land, :artifact, :enchantment, :planeswalker],
+       do: {:ok, :attached, rest}
+
+  defp subject([{:word, "enchanted"}, {:noun, :permanent} | rest]), do: {:ok, :attached, rest}
+
   defp subject(tokens) do
     case Object.parse(tokens) do
       {:ok, object, rest} -> {:ok, {:object, object}, rest}
@@ -742,10 +767,99 @@ defmodule Doppelgang.Oracle.Trigger do
   end
 
   # Set aside by `subject/1`.
+  # 509.3g: "Whenever ~ attacks and isn't blocked", whomever it attacks.
+  defp verb([{:word, w}, {:word, "and"}, {:word, negative}, {:word, "blocked"} | rest])
+       when w in ["attacks", "attack"] and negative in ["isn't", "aren't"],
+       do: {:ok, :unblocked_attack, rest}
+
   defp verb([{:counters_put, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_reach, _, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([{:counters_removed, _} = verb | rest]), do: {:ok, verb, rest}
   defp verb([:tempted | rest]), do: {:ok, :tempted, rest}
+
+  # 701.57: "you discover".
+  defp verb([{:word, w} | rest]) when w in ["discover", "discovers"],
+    do: {:ok, {:acts, [:discovers], %{}}, rest}
+
+  # 502.3: "you untap one or more permanents during your untap step": once, with how many.
+  defp verb([
+         {:word, "untap"},
+         {:number, 1},
+         {:word, "or"},
+         {:word, "more"},
+         {:plural, {:noun, :permanent}},
+         {:word, "during"},
+         {:word, "your"},
+         {:word, "untap"},
+         {:word, "step"} | rest
+       ]),
+       do: {:ok, {:acts, [:untap_step], %{}}, rest}
+
+  # 701.44: "a creature you control explores [a land card]".
+  defp verb([{:word, "explores"}, {:word, "a"}, {:type, :land}, {:noun, :card} | rest]),
+    do: {:ok, {:explores, %{explored: :land}}, rest}
+
+  defp verb([{:word, "explores"}, {:word, "a"}, {:non, {:type, :land}}, {:noun, :card} | rest]),
+    do: {:ok, {:explores, %{explored: :nonland}}, rest}
+
+  defp verb([{:word, "explores"} | rest]), do: {:ok, {:explores, %{}}, rest}
+
+  # 702.167: "is exiled from the battlefield while you're activating a craft ability".
+  defp verb([
+         {:word, "is"},
+         {:word, "exiled"},
+         {:word, "from"},
+         {:word, "the"},
+         {:word, "battlefield"},
+         {:word, "while"},
+         {:word, "you're"},
+         {:word, "activating"},
+         {:word, "a"},
+         {:word, "craft"},
+         {:noun, :ability} | rest
+       ]),
+       do: {:ok, {:exiled, %{crafting: true}}, rest}
+
+  # 120.4a: "are dealt excess noncombat damage".
+  defp verb([
+         {:word, w},
+         {:word, "dealt"},
+         {:word, "excess"},
+         {:word, "noncombat"},
+         {:word, "damage"} | rest
+       ])
+       when w in ["is", "are"],
+       do: {:ok, {:dealt_excess, %{damage: :noncombat}}, rest}
+
+  # 605.3b: only those that go on the stack are seen, anyway.
+  defp verb([
+         {:word, w},
+         {:word, "an"},
+         {:noun, :ability},
+         {:word, "that"},
+         {:word, "isn't"},
+         {:word, "a"},
+         {:word, "mana"},
+         {:noun, :ability} | rest
+       ])
+       when w in ["activate", "activates"],
+       do: {:ok, {:acts, [:activates_any], %{}}, rest}
+
+  # 602.2b: "you activate an ability that targets a creature or player", once its targets are chosen.
+  defp verb([
+         {:word, w},
+         {:word, "an"},
+         {:noun, :ability},
+         {:word, "that"},
+         {:word, "targets"},
+         {:word, "a"},
+         {:type, :creature},
+         {:word, "or"},
+         {:noun, :player} | rest
+       ])
+       when w in ["activate", "activates"],
+       do:
+         {:ok, {:acts, [:activates_targeting], %{targets: {:any_of, [:creature, :player]}}}, rest}
 
   # 602.2: "you activate an ability of a creature".
   defp verb([
@@ -796,6 +910,10 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, w} | rest]) when w in ["forage", "forages"],
     do: {:ok, {:acts, [:forages], %{}}, rest}
 
+  # 701.59.
+  defp verb([{:word, w}, {:word, "evidence"} | rest]) when w in ["collect", "collects"],
+    do: {:ok, {:acts, [:collects_evidence], %{}}, rest}
+
   defp verb([{:word, w}, {:word, "a"}, {:word, "gift"} | rest]) when w in ["give", "gives"],
     do: {:ok, {:acts, [:gives_gift], %{}}, rest}
 
@@ -818,8 +936,51 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:attacks, _} = verb | rest]), do: {:ok, verb, rest}
 
   # 701.31b, 716.2a: "becomes monstrous", "becomes level 2".
+  # 702.170: "this card becomes plotted", from exile.
+  defp verb([{:word, "becomes"}, {:word, "plotted"} | rest]),
+    do: {:ok, :becomes_plotted, rest}
+
   defp verb([{:word, "becomes"}, {:word, "monstrous"} | rest]),
     do: {:ok, :becomes_monstrous, rest}
+
+  # 702.112b, 702.140d, 702.26.
+  defp verb([{:word, "becomes"}, {:word, "renowned"} | rest]),
+    do: {:ok, :becomes_renowned, rest}
+
+  defp verb([{:word, "mutates"} | rest]), do: {:ok, :mutates, rest}
+  defp verb([{:word, "phases"}, {:word, "in"} | rest]), do: {:ok, :phases_in, rest}
+  defp verb([{:word, "phases"}, {:word, "out"} | rest]), do: {:ok, :phases_out, rest}
+
+  # 701.30: "you clash", "you win a clash", "you clash and win".
+  defp verb([{:word, "clash"}, {:word, "and"}, {:word, "win"} | rest]),
+    do: {:ok, {:acts, [:clashes], %{won: true}}, rest}
+
+  defp verb([{:word, "win"}, {:word, "a"}, {:word, "clash"} | rest]),
+    do: {:ok, {:acts, [:clashes], %{won: true}}, rest}
+
+  defp verb([{:word, "clash"} | rest]), do: {:ok, {:acts, [:clashes], %{}}, rest}
+
+  # 309.7: "you complete a dungeon".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "dungeon"} | rest])
+       when w in ["complete", "completes"],
+       do: {:ok, {:acts, [:completes_dungeon], %{}}, rest}
+
+  # 705.2: "you win a coin flip".
+  defp verb([{:word, w}, {:word, "a"}, {:word, "coin"}, {:word, "flip"} | rest])
+       when w in ["win", "wins", "lose", "loses"],
+       do: {:ok, {:acts, [:flips], %{won: w in ["win", "wins"]}}, rest}
+
+  # "You roll a 4 or higher", "you roll a natural 20".
+  defp verb([{:word, "roll"}, {:word, "a"}, {:number, n}, {:word, "or"}, {:word, "higher"} | rest]),
+       do: {:ok, {:acts, [:rolls], %{min: n}}, rest}
+
+  defp verb([{:word, "roll"}, {:word, "a"}, {:word, "natural"}, {:number, n} | rest]),
+    do: {:ok, {:acts, [:rolls], %{min: n}}, rest}
+
+  # 706.7: "you roll one or more dice", once for all rolled together.
+  defp verb([{:word, w}, {:number, 1}, {:word, "or"}, {:word, "more"}, {:word, "dice"} | rest])
+       when w in ["roll", "rolls"],
+       do: {:ok, {:acts, [:rolls], %{}}, rest}
 
   defp verb([{:word, "becomes"}, {:word, "level"}, {:number, n} | rest]) when is_integer(n),
     do: {:ok, {:becomes_level, n}, rest}
@@ -1187,8 +1348,18 @@ defmodule Doppelgang.Oracle.Trigger do
       [{:word, "a"}, {:noun, :spell}, {:word, "or"}, {:noun, :ability} | rest] ->
         {:ok, {:becomes_target, :spell_or_ability}, rest}
 
-      [{:word, "a"}, {:noun, :spell} | rest] ->
-        {:ok, {:becomes_target, :spell}, rest}
+      # "A spell you control", "an Aura spell", "an instant or sorcery spell".
+      [{:word, a} | _] when a in ["a", "an"] ->
+        with {:ok, object, left} <- Object.parse(rest),
+             {:ok, spell} when spell == :spell or elem(spell, 0) == :spell <-
+               Object.requirement(object) do
+          case spell do
+            {:spell, [_ | _] = filters} -> {:ok, {:becomes_target, {:spell_of, filters}}, left}
+            _ -> {:ok, {:becomes_target, :spell}, left}
+          end
+        else
+          _ -> :error
+        end
 
       _ ->
         :error
@@ -1294,6 +1465,13 @@ defmodule Doppelgang.Oracle.Trigger do
        when w in ["is", "are"],
        do: {:ok, :returned_to_hand, rest}
 
+  # "Is dealt 3 or more damage".
+  defp verb([{:word, w}, {:word, "dealt"}, {:number, n}, {:word, "or"}, {:word, "more"} | rest])
+       when w in ["is", "are"] and is_integer(n) do
+    with {:ok, {:dealt_damage, kind}, rest} <- verb([{:word, w}, {:word, "dealt"} | rest]),
+         do: {:ok, {:dealt_damage, {kind, n}}, rest}
+  end
+
   defp verb([{:word, w}, {:word, "dealt"} | rest]) when w in ["is", "are"] do
     case damage(rest) do
       {kind, [{:word, "damage"} | rest]} -> {:ok, {:dealt_damage, kind}, rest}
@@ -1323,6 +1501,19 @@ defmodule Doppelgang.Oracle.Trigger do
 
           [{:word, "to"}, {:word, "a"}, {:noun, :player} | rest] ->
             {:ok, {:deals_damage, kind, :player}, rest}
+
+          # "Damage to a creature equal to that creature's toughness".
+          [
+            {:word, "to"},
+            {:word, "a"},
+            {:type, :creature},
+            {:word, "equal"},
+            {:word, "to"},
+            {:word, "that"},
+            {:word, "creature's"},
+            {:word, "toughness"} | rest
+          ] ->
+            {:ok, {:deals_damage, kind, :creature_of_that_toughness}, rest}
 
           # "Deals damage to a Spider".
           [{:word, "to"}, {:word, "a"}, {:subtype, subtype} | rest] ->
@@ -1437,6 +1628,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
   defp verb([{:word, w} | rest]) when w in ["discards", "discard"], do: discarded(rest)
 
+  defp verb([{:word, "cycle"}, {:word, a}, {:noun, :card} | rest]) when a in ["a", "another"],
+    do: {:ok, {:acts, [:cycle], %{}}, rest}
+
   defp verb([{:word, w}, :self | rest]) when w in ["cycles", "cycle"],
     do: {:ok, :cycles_self, rest}
 
@@ -1477,6 +1671,24 @@ defmodule Doppelgang.Oracle.Trigger do
   defp verb([{:word, "cast"}, {:word, "or"}, {:word, "copy"} | rest]) do
     with {:ok, object, rest} <- Object.parse(rest),
          do: {:ok, {:casts, object, %{event: :cast_or_copy}}, rest}
+  end
+
+  # "You cast a spell during your turn other than your first spell that turn".
+  defp verb([{:word, w}, {:word, "a"}, {:noun, :spell}, {:word, "during"} | rest])
+       when w in ["casts", "cast"] and
+              rest == [
+                {:word, "your"},
+                {:word, "turn"},
+                {:word, "other"},
+                {:word, "than"},
+                {:word, "your"},
+                {:word, "first"},
+                {:noun, :spell},
+                {:word, "that"},
+                {:word, "turn"}
+              ] do
+    {:ok, any, []} = Object.parse([{:word, "a"}, {:noun, :spell}])
+    {:ok, {:casts, any, %{turn: :you, nth: {:over, 1}}}, []}
   end
 
   defp verb([{:word, w} | rest]) when w in ["casts", "cast"] do
@@ -1670,6 +1882,9 @@ defmodule Doppelgang.Oracle.Trigger do
       {:becomes_target, nil} ->
         {:ok, :becomes_target, %{}}
 
+      {:becomes_target, {:spell_of, filters}} ->
+        {:ok, :becomes_target, %{by: :spell, spell: filters}}
+
       {:becomes_target, {by, player}} ->
         {:ok, :becomes_target, %{by: by, player: player}}
 
@@ -1697,6 +1912,9 @@ defmodule Doppelgang.Oracle.Trigger do
       :unblocked ->
         {:ok, :unblocked, %{}}
 
+      :unblocked_attack ->
+        {:ok, :unblocked_attack, %{}}
+
       {:dealt_damage, kind} ->
         {:ok, :dealt_damage, damage(kind, %{})}
 
@@ -1705,6 +1923,15 @@ defmodule Doppelgang.Oracle.Trigger do
 
       {:deals_damage, kind, {:creature, subtype}} ->
         {:ok, :deals_damage, damage(kind, %{to: :creature, recipient_subtype: subtype})}
+
+      {event, %{} = opts} when event in [:explores, :dealt_excess] ->
+        {:ok, event, opts}
+
+      {:exiled, %{crafting: true} = opts} ->
+        {:ok, :exiled, opts}
+
+      {:deals_damage, kind, :creature_of_that_toughness} ->
+        {:ok, :deals_damage, damage(kind, %{to: :creature, equal_toughness: true})}
 
       {:deals_damage, kind, to} ->
         {:ok, :deals_damage, damage(kind, %{to: to})}
@@ -2022,7 +2249,7 @@ defmodule Doppelgang.Oracle.Trigger do
 
   # "One or more +1/+1 counters on one or more other Heroes you control": once for all of them.
   defp counters_put(player, kind, %Object{determiner: :one_or_more} = object, true),
-    do: counters_put(player, kind, %{object | determiner: :a}, true)
+    do: counters_put(player, kind, %{object | determiner: :a}, :all)
 
   defp counters_put(player, kind, %Object{determiner: :a} = object, batch) do
     with {:ok, requirement} <- Object.requirement(object),
@@ -2127,6 +2354,13 @@ defmodule Doppelgang.Oracle.Trigger do
          else: (_ -> :error)
   end
 
+  # 106.3: "using mana produced by ~".
+  defp cast_qualifiers(
+         [{:word, "using"}, {:word, "mana"}, {:word, "produced"}, {:word, "by"}, :self | rest],
+         acc
+       ),
+       do: cast_qualifiers(rest, Map.put(acc, :mana_from, :self))
+
   defp cast_qualifiers([{:word, "during"} | rest] = tokens, acc) do
     case rest do
       [{:word, "an"}, {:word, "opponent's"}, {:word, "turn"} | rest] ->
@@ -2134,6 +2368,9 @@ defmodule Doppelgang.Oracle.Trigger do
 
       [{:word, "your"}, {:word, "turn"} | rest] ->
         cast_qualifiers(rest, Map.put(acc, :turn, :you))
+
+      [{:word, "their"}, {:word, "turn"} | rest] ->
+        cast_qualifiers(rest, Map.put(acc, :turn, :opponents))
 
       _ ->
         {:ok, acc, tokens}

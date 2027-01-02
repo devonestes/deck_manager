@@ -68,7 +68,7 @@ defmodule Doppelgang.Oracle.Object do
   @type_atoms Map.values(@types)
   @players_named [:target_player, :target_opponent, :that_player]
   @states Map.new(
-            ~w(tapped untapped attacking blocking modified equipped)a,
+            ~w(tapped untapped attacking blocking modified equipped enchanted suspected)a,
             &{Atom.to_string(&1), &1}
           )
           # 708.2.
@@ -93,8 +93,8 @@ defmodule Doppelgang.Oracle.Object do
                     not_supertype max_mana_value min_mana_value mana_value max_power min_power
                     max_toughness min_toughness owner
                     with cast_from)a
-  @spell_qualities ~w(toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
-                      single_target permanent chosen_type chosen x_in_cost)a
+  @spell_qualities ~w(coloured toughness_above_power colourless multicoloured monocoloured historic kicked modal prepared
+                      single_target permanent chosen_type chosen_colour chosen x_in_cost)a
 
   @typedoc """
   * `determiner`: `:target` (how many in `count`), `:any_target`, `:each`,
@@ -235,6 +235,8 @@ defmodule Doppelgang.Oracle.Object do
          {object, rest} = other(object, rest),
          {adjectives, rest} = adjectives(rest, []),
          {[_ | _] = nouns, plural, rest} <- nouns(rest, object.determiner) do
+      {adjectives, nouns} = outlaws(adjectives, nouns)
+
       {qualifiers, other, rest} = qualifiers(in_graveyard(object, rest), [], false)
 
       {:ok,
@@ -248,6 +250,23 @@ defmodule Doppelgang.Oracle.Object do
        }, rest}
     else
       _ -> :error
+    end
+  end
+
+  # 700.12: an outlaw is an Assassin, Mercenary, Pirate, Rogue or Warlock.
+  @outlaws ~w(assassin mercenary pirate rogue warlock)a
+
+  defp outlaws(adjectives, nouns) do
+    adjectives =
+      Enum.flat_map(adjectives, fn
+        {:not_subtype, :outlaw} -> for s <- @outlaws, do: {:not_subtype, s}
+        filter -> [filter]
+      end)
+
+    case nouns do
+      [[{:subtype, :outlaw}]] -> {adjectives, for(s <- @outlaws, do: [{:subtype, s}])}
+      [[{:subtype, :outlaw} | group]] -> {adjectives ++ [{:subtypes, @outlaws}], [group]}
+      _ -> {adjectives, nouns}
     end
   end
 
@@ -316,8 +335,23 @@ defmodule Doppelgang.Oracle.Object do
       else: :error
   end
 
+  # 301.5, 303.4: "enchanted artifact", "equipped creature", one and of nobody in particular: what the
+  # permanent that says so is attached to, not any that's enchanted or equipped.
+  def requirement(
+        %__MODULE__{determiner: nil, plural: false, other: false, qualifiers: []} = object
+      ) do
+    said = fn
+      attached when attached in [:enchanted, :equipped] -> :host_of_source
+      adjective -> adjective
+    end
+
+    requirement_read(%{object | adjectives: Enum.map(object.adjectives, said)})
+  end
+
+  def requirement(%__MODULE__{} = object), do: requirement_read(object)
+
   # "Creatures target player controls": the effect reading it says which target.
-  def requirement(%__MODULE__{qualifiers: qualifiers} = object) do
+  defp requirement_read(%__MODULE__{qualifiers: qualifiers} = object) do
     cond do
       Enum.any?(qualifiers, &match?({:controller, w} when w in @players_named, &1)) -> :error
       Enum.any?(qualifiers, &(not said_here?(&1, object))) -> :error
@@ -604,6 +638,8 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp adjective([{:word, "nonattacking"} | rest]), do: {:nonattacking, rest}
+  defp adjective([{:word, "unblocked"} | rest]), do: {:unblocked, rest}
+  defp adjective([{:word, "blocked"} | rest]), do: {:blocked, rest}
   defp adjective([{:word, "blocking-or-blocked"} | rest]), do: {:blocking_or_blocked, rest}
 
   defp adjective([{:word, "attacking"}, {:word, "or"}, {:word, "blocking"} | rest]),
@@ -995,6 +1031,27 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "defending"}, {:noun, :player}, {:word, "controls"} | rest]),
     do: {{:controller, :opponent}, rest}
 
+  # 303.4: of the player the source is attached to.
+  defp qualifier([{:word, "enchanted"}, {:noun, :player}, {:word, "controls"} | rest]),
+    do: {{:controller, :enchanted_player}, rest}
+
+  defp qualifier([
+         {:word, "that's"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
+  defp qualifier([
+         {:word, "that"},
+         {:word, "are"},
+         {:word, "enchanted"},
+         {:word, "or"},
+         {:word, "equipped"} | rest
+       ]),
+       do: {{:any_of, [[:enchanted], [:equipped]]}, rest}
+
   # A player who is a target, or the one last mentioned: worked out by the effect.
   defp qualifier([{:word, "target"}, {:noun, noun}, {:word, "controls"} | rest])
        when noun in [:player, :opponent],
@@ -1191,6 +1248,34 @@ defmodule Doppelgang.Oracle.Object do
   defp qualifier([{:word, "attached"}, {:word, "to"}, :self | rest]),
     do: {:attached_to_source, rest}
 
+  # 509.1g-h: "creatures blocking ~", "blocked by ~", "blocking or blocked by ~".
+  defp qualifier([
+         {:word, "blocking"},
+         {:word, "or"},
+         {:word, "blocked"},
+         {:word, "by"},
+         :self | rest
+       ]),
+       do: {{:combat_with, :either, :source}, rest}
+
+  defp qualifier([{:word, "blocking"}, :self | rest]),
+    do: {{:combat_with, :blocking, :source}, rest}
+
+  defp qualifier([{:word, "blocked"}, {:word, "by"}, :self | rest]),
+    do: {{:combat_with, :blocked_by, :source}, rest}
+
+  # "Target Aura attached to a creature", "Auras attached to permanents you control".
+  defp qualifier([{:word, "attached"}, {:word, "to"} | rest]) do
+    with {:ok, %__MODULE__{determiner: d} = host, rest} when d in [:a, nil] <- parse(rest),
+         {:ok, requirement} <- requirement(host),
+         kind when kind in [:creature, :permanent] <-
+           if(is_tuple(requirement), do: elem(requirement, 0), else: requirement) do
+      {{:host_is, requirement}, rest}
+    else
+      _ -> nil
+    end
+  end
+
   # "Each creature you control that you've put one or more +1/+1 counters on this turn".
   defp qualifier([
          {:word, "that"},
@@ -1274,6 +1359,26 @@ defmodule Doppelgang.Oracle.Object do
       {:ok, {:now, _} = q, rest} -> {{:max_power, {:amount, q}}, rest}
       _ -> nil
     end
+  end
+
+  # "With power X or less" (107.3): X, wherever it's said what that is.
+  defp qualifier([
+         {:word, "with"},
+         {:word, stat},
+         {:number, :x},
+         {:word, "or"},
+         {:word, way} | rest
+       ])
+       when stat in ["power", "toughness"] and way in ["less", "greater"] do
+    kind =
+      case {stat, way} do
+        {"power", "less"} -> :max_power
+        {"power", "greater"} -> :min_power
+        {"toughness", "less"} -> :max_toughness
+        {"toughness", "greater"} -> :min_toughness
+      end
+
+    {{kind, :x}, rest}
   end
 
   # "With power or toughness 2 or less": either is.
@@ -1693,6 +1798,8 @@ defmodule Doppelgang.Oracle.Object do
        do: {:coloured, rest}
 
   defp qualifier([{:word, "without"}, {:keyword, k} | rest]), do: {{:without, k}, rest}
+  # 702.164: whatever its number.
+  defp qualifier([{:word, "with"}, {:word, "toxic"} | rest]), do: {{:with, :toxic}, rest}
   defp qualifier([{:word, "with"}, {:keyword, k} | rest]), do: {{:with, k}, rest}
 
   # "With a +1/+1 counter on it", "with +1/+1 counters on them".
@@ -1793,6 +1900,10 @@ defmodule Doppelgang.Oracle.Object do
   end
 
   defp qualifier([{:word, "other"}, {:word, "than"}, :self | rest]), do: {:other, rest}
+
+  # Than the permanent that gave the ability.
+  defp qualifier([{:word, "other"}, {:word, "than"}, :granter | rest]),
+    do: {{:not_ids, [:granter]}, rest}
 
   # "A card other than a basic land card".
   defp qualifier([{:word, "other"}, {:word, "than"}, {:word, a} | rest]) when a in ["a", "an"] do
@@ -1908,6 +2019,9 @@ defmodule Doppelgang.Oracle.Object do
   defp kind([[{:noun, :triggered}, {:noun, :ability}]], filters),
     do: {:ok, {:ability, [:triggered | filters]}}
 
+  defp kind([[{:noun, :activated}, {:noun, :ability}]], filters),
+    do: {:ok, {:ability, [:activated | filters]}}
+
   defp kind([[{:noun, :spell}]] = nouns, filters) do
     with :error <- spell_kind(nouns, filters), do: {:ok, {:spell, filters}}
   end
@@ -1986,6 +2100,15 @@ defmodule Doppelgang.Oracle.Object do
           end
         end
       end
+
+    # "Enchanted creature or enchantment creature": the first alone is enchanted, or the second would say
+    # nothing.
+    [first | others] = groups
+
+    {groups, object} =
+      if object.adjectives != [] and Enum.any?(others, &(&1 != first and first -- &1 == [])),
+        do: {[first ++ object.adjectives | others], %{object | adjectives: []}},
+        else: {groups, object}
 
     # (A card, spell or player is none.)
     if Enum.any?(groups, &(nil in &1 or &1 == [])) or

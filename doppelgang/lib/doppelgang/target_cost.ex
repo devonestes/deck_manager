@@ -77,8 +77,18 @@ defmodule Doppelgang.TargetCost do
   end
 
   @doc "`cost` for a spell with these targets. 601.2f: increases before reductions."
-  def with_targets(s, p, cost, targets),
-    do: cost |> taxed(s, p, targets) |> changed(per_target(s, p), count(targets))
+  def with_targets(s, p, card, cost, targets),
+    do:
+      cost
+      |> strive(card, targets)
+      |> taxed(s, p, targets)
+      |> changed(per_target(s, p), count(targets))
+
+  # "Costs {W}{U} more to cast for each target beyond the first" (`Card.strive`).
+  defp strive(cost, %{strive: []}, _targets), do: cost
+
+  defp strive(cost, %{strive: more}, targets),
+    do: cost ++ List.flatten(List.duplicate(more, max(count(targets) - 1, 0)))
 
   @doc """
   `cost` for `card` (the spell `id`, once it's on the stack) with the best choice there is of
@@ -87,6 +97,7 @@ defmodule Doppelgang.TargetCost do
   for.
   """
   def at_best(s, p, card, id, cost, requirements, chosen \\ []) do
+    cost = strive(cost, card, Enum.map(chosen, &elem(&1, 1)))
     cost = taxed(cost, s, p, Enum.map(chosen, &elem(&1, 1)) ++ sure(s, p, card, id, requirements))
 
     case per_target(s, p) do
