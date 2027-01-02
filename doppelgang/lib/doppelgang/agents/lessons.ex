@@ -85,8 +85,8 @@ defmodule Doppelgang.Agents.Lessons do
   """
   def record(tag, kind, view, looked, now, prior) do
     if match?([_, _ | _], looked) and :ets.info(@table, :size) < @max_rows do
-      # (Two decisions, or two games of a draft, can be at the same position: which one it was.)
-      id = System.unique_integer([:positive])
+      # (Two decisions, or two games of a draft, can be at the same position: which one it was. A game is a process.)
+      id = {:erlang.phash2(self()), System.unique_integer([:positive])}
 
       for {option, deep, first} <- looked do
         x = Net.floats(Student.features(view, option, option == prior))
@@ -128,6 +128,23 @@ defmodule Doppelgang.Agents.Lessons do
     rows = :ets.match_object(@table, {{{:_, pod}, :_}, :_, :_})
     :ets.match_delete(@table, {{{:_, pod}, :_}, :_, :_})
     rows
+  end
+
+  @doc """
+  Rows without a draft (`drain/0`) as labels (`PlayFit.rankers/2`): the game stands for the draft, so that whole games are
+  held out, neither none nor all of them.
+  """
+  def labels(rows) do
+    for {piece, x, says} <- rows do
+      game =
+        case says do
+          {:look, {_, {game, _}}, _, _, _} -> game
+          {:look, {_, id}, _, _, _} -> id
+          _ -> :erlang.phash2(x)
+        end
+
+      {game, piece, x, says}
+    end
   end
 
   @doc "Every row in the table, `{tag, inputs, what it says}`, then the table emptied."

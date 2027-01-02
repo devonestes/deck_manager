@@ -31,6 +31,24 @@ defmodule Doppelgang.Agents.LessonsTest do
     }
   end
 
+  test "lessons of games without a draft: whole games are held out, and the rest teach" do
+    rows =
+      for game <- 1..40, n <- 1..5, option <- 1..2 do
+        {:choice, x(%{"worth" => option / 10, "turn" => game + n / 10}),
+         {:look, {:priority, {game, n}}, option / 10, nil, option == 1}}
+      end
+
+    labels = Lessons.labels(rows)
+    assert length(labels) == length(rows)
+    assert labels |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == 40
+    {held, taught} = Enum.split_with(labels, &WholeDeck.held?(elem(&1, 0)))
+    assert held != [] and length(taught) > length(held)
+
+    # Everything held out: nothing is learned, and nothing breaks.
+    all = for {piece, x, _} <- rows, do: {piece, x, 0.5, true}
+    assert Student.train(all, 10) == %{}
+  end
+
   defp attacking(mine) do
     {s, me, _} = start([@deck, @deck])
     s = pass_until(s, at(3, :main1))
