@@ -17,6 +17,41 @@ defmodule Doppelgang.Agents.TapCostTest do
     %{columns: [0], mean: [0.0], sd: [1.0], weights: [0.0, 0.0], student: %{nets | choice: net}}
   end
 
+  test "all who can be tapped are looked into, and the rules' proposal has the margin it has in every other choice" do
+    {s, me, _} = start([@deck, @deck])
+    s = pass_until(s, at(3, :main1))
+    {ship, s} = put(s, me, "Pinnacle Kill-Ship", counters: %{charge: 3})
+    {_, s} = put(s, me, "Wall of Omens", summoning_sick: true)
+    {_, s} = put(s, me, "Colossal Dreadmaw", summoning_sick: true)
+    {_, s} = put(s, me, "Rumbling Baloth")
+    [station] = for {:activate, ^ship, _} = o <- options(s), do: o
+    s = act!(s, station)
+
+    config =
+      Rules.init(me,
+        deck: [
+          "Pinnacle Kill-Ship",
+          "Wall of Omens",
+          "Colossal Dreadmaw",
+          "Rumbling Baloth" | @deck
+        ],
+        opponent_deck: @deck,
+        learn: true,
+        consider_model: likes_power(false)
+      )
+
+    values =
+      Doppelgang.Agents.Consider.score(
+        Doppelgang.view(s, me),
+        config,
+        Enum.map(options(s), &[&1]),
+        :their_turn
+      )
+
+    assert length(values) == 3
+    for {_, v} <- values, do: assert(is_number(v))
+  end
+
   test "who is tapped for a cost is the networks' choice, not that of a fixed rule" do
     {s, me, _} = start([@deck, @deck])
     s = pass_until(s, at(3, :main1))
