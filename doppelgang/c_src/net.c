@@ -867,6 +867,283 @@ TERM set_cards(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
   return list;
 }
 
+// --- The part of the networks before the game that reads cards one by one (Doppelgang.CardNet). An example is up to R lists of
+// objects ("blobs", each group in one of them only), so what many examples share is pooled once. What it says is added to what
+// was said without it (base): z = by * (base + w2 . relu(W pools + b1) + b2). Examples come in cases, each judged as a whole:
+// loss 0 each a chance (target), 1 one of them is taken (target: how much each), 2 the first beats the second (the first's
+// target), 3 the square of what is missing to the target.
+typedef struct { Blobs b; const uint32_t *refs, *sizes; const float *base, *target, *weight; size_t n, cases, most; int R; size_t *from; } Cases;
+typedef struct { int h; float *b1, *w2, *b2; } Top;
+#define NO_BLOB 0xFFFFFFFFu
+
+static void forget_cases(Cases *c) { if (c->b.at) enif_free(c->b.at); if (c->from) enif_free(c->from); c->b.at = NULL; c->from = NULL; }
+
+// {blobs, refs, sizes, base, target, weight}
+static int cases(ErlNifEnv *env, ERL_NIF_TERM t, int R, int d, int G, Cases *c) {
+  int arity; const ERL_NIF_TERM *x; ErlNifBinary refs, sizes; unsigned len; Buf a, b, w;
+  memset(c, 0, sizeof *c);
+  c->R = R;
+  if (!enif_get_tuple(env, t, &arity, &x) || arity != 6 || !enif_get_list_length(env, x[0], &len) ||
+      !enif_inspect_binary(env, x[1], &refs) || !enif_inspect_binary(env, x[2], &sizes) || refs.size % (4 * (size_t)R) || sizes.size % 4) return 0;
+  c->n = refs.size / (4 * (size_t)R); c->cases = sizes.size / 4;
+  c->refs = (const uint32_t *)refs.data; c->sizes = (const uint32_t *)sizes.data;
+  if (!blobs(env, x[0], len, d, G, &c->b)) return 0;
+  for (size_t i = 0; i < c->n * R; i++) if (c->refs[i] != NO_BLOB && c->refs[i] >= len) return 0;
+  c->from = enif_alloc(sizeof(size_t) * (c->cases + 1));
+  size_t at = 0;
+  for (size_t i = 0; i < c->cases; i++) { c->from[i] = at; at += c->sizes[i]; if (c->sizes[i] > c->most) c->most = c->sizes[i]; }
+  c->from[c->cases] = at;
+  if (at != c->n || !floats(env, x[3], c->n, 0, &a) || !floats(env, x[4], c->n, 0, &b) || !floats(env, x[5], c->cases, 0, &w)) return 0;
+  c->base = a.p; c->target = b.p; c->weight = w.p;
+  return 1;
+}
+
+// {h, d, e, G, M}, {embed, bias, W, b1, w2, b2, scale}
+static int read_top(ErlNifEnv *env, ERL_NIF_TERM shape_t, ERL_NIF_TERM net_t, Set *s, Top *t, Buf q[7]) {
+  int arity; const ERL_NIF_TERM *x, *w;
+  if (!enif_get_tuple(env, shape_t, &arity, &x) || arity != 5 || !enif_get_int(env, x[0], &t->h) || !enif_get_int(env, x[1], &s->d) ||
+      !enif_get_int(env, x[2], &s->e) || !enif_get_int(env, x[3], &s->G) || !enif_get_int(env, x[4], &s->M) || t->h < 1 || t->h > MAX_SIDE ||
+      s->d < 1 || s->d > MAX_SIDE || s->e < 1 || s->e > 256 || s->G < 1 || s->G > 256 || s->M < 0 || s->M > s->G ||
+      !enif_get_tuple(env, net_t, &arity, &w) || arity != 7) return 0;
+  size_t need[7] = {(size_t)s->d * s->e, s->e, (size_t)t->h * pools(s), t->h, t->h, 1, s->G};
+  for (int i = 0; i < 7; i++) if (!floats(env, w[i], need[i], 0, &q[i])) return 0;
+  s->E = q[0].p; s->b = q[1].p; s->W = q[2].p; t->b1 = q[3].p; t->w2 = q[4].p; t->b2 = q[5].p; s->scale = q[6].p;
+  return 1;
+}
+
+// Room for a few cases at a time.
+typedef struct { size_t examples, pooled; float *P, *X, *A, *out; int *top; uint32_t *which, *slot; } Room;
+
+static void room(Room *r, const Set *s, const Top *t, size_t n, size_t examples, int R, int learn) {
+  size_t most = examples * R < n ? examples * R : n, Q = pools(s);
+  r->examples = examples; r->P = take(most * Q); r->X = take(examples * Q); r->A = take(examples * t->h); r->out = take(examples);
+  r->top = learn ? enif_alloc(sizeof(int) * (most * s->M * s->e + 1)) : NULL;
+  r->which = enif_alloc(4 * (most + 1)); r->slot = enif_alloc(4 * (n + 1));
+  for (size_t i = 0; i < n; i++) r->slot[i] = NO_BLOB;
+}
+
+static void no_room(Room *r) { enif_free(r->P); enif_free(r->X); enif_free(r->A); enif_free(r->out); if (r->top) enif_free(r->top); enif_free(r->which); enif_free(r->slot); }
+
+// What the part says of the examples ids[0..m-1], each blob among them pooled once (r->which, r->slot).
+static void said_of(const Set *s, const Top *t, const Parts *c, const float *S, const Cases *k, const uint32_t *ids, size_t m, Room *r) {
+  int Q = pools(s), h = t->h, R = k->R;
+  r->pooled = 0;
+  memset(r->X, 0, sizeof(float) * m * Q);
+  for (size_t i = 0; i < m; i++) for (int j = 0; j < R; j++) {
+    uint32_t b = k->refs[(size_t)ids[i] * R + j];
+    if (b == NO_BLOB) continue;
+    if (r->slot[b] == NO_BLOB) {
+      size_t at = r->pooled++;
+      r->slot[b] = (uint32_t)at; r->which[at] = b;
+      pool(s, c, S, &k->b.at[b], r->P + at * Q, r->top ? r->top + at * s->M * s->e : NULL);
+    }
+    const float *p = r->P + (size_t)r->slot[b] * Q; float *x = r->X + i * Q;
+    for (int l = 0; l < Q; l++) x[l] += p[l];
+  }
+  for (size_t i = 0; i < r->pooled; i++) r->slot[r->which[i]] = NO_BLOB;
+  if (m) mul_abt((int)m, h, Q, r->X, s->W, r->A);
+  activate(0, t->b1, (int)m, h, r->A);
+  for (size_t i = 0; i < m; i++) {
+    double o = *t->b2; const float *a = r->A + i * h;
+    for (int j = 0; j < h; j++) o += (double)a[j] * t->w2[j];
+    r->out[i] = (float)o;
+  }
+}
+
+// What a case's examples are told (their z) as its loss; d: how the loss grows with each z.
+static double case_loss(int loss, int n, const double *z, const float *y, double *d) {
+  double l = 0;
+  if (loss == 0) for (int i = 0; i < n; i++) { l += logloss(z[i], y[i]) / n; d[i] = (1 / (1 + exp(-z[i])) - y[i]) / n; }
+  else if (loss == 1) {
+    double top = z[0], sum = 0;
+    for (int i = 1; i < n; i++) top = fmax(top, z[i]);
+    for (int i = 0; i < n; i++) sum += exp(z[i] - top);
+    for (int i = 0; i < n; i++) { l += y[i] * (log(sum) + top - z[i]); d[i] = exp(z[i] - top) / sum - y[i]; }
+  } else if (loss == 2) {
+    double x = z[0] - z[1];
+    l = logloss(x, y[0]); d[0] = 1 / (1 + exp(-x)) - y[0]; d[1] = -d[0];
+  } else for (int i = 0; i < n; i++) { double x = z[i] - y[i]; l += x * x / n; d[i] = 2 * x / n; }
+  return l;
+}
+
+// The cases in groups of so many examples; the mean loss by the cases' weights.
+static double cases_judged(const Set *s, const Top *t, const Parts *c, const Cases *k, int loss, double by, Room *r, float *S, double *z, double *d, uint32_t *ids) {
+  double sum = 0, all = 0;
+  said(s, c, S);
+  for (size_t i = 0; i < k->cases;) {
+    size_t from = i, m = 0;
+    while (i < k->cases && m + k->sizes[i] <= r->examples) m += k->sizes[i++];
+    for (size_t j = 0; j < m; j++) ids[j] = (uint32_t)(k->from[from] + j);
+    said_of(s, t, c, S, k, ids, m, r);
+    for (size_t j = 0, x = from; x < i; x++) {
+      int n = (int)k->sizes[x];
+      for (int l = 0; l < n; l++) z[l] = by * (k->base[ids[j + l]] + r->out[j + l]);
+      if (n) { sum += k->weight[x] * case_loss(loss, n, z, k->target + k->from[x], d); all += k->weight[x]; }
+      j += n;
+    }
+  }
+  return all > 0 ? sum / all : 0;
+}
+
+// cards_says(blobs, refs, R, cards, shape, net): what the part says of each example, a binary of floats.
+TERM cards_says(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
+  Set s; Top t; Buf q[7]; Parts c = {0}; Cases k; ErlNifBinary refs; unsigned len; int R; ERL_NIF_TERM result;
+  memset(&k, 0, sizeof k);
+  if (!enif_get_list_length(env, argv[0], &len) || !enif_inspect_binary(env, argv[1], &refs) || !enif_get_int(env, argv[2], &R) || R < 1 || R > 16 ||
+      refs.size % (4 * (size_t)R) || !read_top(env, argv[4], argv[5], &s, &t, q)) return enif_make_badarg(env);
+  k.R = R; k.n = refs.size / (4 * (size_t)R); k.refs = (const uint32_t *)refs.data;
+  int ok = blobs(env, argv[0], len, s.d, s.G, &k.b) && parts(env, argv[3], s.d, &c);
+  for (size_t i = 0; ok && i < k.n * R; i++) ok = k.refs[i] == NO_BLOB || k.refs[i] < len;
+  if (!ok) result = enif_make_badarg(env);
+  else {
+    Room r; float *S = take((size_t)c.n * s.e), *out = take(k.n); uint32_t ids[256];
+    single_thread();
+    said(&s, &c, S);
+    room(&r, &s, &t, len, 256, R, 0);
+    for (size_t at = 0; at < k.n; at += 256) {
+      size_t m = k.n - at < 256 ? k.n - at : 256;
+      for (size_t i = 0; i < m; i++) ids[i] = (uint32_t)(at + i);
+      said_of(&s, &t, &c, S, &k, ids, m, &r);
+      for (size_t i = 0; i < m; i++) out[at + i] = isfinite(r.out[i]) ? r.out[i] : 0;
+    }
+    result = binary(env, out, k.n);
+    no_room(&r); enif_free(S); enif_free(out);
+  }
+  forget_cases(&k); forget(&c);
+  return result;
+}
+
+// cards_fit(taught, held, R, cards, shape, net, {loss, by}, {rate, decay, batch, every, patience, slower, steps, seed}):
+// {net without its scales, loss before, after, at step, steps} or :diverged.
+TERM cards_fit(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
+  Set s, sa; Top t, ta; Buf q[7]; Parts c = {0}; Cases k, u; int R, loss, arity, batch, every, patience, slower, steps; double by, rate, decay;
+  ErlNifUInt64 seed; const ERL_NIF_TERM *l, *w;
+  if (!enif_get_int(env, argv[2], &R) || R < 1 || R > 16 || !read_top(env, argv[4], argv[5], &s, &t, q) ||
+      !enif_get_tuple(env, argv[6], &arity, &l) || arity != 2 || !enif_get_int(env, l[0], &loss) || loss < 0 || loss > 3 || !enif_get_double(env, l[1], &by) ||
+      !enif_get_tuple(env, argv[7], &arity, &w) || arity != 8 || !enif_get_double(env, w[0], &rate) ||
+      !enif_get_double(env, w[1], &decay) || !enif_get_int(env, w[2], &batch) || !enif_get_int(env, w[3], &every) ||
+      !enif_get_int(env, w[4], &patience) || !enif_get_int(env, w[5], &slower) || !enif_get_int(env, w[6], &steps) ||
+      !enif_get_uint64(env, w[7], &seed) || batch < 1 || batch > 65536 || every < 1 || patience < 1 || steps < 0) return enif_make_badarg(env);
+  memset(&u, 0, sizeof u);
+  int fine = cases(env, argv[0], R, s.d, s.G, &k) && cases(env, argv[1], R, s.d, s.G, &u) && parts(env, argv[3], s.d, &c) && k.cases > 0 && u.cases > 0;
+  if (loss == 2) for (size_t i = 0; fine && i < k.cases + u.cases; i++) fine = (i < k.cases ? k.sizes[i] : u.sizes[i - k.cases]) == 2;
+  if (!fine) { forget_cases(&k); forget_cases(&u); forget(&c); return enif_make_badarg(env); }
+  single_thread();
+  int h = t.h, e = s.e, Q = pools(&s);
+  size_t C = k.cases < (size_t)batch ? k.cases : (size_t)batch, B = C * (k.most ? k.most : 1), Bu = u.most > 512 ? u.most : 512, top = B > Bu ? B : Bu;
+  size_t nW = (size_t)h * Q, nE = (size_t)s.d * e, N = nW + h + h + 1 + nE + e;
+  float *P = take(N), *E = take(N), *best = take(N), *g = take(N), *m = take(N), *v = take(N);
+  float *S = take((size_t)c.n * e), *gS = take((size_t)c.n * e), *back = take(B * h), *D = take(B * Q), *DP;
+  double *z = enif_alloc(sizeof(double) * (k.most + u.most + 1)), *d = enif_alloc(sizeof(double) * (k.most + u.most + 1));
+  uint32_t *ids = enif_alloc(4 * (top + 1)), *order = enif_alloc(4 * k.cases);
+  Room r, ru;
+  room(&r, &s, &t, k.b.n, B, R, 1); room(&ru, &s, &t, u.b.n, Bu, R, 0);
+  DP = take((B * R < k.b.n ? B * R : k.b.n) * Q);
+#define POINT(S_, T_, X) (S_).W = (X); (T_).b1 = (X) + nW; (T_).w2 = (X) + nW + h; (T_).b2 = (X) + nW + 2 * (size_t)h; (S_).E = (X) + nW + 2 * (size_t)h + 1; (S_).b = (S_).E + nE
+  memcpy(P, q[2].p, 4 * nW); memcpy(P + nW, q[3].p, 4 * h); memcpy(P + nW + h, q[4].p, 4 * h); P[nW + 2 * (size_t)h] = q[5].p[0];
+  memcpy(P + nW + 2 * (size_t)h + 1, q[0].p, 4 * nE); memcpy(P + N - e, q[1].p, 4 * e);
+  sa = s; ta = t; POINT(s, t, P); POINT(sa, ta, E);
+  // A part that says nothing yet: facts that never come up stay without weight, so that they say nothing when they do.
+  int silent = 1;
+  for (int i = 0; i < h; i++) if (t.w2[i] != 0) silent = 0;
+  if (silent) {
+    unsigned char *known = enif_alloc(s.d);
+    memset(known, 0, s.d);
+    for (int i = 0; i < c.n; i++) for (int j = 0; j < c.at[i].n; j++) known[c.at[i].f[j].at] = 1;
+    for (size_t i = 0; i < k.b.n; i++) for (size_t x = 0; x < k.b.at[i].n[0];) {
+      const Head *o = (const Head *)(k.b.at[i].p[0] + x); const Fact *f = (const Fact *)(o + 1);
+      for (int y = 0; y < o->n; y++) known[f[y].at] = 1;
+      x += sizeof(Head) + (size_t)o->n * sizeof(Fact);
+    }
+    for (int i = 0; i < s.d; i++) if (!known[i]) memset(s.E + (size_t)i * e, 0, 4 * e);
+    enif_free(known);
+  }
+  memcpy(E, P, 4 * N); memcpy(best, P, 4 * N); memset(m, 0, 4 * N); memset(v, 0, 4 * N);
+  for (size_t i = 0; i < k.cases; i++) order[i] = (uint32_t)i;
+  uint64_t rs = 88172645463325252ull + seed * 7919ull;
+  for (int i = 0; i < 9; i++) rnd(&rs);
+  double before = cases_judged(&sa, &ta, &c, &u, loss, by, &ru, S, z, d, ids), least = before, p1 = 1, p2 = 1;
+  size_t pos = k.cases;
+  int at = 0, waited = 0, slowed = 0, i_, ok = isfinite(before);
+  for (i_ = 1; ok && i_ <= steps; i_++) {
+    if (pos + C > k.cases) {
+      for (size_t i = k.cases - 1; i > 0; i--) { size_t j = rnd(&rs) % (i + 1); uint32_t x = order[i]; order[i] = order[j]; order[j] = x; }
+      pos = 0;
+    }
+    size_t n = 0; double all = 0;
+    for (size_t i = 0; i < C; i++) { uint32_t x = order[pos + i]; all += k.weight[x]; for (size_t j = k.from[x]; j < k.from[x + 1]; j++) ids[n++] = (uint32_t)j; }
+    said(&s, &c, S);
+    said_of(&s, &t, &c, S, &k, ids, n, &r);
+    memset(g, 0, 4 * N); memset(gS, 0, 4 * (size_t)c.n * e);
+    float *gb1 = g + nW, *gw2 = gb1 + h, *gb2 = gw2 + h, *gE = gb2 + 1, *gb = gE + nE;
+    for (size_t i = 0, x = 0; i < C; i++) {
+      uint32_t at_ = order[pos + i]; int size = (int)k.sizes[at_];
+      for (int j = 0; j < size; j++) z[j] = by * (k.base[ids[x + j]] + r.out[x + j]);
+      if (size) case_loss(loss, size, z, k.target + k.from[at_], d);
+      for (int j = 0; j < size; j++, x++) {
+        float dz = (float)(all > 0 ? d[j] * by * k.weight[at_] / all : 0); const float *a = r.A + x * h; float *b = back + x * h;
+        *gb2 += dz;
+        for (int y = 0; y < h; y++) { gw2[y] += dz * a[y]; b[y] = a[y] > 0 ? dz * t.w2[y] : 0; gb1[y] += b[y]; }
+      }
+    }
+    if (n) {
+      mul_gta((int)n, h, Q, back, r.X, g);
+#ifdef BLAS
+      cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, (int)n, Q, h, 1, back, h, s.W, Q, 0, D, Q);
+#else
+      memset(D, 0, 4 * n * Q);
+      for (size_t i = 0; i < n; i++) for (int j = 0; j < h; j++) { float x = back[i * h + j]; if (x != 0) for (int y = 0; y < Q; y++) D[i * Q + y] += x * s.W[(size_t)j * Q + y]; }
+#endif
+    }
+    memset(DP, 0, 4 * r.pooled * Q);
+    for (size_t i = 0; i < r.pooled; i++) r.slot[r.which[i]] = (uint32_t)i;
+    for (size_t i = 0; i < n; i++) for (int j = 0; j < R; j++) {
+      uint32_t b = k.refs[(size_t)ids[i] * R + j];
+      if (b == NO_BLOB) continue;
+      float *to = DP + (size_t)r.slot[b] * Q; const float *x = D + i * Q;
+      for (int y = 0; y < Q; y++) to[y] += x[y];
+    }
+    for (size_t i = 0; i < r.pooled; i++) {
+      r.slot[r.which[i]] = NO_BLOB;
+      unpool(&s, &c, S, &k.b.at[r.which[i]], DP + i * Q, r.top + i * s.M * e, gE, gb, gS);
+    }
+    for (int i = 0; i < c.n; i++) {
+      const float *x = gS + (size_t)i * e;
+      for (int f = 0; f < c.at[i].n; f++) { float *to = gE + (size_t)c.at[i].f[f].at * e, y = c.at[i].f[f].v; for (int j = 0; j < e; j++) to[j] += y * x[j]; }
+    }
+    pos += C;
+    p1 *= .9; p2 *= .999;
+    float s1 = (float)(rate * sqrt(1 - p2) / (1 - p1)), keep = (float)fmin(0.998, (1. + i_) / (10 + i_)), in = 1 - keep, shrink = (float)(1 - rate * decay);
+    for (size_t i = 0; i < N; i++) {
+      float gi = g[i];
+      m[i] = .9f * m[i] + .1f * gi; v[i] = .999f * v[i] + .001f * gi * gi;
+      P[i] -= s1 * m[i] / (sqrtf(v[i]) + 1e-8f);
+    }
+    if (decay > 0) { for (size_t i = 0; i < nW; i++) P[i] *= shrink; for (int j = 0; j < h; j++) t.w2[j] *= shrink; for (size_t i = 0; i < nE; i++) s.E[i] *= shrink; }
+    for (size_t i = 0; i < N; i++) E[i] = keep * E[i] + in * P[i];
+    if (i_ % every == 0 || i_ == steps) {
+      double x = cases_judged(&sa, &ta, &c, &u, loss, by, &ru, S, z, d, ids);
+      if (!isfinite(x)) { ok = at > 0; break; }
+      if (x < least - 1e-6) { least = x; at = i_; waited = 0; memcpy(best, E, 4 * N); }
+      else if (++waited >= patience) {
+        if (slowed >= slower) { i_++; break; }
+        slowed++; rate *= .2; waited = 0;
+        memcpy(P, best, 4 * N); memcpy(E, best, 4 * N);
+      }
+    }
+  }
+  for (size_t i = 0; ok && i < N; i++) ok = isfinite(best[i]);
+  ERL_NIF_TERM result = ok ? enif_make_tuple5(env,
+      enif_make_tuple6(env, binary(env, best + nW + 2 * (size_t)h + 1, nE), binary(env, best + N - e, e), binary(env, best, nW),
+                       binary(env, best + nW, h), binary(env, best + nW + h, h), binary(env, best + nW + 2 * (size_t)h, 1)),
+      enif_make_double(env, before), enif_make_double(env, least), enif_make_int(env, at), enif_make_int(env, i_ - 1))
+    : enif_make_atom(env, "diverged");
+  enif_free(P); enif_free(E); enif_free(best); enif_free(g); enif_free(m); enif_free(v); enif_free(S); enif_free(gS); enif_free(back);
+  enif_free(D); enif_free(DP); enif_free(z); enif_free(d); enif_free(ids); enif_free(order); no_room(&r); no_room(&ru);
+  forget_cases(&k); forget_cases(&u); forget(&c);
+  return result;
+}
+
 TERM native(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) { return enif_make_atom(env, "true"); }
 
 static int upgrade(ErlNifEnv *env, void **priv, void **old, ERL_NIF_TERM info) { return 0; }
@@ -875,6 +1152,7 @@ static ErlNifFunc functions[] = {
   {"native?", 0, native}, {"run", 6, run}, {"run_many", 6, run, ERL_NIF_DIRTY_JOB_CPU_BOUND},
   {"moments", 3, moments, ERL_NIF_DIRTY_JOB_CPU_BOUND}, {"score", 5, score, ERL_NIF_DIRTY_JOB_CPU_BOUND},
   {"fit", 10, fit, ERL_NIF_DIRTY_JOB_CPU_BOUND}, {"set_says", 6, set_says}, {"set_score", 7, set_score, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+  {"cards_says", 6, cards_says, ERL_NIF_DIRTY_JOB_CPU_BOUND}, {"cards_fit", 8, cards_fit, ERL_NIF_DIRTY_JOB_CPU_BOUND},
   {"set_fit", 10, set_fit, ERL_NIF_DIRTY_JOB_CPU_BOUND}, {"set_cards", 1, set_cards, ERL_NIF_DIRTY_JOB_CPU_BOUND}, {"half", 2, half}, {"half_many", 2, half, ERL_NIF_DIRTY_JOB_CPU_BOUND}};
 
 ERL_NIF_INIT(Elixir.Doppelgang.Native, functions, NULL, NULL, upgrade, NULL)

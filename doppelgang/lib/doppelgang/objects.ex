@@ -233,6 +233,9 @@ defmodule Doppelgang.Objects do
     end
   end
 
+  @doc "Facts that are no card's, `[{key, number}]`, as a row's part now: for rows made elsewhere (`Doppelgang.CardRows`)."
+  def told(facts), do: row(facts, 0, @now)
+
   @doc "The facts a card's part is made of, `[{key, number}]`."
   def card_facts(%Card{} = card) do
     traits = Traits.of(card)

@@ -103,6 +103,24 @@ defmodule Doppelgang.Native.Plain do
     |> floats()
   end
 
+  @doc "As `Doppelgang.Native.cards_says/6`."
+  def cards_says(blobs, refs, r, cards, {h, d, e, g, m}, {embed, bias, w1, b1, w2, b2, scales}) do
+    {blobs, cards} = {List.to_tuple(blobs), Map.new(cards)}
+    # (One plain input that is always 0.)
+    zero = <<0.0::float-32-native>>
+    net = {zero, <<1.0::float-32-native>>, :binary.copy(zero, h), b1, w2, b2}
+
+    for <<own::binary-size(4 * r) <- refs>>, into: <<>> do
+      rows =
+        for <<i::32-native <- own>>,
+            i != 0xFFFFFFFF,
+            {group, times, hash, now} <- objects(elem(blobs, i)),
+            do: {group, times, hash, Map.get(cards, hash, <<>>), now}
+
+      <<set_says([0.0], rows, {1, h, d, e, g, m}, 0.0, net, {embed, bias, w1, scales})::float-32-native>>
+    end
+  end
+
   @doc "As `Doppelgang.Native.set_cards/1`."
   def set_cards(blobs),
     do:

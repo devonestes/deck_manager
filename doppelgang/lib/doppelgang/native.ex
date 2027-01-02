@@ -79,6 +79,23 @@ defmodule Doppelgang.Native do
   def set_fit(_taught, _held, _half, _cards, _shape, _clip, _net, _set, _dear, _opts),
     do: Process.get({__MODULE__, :never}, :missing)
 
+  @doc """
+  What the part that reads cards one by one (`Doppelgang.CardNet`) says of each example, a binary of floats. An example is the
+  blobs (`Doppelgang.Objects.pack/1`) its `r` places in `refs` (32-bit numbers, all ones for none) point at; `shape`
+  `{units, facts, units of a card, groups, groups with their most}`, `net` `{embed, bias, w1, b1, w2, b2, scales}`.
+  """
+  def cards_says(blobs, refs, r, cards, shape, net),
+    do: Plain.cards_says(blobs, refs, r, cards, shape, net)
+
+  @doc """
+  The part carried on by cases, `{blobs, refs, sizes, base, target, weight}`: of each its number of examples, of an example what is
+  said without the part and what should be. `loss` is `{which, by}` (0 chances, 1 one is taken, 2 the first of two wins, 3 squares; all
+  that is said is multiplied by `by` first), `opts` as for `fit/10`. `{net without scales, loss before, after, step of the best, steps}`,
+  `:diverged`, or `:missing` without the library.
+  """
+  def cards_fit(_taught, _held, _r, _cards, _shape, _net, _loss, _opts),
+    do: Process.get({__MODULE__, :never}, :missing)
+
   @doc "The hashes of the cards in a list of blobs."
   def set_cards(blobs), do: Plain.set_cards(blobs)
 

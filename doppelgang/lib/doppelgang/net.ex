@@ -10,7 +10,7 @@ defmodule Doppelgang.Net do
   (`rounded/1`), and the units a network was widened by and hasn't used yet (`spare/2`) only as their number.
   """
 
-  alias Doppelgang.{Native, ObjectNet}
+  alias Doppelgang.{CardNet, Native, ObjectNet}
 
   @vectors [:mean, :sd, :w1, :b1, :w2, :u]
 
@@ -159,6 +159,8 @@ defmodule Doppelgang.Net do
   @doc "`term` with every network in it as small as it can be kept without losing anything."
   def slim(%_{} = struct), do: struct
 
+  def slim(%{kind: :cards} = part), do: CardNet.slim(part)
+
   def slim(%{w1: w1, w2: w2} = net) when is_binary(w1) and is_binary(w2) do
     h = size(w2)
     k = div(size(w1), h)
@@ -192,6 +194,8 @@ defmodule Doppelgang.Net do
 
   @doc "What `slim/1` made small, as it was; networks kept as lists packed."
   def full(%_{} = struct), do: struct
+
+  def full(%{kind: :cards} = part), do: CardNet.full(part)
 
   def full(%{w1: {kind, w1, spare, k}} = net) when kind in [:half, :whole] do
     w1 = if kind == :half, do: Native.half_many(w1, 1), else: w1

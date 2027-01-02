@@ -21,6 +21,9 @@ defmodule Doppelgang.NetSizes do
     # What reads each object in the judge of positions and in the rankers of options (`Doppelgang.ObjectNet`).
     object: 32,
     object_option: 24,
+    # What reads each card in the networks before a game, and what comes of all of them (`Doppelgang.CardNet`).
+    card_seen: 24,
+    cards: 96,
     # Opening hands (`Doppelgang.HandModel`), each of its networks.
     hand: 512,
     # The deck judge (`Doppelgang.DeckModel`) and the builder's choice of cards (`Doppelgang.BuildStudent`).
