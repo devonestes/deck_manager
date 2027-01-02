@@ -18,7 +18,7 @@ defmodule Doppelgang.PlayFit do
   """
 
   alias Doppelgang.Agents.{Lessons, Student}
-  alias Doppelgang.{Net, Value, WholeDeck, Workers}
+  alias Doppelgang.{Net, ObjectNet, Objects, Value, WholeDeck, Workers}
 
   @every 3
   # A new network's learning rate, and one's that goes on from what it knows.
@@ -37,7 +37,7 @@ defmodule Doppelgang.PlayFit do
 
   @doc """
   What of a turn's practice is kept to learn from: `games`, `[{pod, [{type id, pack}]}]` (`Doppelgang.Value.pack/1`), and `labels`
-  of options, `%{id => [{piece, features, what it says, pod}]}`. `%{id => %{packs: [{pod, pack}], labels: [{pod, piece, features as binary, what it says}]}}`.
+  of options, `%{id => [{piece, features, what it says, pod}]}`. `%{id => %{packs: [{pod, pack}], labels: [{pod, piece, features as binary, what it says}], cards: what its objects' cards say}}`.
   """
   def keep(games, labels) do
     packs =
@@ -50,8 +50,22 @@ defmodule Doppelgang.PlayFit do
 
     Map.new(ids, fn id ->
       rows = for {piece, x, v, pod} <- labels[id] || [], do: {pod, piece, floats(x), v}
-      {id, %{packs: packs[id] || [], labels: rows}}
+      {id, %{packs: packs[id] || [], labels: rows, cards: cards(packs[id] || [], rows)}}
     end)
+  end
+
+  # What the cards say that the objects of these games are (`Doppelgang.Objects.cards_in/1`): a file has to have them with it.
+  defp cards(packs, rows) do
+    (for({_, pack} <- packs, do: Value.blobs(pack)) ++
+       [for({_, _, x, _} <- rows, do: Lessons.blobs(x))])
+    |> Enum.concat()
+    |> Objects.cards_in()
+  end
+
+  @doc "Games from a file (`keep/2`), their cards made known here."
+  def known(kept) do
+    for {_, %{cards: cards}} <- kept, do: Objects.know(cards)
+    kept
   end
 
   @doc "The positions of a game's sides that are learned from, `[{type id, pack}]` or one `pack`; those that were thinned before as they are."
@@ -73,6 +87,11 @@ defmodule Doppelgang.PlayFit do
       y: for(i <- rows, into: <<>>, do: binary_part(y, i * 4, 4)),
       n: Enum.count(rows)
     })
+    |> Map.merge(
+      with %{objects: objects} <- pack,
+           do: %{objects: Enum.take_every(objects, k), facts: pack.facts},
+           else: (_ -> %{})
+    )
   end
 
   @doc """
@@ -121,7 +140,7 @@ defmodule Doppelgang.PlayFit do
         # What else the old one carries (its place, what it has counted) stays.
         net =
           old
-          |> Map.merge(Map.take(net, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names]))
+          |> Map.merge(Map.take(net, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names, :objects]))
           |> Map.put(:student, options)
 
         {id, {net, "positions #{note}, options #{options_note}"}}
@@ -235,13 +254,15 @@ defmodule Doppelgang.PlayFit do
   # Nil when they aren't of one shape.
   defp average(olds) do
     nets = Map.values(olds)
-    shape = &{Net.width(&1), Net.units(&1), Map.get(&1, :names), Net.clip(&1)}
+
+    shape =
+      &{Net.width(&1), Net.units(&1), Map.get(&1, :names), Net.clip(&1), ObjectNet.shape(&1)}
 
     if length(nets) > 1 and nets |> Enum.uniq_by(shape) |> length() == 1,
       do:
         nets
         |> Value.average()
-        |> Map.take([:kind, :mean, :sd, :clip, :w1, :b1, :w2, :b2, :names, :archetype])
+        |> Map.take([:kind, :mean, :sd, :clip, :w1, :b1, :w2, :b2, :names, :archetype, :objects])
   end
 
   # A type's own: as it was, everybody's, or on from everybody's by its own games.
@@ -272,7 +293,7 @@ defmodule Doppelgang.PlayFit do
     base =
       if start,
         do: [
-          start: Map.take(start, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names]),
+          start: Map.take(start, [:mean, :sd, :clip, :w1, :b1, :w2, :b2, :names, :objects]),
           rate: @on_rate
         ],
         else: [hidden: Value.units(), rate: @rate]
@@ -375,7 +396,9 @@ defmodule Doppelgang.PlayFit do
     for piece <- students |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(),
         nets = for(s <- students, net = s[piece], do: net),
         nets
-        |> Enum.uniq_by(&{Net.width(&1), Net.units(&1), Net.clip(&1), &1[:centred]})
+        |> Enum.uniq_by(
+          &{Net.width(&1), Net.units(&1), Net.clip(&1), &1[:centred], ObjectNet.shape(&1)}
+        )
         |> length() == 1,
         into: %{},
         do: {piece, Value.average(nets)}
@@ -440,6 +463,8 @@ defmodule Doppelgang.PlayFit do
   end
 
   defp loss(net, held), do: Value.evaluate(net, held).log_loss
+  # (Inputs with the objects of the position and of the option behind them.)
+  defp floats({x, board, own}), do: {floats(x), board, own}
   defp floats(x) when is_binary(x), do: x
   defp floats(x), do: for(f <- x, into: <<>>, do: <<f * 1.0::float-32-native>>)
   defp r3(x), do: Float.round(x * 1.0, 3)

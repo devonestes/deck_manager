@@ -489,7 +489,7 @@ defmodule Doppelgang.Trophy do
 
     case Doppelgang.result(final).winner do
       nil -> Value.pack([])
-      winner -> Value.pack(for {s, p} <- snapshots, do: {inputs(archetype, s, p), p == winner})
+      winner -> Value.pack(for {s, p} <- snapshots, do: row(archetype, s, p, p == winner))
     end
   rescue
     e ->
@@ -579,7 +579,7 @@ defmodule Doppelgang.Trophy do
         for p <- [0, 1], into: %{} do
           rows =
             if winner,
-              do: for({s, ^p} <- snapshots, do: {inputs(set, s, p), p == winner}),
+              do: for({s, ^p} <- snapshots, do: row(set, s, p, p == winner)),
               else: []
 
           {p, Value.pack(rows)}
@@ -658,6 +658,11 @@ defmodule Doppelgang.Trophy do
       hand: kept && CardStats.like(Doppelgang.HandModel.shape(kept, first?))
     }
   end
+
+  # A position to learn from: its inputs, who won, and every object in it.
+  defp row(set, s, p, won?),
+    do:
+      {inputs(set, s, p), won?, s |> Doppelgang.Objects.position(p) |> Doppelgang.Objects.pack()}
 
   # Features, with the player's archetype mixture after them when `archetype` (a set) is given.
   defp inputs(nil, s, p), do: Value.features(s, p)

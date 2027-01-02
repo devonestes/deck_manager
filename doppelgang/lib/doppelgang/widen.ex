@@ -103,7 +103,8 @@ defmodule Doppelgang.Widen do
   def settle(model, {means, spreads}, shares) do
     %{mean: mean, sd: sd} = model = Net.pack(model)
     {means, spreads} = {Net.list(means), Net.list(spreads)}
-    free = free(model)
+    # (What a network was made not to read it goes on not reading.)
+    free = Enum.zip_with(free(model), Net.list(sd), &(&1 and not MLP.unread?(&2)))
 
     if Enum.any?(free) and length(means) == length(free) do
       spreads =

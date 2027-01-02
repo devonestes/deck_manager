@@ -2,7 +2,7 @@ defmodule Doppelgang.InputCheck do
   @moduledoc """
   Whether the networks that choose can see what a choice is about: practice games with an environment's cards in which every kind of
   decision is looked at for options that lead to different results and have the same inputs
-  (`Doppelgang.Agents.Student.features/3`). No network, however large and however long it learns, can tell such options apart.
+  (`Doppelgang.Agents.Student.features/3`, and its objects, `Doppelgang.Objects`). No network, however large and however long it learns, can tell such options apart.
 
   Two things are looked for:
 
@@ -14,7 +14,7 @@ defmodule Doppelgang.InputCheck do
       just come) that could be different without any input of any option changing.
 
   It tells of no gap in what the inputs say of two *different* options: they can differ in something that doesn't matter.
-  `run/2` never raises because of a card: a game or a decision that goes wrong is counted and named (`failed`).
+  What the inputs read at all, field by field and term by term, is `Doppelgang.InputAudit`'s to find out. `run/2` never raises because of a card: a game or a decision that goes wrong is counted and named (`failed`).
   """
 
   alias Doppelgang.{
@@ -25,6 +25,7 @@ defmodule Doppelgang.InputCheck do
     Environment,
     Game,
     GameGuard,
+    Objects,
     Steps
   }
 
@@ -165,7 +166,7 @@ defmodule Doppelgang.InputCheck do
       |> Learn.asking(decision.kind, decision.context)
 
     options = options(state, view, decision)
-    inputs = &Student.features(view, &1, false)
+    inputs = &{Student.features(view, &1, false), Objects.option(view, &1)}
     rows = for o <- options, do: {o, inputs.(o)}
 
     alike =
@@ -376,7 +377,11 @@ defmodule Doppelgang.InputCheck do
         {fact, changed} <- changes(object) do
       table = Enum.map(view.battlefield, &if(&1.id == object.id, do: changed, else: &1))
       other = %{view | battlefield: table}
-      told? = Enum.any?(rows, fn {o, row} -> Student.features(other, o, false) != row end)
+
+      told? =
+        Objects.position(other, view.player) != Objects.position(view, view.player) or
+          Enum.any?(rows, fn {o, {row, _}} -> Student.features(other, o, false) != row end)
+
       {:fact, kind, role, fact, told?, object.card.name}
     end
   end

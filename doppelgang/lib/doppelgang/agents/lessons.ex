@@ -27,7 +27,7 @@ defmodule Doppelgang.Agents.Lessons do
   """
 
   alias Doppelgang.Agents.Student
-  alias Doppelgang.Net
+  alias Doppelgang.{Net, Objects}
 
   @table :doppelgang_teacher
   @made :doppelgang_choices_made
@@ -88,8 +88,10 @@ defmodule Doppelgang.Agents.Lessons do
       # (Two decisions, or two games of a draft, can be at the same position: which one it was.)
       id = System.unique_integer([:positive])
 
+      board = Objects.pack(Objects.position(view, view.player))
+
       for {option, deep, first} <- looked do
-        x = Net.floats(Student.features(view, option, option == prior))
+        x = inputs(view, option, option == prior, board)
         :ets.insert(@table, {tag, x, {:look, {kind, id}, deep, first, option == now}})
       end
     end
@@ -104,12 +106,28 @@ defmodule Doppelgang.Agents.Lessons do
   def remember(tag, kind, view, choice, {prior, value}, config) do
     if Map.get(config, :teach_as) != nil and
          (value == nil or roll(view, {:ends, kind}) < @ends * Map.get(config, :teach_rate, 0.0)) do
-      x = Net.floats(Student.features(view, choice, choice == prior))
+      board = if value == nil, do: Objects.pack(Objects.position(view, view.player))
+      x = inputs(view, choice, choice == prior, board)
       Process.put(@made, [{view.player, tag, kind, x, value} | Process.get(@made, [])])
     end
 
     :ok
   end
+
+  # An option's inputs and, to learn from, the objects of the position and its own. (A result with a value beside it only
+  # moves prices: nothing reads the objects of it.)
+  defp inputs(view, option, prior?, nil), do: Net.floats(Student.features(view, option, prior?))
+
+  defp inputs(view, option, prior?, board),
+    do: {inputs(view, option, prior?, nil), board, Objects.pack(Objects.option(view, option))}
+
+  @doc "The plain inputs of a row, without its objects."
+  def plain({x, _board, _own}), do: x
+  def plain(x), do: x
+
+  @doc "The objects of a row (`[the position's, the option's]`), none if it has none."
+  def blobs({_x, board, own}), do: [board, own]
+  def blobs(_x), do: <<>>
 
   @doc "Teaches from the choices kept in this process: `won` is a function of the player, 1.0 for the winner. A game is over."
   def judge(won) do
@@ -181,7 +199,8 @@ defmodule Doppelgang.Agents.Lessons do
   defp said(value) when value in [0.0, 1.0], do: nil
   defp said(value), do: {nil, nil, Doppelgang.Agents.Consider.on_scale(%{}, value), nil, nil}
 
-  @doc "Packed inputs as the networks read them today, or nil."
+  @doc "Packed inputs as the networks read them today (with their objects, if they have any), or nil."
+  def today({x, board, own}), do: if(x = today(x), do: {x, board, own})
   def today(x) when is_list(x), do: today(Net.floats(x))
   def today(x) when byte_size(x) == @width, do: x
 
@@ -190,6 +209,7 @@ defmodule Doppelgang.Agents.Lessons do
 
   def today(_x), do: nil
 
+  defp position({x, _, _}), do: position(x)
   defp position(x), do: for(at <- @position, into: <<>>, do: binary_part(x, at, 4))
 
   # What the inputs for costs cost to begin with, in chance of winning, in the order of the inputs; and to go against the
@@ -254,6 +274,8 @@ defmodule Doppelgang.Agents.Lessons do
   defp dot(a, b), do: a |> Enum.zip_with(b, &*/2) |> Enum.sum()
 
   # The costs of an option, and the price of going against the proposal if it does.
+  defp signs(piece, {x, _, _}), do: signs(piece, x)
+
   defp signs(piece, x) do
     <<costs::binary-size(4 * 6)>> = binary_part(x, @costs_at, 24)
     against? = binary_part(x, @prior_at, 4) != <<1.0::float-32-native>>
@@ -310,12 +332,14 @@ defmodule Doppelgang.Agents.Lessons do
 
   # Each of `groups` with how much `net` likes its options.
   defp liked(net, groups) do
-    x = for g <- groups, o <- g.options, do: o.x
+    rows = for g <- groups, o <- g.options, do: o.x
+    x = Enum.map(rows, &plain/1)
     scale = if net[:centred], do: @scale, else: 1.0
 
     says =
-      for <<z::float-32-native <- Net.score(net, [IO.iodata_to_binary(x)])>>,
-        do: 1 / (1 + :math.exp(-max(min(z, 50.0), -50.0)))
+      for <<z::float-32-native <-
+              Net.score(net, [IO.iodata_to_binary(x)], 0, Enum.map(rows, &blobs/1))>>,
+          do: 1 / (1 + :math.exp(-max(min(z, 50.0), -50.0)))
 
     {out, []} =
       Enum.map_reduce(groups, says, fn g, says ->

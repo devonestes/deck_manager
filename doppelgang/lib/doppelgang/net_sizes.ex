@@ -18,6 +18,9 @@ defmodule Doppelgang.NetSizes do
     block: 256,
     attack: 256,
     choice: 128,
+    # What reads each object in the judge of positions and in the rankers of options (`Doppelgang.ObjectNet`).
+    object: 32,
+    object_option: 24,
     # Opening hands (`Doppelgang.HandModel`), each of its networks.
     hand: 512,
     # The deck judge (`Doppelgang.DeckModel`) and the builder's choice of cards (`Doppelgang.BuildStudent`).

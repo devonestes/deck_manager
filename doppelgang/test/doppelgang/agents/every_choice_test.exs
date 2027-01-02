@@ -73,6 +73,6 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
 
     assert [{_, row, {:end, :may, 1.0, nil}}] = Lessons.drain(1)
     at = 4 * Enum.find_index(Student.names(), &(&1 == "yes"))
-    assert <<1.0::float-32-native>> = binary_part(row, at, 4)
+    assert <<1.0::float-32-native>> = binary_part(Doppelgang.Agents.Lessons.plain(row), at, 4)
   end
 end

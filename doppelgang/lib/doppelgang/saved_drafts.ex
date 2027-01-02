@@ -247,6 +247,8 @@ defmodule Doppelgang.SavedDrafts do
         if reads?.(:timing), do: s, else: %{s | picks: []}
       end
 
+    PlayFit.known(term.play)
+
     play =
       for {id, t} <- term.play, id in ids, into: %{} do
         {id,

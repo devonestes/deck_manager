@@ -23,6 +23,9 @@ defmodule Doppelgang.Steps do
     |> Enum.sort()
   end
 
+  @doc "The steps one ability (or any term) of a card asks for, `[{kind, number}]`."
+  def asked(term), do: found(term, [])
+
   defp found({:counters_at_least, kind, n}, acc) when is_integer(n) and n > 0,
     do: [{kind, n} | acc]
 

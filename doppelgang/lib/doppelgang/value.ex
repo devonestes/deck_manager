@@ -34,7 +34,7 @@ defmodule Doppelgang.Value do
   gives the chance of winning, and `save/2` and `load/1` keep a model on disk.
   """
 
-  alias Doppelgang.{Card, Characteristics, State}
+  alias Doppelgang.{Card, Characteristics, ObjectNet, Objects, State}
   alias Doppelgang.Agents.Fight
   alias Doppelgang.Value.{Logistic, MLP, Position}
 
@@ -173,6 +173,43 @@ defmodule Doppelgang.Value do
     marks = for name <- @names, do: if(MapSet.member?(hidden, name), do: times * 1.0, else: 1.0)
     Enum.take(marks ++ List.duplicate(1.0, max(width - length(marks), 0)), width)
   end
+
+  # What people weighed or drew a line in: values of creatures, what counts as small, guesses at what will happen.
+  @formulas [
+              "creature value",
+              "biggest_value",
+              "small_creatures",
+              "big_creatures",
+              "tough_creatures"
+            ] ++
+              [
+                "answers_for_best",
+                "gain a turn",
+                "draws that win",
+                "draws that save",
+                "lost to a sweeper"
+              ] ++
+              ["reach outside combat"]
+  @of_both ["my life <= 5", "their life <= 5", "creature value difference"] ++
+             ["my removal × their creature value", "their removal × my creature value"] ++
+             [
+               "my answers × their best",
+               "their answers × my best",
+               "board is stuck",
+               "who wins if stuck"
+             ] ++
+             ["sweeper balance", "gain a turn difference", "draws that win difference"]
+  @formula_names for name <- @names,
+                     name in @of_both or
+                       Enum.any?(@formulas, &(name in ["my " <> &1, "their " <> &1])),
+                     do: name
+  @formula_places for {name, i} <- Enum.with_index(@names), name in @formula_names, do: i
+
+  @doc """
+  The inputs that are formulas of people's: what a creature is worth by its size and keywords, what counts as small, and the like. Networks from
+  before they saw each object go on reading them; a new one doesn't (`train/2`).
+  """
+  def formula_names, do: @formula_names
 
   @doc "The features of the position in `state`, from player `me`'s side."
   @spec features(State.t(), non_neg_integer) :: [float]
@@ -498,6 +535,11 @@ defmodule Doppelgang.Value do
   chosen set of features (`:columns` of `all_names/0`), or one fitted on
   `features/2` alone.
   """
+  def chance(%{kind: :mlp} = model, %State{} = state, me) do
+    objects = if ObjectNet.on?(model), do: Objects.position(state, me)
+    MLP.predict(model, inputs(model, state, me), objects)
+  end
+
   def chance(model, %State{} = state, me), do: predict(model, inputs(model, state, me))
 
   @doc """
@@ -568,6 +610,7 @@ defmodule Doppelgang.Value do
       # (Also a list of packs, or `{packs, targets}`, `targets/3`: nothing is copied.)
       :mlp ->
         {x, y} = rows(data)
+        held_data = Keyword.get(opts, :validation)
 
         opts =
           case Keyword.get(opts, :validation) do
@@ -576,7 +619,16 @@ defmodule Doppelgang.Value do
             held -> Keyword.put(opts, :validation, rows(held))
           end
 
-        opts = opts |> Keyword.delete(:model) |> Keyword.put(:shares, length(@names))
+        held_blobs = if opts[:validation], do: blobs(held_data)
+        new = if opts[:start], do: [], else: [unread: @formula_places]
+
+        opts =
+          new ++
+            (opts
+             |> Keyword.delete(:model)
+             |> Keyword.put(:shares, length(@names))
+             |> Keyword.put(:objects, {blobs(data), held_blobs, :position}))
+
         model = MLP.fit(x, y, opts)
         Map.put(model, :names, @names)
 
@@ -592,15 +644,32 @@ defmodule Doppelgang.Value do
   @doc """
   Rows of `{features, won?}` packed as 32-bit floats: `%{x: binary, y: binary, n: rows}`,
   a sixth or so of the memory of the lists. `pack/1` packs, `join/1` puts packs together;
-  `train/2` and `evaluate/2` take either.
+  `train/2` and `evaluate/2` take either. A row can have its objects with it (`{features, won?, Doppelgang.Objects.pack/1}`):
+  `objects:` are those of every row then.
   """
   def pack(rows) do
-    %{
-      x: for({x, _} <- rows, f <- x, into: <<>>, do: <<f * 1.0::float-32-native>>),
-      y: for({_, won} <- rows, into: <<>>, do: <<outcome(won)::float-32-native>>),
+    pack = %{
+      x: for(row <- rows, f <- elem(row, 0), into: <<>>, do: <<f * 1.0::float-32-native>>),
+      y: for(row <- rows, into: <<>>, do: <<outcome(elem(row, 1))::float-32-native>>),
       n: length(rows)
     }
+
+    if Enum.any?(rows, &(tuple_size(&1) == 3)),
+      do: Map.merge(pack, %{objects: Enum.map(rows, &elem(&1, 2)), facts: Objects.version()}),
+      else: pack
   end
+
+  @doc "The objects of every row of `data` (a pack, or several): none for rows from before they were kept."
+  def blobs({packs, y}) when is_binary(y), do: blobs(packs)
+  def blobs([%{x: _} | _] = packs), do: Enum.flat_map(packs, &blobs/1)
+
+  def blobs(%{objects: objects, facts: facts, n: n}),
+    do: if(facts == Objects.version(), do: objects, else: List.duplicate(<<>>, n))
+
+  def blobs(%{n: n}), do: List.duplicate(<<>>, n)
+
+  def blobs(rows) when is_list(rows),
+    do: Enum.map(rows, &if(tuple_size(&1) == 3, do: elem(&1, 2), else: <<>>))
 
   @doc "The first `width` columns of every row of a pack (a pack with more inputs than a model takes)."
   def slice(%{n: 0} = pack, _width), do: pack
@@ -672,6 +741,11 @@ defmodule Doppelgang.Value do
     true = halves in [0, length(full)]
     kind = if halves > 0, do: %{half: true}, else: %{}
 
+    kind =
+      if Enum.any?(full, &is_map_key(&1, :objects)),
+        do: Map.merge(kind, %{objects: blobs(full), facts: Objects.version()}),
+        else: kind
+
     Map.merge(kind, %{
       x: IO.iodata_to_binary(Enum.map(packs, & &1.x)),
       y: IO.iodata_to_binary(Enum.map(packs, & &1.y)),
@@ -700,14 +774,14 @@ defmodule Doppelgang.Value do
           kind = half(first)
 
           if Doppelgang.Net.width(model) == width(first),
-            do: Doppelgang.Net.score(model, Enum.map(packs, & &1.x), kind),
+            do: Doppelgang.Net.score(model, Enum.map(packs, & &1.x), kind, blobs(packs)),
             else:
               packs
               |> join()
               |> tensors()
               |> elem(0)
               |> then(&for_model(model, &1))
-              |> then(&Doppelgang.Net.score(model, [Nx.to_binary(&1)]))
+              |> then(&Doppelgang.Net.score(model, [Nx.to_binary(&1)], 0, blobs(packs)))
       end
 
     {targets, _} =
@@ -744,6 +818,9 @@ defmodule Doppelgang.Value do
       [one | rest] = for m <- models, do: Nx.from_binary(m[key], :f32)
       rest |> Enum.reduce(one, &Nx.add/2) |> Nx.divide(n) |> Nx.as_type(:f32) |> Nx.to_binary()
     end
+
+    first =
+      if first[:objects], do: %{first | objects: ObjectNet.average(models)}, else: first
 
     Doppelgang.Net.rounded(%{
       Doppelgang.Net.pack(first)
@@ -805,7 +882,7 @@ defmodule Doppelgang.Value do
 
     p =
       case model do
-        %{kind: :mlp} -> MLP.predict_all(model, x)
+        %{kind: :mlp} -> MLP.predict_all(model, x, blobs(packed))
         _ -> Logistic.predict(model, x)
       end
 
@@ -813,7 +890,9 @@ defmodule Doppelgang.Value do
   end
 
   def evaluate(model, rows) do
-    score(for {x, won?} <- rows, do: {predict(model, x), if(won?, do: 1.0, else: 0.0)})
+    score(
+      for row <- rows, do: {predict(model, elem(row, 0)), if(elem(row, 1), do: 1.0, else: 0.0)}
+    )
   end
 
   @doc """
@@ -892,7 +971,12 @@ defmodule Doppelgang.Value do
 
   def widen(%{kind: :mlp} = model, set) do
     types = Doppelgang.Value.Archetype.size(set)
-    model |> Doppelgang.Widen.lists(@names, units()) |> types(types) |> Map.put(:archetype, set)
+
+    model
+    |> Doppelgang.Widen.lists(@names, units())
+    |> types(types)
+    |> Map.put(:archetype, set)
+    |> ObjectNet.widen(:position)
   end
 
   def widen(model, _set), do: model

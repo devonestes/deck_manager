@@ -10,7 +10,7 @@ defmodule Doppelgang.Net do
   (`rounded/1`), and the units a network was widened by and hasn't used yet (`spare/2`) only as their number.
   """
 
-  alias Doppelgang.Native
+  alias Doppelgang.{Native, ObjectNet}
 
   @vectors [:mean, :sd, :w1, :b1, :w2, :u]
 
@@ -80,10 +80,16 @@ defmodule Doppelgang.Net do
     out
   end
 
-  @doc "The logits `net` gives the rows of `rows` (binaries; `half` 1 if of 16-bit floats), a binary of floats."
-  def score(net, rows, half \\ 0) do
+  @doc "The logits `net` gives the rows of `rows` (binaries; `half` 1 if of 16-bit floats), a binary of floats; `objects` are each row's (`Doppelgang.Objects.pack/1`), for a network that reads them."
+  def score(net, rows, half \\ 0, objects \\ nil) do
     net = pack(net)
 
+    if ObjectNet.on?(net),
+      do: ObjectNet.score(net, rows, half, objects),
+      else: plain(net, rows, half)
+  end
+
+  defp plain(net, rows, half) do
     Native.score(
       rows,
       half,
@@ -113,7 +119,8 @@ defmodule Doppelgang.Net do
   @doc "`net` with the weights of its inputs as 16-bit floats would have them: what is saved is then what played."
   def rounded(net) do
     net = pack(net)
-    %{net | w1: net.w1 |> Native.half_many(0) |> Native.half_many(1)}
+    net = %{net | w1: net.w1 |> Native.half_many(0) |> Native.half_many(1)}
+    if own = net[:objects], do: %{net | objects: ObjectNet.rounded(own)}, else: net
   end
 
   @doc "The random weights of `rows` units more that read `k` inputs: always the same."
@@ -178,6 +185,7 @@ defmodule Doppelgang.Net do
     |> Map.new(fn {key, v} -> {key, if(key == :w1, do: v, else: slim(v))} end)
   end
 
+  def slim(%{embed: _, w: _} = objects), do: ObjectNet.slim(objects)
   def slim(%{} = map), do: Map.new(map, fn {k, v} -> {k, slim(v)} end)
   def slim([x | _] = list) when is_map(x) or is_tuple(x), do: Enum.map(list, &slim/1)
   def slim(other), do: other
@@ -196,6 +204,7 @@ defmodule Doppelgang.Net do
     Map.new(net, fn {k, v} -> {k, full(v)} end)
   end
 
+  def full(%{embed: _, w: _} = objects), do: ObjectNet.full(objects)
   def full(%{} = map), do: Map.new(map, fn {k, v} -> {k, full(v)} end)
   def full([x | _] = list) when is_map(x) or is_tuple(x), do: Enum.map(list, &full/1)
   def full(other), do: other
