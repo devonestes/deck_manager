@@ -1,33 +1,24 @@
 defmodule Doppelgang.Agents.Student do
   @moduledoc """
-  Expert iteration for the scored choices: a deeper search teaches small networks that rank
-  options from cheap features.
+  Small networks that like some options of a choice better than others, from cheap inputs of the position and the
+  option (`features/3`): one for each kind of choice that is asked often, one for all others.
 
-  The teacher is `Doppelgang.Agents.Consider.score/5` with several guesses of the hidden cards
-  (`teach_worlds:`, default 6) instead of one, run on a small share of the scored decisions
-  of self-play (`teach_rate:`, default 0 = off; the rows go to the ETS table `table/0`, which
-  the loop creates). Each row is a kind of choice (`:priority`, `:target`, `:discard`), cheap
-  features of the position and the option (`features/4`), and the teacher's chance of winning
-  after the option. `train/1` fits one small network per kind; the model keeps them under
-  `:student`, and `Doppelgang.Agents.Learn` adds `student_weight:` times how much better the
-  student thinks an option is than the average of the options to the search's value, so the
-  student is the fast prior and the search the slow teacher.
+  They learn from `Doppelgang.Agents.Lessons` (`train/3`, `Doppelgang.PlayFit`) how much better an option is than the
+  average of its decision, and `Doppelgang.Agents.Learn` adds what they like to what the lookahead says (`likings/5`). Where
+  a network has shown on decisions it hadn't seen that it chooses better than the bot did, it leads (`leads/3`): its
+  favourite is where that choice starts, with no costs made by hand on top.
   """
 
   alias Doppelgang.{Card, Characteristics, NetSizes, Synergy, Traits, Worth}
-  alias Doppelgang.Agents.{Option, Ready}
+  alias Doppelgang.Agents.{Lessons, Option, Ready}
   alias Doppelgang.Value.MLP
 
-  @table :doppelgang_teacher
   # The least gain on held-out choices that counts as one (log loss).
   @gain 0.0005
   # On few it must be more: a game's choices end alike, whatever they were worth.
   @luck 2.0
-  @made :doppelgang_choices_made
-  # Rows kept between drains: more than a generation uses, so a run that never drains stays bounded.
-  @max_rows 3_000_000
 
-  @pieces [:priority, :target, :discard, :spell, :block, :choice]
+  @pieces [:priority, :target, :discard, :spell, :block, :choice, :attack]
   @names ~w(known mine cost power toughness creature spell land other tapped prior pass turn my_life their_life hand
             lands my_creatures their_creatures my_turn late_step) ++
            Enum.map(Traits.names(), &"option: #{&1}") ++
@@ -58,7 +49,9 @@ defmodule Doppelgang.Agents.Student do
               more_power more_mine more_theirs away_objects away_worth away_mana_value away_lands
               at_me at_them on_the_stack modes_taken asked_worth asked_mana_value asked_is_creature
               asked_is_removal asked_draws power_needed power_named power_short power_over named_could_fight
-              is_tap_cost is_payment is_order is_damage is_divided)
+              is_tap_cost is_payment is_order is_damage is_divided) ++
+           ~w(is_attack is_block pieces against_power against_toughness risks_the_swing_back thrown_away could_wait
+              spends_an_answer idle costs_nothing)
 
   @no_keywords List.duplicate(0.0, length(Traits.keywords()))
 
@@ -81,36 +74,6 @@ defmodule Doppelgang.Agents.Student do
     |> Map.merge(known)
   end
 
-  @doc "The ETS table teacher rows are written to."
-  def table, do: @table
-
-  @doc "Creates the table (public, named) if it is missing; returns it."
-  def init_table do
-    if :ets.whereis(@table) == :undefined,
-      do: :ets.new(@table, [:named_table, :public, :bag, write_concurrency: true])
-
-    @table
-  end
-
-  @doc "Whether this position's choice is one the teacher labels (a share `teach_rate` of them)."
-  def teach?(view, config, salt) do
-    rate = Map.get(config, :teach_rate, 0.0)
-
-    rate > 0 and :ets.whereis(@table) != :undefined and
-      :erlang.phash2({view.turn, view.next_id, salt, view.player}, 10_000) < rate * 10_000
-  end
-
-  @doc "Writes a teacher row per scored `{choice, value}`."
-  def record(piece, view, scored, prior) do
-    if :ets.info(@table, :size) < @max_rows do
-      for {c, v} <- scored do
-        :ets.insert(@table, {piece, features(view, c, c == prior), v})
-      end
-    end
-
-    :ok
-  end
-
   @doc "The student's chance of winning for `choice`, or nil without a student for `piece`."
   def predict(%{student: %{} = student}, piece, view, choice, prior?) do
     case Map.get(student, piece) do
@@ -121,34 +84,24 @@ defmodule Doppelgang.Agents.Student do
 
   def predict(_model, _piece, _view, _choice, _prior?), do: nil
 
-  # Kinds of choice the networks came to be asked about later, and the input that is on for them.
-  @later_kinds %{
-    tap_cost: "is_tap_cost",
-    pay: "is_payment",
-    pay_unless: "is_payment",
-    order_triggers: "is_order",
-    order_top: "is_order",
-    order_bottom: "is_order",
-    assign_damage: "is_damage",
-    divide: "is_divided"
-  }
-  @later_places Map.new(@later_kinds, fn {kind, name} ->
-                  {kind, Enum.find_index(@names, &(&1 == name))}
-                end)
-
-  @doc """
-  Whether the network for `piece` has had lessons of this kind of choice: one that came later isn't known to a network
-  that never read the input that tells it. What it would say of the options then is said of something else.
-  """
-  def taught?(%{student: %{} = student}, piece, kind) do
-    case {Map.get(student, piece), Map.get(@later_places, kind)} do
-      {nil, _} -> false
-      {_net, nil} -> true
-      {net, at} -> Doppelgang.Net.width(net) > at and Doppelgang.Net.reads?(net, at)
+  @doc "What decides how likely `option` is to be looked into: how much its network likes it by itself, about 0.5; 0.5 without one."
+  def liking(model, piece, view, option) do
+    case predict(model, piece, view, option, false) do
+      nil -> 0.5
+      p -> if model.student[piece][:centred], do: 0.5 + (p - 0.5) / Lessons.scale(), else: p
     end
   end
 
-  def taught?(_model, _piece, _kind), do: false
+  # Kinds of choice the networks came to be asked about later.
+  @later_kinds [:tap_cost, :pay, :pay_unless, :order_triggers, :order_top, :order_bottom] ++
+                 [:assign_damage, :divide, :attack, :block]
+
+  @doc """
+  Whether what the network for `piece` likes counts in choices of this `kind`: always in those it has had from the
+  beginning, in the later ones only once it leads them. What it says of a kind it hasn't shown to know is noise.
+  """
+  def counts?(model, piece, kind),
+    do: kind not in @later_kinds or leads(model, piece, kind) != nil
 
   @doc """
   Features of the position and an option: what the option's card or permanent is (mana value,
@@ -156,6 +109,9 @@ defmodule Doppelgang.Agents.Student do
   lands and creatures; then what the card does and is worth in its deck, the mana, the hand and both boards
   (`names/0`).
   """
+  def features(view, {:plan, pieces}, prior?),
+    do: plan(view, pieces, prior?, &features(view, &1, false))
+
   def features(view, choice, prior?) do
     obj = object(view, choice)
     me = view.player
@@ -204,6 +160,72 @@ defmodule Doppelgang.Agents.Student do
         b(view.step in [:declare_blockers, :end])
       ] ++ more(view, choice, obj, me, opp)
   end
+
+  @costs ~w(risks_the_swing_back thrown_away could_wait spends_an_answer idle costs_nothing)
+  @free List.duplicate(0, length(@costs))
+  @prior_at Enum.find_index(@names, &(&1 == "prior"))
+  @pieces_at Enum.find_index(@names, &(&1 == "pieces"))
+  @costs_at Enum.find_index(@names, &(&1 == hd(@costs)))
+
+  # An attack or blocks as a whole: the mean of its pieces' inputs (`inputs`, as of any option), how many there are, and
+  # what the whole would cost.
+  defp plan(view, pieces, prior?, inputs) do
+    n = length(pieces)
+
+    mean =
+      if n == 0,
+        do: inputs.(:done),
+        else: pieces |> Enum.map(inputs) |> Enum.zip_with(&(Enum.sum(&1) / n))
+
+    costs = Enum.map(costs(view, {:plan, pieces}), &number/1)
+    {before, [_ | between]} = mean |> Enum.take(@costs_at) |> Enum.split(@pieces_at)
+    List.replace_at(before, @prior_at, b(prior?)) ++ [n / 5 | between] ++ costs
+  end
+
+  # What the costs made by hand measure of an option (`@costs`), where somebody put a function for it into the view.
+  defp costs(%{costs: costs}, option), do: costs.(option)
+  defp costs(_view, _option), do: @free
+
+  @doc """
+  How much better than the average of `options` the network for `piece` likes each, `[{option, liking}]` on the scale
+  the lookahead's values are compared on; `[]` without such a network. `prior` is the rules' proposal.
+  """
+  def likings(model, piece, view, options, prior) do
+    net = if is_map(model), do: get_in(model, [:student, piece])
+
+    if net == nil or options == [] do
+      []
+    else
+      scale = if net[:centred], do: 1 / Lessons.scale(), else: 1.0
+      # (The pieces that plans share are looked at once.)
+      known = for {:plan, pieces} <- options, piece <- [:done | pieces], uniq: true, do: piece
+      known = Map.new(known, &{&1, features(view, &1, false)})
+
+      says =
+        for o <- options do
+          x =
+            case o do
+              {:plan, pieces} -> plan(view, pieces, o == prior, &known[&1])
+              _ -> features(view, o, o == prior)
+            end
+
+          MLP.predict(net, x)
+        end
+
+      mean = Enum.sum(says) / length(says)
+      for {o, p} <- Enum.zip(options, says), do: {o, scale * (p - mean)}
+    end
+  end
+
+  @doc "How the network for `piece` leads choices of `kind`, `%{weight:, gap:}`, or nil if it doesn't."
+  def leads(%{student: %{} = student}, piece, kind) do
+    case student do
+      %{^piece => %{leads: %{^kind => how}}} -> how
+      _ -> nil
+    end
+  end
+
+  def leads(_model, _piece, _kind), do: nil
 
   # The keyword abilities of the option's card: as printed, or as its permanent has them now (702; granted
   # ones too, none if it lost its abilities).
@@ -385,6 +407,7 @@ defmodule Doppelgang.Agents.Student do
     value = &Card.mana_value(&1.card)
     lands = fn list -> Enum.count(list, &Card.land?(&1.card)) end
     power = &max(Characteristics.power(view, &1) || 0, 0)
+    toughness = &max(Characteristics.toughness(view, &1) || 0, 0)
 
     numbers = Option.numbers(choice)
     modes = if match?({:modes, _}, choice), do: length(numbers), else: 0
@@ -432,7 +455,13 @@ defmodule Doppelgang.Agents.Student do
         kind in [:pay, :pay_unless, :mana],
         kind in [:order_triggers, :order_top, :order_bottom, :scry, :surveil],
         kind == :assign_damage,
-        kind == :divide or Map.has_key?(asked, :divided)
+        kind == :divide or Map.has_key?(asked, :divided),
+        kind == :attack,
+        kind == :block,
+        0,
+        if(kind in [:attack, :block], do: sum.(away, power) / 6, else: 0),
+        if(kind in [:attack, :block], do: sum.(away, toughness) / 6, else: 0)
+        | if(kind in [:attack, :block], do: @free, else: costs(view, choice))
       ],
       &number/1
     )
@@ -518,37 +547,6 @@ defmodule Doppelgang.Agents.Student do
          won - idle
        ])
     |> Enum.map(&number/1)
-  end
-
-  @doc "How much the network for other choices likes `option`, with what its card is worth in the deck to tell equals apart."
-  def liking(model, view, option) do
-    known = if is_map(model), do: predict(model, :choice, view, option, false), else: nil
-    obj = object(view, option)
-    (known || 0.5) + 0.01 * if(obj, do: Worth.of(view, obj.owner, obj.card.name), else: 0.0)
-  end
-
-  @doc """
-  Keeps a choice made in a game others learn from (`teach_as:`), until the game says how it went (`judge/2`): what a
-  search found or a mode did often shows only turns later, beyond what a lookahead sees.
-  """
-  def remember(piece, view, choice, prior, config) do
-    if Map.get(config, :teach_as) do
-      Process.put(@made, [
-        {view.player, piece, features(view, choice, choice == prior)} | Process.get(@made, [])
-      ])
-    end
-
-    :ok
-  end
-
-  @doc "Teaches from the choices kept in this process: `won` is a function of the player, 1.0 for the winner."
-  def judge(won) do
-    if :ets.whereis(@table) != :undefined,
-      do:
-        for({p, piece, x} <- Process.get(@made, []), do: :ets.insert(@table, {piece, x, won.(p)}))
-
-    Process.delete(@made)
-    :ok
   end
 
   # What follows the option: what the opponent could do about it, what is left for the next turn, what it opens, and
@@ -741,19 +739,5 @@ defmodule Doppelgang.Agents.Student do
         else: Nx.tensor(Enum.map(rows, &elem(&1, 1)), type: :f32)
 
     {x, Nx.tensor(Enum.map(rows, &elem(&1, 2)), type: :f32)}
-  end
-
-  @doc "The rows of the practice draft `pod` (`teach_as: {type id, pod}`) in the form of `drain/0`, taken out of the table."
-  def drain(pod) do
-    rows = :ets.match_object(@table, {{{:_, pod}, :_}, :_, :_})
-    :ets.match_delete(@table, {{{:_, pod}, :_}, :_, :_})
-    rows
-  end
-
-  @doc "Every row in the table, then the table emptied."
-  def drain do
-    rows = for {piece, f, v} <- :ets.tab2list(@table), do: {piece, f, v}
-    :ets.delete_all_objects(@table)
-    rows
   end
 end

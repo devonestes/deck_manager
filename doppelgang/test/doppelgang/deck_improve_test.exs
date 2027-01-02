@@ -1,7 +1,7 @@
 defmodule Doppelgang.DeckImproveTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.Agents.Student
+  alias Doppelgang.Agents.Lessons
   alias Doppelgang.{Card, DeckImprove, DeckSearch, SavedDrafts, WholeDeck}
 
   @moduletag timeout: 300_000
@@ -250,7 +250,7 @@ defmodule Doppelgang.DeckImproveTest do
     cfg = %{workers: 4, home: dir}
 
     for pod <- WholeDeck.practice(cfg, bots, 2, run.base),
-        do: SavedDrafts.write(run, env, pod, Student.drain(pod.seed))
+        do: SavedDrafts.write(run, env, pod, Lessons.drain(pod.seed))
 
     lines = :ets.new(:lines, [:public, :bag])
 

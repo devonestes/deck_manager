@@ -9,11 +9,15 @@ defmodule Doppelgang.PlayFit do
   turn to turn; each type's own goes on from it, or stays what it was, whichever says games held out of its own type's
   best. In the end every type has its own.
 
+  The rankers learn from lessons, whole decisions with what each option was worth (`Doppelgang.Agents.Lessons`), and are
+  held against each other by how near they come to that on decisions held out. Which kinds of choice each then leads is told by
+  the same decisions: where it would have chosen better than the bot did. That is a part of the network, and kept or taken back with it.
+
   Older turns' games are still good to learn from: they are kept (`keep/2`), and of those before the newest every other
   position is read. Positions next to each other in a game say much the same, so of a side's only every third is kept.
   """
 
-  alias Doppelgang.Agents.Student
+  alias Doppelgang.Agents.{Lessons, Student}
   alias Doppelgang.{Net, Value, WholeDeck, Workers}
 
   @every 3
@@ -33,7 +37,7 @@ defmodule Doppelgang.PlayFit do
 
   @doc """
   What of a turn's practice is kept to learn from: `games`, `[{pod, [{type id, pack}]}]` (`Doppelgang.Value.pack/1`), and `labels`
-  of options, `%{id => [{piece, features, value, pod}]}`. `%{id => %{packs: [{pod, pack}], labels: [{pod, piece, features as binary, value}]}}`.
+  of options, `%{id => [{piece, features, what it says, pod}]}`. `%{id => %{packs: [{pod, pack}], labels: [{pod, piece, features as binary, what it says}]}}`.
   """
   def keep(games, labels) do
     packs =
@@ -96,7 +100,9 @@ defmodule Doppelgang.PlayFit do
     all = all || common
 
     labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
-    students = students([common[:student] || %{}, averages(olds)], labels, workers)
+    # (Networks of before the lessons were whole decisions are held against the same ones.)
+    lessons = lessons(labels)
+    students = students([common[:student] || %{}, averages(olds)], lessons, workers)
 
     learned =
       olds
@@ -108,7 +114,9 @@ defmodule Doppelgang.PlayFit do
 
         {net, note} = own(old, all, own)
         labels = for turn <- turns, l <- get_in(turn, [id, :labels]) || [], do: l
-        {options, options_note} = options(old[:student] || %{}, students, labels)
+
+        {options, options_note} =
+          options(old[:student] || %{}, students, lessons(labels), lessons)
 
         # What else the old one carries (its place, what it has counted) stays.
         net =
@@ -124,8 +132,22 @@ defmodule Doppelgang.PlayFit do
       common: all && Map.put(all, :student, students),
       nets: Map.new(learned, fn {id, {net, _}} -> {id, net} end),
       notes: Map.new(learned, fn {id, {_, note}} -> {id, note} end),
-      note: all_note
+      note: "#{all_note}; #{length(lessons.groups)} decisions, #{led(students)}#{missed(labels)}"
     }
+  end
+
+  # What the games said beside the looks, where that was more than luck.
+  defp missed(labels) do
+    case for {kind, mean, error, n} <- Lessons.missed(labels),
+             abs(mean) > 2 * error,
+             do: {kind, mean, n} do
+      [] ->
+        ""
+
+      found ->
+        "; won more (or less) often than looked for: " <>
+          Enum.map_join(found, ", ", fn {k, m, n} -> "#{k} #{r3(m)} in #{n}" end)
+    end
   end
 
   @doc """
@@ -145,7 +167,10 @@ defmodule Doppelgang.PlayFit do
 
     labels = for turn <- turns, {_, %{labels: ls}} <- turn, l <- ls, do: l
     {net, note} = everybody(starts, sides, workers)
-    students = students(for({_, net} <- starts, do: net[:student] || %{}), labels, workers)
+
+    students =
+      students(for({_, net} <- starts, do: net[:student] || %{}), lessons(labels), workers)
+
     {net && Map.put(net, :student, students), "#{note}; #{length(labels)} labels of options"}
   end
 
@@ -271,73 +296,131 @@ defmodule Doppelgang.PlayFit do
 
   ## Options
 
+  # The fewest decisions held out to tell two rankers apart by.
+  @decisions 20
+
+  # The decisions in `labels`, those held out by kind of network, and the rows to fit on.
+  defp lessons(labels) do
+    groups = Lessons.groups(labels)
+
+    %{
+      groups: groups,
+      held: groups |> Enum.filter(&WholeDeck.held?(&1.pod)) |> Enum.group_by(& &1.piece),
+      rows: Lessons.rows(groups, labels, &WholeDeck.held?/1)
+    }
+  end
+
+  @doc "The rankers of one player, `old`, after `labels` (`keep/2`): for each kind the better one of before and after."
+  def rankers(old, labels) do
+    lessons = lessons(labels)
+    students([old], lessons, 1) |> then(&Map.merge(old, &1))
+  end
+
   # Everybody's rankers, for each kind of choice on from one of `starts` (`%{kind => network}`), as for positions.
-  defp students(starts, labels, workers) do
-    rows = rows(labels)
-    held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
+  defp students(starts, lessons, workers) do
+    # As they were; on from what there is; and a new one from what these turns showed.
+    starts = Enum.reject(starts, &(&1 == %{}))
 
-    # A new one from what these turns showed; and on from what there is.
-    starts = for start <- starts, start != %{}, do: {start, 200}
-
-    ways =
-      Workers.map(starts ++ [{%{}, @enough}], workers, fn {start, least} ->
-        Map.merge(start, Student.train(rows, least, start))
+    taught =
+      Workers.map(Enum.map(starts, &{&1, 200}) ++ [{%{}, @enough}], workers, fn {start, least} ->
+        fitted(lessons.rows, least, start)
       end)
+
+    ways = starts ++ taught
 
     for piece <- ways |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(), into: %{} do
       nets = for way <- ways, net = way[piece], do: net
-      h = held[piece] || []
+      held = lessons.held[piece] || []
 
-      {piece, if(length(h) < @least, do: hd(nets), else: Enum.min_by(nets, &Student.loss(&1, h)))}
+      net =
+        if length(held) < @decisions,
+          do: hd(nets),
+          else: Enum.min_by(nets, &Lessons.error(&1, held))
+
+      {piece, leading(net, held)}
     end
   end
+
+  # Only those the rows changed: they say how much better an option is than the average, not who wins.
+  defp fitted(rows, least, start) do
+    for {piece, net} <- Student.train(rows, least, start), net != start[piece], into: %{} do
+      was = Map.get(start[piece] || %{}, :leads, %{})
+      {piece, Map.merge(net, %{centred: true, leads: was})}
+    end
+  end
+
+  # Which kinds it leads, by decisions it hasn't seen. Without enough of them a kind stays as it was.
+  defp leading(%{centred: true} = net, held) do
+    was = Map.get(net, :leads) || %{}
+    asked = for g <- held, g.kind != nil, do: g.kind
+    told = for {kind, n} <- Enum.frequencies(asked), n >= 30, do: kind
+    Map.put(net, :leads, Map.merge(Map.drop(was, told), Lessons.leads(net, held, was)))
+  end
+
+  defp leading(net, _held), do: net
 
   defp averages(olds) do
     students = for {_, %{student: %{} = student}} <- olds, do: student
 
     for piece <- students |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(),
         nets = for(s <- students, net = s[piece], do: net),
-        nets |> Enum.uniq_by(&{Net.width(&1), Net.units(&1), Net.clip(&1)}) |> length() == 1,
+        nets
+        |> Enum.uniq_by(&{Net.width(&1), Net.units(&1), Net.clip(&1), &1[:centred]})
+        |> length() == 1,
         into: %{},
         do: {piece, Value.average(nets)}
   end
 
-  # A type's: as they were, everybody's, or on from everybody's by its own, for each kind of choice the best on those held out.
-  defp options(old, all, labels) do
-    rows = rows(labels)
-    own = Student.train(rows, 200, all)
-    held = rows |> Enum.filter(&elem(&1, 3)) |> Enum.group_by(&elem(&1, 0))
+  # A type's: as they were, everybody's, or on from everybody's by its own, for each kind of choice the best on those held
+  # out. Which kinds it leads is asked of everybody's decisions (`every`): its own are too few to tell.
+  defp options(old, all, own, every) do
+    taught = fitted(own.rows, 200, all)
 
     chosen =
       for piece <- Enum.uniq(Map.keys(old) ++ Map.keys(all)) do
         nets =
-          for {what, net} <- [before: old[piece], all: all[piece], own: own[piece]],
+          for {what, net} <- [before: old[piece], all: all[piece], own: taught[piece]],
               net != nil,
               do: {what, net}
 
-        case held[piece] do
-          [_ | _] = h when length(h) >= @least ->
-            scored = for {what, net} <- nets, do: {what, net, Student.loss(net, h)}
-            {what, net, now} = Enum.min_by(scored, &elem(&1, 2))
-            {_, _, was} = hd(scored)
-            {piece, net, if(what != :before, do: "#{piece} #{r3(was)} -> #{r3(now)} (#{what})")}
+        {net, note} =
+          case own.held[piece] do
+            [_ | _] = held when length(held) >= @decisions ->
+              scored = for {what, net} <- nets, do: {what, net, Lessons.error(net, held)}
+              {what, net, now} = Enum.min_by(scored, &elem(&1, 2))
+              {_, _, was} = hd(scored)
+              {net, if(what != :before, do: "#{piece} #{r3(was)} -> #{r3(now)} (#{what})")}
 
-          _ ->
-            # Too few of its own to tell: everybody's has seen more.
-            {_, net} = List.keyfind(nets, :all, 0, hd(nets))
-            {piece, net, nil}
-        end
+            _ ->
+              # Too few of its own to tell: everybody's has seen more.
+              {_, net} = List.keyfind(nets, :all, 0, hd(nets))
+              {net, nil}
+          end
+
+        {piece, leading(net, every.held[piece] || []), note}
       end
 
     notes = for {_, _, note} <- chosen, note != nil, do: note
+    nets = Map.new(chosen, fn {piece, net, _} -> {piece, net} end)
 
-    {Map.new(chosen, fn {piece, net, _} -> {piece, net} end),
-     "#{length(rows)} labels, " <>
-       if(notes == [], do: "as they were", else: Enum.join(notes, ", "))}
+    {nets,
+     "#{length(own.groups)} decisions, " <>
+       if(notes == [], do: "as they were", else: Enum.join(notes, ", ")) <> ", #{led(nets)}"}
   end
 
-  defp rows(labels),
-    do: for({pod, piece, x, v} <- labels, do: {piece, x, v, WholeDeck.held?(pod)})
+  # What the networks lead, for the log: how much better they choose, in chance of winning a decision.
+  defp led(nets) do
+    case for({_, %{leads: leads}} <- nets, {kind, how} <- leads, do: {kind, how}) do
+      [] ->
+        "leading nothing yet"
+
+      leads ->
+        "leading " <>
+          Enum.map_join(Enum.sort(leads), ", ", fn {kind, how} ->
+            "#{kind} (#{r3(100 * how.gain)} +-#{r3(100 * how.error)} points, weight #{how.weight}, within #{how.gap})"
+          end)
+    end
+  end
 
   ## Small things
 

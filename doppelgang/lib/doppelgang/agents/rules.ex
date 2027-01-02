@@ -192,7 +192,7 @@ defmodule Doppelgang.Agents.Rules do
       looks: Keyword.get(opts, :looks, 6),
       looks_aside: Keyword.get(opts, :looks_aside, 1),
       follows: Keyword.get(opts, :follows, 3),
-      explore_paying: Keyword.get(opts, :explore_paying, 0.1),
+      vary: Keyword.get(opts, :vary, 0.0),
       choices_looked: Keyword.get(opts, :choices_looked, 6),
       choice_horizon: Keyword.get(opts, :choice_horizon),
       hand_value: Keyword.get(opts, :hand_value, false),
@@ -349,13 +349,23 @@ defmodule Doppelgang.Agents.Rules do
   defp choose_with(view, %Decision{kind: :attack, context: %{declared: []}} = decision, config) do
     {ids, aimed} = rules_attack(view, config)
 
+    best = fn a, b -> best_block(view, a, b) end
+    sent = fn plan -> for action <- plan, do: elem(action, 1) end
+
     cost = fn plan ->
-      sent = for action <- plan, do: elem(action, 1)
-      best = fn a, b -> best_block(view, a, b) end
-      Tactics.thrown_cost(view, config, sent, ids, best) + swing_cost(view, config, sent)
+      Tactics.thrown_cost(view, config, sent.(plan), ids, best) +
+        swing_cost(view, config, sent.(plan))
     end
 
-    plan = Consider.plan(view, decision, aimed, config, cost) || aimed
+    # What those costs measure, for a network that weighs it itself.
+    whole = Map.merge(config, %{thrown_cost: 1.0, swing_cost: 1.0})
+
+    signs = fn plan ->
+      thrown = Tactics.thrown_cost(view, whole, sent.(plan), [], best)
+      [swing_cost(view, whole, sent.(plan)), thrown / 3]
+    end
+
+    plan = Consider.plan(view, decision, aimed, config, cost, signs) || aimed
     config = %{config | attack: {view.turn, plan}}
     {decide(view, decision, config), config}
   end

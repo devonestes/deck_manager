@@ -105,18 +105,17 @@ defmodule Doppelgang.PlayFitTest do
   end
 
   test "options: a type learns from everybody's labels what its own few can't show" do
+    # Two options of one decision, as older drafts have them too: the good one is known by input 5.
     label = fn pod, good? ->
       x =
         List.duplicate(0.0, 5) ++
           [if(good?, do: 1.0, else: -1.0)] ++ List.duplicate(0.0, @inputs - 6)
 
-      {:target, x, if(good?, do: 0.9, else: 0.1), pod}
+      {:target, x, if(good?, do: 0.55, else: 0.45), pod}
     end
 
-    labels = %{
-      "many" => for(k <- 1..3000, do: label.(k, rem(k, 2) == 0)),
-      "few" => [label.(1, true)]
-    }
+    both = fn pod -> [label.(pod, true), label.(pod, false)] end
+    labels = %{"many" => Enum.flat_map(1..1500, both), "few" => both.(1)}
 
     olds = %{"many" => knows_nothing(), "few" => knows_nothing()}
     turn = PlayFit.keep(games(3, ["many", "few"], 5), labels)
@@ -128,7 +127,10 @@ defmodule Doppelgang.PlayFitTest do
         MLP.predict(got.nets[id].student.target, x)
       end
 
-      assert says.(true) > says.(false) + 0.3
+      # The good one is worth 0.05 more than the average: what it says is four times that.
+      assert_in_delta says.(true) - says.(false), 8 * 0.05, 0.1
+      assert got.nets[id].student.target.centred
+      assert got.nets[id].student.target.leads == %{}
     end
   end
 end

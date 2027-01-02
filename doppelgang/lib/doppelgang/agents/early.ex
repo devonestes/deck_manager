@@ -47,6 +47,23 @@ defmodule Doppelgang.Agents.Early do
   """
   def cost(view, option, config), do: timing(view, option, config) + spent(view, option, config)
 
+  @doc """
+  What those costs measure, as inputs of a network that weighs them itself: whether a better moment is still to come, the
+  share of a better creature to come (`better_to_come/3`), whether it is an idle use, and whether it gives up nothing.
+  """
+  def signs(view, option, config) do
+    idle? = match?({:activate, _, _}, option) and Doppelgang.Agents.Ready.idle?(view, option)
+    whole = Map.merge(config, %{early_cost: 1.0, spend_cost: 1.0, free_plays: false})
+    last? = view.active != view.player and view.stack == [] and view.step == :end
+
+    [
+      timing(view, option, whole),
+      spent(view, option, whole),
+      idle?,
+      last? and free?(view, option)
+    ]
+  end
+
   # The end of the opponent's turn: mana left now is lost when the lands untap.
   defp timing(%{active: them, player: me, stack: [], step: :end} = view, option, config)
        when them != me do

@@ -59,11 +59,14 @@ defmodule Doppelgang.Agents.FlagFixesTest do
     refute replay("20261220T095713") =~ "Helpful Hunter"
   end
 
-  # An opinion of a person, which the networks don't share (yet): on 15 guesses of the hidden cards the block is worth
-  # more to them than none. Not for a rule to decide.
-  @tag skip: "the value network prefers the gang block"
+  # What a person holds against the lookahead (on 15 guesses of the hidden cards it likes the gang block better than none):
+  # asked again by itself as soon as Foundations' networks have had lessons of blocks and lead them.
   test "with 20 life the key creature doesn't gang-block their biggest creature" do
-    refute replay("20261220T095856") =~ "Bloodthirsty Conqueror"
+    entries = Doppelgang.DeckNets.get(Champion.opts(:fdn)[:deck_nets]).entries
+    leads? = fn {_, e} -> Doppelgang.Agents.Student.leads(e.value, :block, :block) != nil end
+
+    if Enum.any?(entries, leads?),
+      do: refute(replay("20261220T095856") =~ "Bloodthirsty Conqueror")
   end
 
   test "a flash creature isn't cast in our own first main phase" do

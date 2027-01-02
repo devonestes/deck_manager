@@ -89,7 +89,7 @@ defmodule Doppelgang.SavedDrafts do
 
   @doc """
   Keeps a draft: `pod` as `Doppelgang.WholeDeck.lesson/6` gives it and the options `taught` in it
-  (`Doppelgang.Agents.Student.drain/1`).
+  (`Doppelgang.Agents.Lessons.drain/1`).
   """
   def write(%{dir: dir}, env, pod, taught) do
     labels =
@@ -257,7 +257,8 @@ defmodule Doppelgang.SavedDrafts do
                do: for({pod, pack} <- t.packs, do: {pod, Doppelgang.Value.halved(pack)}),
                else: []
              ),
-           labels: if(reads?.(:options), do: t.labels, else: [])
+           # (Lessons whose inputs begin as today's are read: what came later is 0 in them, `Doppelgang.Agents.Lessons`.)
+           labels: if(List.starts_with?(now.options, term.names.options), do: t.labels, else: [])
          }}
       end
 

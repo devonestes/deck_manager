@@ -7,14 +7,13 @@ defmodule Doppelgang.Agents.TapCostTest do
 
   @deck Enum.flat_map(1..20, fn _ -> ["Forest", "Grizzly Bears"] end)
 
-  # A value model that finds every position alike, and a network for choices that likes power; `taught?` if it has had
-  # lessons of whom to tap.
-  defp likes_power(taught?) do
+  # A value model that finds every position alike, and a network for choices that likes power; `leads?` whom to tap.
+  defp likes_power(leads?) do
     nets = Student.widen(%{})
     net = Doppelgang.Net.unpack(nets.choice)
-    reads = %{"power" => 1.0, "is_tap_cost" => if(taught?, do: 0.1, else: 0.0)}
-    row = for name <- Student.names(), do: Map.get(reads, name, 0.0)
+    row = for name <- Student.names(), do: if(name == "power", do: 1.0, else: 0.0)
     net = Doppelgang.Net.pack(%{net | w1: [row | tl(net.w1)], w2: [5.0 | tl(net.w2)]})
+    net = if leads?, do: Map.put(net, :leads, %{tap_cost: %{weight: 0.3, gap: nil}}), else: net
     %{columns: [0], mean: [0.0], sd: [1.0], weights: [0.0, 0.0], student: %{nets | choice: net}}
   end
 
@@ -46,7 +45,7 @@ defmodule Doppelgang.Agents.TapCostTest do
     # (The imagined rest of the turn is the same: the rules station again with whoever is left.)
     assert {:tap, ^big} = elem(Rules.choose(view, decision(s), config), 0)
 
-    # Before its first lesson of the kind, what it would say is no reason to leave the rules' choice.
+    # Before it has shown to know the kind, what it says is no reason to leave the rules' choice.
     new = %{config | consider_model: likes_power(false)}
     assert {:tap, ^wall} = elem(Rules.choose(view, decision(s), new), 0)
   end

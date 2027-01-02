@@ -55,7 +55,7 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Chooser, Perturb, Ready, Rules, Tally}
+  alias Doppelgang.Agents.{Chooser, Lessons, Perturb, Ready, Rules, Student, Tally}
 
   # Plays looked into, by lot if there are more.
   @plays 6
@@ -257,6 +257,11 @@ defmodule Doppelgang.Agents.Consider do
   @steps 2
   @step_plans 4
   @final_plans 4
+  # Where the network leads it likes this many times as many before any is looked into, and of those so many are.
+  @liked_times 4
+  @looked_plans 8
+  # A lesson's plans.
+  @taught_plans 8
 
   @doc """
   The attack or the blocks to make (`decision`, the first declaration of a combat), as a list of the engine's options,
@@ -265,8 +270,19 @@ defmodule Doppelgang.Agents.Consider do
   Every legal plan is looked into while there are few, and of more some drawn by lot and then those one piece away from
   the best (`Doppelgang.Agents.Chooser`); first on one guess of the hidden cards, then the best of them on the
   others. `cost` is what a plan is charged, in chance of winning.
+
+  Where the deck's network leads (`Doppelgang.Agents.Student.leads/3`) it likes the plans first, many more of them, and
+  only those near its favourite are looked into; nothing is charged, and the favourite is where the choice starts. What the
+  costs measure is among its inputs (`signs`).
   """
-  def plan(view, %{kind: kind} = decision, proposed, config, cost \\ fn _ -> 0.0 end) do
+  def plan(
+        view,
+        %{kind: kind} = decision,
+        proposed,
+        config,
+        cost \\ fn _ -> 0.0 end,
+        signs \\ fn _ -> [0, 0] end
+      ) do
     with true <- weighed?(kind, config) and config.deck != nil and config.opponent_deck != nil,
          [_ | _] <- List.delete(decision.options, :done),
          {state, _} <- one_guess(view, config),
@@ -275,23 +291,119 @@ defmodule Doppelgang.Agents.Consider do
       rng = Chooser.seed(view, config, salt)
       proposed = Chooser.arranged(state, proposed, rng)
       {first, others, margin} = judges(view, kind, config)
+      scale = judged(config, replayed?(kind, config))
 
       worth = fn judge, plan ->
-        with v when v != nil <- judge.(plan ++ [:done]),
-             do: on_scale(judged(config, replayed?(kind, config)), v) - cost.(plan)
+        with v when v != nil <- judge.(plan ++ [:done]), do: on_scale(scale, v)
       end
 
-      {looked, legal} = plans(state, view, proposed, &worth.(first, &1), rng)
-      Tally.weighed(length(looked), legal, :looked)
+      seen =
+        view
+        |> Map.put(:asked, %{kind: kind})
+        |> Map.put(:costs, fn {:plan, p} -> signs.(p) ++ [0, 0, 0, 0] end)
 
-      looked
-      |> finals(proposed, others && (&worth.(others, &1)), worlds(kind, config))
-      |> Perturb.scale(config, view, salt)
-      |> best_plan(proposed, margin)
+      lesson? = Lessons.take?(view, config, kind, salt)
+      led = Student.leads(config.consider_model, kind, kind)
+      model = config.consider_model
+
+      likes = fn plans ->
+        for {{:plan, p}, l} <-
+              Student.likings(model, kind, seen, Enum.map(plans, &{:plan, &1}), {:plan, proposed}),
+            do: {p, l}
+      end
+
+      # Where a choice starts, `[{plan, value by itself}]`, and what is added to the value of each.
+      {start, looked, legal, adds} =
+        if led do
+          {plans, legal} =
+            Chooser.liked_plans(state, view, proposed, likes, @all_plans, @liked_times, rng)
+
+          likings = Map.new(likes.(plans))
+          {best, top} = Enum.max_by(likings, &elem(&1, 1))
+          gap = if lesson?, do: nil, else: led.gap
+
+          near =
+            plans
+            |> Enum.filter(&(gap == nil or likings[&1] >= top - gap))
+            |> Enum.sort_by(&likings[&1], :desc)
+            |> Enum.take(@looked_plans)
+
+          # (With one left there is nothing to compare.)
+          looked =
+            if match?([_], near),
+              do: [{best, 0.0}],
+              else: for(p <- near, v = worth.(first, p), do: {p, v})
+
+          {best, looked, legal, &(led.weight * likings[&1])}
+        else
+          charged = &with(v when v != nil <- worth.(first, &1), do: v - cost.(&1))
+          {looked, legal} = plans(state, view, proposed, charged, rng)
+          {proposed, for({p, v} <- looked, do: {p, v + cost.(p)}), legal, &(-cost.(&1))}
+        end
+
+      Tally.weighed(length(looked), legal, if(led, do: :led, else: :looked))
+
+      values =
+        if match?([_], looked),
+          do: looked,
+          else: finals(looked, start, adds, others && (&worth.(others, &1)), worlds(kind, config))
+
+      scored = for {p, v} <- values, do: {p, v + adds.(p)}
+      margin = if led, do: 0.0, else: margin
+      chosen = best_plan(scored, start, margin)
+
+      if lesson? and chosen != nil,
+        do: teach(seen, kind, config, {looked, values}, {chosen, start, proposed}, worth)
+
+      scored = Perturb.scale(scored, config, view, salt)
+      plan = Chooser.varied(scored, config, view, salt) || best_plan(scored, start, margin)
+
+      if plan != nil do
+        # (Of the only one left nobody asked what it is worth.)
+        value =
+          if led != nil and match?([_], looked),
+            do: :unknown,
+            else: with({_, v} <- List.keyfind(values, plan, 0), do: chance_of(scale, v))
+
+        Lessons.remember(
+          tag(config, kind),
+          kind,
+          seen,
+          {:plan, plan},
+          {{:plan, proposed}, value},
+          config
+        )
+      end
+
+      plan
     else
       _ -> nil
     end
   end
+
+  # A lesson from plans: those compared at the end, and others looked into, on guesses the choice wasn't made by.
+  defp teach(view, kind, config, {looked, values}, {chosen, start, proposed}, worth) do
+    others = for {p, _} <- looked, not List.keymember?(values, p, 0), do: p
+    plans = Enum.uniq([chosen, start, proposed] ++ Enum.map(values, &elem(&1, 0)) ++ others)
+    plans = for p <- plans, List.keymember?(looked, p, 0), do: p
+    used = Map.put(config, :skip_worlds, worlds(kind, config))
+    judge = valuer(view, used, rest(kind, config), config.teach_worlds)
+
+    taught =
+      for p <- Enum.take(plans, @taught_plans), deep = worth.(judge, p), deep != nil do
+        {_, first} = List.keyfind(values, p, 0) || List.keyfind(looked, p, 0)
+        {{:plan, p}, deep, first}
+      end
+
+    Lessons.record(tag(config, kind), kind, view, taught, {:plan, chosen}, {:plan, proposed})
+  end
+
+  defp tag(%{teach_as: id}, piece) when id != nil, do: {id, piece}
+  defp tag(_config, piece), do: piece
+
+  # What `on_scale/2` made of a chance, back.
+  defp chance_of(%{compare: :chance}, v), do: v
+  defp chance_of(_config, v), do: 1 / (1 + :math.exp(-4 * (v - 0.5)))
 
   defp weighed?(:attack, config), do: config.consider and config.consider_attacks
   defp weighed?(:block, config), do: config.plan_blocks
@@ -307,16 +419,18 @@ defmodule Doppelgang.Agents.Consider do
     if replayed?(kind, config) do
       {replayer(view, config), nil, config.replay_margin}
     else
-      rest =
-        if (kind == :attack and config.attack_horizon == :combat) or
-             (kind == :block and Map.get(config, :block_horizon, :next_combat) != :next_combat),
-           do: &rest_of_combat/4,
-           else: &through_their_combat/4
-
+      rest = rest(kind, config)
       more = worlds(kind, config) - 1
       others = if more > 0, do: valuer(view, Map.put(config, :skip_worlds, 1), rest, more)
       {valuer(view, config, rest, 1), others, config.attack_margin}
     end
+  end
+
+  defp rest(kind, config) do
+    if (kind == :attack and config.attack_horizon == :combat) or
+         (kind == :block and Map.get(config, :block_horizon, :next_combat) != :next_combat),
+       do: &rest_of_combat/4,
+       else: &through_their_combat/4
   end
 
   # `{[{plan, value}], how many plans are legal}`, those that can be imagined: a number over `@all_plans` only says
@@ -362,12 +476,14 @@ defmodule Doppelgang.Agents.Consider do
   defp best_of(seen) when map_size(seen) == 0, do: nil
   defp best_of(seen), do: seen |> Map.values() |> Enum.max_by(&elem(&1, 1)) |> elem(0)
 
-  # The best plans so far, the proposed one among them, judged on the other guesses too.
-  defp finals(looked, _proposed, nil, _worlds), do: looked
+  # The best plans so far, the one the choice starts at among them, judged on the other guesses too.
+  defp finals(looked, _start, _adds, nil, _worlds), do: looked
 
-  defp finals(looked, proposed, others, worlds) do
-    {mine, rest} = Enum.split_with(looked, &(elem(&1, 0) == proposed))
-    best = rest |> Enum.sort_by(&elem(&1, 1), :desc) |> Enum.take(@final_plans - 1)
+  defp finals(looked, start, adds, others, worlds) do
+    {mine, rest} = Enum.split_with(looked, &(elem(&1, 0) == start))
+
+    best =
+      rest |> Enum.sort_by(fn {p, v} -> v + adds.(p) end, :desc) |> Enum.take(@final_plans - 1)
 
     for {plan, v} <- mine ++ best,
         w = others.(plan),

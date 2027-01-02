@@ -2,7 +2,7 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
   use ExUnit.Case, async: true
 
   alias Doppelgang.{Card, Decision, Determinize, Object}
-  alias Doppelgang.Agents.{Learn, Rules, Student}
+  alias Doppelgang.Agents.{Learn, Lessons, Rules, Student}
 
   @deck List.duplicate("Forest", 20) ++
           List.duplicate("Grizzly Bears", 10) ++ List.duplicate("Llanowar Elves", 10)
@@ -50,7 +50,7 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
     card = fn id, name -> %Object{id: id, card: Card.get(name), owner: 0, controller: 0} end
     view = Map.put(view, :shown, [card.(901, "Forest"), card.(902, "Grizzly Bears")])
 
-    likes = fn nets, id -> Student.liking(%{student: nets}, view, {:search, id}) end
+    likes = fn nets, id -> Student.liking(%{student: nets}, :choice, view, {:search, id}) end
     creatures = keen(:choice, "creature", 5.0)
     assert likes.(creatures, 902) > likes.(creatures, 901)
     lands = keen(:choice, "creature", -5.0)
@@ -64,15 +64,15 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
   end
 
   test "what a choice led to is learned from how the game ended" do
-    Student.init_table()
+    Lessons.init_table()
     view = Doppelgang.view(Doppelgang.new([@deck, @deck], seed: 3), 0) |> Map.put(:deciding, :may)
-    Student.remember({"mine", :choice}, view, :yes, :no, %{teach_as: "mine"})
-    Student.remember(:choice, view, :no, :no, %{})
-    Student.judge(fn 0 -> 1.0 end)
+    keep = fn tag, config -> Lessons.remember(tag, :may, view, :yes, {:no, nil}, config) end
+    keep.({{"mine", 1}, :choice}, %{teach_as: {"mine", 1}})
+    keep.(:choice, %{})
+    Lessons.judge(fn 0 -> 1.0 end)
 
-    assert [{{"mine", :choice}, row, 1.0}] =
-             Student.drain() |> Enum.filter(&match?({{"mine", _}, _, _}, &1))
-
-    assert Enum.at(row, Enum.find_index(Student.names(), &(&1 == "yes"))) == 1.0
+    assert [{_, row, {:end, :may, 1.0, nil}}] = Lessons.drain(1)
+    at = 4 * Enum.find_index(Student.names(), &(&1 == "yes"))
+    assert <<1.0::float-32-native>> = binary_part(row, at, 4)
   end
 end

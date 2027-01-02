@@ -113,13 +113,30 @@ defmodule Doppelgang.Agents.Chooser do
     {options, rng} = if length(options) > @asked, do: shuffled(options, rng), else: {options, rng}
     options = Enum.take(options, @asked)
 
+    options |> Enum.map(&{&1, liking.(&1)}) |> lot(n, rng)
+  end
+
+  defp lot(valued, n, rng) do
     {keyed, _} =
-      Enum.map_reduce(options, rng, fn option, rng ->
+      Enum.map_reduce(valued, rng, fn {option, value}, rng ->
         {u, rng} = :rand.uniform_s(rng)
-        {{liking.(option) / @warmth - :math.log(-:math.log(max(u, 1.0e-12))), option}, rng}
+        {{value / @warmth - :math.log(-:math.log(max(u, 1.0e-12))), option}, rng}
       end)
 
     keyed |> Enum.sort_by(&elem(&1, 0), :desc) |> Enum.take(n) |> Enum.map(&elem(&1, 1))
+  end
+
+  @doc """
+  In practice: one of `scored` (`[{option, value}]`) drawn by lot in `vary:` of all decisions, the better ones with the
+  better chance, so that there are games in which something else was done than what seemed best. Nil in the others.
+  """
+  def varied(scored, config, view, salt) do
+    share = Map.get(config, :vary, 0.0)
+
+    if share > 0 and match?([_, _ | _], scored) do
+      {roll, rng} = view |> seed(config, {:vary, salt} |> :erlang.phash2()) |> :rand.uniform_s()
+      if roll < share, do: scored |> lot(1, rng) |> hd()
+    end
   end
 
   ## Plans
@@ -164,6 +181,35 @@ defmodule Doppelgang.Agents.Chooser do
     |> Enum.group_by(&elem(&1, 1), alike)
     |> Enum.map(fn {_, pieces} -> Enum.sort(pieces) end)
     |> Enum.sort()
+  end
+
+  @doc """
+  The plans for a network to choose among before any is looked into, `{plans, how many are legal}`: all up to `most`; of more
+  `times` as many by lot, and then those one piece away from what it likes best (`likes`, a function that gives `[{plan, liking}]`).
+  """
+  def liked_plans(state, view, proposed, likes, most, times, rng) do
+    alike = alike(view)
+    key = &key(&1, alike)
+
+    case every(state, most, alike) do
+      :many ->
+        pieces = pieces(state)
+        longest = pieces |> Enum.uniq_by(&elem(&1, 1)) |> length()
+        {drawn, rng} = some(state, most * (times - 2), longest, rng)
+        start = Enum.uniq_by([proposed, [], arranged(state, pieces, rng) | drawn], key)
+
+        {plans, _} =
+          Enum.reduce(1..4, {start, rng}, fn _, {plans, rng} ->
+            {best, _} = plans |> likes.() |> Enum.max_by(&elem(&1, 1))
+            {near, rng} = near(state, best, pieces, div(most, 2), rng)
+            {Enum.uniq_by(plans ++ near, key), rng}
+          end)
+
+        {plans, max(length(plans), most + 1)}
+
+      plans ->
+        {Enum.uniq_by([proposed | plans], key), length(plans)}
+    end
   end
 
   # The pieces on offer, none once the plan is made.

@@ -9,10 +9,18 @@ defmodule Doppelgang.Agents.Learn do
   (`Doppelgang.Agents.Chooser`).
 
   Each option looked into is imagined from the current position, as `Doppelgang.Agents.Consider` does (played on by the
-  rules, judged by the value network), `student_weight:` times how much better the deck's option network likes it
-  than the others is added (`Doppelgang.Agents.Student`; not while it has had no lesson of this kind of choice), and it replaces the prior when the sum beats the prior's by
-  `learn_margin:` (default 0.02, in chance of winning; casting and passing use `consider_margin:`). What can't be
-  imagined is left to the network alone. `Doppelgang.Agents.Perturb` explores the close calls, and training changes them.
+  rules, judged by the value network), and how much better the deck's option network likes it than the others is added
+  (`Doppelgang.Agents.Student`). Who has the seat depends on what the network has shown to know (`Student.leads/3`):
+
+    * it doesn't lead this kind of choice: the prior is replaced when another option beats it by
+      `learn_margin:` (default 0.02, in chance of winning; casting and passing use `consider_margin:`), the liking counts
+      `student_weight:` times, and what was made by hand (casting early, spending an answer) costs something;
+    * it leads: its favourite among all legal options is where the choice starts, the best sum is taken without margin or
+      costs (the network has what they measure among its inputs), and options it likes much less are seldom looked
+      into.
+
+  What can't be imagined is left to the network alone. In practice `Doppelgang.Agents.Perturb` explores the close
+  calls, `vary:` of all decisions are drawn by lot, and some become lessons (`Doppelgang.Agents.Lessons`).
 
   `priority/4` has the plays and passing, `other/4` every other choice but attacks and blocks (weighed as whole plans,
   `Consider.plan/5`) and the opening hand (`Doppelgang.HandModel`). With `play_horizon: :their_turn` (default
@@ -20,7 +28,7 @@ defmodule Doppelgang.Agents.Learn do
   (`Consider.score/5`), and so are the other choices (`choice_horizon:`, by default the same). Needs both decklists.
   """
 
-  alias Doppelgang.Agents.{Chooser, Consider, Perturb, Ready, Student, Tally}
+  alias Doppelgang.Agents.{Chooser, Consider, Early, Lessons, Perturb, Ready, Student, Tally}
 
   @doc "Whether `piece` (`:priority`, `:target`, `:discard`, `:block`) is scored: `learn:` is true or a list of pieces."
   def on?(%{learn: true}, _piece), do: true
@@ -37,23 +45,25 @@ defmodule Doppelgang.Agents.Learn do
   each of the attacks it could be for.
   """
   def priority(view, options, choice, config) do
-    prior = if Doppelgang.Agents.Early.waits?(view, choice, config), do: :pass, else: choice
+    prior = if Early.waits?(view, choice, config), do: :pass, else: choice
 
     with true <- on?(config, :priority),
          true <- config.deck != nil and config.opponent_deck != nil,
          main? = Consider.window?(view, config.consider_steps),
          [_ | _] = plays <- Consider.plays(view, options) do
-      view = Map.put(view, :asked, %{kind: :priority})
+      view = view |> Map.put(:asked, %{kind: :priority}) |> signed(config, :priority)
       plays = view |> Chooser.distinct([prior | plays]) |> List.delete(:pass)
+      lesson? = Lessons.take?(view, config, :priority, 3)
+      led = led(view, [:pass | plays], prior, config, :priority, lesson?)
+      start = if led, do: led.best, else: prior
 
       # (In other moments passing is in the draw: the better the networks like it, the seldomer a play is looked into.)
       candidates =
-        if main? or Ready.window(view, options) != [],
-          do: [:pass | drawn(view, plays, prior, Map.get(config, :looks, 6), config, :priority)],
-          else:
-            drawn(view, [:pass | plays], nil, Map.get(config, :looks_aside, 1), config, :priority)
+        if main? or lesson? or Ready.window(view, options) != [],
+          do: [:pass | drawn(view, plays, start, config.looks, config, :priority, led)],
+          else: drawn(view, [:pass | plays], nil, config.looks_aside, config, :priority, led)
 
-      candidates = Enum.uniq([prior | candidates])
+      candidates = Enum.uniq([start | candidates])
       cost = fn c -> -Ready.cost(view, c, config) end
 
       {horizon, lines, margin} =
@@ -66,10 +76,48 @@ defmodule Doppelgang.Agents.Learn do
           do: with_rest(view, candidates, main?, config, lines),
           else: lines
 
-      Tally.weighed(length(candidates), length(plays) + 1, :looked)
-      pick(view, candidates, prior, margin, config, 3, horizon, :priority, cost, lines)
+      Tally.weighed(length(candidates), length(plays) + 1, if(led, do: :led, else: :looked))
+
+      pick(view, candidates, config, %{
+        kind: :priority,
+        piece: :priority,
+        start: start,
+        prior: prior,
+        led: led,
+        lesson?: lesson?,
+        margin: margin,
+        bonus: cost,
+        salt: 3,
+        horizon: horizon,
+        lines: lines,
+        imagine?: true
+      })
     else
       _ -> prior
+    end
+  end
+
+  # What a play would cost by hand, among the inputs of a network that reads it, or is to learn it.
+  defp signed(view, config, piece) do
+    net = is_map(config.consider_model) && get_in(config.consider_model, [:student, piece])
+
+    if (is_map(net) and net[:centred] == true) or Map.get(config, :teach_rate, 0.0) > 0,
+      do: Map.put(view, :costs, &([0, 0] ++ Early.signs(view, &1, config))),
+      else: view
+  end
+
+  # Where the network leads: what it likes of all options, and its favourite. A lesson leaves nothing out.
+  defp led(view, options, prior, config, piece, lesson?) do
+    with %{} = how <- Student.leads(config.consider_model, piece, view.asked.kind) do
+      likings = Student.likings(config.consider_model, piece, view, options, prior)
+      {best, top} = Enum.max_by(likings, &elem(&1, 1))
+
+      Map.merge(how, %{
+        likings: Map.new(likings),
+        best: best,
+        top: top,
+        gap: if(lesson?, do: nil, else: how.gap)
+      })
     end
   end
 
@@ -84,7 +132,7 @@ defmodule Doppelgang.Agents.Learn do
         plays = Chooser.distinct(then, Consider.plays(then, options))
 
         {play,
-         drawn(then, plays, play, Map.get(config, :follows, 3), config, :priority) ++ [:pass]}
+         drawn(then, plays, play, Map.get(config, :follows, 3), config, :priority, nil) ++ [:pass]}
       end
 
     later = if main?, do: [], else: for(c <- candidates, c != :pass, do: [:pass, {:then_play, c}])
@@ -107,15 +155,25 @@ defmodule Doppelgang.Agents.Learn do
     {if(mine?, do: :their_combat, else: :combat), lines, config.attack_margin}
   end
 
-  # The option itself first, and of the others as many as are looked into.
-  defp drawn(view, options, prior, n, config, piece) do
-    liking = fn option ->
-      Student.predict(config.consider_model, piece, view, option, false) || 0.5
-    end
+  # How often an option the network thinks hopeless is looked into all the same.
+  @still 0.03
 
+  # Of the options but `start` as many as are looked into: by lot, and where the network leads none it likes
+  # much less than its favourite, but now and then.
+  defp drawn(view, options, start, n, config, piece, nil) do
+    liking = &Student.liking(config.consider_model, piece, view, &1)
+
+    options |> List.delete(start) |> Chooser.drawn(n, liking, Chooser.seed(view, config, 29))
+  end
+
+  defp drawn(view, options, start, n, config, _piece, led) do
     options
-    |> List.delete(prior)
-    |> Chooser.drawn(n, liking, Chooser.seed(view, config, 29))
+    |> List.delete(start)
+    |> Enum.filter(fn o ->
+      led.gap == nil or led.likings[o] >= led.top - led.gap or
+        :erlang.phash2({view.turn, view.next_id, view.player, o}, 1000) < 1000 * @still
+    end)
+    |> Chooser.drawn(n, &led.likings[&1], Chooser.seed(view, config, 29))
   end
 
   # Choices made elsewhere: what to do with priority (`priority/4`), attacks and blocks (`Consider.plan/5`) and the opening
@@ -140,39 +198,38 @@ defmodule Doppelgang.Agents.Learn do
          [_, _ | _] <- options do
       view = Map.put(view, :asked, Map.put(asked(context), :kind, kind))
       view = if piece == :choice, do: Map.put(view, :deciding, kind), else: view
-      horizon = Map.get(config, :choice_horizon) || Map.get(config, :play_horizon, :step)
-      n = Map.get(config, :choices_looked, 6)
-      candidates = [choice | drawn(view, options, choice, n, config, piece)]
-      bonus = trade_up(view, piece, config)
-      Tally.weighed(length(candidates), length(options), :looked)
+      lesson? = Lessons.take?(view, config, kind, salt(piece))
+      led = led(view, options, choice, config, piece, lesson?)
+      start = if led, do: led.best, else: choice
 
-      # Paying is asked a mana at a time, and looking ahead told the sources apart no better than the rules do, at twice
-      # the time a game takes: there the networks alone weigh the options, and of the many payments of a game only some
-      # (`explore_paying:`) are varied and remembered, as lessons.
-      paying? = kind == :pay
-      varied? = not paying? or explored?(view, config)
-      lines = if paying?, do: fn _ -> [] end, else: &[[&1]]
-      config = if varied?, do: config, else: %{config | perturb: 0.0}
-      margin = config.learn_margin
+      candidates = [
+        start | drawn(view, options, start, config.choices_looked, config, piece, led)
+      ]
 
-      best =
-        pick(view, candidates, choice, margin, config, salt(piece), horizon, piece, bonus, lines)
+      Tally.weighed(length(candidates), length(options), if(led, do: :led, else: :looked))
 
-      if piece == :choice and varied?,
-        do: Student.remember(tag(config, :choice), view, best, choice, config)
-
-      best
+      pick(view, candidates, config, %{
+        kind: kind,
+        piece: piece,
+        start: start,
+        prior: choice,
+        led: led,
+        lesson?: lesson?,
+        margin: config.learn_margin,
+        bonus: trade_up(view, piece, config),
+        salt: salt(piece),
+        horizon: Map.get(config, :choice_horizon) || Map.get(config, :play_horizon, :step),
+        lines: &[[&1]],
+        # Paying is asked a mana at a time, and looking ahead told the sources apart no better than the rules do, at
+        # twice the time a game takes: there the networks alone weigh the options, and only lessons are looked into.
+        imagine?: kind != :pay
+      })
     else
       _ -> choice
     end
   end
 
   def other(_view, _decision, choice, _config), do: choice
-
-  defp explored?(view, config) do
-    key = {view.turn, view.next_id, view.player, view.mana}
-    :erlang.phash2(key, 1000) < 1000 * Map.get(config, :explore_paying, 0.1)
-  end
 
   defp asked(%{} = context), do: context
   defp asked(_context), do: %{}
@@ -182,61 +239,89 @@ defmodule Doppelgang.Agents.Learn do
   defp salt(:discard), do: 5
   defp salt(:choice), do: 6
 
-  defp pick(_view, [only], _, _, _, _, _, _, _, _), do: only
+  defp pick(_view, [only], _config, _how), do: only
 
-  defp pick(
-         view,
-         candidates,
-         prior,
-         margin,
-         config,
-         salt,
-         horizon,
-         piece,
-         bonus,
-         lines
-       ) do
-    lists = Enum.flat_map(candidates, lines)
+  defp pick(view, candidates, config, how) do
+    lists = Enum.flat_map(candidates, how.lines)
+    refine = {[how.start], if(how.led, do: 0.0, else: how.margin)}
 
-    scored =
-      for {c, v} <-
-            best_lines(Consider.score(view, config, lists, horizon, refine: {[prior], margin})),
-          do: {c, Consider.on_scale(config, v) + bonus.(c)}
+    chances =
+      if how.imagine?,
+        do: view |> Consider.score(config, lists, how.horizon, refine: refine) |> best_lines(),
+        else: []
 
     # What can't be imagined (a choice the guess has no place for) is left to the network alone.
-    scored =
-      if List.keymember?(scored, prior, 0) do
-        scored
-      else
-        who =
-          if Student.taught?(config.consider_model, piece, asked_kind(view)),
-            do: :liked,
-            else: :start
+    imagined? = List.keymember?(chances, how.start, 0)
+    seen = if imagined?, do: chances, else: for(c <- candidates, do: {c, 0.5})
 
-        Tally.weighed(length(candidates), length(candidates), who)
-        for c <- candidates, do: {c, 0.5 + bonus.(c)}
+    if not imagined? do
+      counts? = Student.counts?(config.consider_model, how.piece, how.kind)
+      who = if how.led, do: :led, else: if(counts?, do: :liked, else: :start)
+      Tally.weighed(length(candidates), length(candidates), who)
+    end
+
+    scored = liked(seen, view, config, how)
+    chosen = best(scored, how)
+
+    if how.lesson?,
+      do: teach(view, lists, chosen, if(imagined?, do: chances, else: []), config, how)
+
+    scored = if imagined?, do: Perturb.scale(scored, config, view, how.salt), else: scored
+    choice = Chooser.varied(scored, config, view, how.salt) || best(scored, how)
+
+    value =
+      cond do
+        imagined? -> with {_, v} <- List.keyfind(seen, choice, 0), do: v
+        how.imagine? -> nil
+        true -> :unknown
       end
 
-    # The teacher: the same options searched on more guesses of the hidden cards, for a share
-    # of the decisions; its values are what the student learns.
-    if Student.teach?(view, config, salt) do
-      deep = %{config | consider_worlds: Map.get(config, :teach_worlds, 6), teach_rate: 0.0}
+    Lessons.remember(tag(config, how.piece), how.kind, view, choice, {how.prior, value}, config)
+    choice
+  end
 
-      taught = view |> Consider.score(deep, lists, horizon) |> best_lines()
+  # The chances on the scale they are compared on, with what the networks like, and what was made by hand where they
+  # don't lead.
+  defp liked(seen, view, config, %{led: nil} = how) do
+    scored = for {c, v} <- seen, do: {c, Consider.on_scale(config, v) + how.bonus.(c)}
+    student_adjusted(scored, view, how.prior, config, how.piece)
+  end
 
-      if length(taught) > 1, do: Student.record(tag(config, piece), view, taught, prior)
-    end
+  defp liked(seen, _view, config, %{led: led}) do
+    for {c, v} <- seen, do: {c, Consider.on_scale(config, v) + led.weight * led.likings[c]}
+  end
 
-    scored = student_adjusted(scored, view, prior, config, piece)
-    scored = Perturb.scale(scored, config, view, salt)
+  defp best(scored, how) do
+    margin = if how.led, do: 0.0, else: how.margin
 
-    with {_, pv} <- List.keyfind(scored, prior, 0),
+    with {_, sv} <- List.keyfind(scored, how.start, 0),
          {best, v} <- Enum.max_by(scored, &elem(&1, 1)),
-         true <- best != prior and v > pv + margin do
+         true <- best != how.start and v > sv + margin do
       best
     else
-      _ -> prior
+      _ -> how.start
     end
+  end
+
+  # A lesson: the same options on guesses of the hidden cards the choice wasn't made by.
+  defp teach(view, lists, chosen, chances, config, how) do
+    used = max(Map.get(config, :refine_worlds, 2), config.attack_worlds)
+
+    deep =
+      Map.merge(config, %{
+        consider_worlds: config.teach_worlds,
+        attack_worlds: config.teach_worlds,
+        skip_worlds: used,
+        teach_rate: 0.0
+      })
+
+    first = Map.new(chances)
+
+    looked =
+      for {c, v} <- view |> Consider.score(deep, lists, how.horizon) |> best_lines(),
+          do: {c, Consider.on_scale(config, v), first[c] && Consider.on_scale(config, first[c])}
+
+    Lessons.record(tag(config, how.piece), how.kind, view, looked, chosen, how.prior)
   end
 
   # Each candidate (the first choice of a course) with the value of its best course that could be imagined.
@@ -260,12 +345,10 @@ defmodule Doppelgang.Agents.Learn do
     model = config.consider_model
 
     with true <- weight > 0 and is_map(model) and scored != [],
-         true <- Student.taught?(model, piece, asked_kind(view)),
-         preds = for({c, _} <- scored, do: Student.predict(model, piece, view, c, c == prior)),
-         true <- Enum.all?(preds, &is_number/1) do
-      mean = Enum.sum(preds) / length(preds)
-
-      for({{c, v}, p} <- Enum.zip(scored, preds), do: {c, v + weight * (p - mean)})
+         true <- Student.counts?(model, piece, asked_kind(view)),
+         [_ | _] = likings <-
+           Student.likings(model, piece, view, Enum.map(scored, &elem(&1, 0)), prior) do
+      for {{c, v}, {_, l}} <- Enum.zip(scored, likings), do: {c, v + weight * l}
     else
       _ -> scored
     end
