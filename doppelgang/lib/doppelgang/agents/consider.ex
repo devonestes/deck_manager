@@ -18,10 +18,9 @@ defmodule Doppelgang.Agents.Consider do
   in chance of winning). `consider_model:` is the value model to judge with
   (a model, or the path of a saved one; default the project's saved model).
 
-  Attacks the same way (`consider_attacks:`, on by default): at the first
-  declaration of a combat it weighs the rules' attack against attacking with
-  everything, with nothing, and with one creature fewer or one more, and
-  attacks with the best if it beats the rules' attack by `attack_margin:` (default
+  Attacks the same way (`consider_attacks:`, on by default), and blocks with `learn:`: at the first
+  declaration of a combat it weighs every legal attack while there are few, and searches among more (`plan/5`),
+  what each creature attacks (506.3) included; the best is made if it beats the rules' own by `attack_margin:` (default
   `consider_margin:`). Each is
   played out through the opponent's next combat (`attack_horizon:
   :their_combat`, the default), so an attack that leaves it open to the swing
@@ -30,8 +29,12 @@ defmodule Doppelgang.Agents.Consider do
   cards decides too much, so attacks are judged on `attack_worlds:` guesses
   (default 3).
 
+  Blocks are played on through the blocker's own next combat (`block_horizon: :next_combat`, the default: what a creature
+  kept out of a fight does then counts, and what dies in it is missing there) or to the end of this one (`:combat`),
+  on `block_worlds:` guesses (default 3).
+
   Replays (`replay_attacks:`, `replay_blocks:`, `replay_plays:`, off by
-  default): attacks, blocks (`block/4`), and plays in the windows above
+  default): attacks, blocks, and plays in the windows above
   (instant-speed ones included) against passing, judged instead by playing each choice out to the end of
   the game `replays:` times (default 10), each on its own guess of the hidden
   cards and the same guesses for every choice, both sides played by the
@@ -52,9 +55,12 @@ defmodule Doppelgang.Agents.Consider do
   """
 
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
-  alias Doppelgang.Agents.{Fight, Perturb, Ready, Rules, Tactics}
+  alias Doppelgang.Agents.{Chooser, Lessons, Perturb, Ready, Rules, Student, Tally}
 
-  @max_plays 4
+  # How much is imagined in few games (`work/0`): about five times the usual.
+  @much 6_000_000
+  # Plays looked into, by lot if there are more.
+  @plays 6
 
   @doc "The play to make instead of passing, or nil."
   def play(view, options, config) do
@@ -71,8 +77,12 @@ defmodule Doppelgang.Agents.Consider do
 
     with true <- config.consider and config.deck != nil and config.opponent_deck != nil,
          true <- window?(view, config.consider_steps),
-         [_ | _] = plays <- plays(view, options, config) do
-      best(view, plays, config)
+         [_ | _] = plays <- Chooser.distinct(view, plays(view, options)) do
+      best(
+        view,
+        Chooser.drawn(plays, @plays, fn _ -> 0.5 end, Chooser.seed(view, config, 3)),
+        config
+      )
     else
       _ -> nil
     end
@@ -215,25 +225,12 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  # Plays worth imagining: one per card or ability, no land plays and no mana abilities, and nothing held for the
-  # beginning of combat (`Ready.later?/2`).
-  @doc false
-  def plays(view, options, config \\ nil) do
-    options
-    |> Enum.filter(&(config == nil or Tactics.imaginable?(view, &1, config)))
-    |> Enum.reject(&Ready.later?(view, &1))
-    |> Enum.filter(fn
-      {:cast, _} -> true
-      {:cast_with, _, _} -> true
-      {:flashback, _} -> true
+  @doc "The plays among `options`: everything but passing and mana abilities, which are for paying."
+  def plays(view, options) do
+    Enum.filter(options, fn
       {:activate, id, i} -> not mana_ability?(view, id, i)
-      {:activate_in_hand, _, _} -> true
-      {:activate_in_graveyard, _, _} -> true
-      {:take_companion, _} -> true
-      _ -> false
+      option -> is_tuple(option)
     end)
-    |> Enum.uniq_by(&label(view, &1))
-    |> Enum.take(@max_plays)
   end
 
   defp mana_ability?(view, id, i) do
@@ -255,109 +252,261 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  @max_attacks 6
+  # All plans are looked into up to this many; of more this many are drawn to start with, and this many steps made from
+  # the best of them, of this many plans each. Then as many go on to the other guesses of the hidden cards.
+  @all_plans 16
+  @drawn_plans 6
+  @steps 2
+  @step_plans 4
+  @final_plans 4
+  # Where the network leads it likes this many times as many before any is looked into, and of those so many are.
+  @liked_times 4
+  @looked_plans 8
+  # A lesson's plans.
+  @taught_plans 8
 
   @doc """
-  A better attack than `plan` (the attackers' ids), or nil: at the first
-  declaration of a combat (`decision`), when `consider_attacks:` is on.
-  """
-  def attack(view, decision, plan, config, cost \\ fn _ -> 0.0 end) do
-    with true <- config.consider and config.consider_attacks,
-         true <- config.deck != nil and config.opponent_deck != nil,
-         [_ | _] = able <- for({:attack, id} <- decision.options, do: id),
-         [_, _ | _] = attacks <- attacks(plan, able) do
-      {value, margin} =
-        if config.replay_attacks do
-          {replayer(view, config), config.replay_margin}
-        else
-          rest =
-            if config.attack_horizon == :combat,
-              do: &rest_of_combat/3,
-              else: &through_their_combat(&1, &2, &3)
+  The attack or the blocks to make (`decision`, the first declaration of a combat), as a list of the engine's options,
+  or nil when nothing can be imagined: `proposed`, the rules' plan, or one that beats it by `attack_margin:`.
 
-          {valuer(view, config, rest, config.attack_worlds), config.attack_margin}
+  Every legal plan is looked into while there are few, and of more some drawn by lot and then those one piece away from
+  the best (`Doppelgang.Agents.Chooser`); first on one guess of the hidden cards, then the best of them on the
+  others. `cost` is what a plan is charged, in chance of winning.
+
+  Where the deck's network leads (`Doppelgang.Agents.Student.leads/3`) it likes the plans first, many more of them, and
+  only those near its favourite are looked into; nothing is charged, and the favourite is where the choice starts. What the
+  costs measure is among its inputs (`signs`).
+  """
+  def plan(
+        view,
+        %{kind: kind} = decision,
+        proposed,
+        config,
+        cost \\ fn _ -> 0.0 end,
+        signs \\ fn _ -> [0, 0] end
+      ) do
+    with true <- weighed?(kind, config) and config.deck != nil and config.opponent_deck != nil,
+         [_ | _] <- List.delete(decision.options, :done),
+         {state, _} <- one_guess(view, config),
+         %{kind: ^kind} <- Doppelgang.decision(state) do
+      salt = if kind == :attack, do: 1, else: 2
+      rng = Chooser.seed(view, config, salt)
+      proposed = Chooser.arranged(state, proposed, rng)
+      few = looks(view, @looked_plans)
+      {first, others, margin} = judges(view, kind, config)
+      others = if few > 1, do: others
+      scale = judged(config, replayed?(kind, config))
+
+      worth = fn judge, plan ->
+        with v when v != nil <- judge.(plan ++ [:done]), do: on_scale(scale, v)
+      end
+
+      seen =
+        view
+        |> Map.put(:asked, %{kind: kind})
+        |> Map.put(:costs, fn {:plan, p} -> signs.(p) ++ [0, 0, 0, 0] end)
+
+      lesson? = Lessons.take?(view, config, kind, salt)
+      led = Student.leads(config.consider_model, kind, kind)
+      model = config.consider_model
+
+      likes = fn plans ->
+        for {{:plan, p}, l} <-
+              Student.likings(model, kind, seen, Enum.map(plans, &{:plan, &1}), {:plan, proposed}),
+            do: {p, l}
+      end
+
+      # Where a choice starts, `[{plan, value by itself}]`, and what is added to the value of each.
+      {start, looked, legal, adds} =
+        if led do
+          {plans, legal} =
+            Chooser.liked_plans(state, view, proposed, likes, @all_plans, @liked_times, rng)
+
+          likings = Map.new(likes.(plans))
+          {best, top} = Enum.max_by(likings, &elem(&1, 1))
+          gap = if lesson?, do: nil, else: led.gap
+
+          near =
+            plans
+            |> Enum.filter(&(gap == nil or likings[&1] >= top - gap))
+            |> Enum.sort_by(&likings[&1], :desc)
+            |> Enum.take(few)
+
+          # (With one left there is nothing to compare.)
+          looked =
+            if match?([_], near),
+              do: [{best, 0.0}],
+              else: for(p <- near, v = worth.(first, p), do: {p, v})
+
+          {best, looked, legal, &(led.weight * likings[&1])}
+        else
+          charged = &with(v when v != nil <- worth.(first, &1), do: v - cost.(&1))
+          {looked, legal} = plans(state, view, proposed, charged, few, rng)
+          {proposed, for({p, v} <- looked, do: {p, v + cost.(p)}), legal, &(-cost.(&1))}
         end
 
-      pick(
-        attacks,
-        plan,
-        margin,
-        &value.(Enum.map(&1, fn id -> {:attack, id} end) ++ [:done]),
-        {judged(config, config.replay_attacks), view, 1},
-        cost
-      )
+      Tally.weighed(length(looked), legal, if(led, do: :led, else: :looked))
+
+      values =
+        if match?([_], looked),
+          do: looked,
+          else: finals(looked, start, adds, others && (&worth.(others, &1)), worlds(kind, config))
+
+      scored = for {p, v} <- values, do: {p, v + adds.(p)}
+      margin = if led, do: 0.0, else: margin
+      chosen = best_plan(scored, start, margin)
+
+      if lesson? and chosen != nil,
+        do: teach(seen, kind, config, {looked, values}, {chosen, start, proposed}, worth)
+
+      scored = Perturb.scale(scored, config, view, salt)
+      plan = Chooser.varied(scored, config, view, salt) || best_plan(scored, start, margin)
+
+      if plan != nil do
+        # (Of the only one left nobody asked what it is worth.)
+        value =
+          if led != nil and match?([_], looked),
+            do: :unknown,
+            else: with({_, v} <- List.keyfind(values, plan, 0), do: chance_of(scale, v))
+
+        Lessons.remember(
+          tag(config, kind),
+          kind,
+          seen,
+          {:plan, plan},
+          {{:plan, proposed}, value},
+          config
+        )
+      end
+
+      plan
     else
       _ -> nil
     end
   end
 
-  @doc """
-  What the attackers of an attack should attack instead of the rules' `aimed` (an attacker's id for the player,
-  `{id, planeswalker}` for a planeswalker, 506.3), or nil: `aims` are the same attackers aimed otherwise, each
-  played out through the opponent's next combat as attacks are (`consider_aims:`, on by default).
-  """
-  def aim(view, decision, aimed, aims, config) do
-    action = fn
-      {id, walker} -> {:attack, id, walker}
-      id -> {:attack, id}
-    end
+  # A lesson from plans: those compared at the end, and others looked into, on guesses the choice wasn't made by.
+  defp teach(view, kind, config, {looked, values}, {chosen, start, proposed}, worth) do
+    others = for {p, _} <- looked, not List.keymember?(values, p, 0), do: p
+    plans = Enum.uniq([chosen, start, proposed] ++ Enum.map(values, &elem(&1, 0)) ++ others)
+    plans = for p <- plans, List.keymember?(looked, p, 0), do: p
+    used = Map.put(config, :skip_worlds, worlds(kind, config))
+    judge = valuer(view, used, rest(kind, config), config.teach_worlds)
 
-    legal? = fn aim -> Enum.all?(aim, &(action.(&1) in decision.options)) end
+    taught =
+      for p <- Enum.take(plans, @taught_plans), deep = worth.(judge, p), deep != nil do
+        {_, first} = List.keyfind(values, p, 0) || List.keyfind(looked, p, 0)
+        {{:plan, p}, deep, first}
+      end
 
-    with true <- config.consider and Map.get(config, :consider_aims, true),
-         true <- config.deck != nil and config.opponent_deck != nil,
-         [_, _ | _] = aims <- Enum.uniq_by([aimed | Enum.filter(aims, legal?)], &Enum.sort/1) do
-      value = valuer(view, config, &through_their_combat(&1, &2, &3), config.attack_worlds)
+    Lessons.record(tag(config, kind), kind, view, taught, {:plan, chosen}, {:plan, proposed})
+  end
 
-      pick(
-        Enum.take(aims, @max_attacks),
-        aimed,
-        config.attack_margin,
-        &value.(Enum.map(&1, action) ++ [:done]),
-        {config, view, 8}
-      )
+  defp tag(%{teach_as: id}, piece) when id != nil, do: {id, piece}
+  defp tag(_config, piece), do: piece
+
+  # What `on_scale/2` made of a chance, back.
+  defp chance_of(%{compare: :chance}, v), do: v
+  defp chance_of(_config, v), do: 1 / (1 + :math.exp(-4 * (v - 0.5)))
+
+  defp weighed?(:attack, config), do: config.consider and config.consider_attacks
+  defp weighed?(:block, config), do: config.plan_blocks
+
+  defp replayed?(:attack, config), do: config.replay_attacks
+  defp replayed?(:block, config), do: config.replay_blocks
+
+  defp worlds(:attack, config), do: config.attack_worlds
+  defp worlds(:block, config), do: Map.get(config, :block_worlds) || config.consider_worlds
+
+  # How a plan is judged on the first guess of the hidden cards, and on the others (nil if there are none).
+  defp judges(view, kind, config) do
+    if replayed?(kind, config) do
+      {replayer(view, config), nil, config.replay_margin}
     else
-      _ -> nil
+      rest = rest(kind, config)
+      more = worlds(kind, config) - 1
+      others = if more > 0, do: valuer(view, Map.put(config, :skip_worlds, 1), rest, more)
+      {valuer(view, config, rest, 1), others, config.attack_margin}
     end
   end
 
-  @doc """
-  The blocks to make instead of the rules' `plan` (`[{blocker, attacker}]`), by replays
-  (`replay_blocks:`), or nil.
-  """
-  def block(view, decision, plan, config) do
-    with true <- config.deck != nil and config.opponent_deck != nil,
-         [_ | _] = able <- for({:block, b, a} <- decision.options, do: {b, a}),
-         [_, _ | _] = blocks <- blocks(view, plan, able, config) do
-      {value, margin} =
-        if config.replay_blocks,
-          do: {replayer(view, config), config.replay_margin},
-          else:
-            {valuer(view, config, block_rest(config), block_worlds(config)), config.attack_margin}
+  defp rest(kind, config) do
+    if (kind == :attack and config.attack_horizon == :combat) or
+         (kind == :block and Map.get(config, :block_horizon, :next_combat) != :next_combat),
+       do: &rest_of_combat/4,
+       else: &through_their_combat/4
+  end
 
-      pick(
-        blocks,
-        plan,
-        margin,
-        &value.(Enum.map(&1, fn {b, a} -> {:block, b, a} end) ++ [:done]),
-        {judged(config, config.replay_blocks), view, 2}
-      )
-    else
-      _ -> nil
+  # `{[{plan, value}], how many plans are legal}`, those that can be imagined: a number over `@all_plans` only says
+  # that there are more.
+  defp plans(state, view, proposed, worth, few, rng) do
+    alike = Chooser.alike(view)
+    key = &Chooser.key(&1, alike)
+
+    look = fn plans, seen ->
+      for p <- plans, v = worth.(p), v != nil, reduce: seen do
+        seen -> Map.put_new(seen, key.(p), {p, v})
+      end
+    end
+
+    case Chooser.every(state, @all_plans, alike) do
+      :many ->
+        pieces = Chooser.pieces(state)
+        longest = pieces |> Enum.uniq_by(&elem(&1, 1)) |> length()
+        {drawn, rng} = Chooser.some(state, min(few, @drawn_plans), longest, rng)
+        start = [proposed, [], Chooser.arranged(state, pieces, rng) | drawn]
+        seen = look.(Enum.uniq_by(start, key), %{})
+
+        {seen, _} =
+          Enum.reduce(1..if(few < @looked_plans, do: 0, else: @steps)//1, {seen, rng}, fn _,
+                                                                                          {seen,
+                                                                                           rng} ->
+            case best_of(seen) do
+              nil ->
+                {seen, rng}
+
+              best ->
+                {near, rng} = Chooser.near(state, best, pieces, @step_plans, rng)
+                new = near |> Enum.uniq_by(key) |> Enum.reject(&Map.has_key?(seen, key.(&1)))
+                {look.(new, seen), rng}
+            end
+          end)
+
+        {Map.values(seen), max(map_size(seen), @all_plans + 1)}
+
+      plans ->
+        some =
+          if few < @looked_plans, do: Chooser.drawn(plans, few, fn _ -> 0.5 end, rng), else: plans
+
+        {Map.values(look.([proposed | some], %{})), length(plans)}
     end
   end
 
-  # How far blocks are played out (`block_horizon:`): on through the blocker's own next turn's combat
-  # (`:next_combat`, the default), as attacks are judged through the opponent's, or only to the end of the combat
-  # (`:combat`): what a creature kept out of a fight then does counts, and what dies in it is missing there. And on
-  # how many guesses of the hidden cards (`block_worlds:`, default 3): a trick is in one hand and not in another.
-  defp block_rest(config) do
-    if Map.get(config, :block_horizon, :next_combat) == :next_combat,
-      do: &through_their_combat(&1, &2, &3),
-      else: &rest_of_combat/3
+  defp best_of(seen) when map_size(seen) == 0, do: nil
+  defp best_of(seen), do: seen |> Map.values() |> Enum.max_by(&elem(&1, 1)) |> elem(0)
+
+  # The best plans so far, the one the choice starts at among them, judged on the other guesses too.
+  defp finals(looked, _start, _adds, nil, _worlds), do: looked
+
+  defp finals(looked, start, adds, others, worlds) do
+    {mine, rest} = Enum.split_with(looked, &(elem(&1, 0) == start))
+
+    best =
+      rest |> Enum.sort_by(fn {p, v} -> v + adds.(p) end, :desc) |> Enum.take(@final_plans - 1)
+
+    for {plan, v} <- mine ++ best,
+        w = others.(plan),
+        w != nil,
+        do: {plan, (v + w * (worlds - 1)) / worlds}
   end
 
-  defp block_worlds(config), do: Map.get(config, :block_worlds) || config.consider_worlds
+  defp best_plan([], _proposed, _margin), do: nil
+
+  defp best_plan(scored, proposed, margin) do
+    planned = Enum.find_value(scored, fn {p, v} -> if p == proposed, do: v end)
+    {best, v} = Enum.max_by(scored, &elem(&1, 1))
+    if planned == nil or v > planned + margin, do: best, else: proposed
+  end
 
   @doc """
   `[{actions, value}]`: the chance of winning after each list of actions (the choices that
@@ -437,9 +586,11 @@ defmodule Doppelgang.Agents.Consider do
   defp judged(config, _replays?), do: config
 
   defp once(%{active: me, player: me} = view, config, action_lists, :their_turn) do
-    value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+    value = valuer(view, config, &through_their_turn/4, config.consider_worlds)
     wait = [seats: %{me => Doppelgang.Agents.Waiting}]
-    waiting = valuer(view, config, &through_their_turn(&1, &2, &3, wait), config.consider_worlds)
+
+    waiting =
+      valuer(view, config, &through_their_turn(&1, &2, &3, wait ++ &4), config.consider_worlds)
 
     pass =
       case {Map.get(config, :pass_line, :normal), view.step in [:main2, :end, :cleanup]} do
@@ -458,7 +609,7 @@ defmodule Doppelgang.Agents.Consider do
   defp once(view, config, action_lists, :their_turn) do
     if Map.get(config, :off_turn_horizon, :my_turn) == :my_turn do
       try do
-        value = valuer(view, config, &through_their_turn(&1, &2, &3, []), config.consider_worlds)
+        value = valuer(view, config, &through_their_turn/4, config.consider_worlds)
         for l <- action_lists, do: {l, value.(l)}
       rescue
         _ -> []
@@ -471,9 +622,9 @@ defmodule Doppelgang.Agents.Consider do
   defp once(view, config, action_lists, horizon) do
     {rest, worlds} =
       case horizon do
-        :combat -> {&rest_of_combat/3, config.consider_worlds}
-        :their_combat -> {&through_their_combat(&1, &2, &3), config.attack_worlds}
-        _ -> {&rest_of_step/3, config.consider_worlds}
+        :combat -> {&rest_of_combat/4, config.consider_worlds}
+        :their_combat -> {&through_their_combat/4, config.attack_worlds}
+        _ -> {&rest_of_step/4, config.consider_worlds}
       end
 
     try do
@@ -487,102 +638,6 @@ defmodule Doppelgang.Agents.Consider do
   defp better(nil, b), do: b
   defp better(a, nil), do: a
   defp better(a, b), do: max(a, b)
-
-  # The best of the choices by `value`, if it beats `plan` by the margin, each choice charged its `cost`.
-  defp pick(choices, plan, margin, value, {config, view, salt}, cost \\ fn _ -> 0.0 end) do
-    scored = for c <- choices, v = value.(c), v != nil, do: {c, on_scale(config, v) - cost.(c)}
-    scored = Perturb.scale(scored, config, view, salt)
-    planned = Enum.find_value(scored, fn {c, v} -> if c == plan, do: v end)
-    {best, v} = Enum.max_by(scored, &elem(&1, 1), fn -> {plan, nil} end)
-    if planned != nil and v > planned + margin, do: best
-  end
-
-  @max_blocks 8
-  @wide_blocks 14
-
-  # The blocks to weigh (`block_options:`): `:narrow` is the rules' blocks, none, one fewer, and one more single
-  # block. `:wide` (the default) has those and what a player also looks at: the cheapest chump blocks when what is
-  # unblocked would kill, a blocker moved to another attacker, and two or three blockers together on one attacker.
-  @doc false
-  def blocks(view, plan, able, config) do
-    if Map.get(config, :block_options, :wide) == :narrow,
-      do: blocks(plan, able),
-      else: wide_blocks(view, plan, able)
-  end
-
-  defp blocks(plan, able) do
-    blocked = MapSet.new(plan, &elem(&1, 0))
-
-    ([plan, []] ++
-       for(b <- plan, do: plan -- [b]) ++
-       for({b, _} = x <- able, not MapSet.member?(blocked, b), do: plan ++ [x]))
-    |> Enum.uniq_by(&Enum.sort/1)
-    |> Enum.take(@max_blocks)
-  end
-
-  defp wide_blocks(view, plan, able) do
-    object = fn id -> Enum.find(view.battlefield, &(&1.id == id)) end
-    power = fn id -> with %{} = o <- object.(id), do: Characteristics.power(view, o) || 0 end
-    worth = fn id -> with %{} = o <- object.(id), do: Fight.value(view, o) end
-    used = MapSet.new(plan, &elem(&1, 0))
-
-    # The blocks still to be had: against the biggest attacker first, by the cheapest blocker first.
-    free =
-      able
-      |> Enum.reject(fn {b, _} -> MapSet.member?(used, b) end)
-      |> Enum.sort_by(fn {b, a} -> {-(power.(a) || 0), worth.(b) || 0} end)
-
-    fewer = for b <- plan, do: plan -- [b]
-    more = for x <- free, do: plan ++ [x]
-
-    moved =
-      for {b, a} = x <- plan, {^b, other} <- able, other != a, do: (plan -- [x]) ++ [{b, other}]
-
-    together =
-      for a <- free |> Enum.map(&elem(&1, 1)) |> Enum.uniq(),
-          on = for({b, ^a} <- free, do: b),
-          strong = Enum.sort_by(on, &(-(power.(&1) || 0))),
-          gang <- [Enum.take(on, 2), Enum.take(strong, 2), Enum.take(strong, 3)],
-          length(gang) > 1,
-          do: plan ++ Enum.map(gang, &{&1, a})
-
-    ([plan, []] ++ chump(view, plan, free, power) ++ interleave([fewer, more, moved, together]))
-    |> Enum.uniq_by(&Enum.sort/1)
-    |> Enum.take(@wide_blocks)
-  end
-
-  # When what the plan leaves unblocked would kill: the plan with the cheapest blockers left put in front of the
-  # biggest unblocked attackers, until it no longer would.
-  defp chump(view, plan, free, power) do
-    life = view.players[view.player].life
-    blocked = MapSet.new(plan, &elem(&1, 1))
-
-    open =
-      for a <- view.attackers,
-          id = if(is_tuple(a), do: elem(a, 0), else: a),
-          not MapSet.member?(blocked, id),
-          do: {id, power.(id) || 0}
-
-    coming = open |> Enum.map(&elem(&1, 1)) |> Enum.sum()
-
-    {chumps, _, _} =
-      open
-      |> Enum.sort_by(&(-elem(&1, 1)))
-      |> Enum.reduce({[], free, coming}, fn {a, p}, {chumps, free, coming} ->
-        case coming >= life && Enum.find(free, &(elem(&1, 1) == a)) do
-          {b, ^a} = x -> {[x | chumps], Enum.reject(free, &(elem(&1, 0) == b)), coming - p}
-          _ -> {chumps, free, coming}
-        end
-      end)
-
-    if chumps == [], do: [], else: [plan ++ Enum.reverse(chumps)]
-  end
-
-  # The first of each list, then the second of each, and so on.
-  defp interleave(lists) do
-    longest = lists |> Enum.map(&length/1) |> Enum.max(fn -> 0 end)
-    for i <- 0..(longest - 1)//1, list <- lists, x <- Enum.slice(list, i, 1), do: x
-  end
 
   # How often each course of action (its choices in order) wins, played out to the end on
   # `replays` guesses of the hidden cards (the same for every course), in parallel.
@@ -631,16 +686,6 @@ defmodule Doppelgang.Agents.Consider do
     end
   end
 
-  # The rules' attack first, then everything, nothing, and one fewer or one more.
-  defp attacks(plan, able) do
-    plan = Enum.filter(plan, &(&1 in able))
-
-    ([plan, able, []] ++
-       for(id <- plan, do: plan -- [id]) ++ for(id <- able, id not in plan, do: plan ++ [id]))
-    |> Enum.uniq_by(&Enum.sort/1)
-    |> Enum.take(@max_attacks)
-  end
-
   defp best(view, plays, config) do
     scale = judged(config, config.replay_plays)
 
@@ -648,7 +693,7 @@ defmodule Doppelgang.Agents.Consider do
       if config.replay_plays,
         do: {replayer(view, config), config.replay_margin},
         else:
-          {valuer(view, config, &rest_of_step/3, config.consider_worlds), config.consider_margin}
+          {valuer(view, config, &rest_of_step/4, config.consider_worlds), config.consider_margin}
 
     passing = with v when v != nil <- value.([:pass]), do: on_scale(scale, v)
     worth = &(on_scale(scale, &1) - Ready.cost(view, &2, config))
@@ -681,7 +726,10 @@ defmodule Doppelgang.Agents.Consider do
   # What it costs to imagine a game grows with the permanents in play (every rule looks at each
   # of them): past `consider_max_permanents:` a position isn't imagined, so none of its options
   # can be judged and the rules choose. A board stall is the position that gets that big.
-  defp too_big?(view, config), do: length(view.battlefield) > config.consider_max_permanents
+  defp too_big?(view, config) do
+    permanents = length(view.battlefield)
+    permanents > config.consider_max_permanents or (permanents > 30 and work() > 3 * @much)
+  end
 
   defp valuer_of(view, config, rest, worlds) do
     me = view.player
@@ -697,22 +745,18 @@ defmodule Doppelgang.Agents.Consider do
     guesses = view |> guess(decks, rng, skip + worlds) |> Enum.drop(skip)
 
     fn actions ->
-      {actions, rest} = planned(actions, rest, view)
+      {actions, rest, opts} = planned(actions, rest, view)
 
       scores =
         for s <- if(guesses == [], do: [nil], else: guesses) do
-          case s && act_all(s, actions) do
-            {:ok, s} ->
-              case imagined(fn ->
-                     chance(config, model, rest.(s, view, decks), me, unseen(s, me))
-                   end) do
-                :failed -> nil
-                v -> v
-              end
-
-            _ ->
-              nil
+          chance = fn ->
+            case s && act_all(s, actions) do
+              {:ok, s} -> chance(config, model, rest.(s, view, decks, opts), me, unseen(s, me))
+              _ -> nil
+            end
           end
+
+          with :failed <- imagined(chance), do: nil
         end
 
       if nil in scores, do: nil, else: Enum.sum(scores) / length(scores)
@@ -801,15 +845,36 @@ defmodule Doppelgang.Agents.Consider do
 
   # A course that ends in `{:then_attack, ids}` is played on through the opponent's next combat with that attack
   # (those of the ids that can attack when attackers are declared) made in this turn's combat, whatever the rules
-  # would attack with: an attack and what is readied for it, weighed as one plan.
+  # would attack with: an attack and what is readied for it, weighed as one plan. One that ends in `{:then_play, play}`
+  # is played on with that play made as soon as it can be at one of the next moments plays are looked for in.
   defp planned(actions, rest, view) do
     case List.last(actions) do
       {:then_attack, ids} ->
-        forced = [forced_attack: {view.player, view.turn, ids}]
-        {Enum.drop(actions, -1), &through_their_combat(&1, &2, &3, forced)}
+        forced = [forced_attack: {view.player, {view.turn, ids}}]
+        {Enum.drop(actions, -1), &through_their_combat/4, forced}
+
+      {:then_play, play} ->
+        {Enum.drop(actions, -1), rest, [then_play: {view.player, play}]}
 
       _ ->
-        {actions, rest}
+        {actions, rest, []}
+    end
+  end
+
+  @doc """
+  What can be done next after each of `plays` that leaves everything else as it was: no stack, and the player still has
+  priority (a land drop, 116.2). `[{play, view then, options then}]`; a play that uses the stack isn't among them.
+  """
+  def free(view, config, plays) do
+    with {s, _} <- one_guess(view, config) do
+      for play <- plays,
+          {:ok, next} <- [act_all(s, [play])],
+          next.stack == s.stack,
+          %{kind: :priority, player: me, options: options} when me == view.player <-
+            [Doppelgang.decision(next)],
+          do: {play, Doppelgang.view(next, view.player), options}
+    else
+      _ -> []
     end
   end
 
@@ -840,13 +905,14 @@ defmodule Doppelgang.Agents.Consider do
   ]
 
   # Plays on until combat is over.
-  defp rest_of_combat(s, view, decks) do
-    play_until(s, decks, fn s -> s.turn != view.turn or s.step not in @combat end)
+  defp rest_of_combat(s, view, decks, opts) do
+    over = fn s -> s.turn != view.turn or s.step not in @combat end
+    play_until(s, decks, over, 20_000, [], opts)
   end
 
   # Plays on through the opponent's next turn up to its second main phase: their attack, and
   # what the attack being judged left to block it.
-  defp through_their_combat(s, view, decks, opts \\ []) do
+  defp through_their_combat(s, view, decks, opts) do
     play_until(
       s,
       decks,
@@ -865,8 +931,9 @@ defmodule Doppelgang.Agents.Consider do
 
   # Plays on until the step the choice was made in has ended, both sides played by the
   # rule-based agent (without this lookahead).
-  defp rest_of_step(s, view, decks) do
-    play_until(s, decks, fn s -> s.turn != view.turn or s.step != view.step end)
+  defp rest_of_step(s, view, decks, opts) do
+    over = fn s -> s.turn != view.turn or s.step != view.step end
+    play_until(s, decks, over, 20_000, [], opts)
   end
 
   defp play_until(s, decks, over, max \\ 20_000, extra \\ [], opts \\ []) do
@@ -876,11 +943,7 @@ defmodule Doppelgang.Agents.Consider do
 
         agent = opts |> Keyword.get(:seats, %{}) |> Map.get(p, Rules)
 
-        forced =
-          case Keyword.get(opts, :forced_attack) do
-            {^p, turn, ids} -> [forced_attack: {turn, ids}]
-            _ -> []
-          end
+        forced = for key <- [:forced_attack, :then_play], {^p, x} <- [opts[key]], do: {key, x}
 
         {p,
          {agent,
@@ -891,7 +954,37 @@ defmodule Doppelgang.Agents.Consider do
           )}}
       end)
 
-    Game.run(s, seats, until: over, max_decisions: max).state
+    run = Game.run(s, seats, until: over, max_decisions: max)
+    worked(run.decisions * (length(run.state.battlefield) + 10))
+    run.state
+  end
+
+  ## How much has been imagined in this game
+
+  @work {__MODULE__, :work}
+  defp worked(more) do
+    {turn, sum} = Process.get(@work, {0, 0})
+    Process.put(@work, {turn, sum + more})
+  end
+
+  # (Before each choice of a game: one that is at an earlier turn is another game's.)
+  defp look_up(view) do
+    case Process.get(@work) do
+      {turn, _} when turn <= view.turn -> Process.put(@work, {view.turn, work()})
+      _ -> Process.put(@work, {view.turn, 0})
+    end
+  end
+
+  @doc "How much has been imagined in the game this process plays (choices imagined times permanents on the table)."
+  def work, do: @work |> Process.get({0, 0}) |> elem(1)
+
+  @doc """
+  `n` options looked into, or fewer, at least one, in a game in which much has been imagined already: a board stall of sixty turns
+  would take minutes, and nothing in it is as urgent. What is looked into is still drawn from all there is.
+  """
+  def looks(view, n) do
+    look_up(view)
+    if work() > @much, do: max(div(n * @much, work()), 1), else: n
   end
 
   # The value model: one given, the one saved at a path, or the project's saved model;

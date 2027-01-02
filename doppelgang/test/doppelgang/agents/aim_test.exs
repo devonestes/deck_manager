@@ -45,7 +45,7 @@ defmodule Doppelgang.Agents.AimTest do
     loyalty = only("their loyalty", -1.0)
     assert choice(s, me, consider_model: loyalty) == {:attack, bears, ajani}
     # The rules alone aim at the player, and so does a lookahead that looks at life only.
-    assert choice(s, me, consider_model: loyalty, consider_aims: false) == {:attack, bears}
+    assert choice(s, me, consider_model: loyalty, consider: false) == {:attack, bears}
     assert choice(s, me, consider_model: only("their life", -1.0)) == {:attack, bears}
   end
 
@@ -62,6 +62,6 @@ defmodule Doppelgang.Agents.AimTest do
       )
 
     assert choice(s, me, consider_model: only("their loyalty", -1.0)) == {:attack, bears, ajani}
-    assert choice(s, me, consider_aims: false, consider: false) == {:attack, bears, ajani}
+    assert choice(s, me, consider: false) == {:attack, bears, ajani}
   end
 end

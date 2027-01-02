@@ -15,7 +15,8 @@ defmodule Doppelgang.NetSizes do
     target: 128,
     discard: 512,
     spell: 128,
-    block: 128,
+    block: 256,
+    attack: 256,
     choice: 128,
     # Opening hands (`Doppelgang.HandModel`), each of its networks.
     hand: 512,

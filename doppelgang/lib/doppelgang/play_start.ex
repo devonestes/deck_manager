@@ -28,7 +28,7 @@ defmodule Doppelgang.PlayStart do
   # Fewer hands than this teach nothing.
   @least 1000
 
-  @params [learn: [:target, :discard, :block, :spell], perturb: 0.15]
+  @params [learn: true, perturb: 0.15]
 
   @doc "Where the first networks of the training in `dir` are."
   def dir(dir), do: Path.join(dir, "start")

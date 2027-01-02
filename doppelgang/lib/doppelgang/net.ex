@@ -47,6 +47,20 @@ defmodule Doppelgang.Net do
   @doc "How many hidden units `net` has."
   def units(%{b1: b1}), do: size(b1)
 
+  @doc "Whether any hidden unit of `net` that counts (its output weight isn't 0) reads its input `i` (from 0)."
+  def reads?(%{w1: w1, w2: w2} = net, i) when is_binary(w1) do
+    row = 4 * width(net)
+    weight = fn b, at -> with(<<x::float-32-native>> <- binary_part(b, at, 4), do: x) end
+
+    Enum.any?(
+      0..(units(net) - 1),
+      &(weight.(w1, &1 * row + 4 * i) != 0.0 and weight.(w2, 4 * &1) != 0.0)
+    )
+  end
+
+  def reads?(%{w1: rows, w2: w2}, i),
+    do: rows |> Enum.zip(w2) |> Enum.any?(fn {row, w} -> w != 0.0 and Enum.at(row, i) != 0.0 end)
+
   defp size(b) when is_binary(b), do: div(byte_size(b), 4)
   defp size(list), do: length(list)
 

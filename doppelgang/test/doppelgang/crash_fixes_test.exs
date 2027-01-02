@@ -116,7 +116,7 @@ defmodule Doppelgang.CrashFixesTest do
 
     config = Doppelgang.Agents.Rules.init(first, consider_max_permanents: 0)
     assert Doppelgang.Agents.Consider.score(view, config, [[:pass]]) == [{[:pass], nil}]
-    assert Doppelgang.Agents.Rules.init(first, []).consider_max_permanents == 30
+    assert Doppelgang.Agents.Rules.init(first, []).consider_max_permanents == 60
   end
 
   describe "the student's adjustment of scored options" do

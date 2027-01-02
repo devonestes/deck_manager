@@ -179,7 +179,7 @@ defmodule Doppelgang.PlayLoop do
     File.mkdir_p!(Path.join(cfg.dir, "pool"))
     decks = own_decks(cfg)
     Perturb.reset_stats()
-    Doppelgang.Agents.Student.init_table()
+    Doppelgang.Agents.Lessons.init_table()
     Application.put_env(:doppelgang, :crash_dir, path(cfg, ["crashes"]))
     state = load_state(cfg)
     deadline = System.monotonic_time(:second) + round(cfg.hours * 3600)
@@ -220,8 +220,7 @@ defmodule Doppelgang.PlayLoop do
       workers: Keyword.get(opts, :workers, Doppelgang.Workers.default()),
       report_every: Keyword.get(opts, :report_every, 3),
       tune_every: Keyword.get(opts, :tune_every, 2),
-      initial:
-        Keyword.get(opts, :initial, learn: [:target, :discard, :block, :spell], perturb: 0.15),
+      initial: Keyword.get(opts, :initial, learn: true, perturb: 0.15),
       confirm_pairs: Keyword.get(opts, :confirm_pairs, 1000),
       test_promote: Keyword.get(opts, :test_promote, false),
       teach_rate: Keyword.get(opts, :teach_rate, 0.03),
@@ -349,7 +348,7 @@ defmodule Doppelgang.PlayLoop do
 
     # Expert iteration: the deeper search's labels from the last generations train the
     # students (`Doppelgang.Agents.Student`) that the challenger carries.
-    rows = Doppelgang.Agents.Student.drain()
+    rows = Doppelgang.Agents.Lessons.drain()
 
     File.write!(
       path(cfg, ["pool", "teacher_#{g}.etf"]),
@@ -368,7 +367,9 @@ defmodule Doppelgang.PlayLoop do
 
     # What the champion knows goes on: a loop's own games are few beside those it may have learned from.
     known = if s = champ[:student], do: Doppelgang.Agents.Student.widen(s), else: %{}
-    student = Map.merge(known, Doppelgang.Agents.Student.train(teacher, 400, known))
+
+    student =
+      Doppelgang.PlayFit.rankers(known, Doppelgang.Agents.Lessons.labels(teacher))
 
     say(
       cfg,

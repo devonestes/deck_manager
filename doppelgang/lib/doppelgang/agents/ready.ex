@@ -7,7 +7,7 @@ defmodule Doppelgang.Agents.Ready do
   Such an ability is worth what the permanent then does in combat, so it is weighed where that is known
   (`window/2`): on its own turn at the beginning of combat, the last moment before attackers are declared (one
   usable only as a sorcery in the first main phase), and on the opponent's turn once their attackers are declared,
-  before blocks. In its first main phase one that can wait for combat is held for it (`later?/2`). Used on what
+  before blocks. Used on what
   already is a creature, or when the permanent can't attack or block any more this turn, it is `idle?/2`: still an
   option, at a cost (`cost/3`), since some cards reward being crewed.
 
@@ -168,16 +168,6 @@ defmodule Doppelgang.Agents.Ready do
         not Characteristics.has?(view, o, :defender),
         do: o.id
   end
-
-  @doc "Whether `option` is held for the beginning of combat: in its own first main phase, one that can wait."
-  def later?(%{step: :main1, active: me, player: me} = view, option) do
-    case ability(view, option) do
-      {source, ability} -> not Map.get(ability, :sorcery, false) and fresh?(view, source, ability)
-      nil -> false
-    end
-  end
-
-  def later?(_view, _option), do: false
 
   @doc "Whether `option` readies what is ready already, or what can't attack or block any more this turn."
   def idle?(view, option) do

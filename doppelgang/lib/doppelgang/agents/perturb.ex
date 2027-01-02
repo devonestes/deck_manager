@@ -17,11 +17,8 @@ defmodule Doppelgang.Agents.Perturb do
   scales it by a factor in `1 - size .. 1 + size`. `perturb_mode: :all` is the older rule
   above, every option scaled. Counters of decisions and changed choices: `stats/0`.
 
-  Applies to the comparisons that carry scores: attack plans (the rules' attack, everything,
-  nothing, one fewer, one more), blocks (with `replay_blocks:`), and casting or activating
-  against passing (`consider:`'s plays). The rules agent's other choices (land, creature and
-  removal spells, targets, mulligans, damage assignment) come from heuristics without
-  scores and are not perturbed.
+  Applies to every comparison of scored options: attack and block plans (`Consider.plan/5`), plays and passing, and every
+  other choice of a learned bot (`Doppelgang.Agents.Learn`).
   """
 
   @doc """

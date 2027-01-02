@@ -2,7 +2,7 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
   use ExUnit.Case, async: true
 
   alias Doppelgang.{Card, Decision, Determinize, Object}
-  alias Doppelgang.Agents.{Learn, Rules, Student}
+  alias Doppelgang.Agents.{Learn, Lessons, Rules, Student}
 
   @deck List.duplicate("Forest", 20) ++
           List.duplicate("Grizzly Bears", 10) ++ List.duplicate("Llanowar Elves", 10)
@@ -27,38 +27,52 @@ defmodule Doppelgang.Agents.EveryChoiceTest do
     for o <- found, o in s.players[0].library, do: assert({o.id, o.card.name} in ids)
   end
 
+  test "cards looked at on top of a library are on top of it in the guess, and a revealed hand is that hand" do
+    {s, _, _} = Doppelgang.Scenario.start([@deck, @deck])
+
+    guess = fn shown, as ->
+      view = s |> Doppelgang.view(0) |> Map.merge(%{shown: shown, shown_as: as})
+      {guess, _} = Determinize.sample(view, %{0 => @deck, 1 => @deck}, :rand.seed_s(:exsss, 1))
+      for {_, p} <- guess.players, do: assert(length(p.hand) == 7 and length(p.library) == 33)
+      guess
+    end
+
+    top = Enum.take(s.players[0].library, 3)
+    assert Enum.take(guess.(top, :top).players[0].library, 3) == top
+    assert guess.(s.players[1].hand, :hand).players[1].hand == s.players[1].hand
+    # One everybody sees already isn't dealt again.
+    assert guess.([hd(s.players[0].hand)], :top).players[0].hand == s.players[0].hand
+  end
+
   test "a choice no rule judges is ranked by the deck's own network" do
     s = Doppelgang.new([@deck, @deck], seed: 3)
     view = Doppelgang.view(s, 0) |> Map.put(:deciding, :search)
     card = fn id, name -> %Object{id: id, card: Card.get(name), owner: 0, controller: 0} end
     view = Map.put(view, :shown, [card.(901, "Forest"), card.(902, "Grizzly Bears")])
 
-    likes = fn nets, id -> Student.liking(%{student: nets}, view, {:search, id}) end
+    likes = fn nets, id -> Student.liking(%{student: nets}, :choice, view, {:search, id}) end
     creatures = keen(:choice, "creature", 5.0)
     assert likes.(creatures, 902) > likes.(creatures, 901)
     lands = keen(:choice, "creature", -5.0)
     assert likes.(lands, 902) < likes.(lands, 901)
   end
 
-  test "combat, targets and payments keep their own ways, and an imagined player only its rules" do
-    config = Rules.init(0, deck: @deck, opponent_deck: @deck, learn: true)
+  test "an imagined player has only its rules" do
     view = Doppelgang.view(Doppelgang.new([@deck, @deck], seed: 3), 0)
-    pay = %Decision{player: 0, kind: :pay, options: [{:pay, :G}, {:pay, :C}], context: %{}}
-    assert Learn.other(view, pay, {:pay, :G}, config) == {:pay, :G}
     may = %Decision{player: 0, kind: :may, options: [:yes, :no], context: %{}}
     assert Learn.other(view, may, :yes, Rules.init(0, deck: @deck, opponent_deck: @deck)) == :yes
   end
 
   test "what a choice led to is learned from how the game ended" do
-    Student.init_table()
+    Lessons.init_table()
     view = Doppelgang.view(Doppelgang.new([@deck, @deck], seed: 3), 0) |> Map.put(:deciding, :may)
-    Student.remember({"mine", :choice}, view, :yes, :no, %{teach_as: "mine"})
-    Student.remember(:choice, view, :no, :no, %{})
-    Student.judge(fn 0 -> 1.0 end)
+    keep = fn tag, config -> Lessons.remember(tag, :may, view, :yes, {:no, nil}, config) end
+    keep.({{"mine", 1}, :choice}, %{teach_as: {"mine", 1}})
+    keep.(:choice, %{})
+    Lessons.judge(fn 0 -> 1.0 end)
 
-    assert [{{"mine", :choice}, row, 1.0}] =
-             Student.drain() |> Enum.filter(&match?({{"mine", _}, _, _}, &1))
-
-    assert Enum.at(row, Enum.find_index(Student.names(), &(&1 == "yes"))) == 1.0
+    assert [{_, row, {:end, :may, 1.0, nil}}] = Lessons.drain(1)
+    at = 4 * Enum.find_index(Student.names(), &(&1 == "yes"))
+    assert <<1.0::float-32-native>> = binary_part(row, at, 4)
   end
 end

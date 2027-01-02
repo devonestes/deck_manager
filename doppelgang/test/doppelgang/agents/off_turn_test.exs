@@ -105,11 +105,9 @@ defmodule Doppelgang.Agents.OffTurnTest do
 
     assert {{:cast, ^sailor}, _} = choose.(consider_model: model)
 
-    assert {:pass, _} =
-             choose.(
-               consider_model: model,
-               consider_steps: [:main1, :declare_blockers, :main2, :end]
-             )
+    # No moment is closed: one that isn't named among the steps only has fewer plays looked into.
+    steps = [:main1, :declare_blockers, :main2, :end]
+    assert {{:cast, ^sailor}, _} = choose.(consider_model: model, consider_steps: steps)
   end
 
   test "a course that ends the game while it is imagined is won or lost, whatever the network sees" do

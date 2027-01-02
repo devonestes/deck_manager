@@ -23,7 +23,7 @@ defmodule Doppelgang.BoardInputsTest do
 
   defp has(row), do: for({"option has: " <> k, 1.0} <- row, into: MapSet.new(), do: k)
 
-  test "the names: the newer ones at the end of each side's; the keywords, then what readies a permanent, at the end of the option's" do
+  test "the names: the newer ones at the end of each side's; the keywords, what readies a permanent, and the whole of it, at the end of the option's" do
     assert @side_count == 224
     assert hd(@new_side) == "with_first_strike"
 
@@ -35,7 +35,14 @@ defmodule Doppelgang.BoardInputsTest do
 
     assert Enum.at(Position.side_names(), 114) == "deck_worth_spread"
 
-    assert Enum.take(Student.names(), -length(Traits.keywords()) - 10) ==
+    keywords = length(Traits.keywords())
+    later = length(Doppelgang.Steps.names()) + length(Doppelgang.Agents.Facts.names())
+    assert Student.names() |> Enum.drop(-later) |> List.last() == "costs_nothing"
+
+    assert Student.names()
+           |> Enum.drop(-later)
+           |> Enum.take(-keywords - 55)
+           |> Enum.take(keywords + 10) ==
              Enum.map(Traits.keywords(), &"option has: #{&1}") ++
                ~w(readies_it ready_already ready_power ready_toughness ready_cost ready_taps_power
                   ready_taps_fighters ready_can_fight before_attackers before_blocks)

@@ -534,7 +534,7 @@ defmodule Doppelgang.Trophy do
 
         winner = Doppelgang.result(final).winner
 
-        Doppelgang.Agents.Student.judge(fn p ->
+        Doppelgang.Agents.Lessons.judge(fn p ->
           if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0)
         end)
 

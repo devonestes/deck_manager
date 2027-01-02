@@ -44,11 +44,13 @@ defmodule Doppelgang.WholeDeck do
     Worth
   }
 
-  alias Doppelgang.Agents.Student
+  alias Doppelgang.Agents.Lessons
 
   # How a deck is built in practice: each card's worth moved a little, so that builds differ and the better ones show.
   @build_noise 0.6
   @teach 0.03
+  # Decisions of every kind drawn by lot, so that there are games with what nobody would have done.
+  @vary 0.03
   # Spells of a curious deck that are others in each game.
   @strangers 4
   # Fewer check drafts than this can't show a deck to be worse.
@@ -58,8 +60,8 @@ defmodule Doppelgang.WholeDeck do
 
   @doc "Plays `pods` practice drafts (seeds from `base`). A list of pods."
   def practice(cfg, bots, pods, base, eager \\ nil) do
-    Student.init_table()
-    Student.drain()
+    Lessons.init_table()
+    Lessons.drain()
     builder = noisy(bots.builder)
 
     # In every second draft the bots are curious about the cards they have seen little of (and eager for some, if any
@@ -285,6 +287,7 @@ defmodule Doppelgang.WholeDeck do
         |> DeckImprove.player(bots.play.entries[id])
         |> Keyword.merge(
           perturb: 0.15,
+          vary: @vary,
           explore_hand: 0.05,
           explore_keep: 0.2,
           teach_rate: @teach,
@@ -350,7 +353,7 @@ defmodule Doppelgang.WholeDeck do
   """
   def learn(cfg, bots, pods, turn) do
     taught =
-      Enum.group_by(Student.drain(), fn {{{id, _}, _}, _, _} -> id end, fn {{{_, pod}, piece}, x,
+      Enum.group_by(Lessons.drain(), fn {{{id, _}, _}, _, _} -> id end, fn {{{_, pod}, piece}, x,
                                                                             v} ->
         {piece, x, v, pod}
       end)

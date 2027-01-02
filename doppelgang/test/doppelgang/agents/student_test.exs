@@ -1,7 +1,7 @@
 defmodule Doppelgang.Agents.StudentTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.Agents.Student
+  alias Doppelgang.Agents.{Lessons, Student}
   alias Doppelgang.Value
 
   test "packs are sliced to the columns a model takes" do
@@ -25,7 +25,7 @@ defmodule Doppelgang.Agents.StudentTest do
 
   test "without a student, or with teaching off, nothing changes" do
     assert Student.predict(%{}, :target, %{}, :pass, false) == nil
-    refute Student.teach?(%{turn: 1, next_id: 1, player: 0}, %{teach_rate: 0.0}, 3)
+    refute Lessons.take?(%{turn: 1, next_id: 1, player: 0}, %{teach_rate: 0.0}, :target, 3)
   end
 
   test "what is only true of the games learned from is not learned" do

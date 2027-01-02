@@ -10,7 +10,7 @@ defmodule Doppelgang.Agents.Early do
   (`waits?/3`, `wait_for_window:`, on by default): one comes in every turn before anything is lost (its own main
   phases, the blocks of its own attack, the opponent's attack and blocks, the end of their turn).
 
-  And in its own main phases, where every later moment of the turn and the opponent's whole turn are still open to
+  And with the stack empty and no fight on, before the end of the opponent's turn, where later moments are still open to
   it, casting it costs `early_cost:` (default 0.04, in chance of winning, on the scale of
   `Doppelgang.Agents.Consider.on_scale/2`) in the weighing against passing and the other plays (`cost/3`): what
   is given up by showing the card and tapping the mana before it has to be. A cost and no ban: a kill that lets
@@ -42,15 +42,26 @@ defmodule Doppelgang.Agents.Early do
   def any_time?(_view, _option), do: false
 
   @doc """
-  What `option` costs in the weighing for the moment it is made at: `early_cost:` for a card that could wait, in
-  its own main phase; less than nothing for a free ability at the end of the opponent's turn (`free_plays:`); and
+  What `option` costs in the weighing for the moment it is made at: `early_cost:` for a card that could wait; less than nothing for a free ability at the end of the opponent's turn (`free_plays:`); and
   what spending an answer now gives up (`spend_cost:`).
   """
   def cost(view, option, config), do: timing(view, option, config) + spent(view, option, config)
 
-  defp timing(%{active: me, player: me, stack: [], step: step} = view, option, config)
-       when step in [:main1, :main2] do
-    if any_time?(view, option), do: Map.get(config, :early_cost, 0.0), else: 0.0
+  @doc """
+  What those costs measure, as inputs of a network that weighs them itself: whether a better moment is still to come, the
+  share of a better creature to come (`better_to_come/3`), whether it is an idle use, and whether it gives up nothing.
+  """
+  def signs(view, option, config) do
+    idle? = match?({:activate, _, _}, option) and Doppelgang.Agents.Ready.idle?(view, option)
+    whole = Map.merge(config, %{early_cost: 1.0, spend_cost: 1.0, free_plays: false})
+    last? = view.active != view.player and view.stack == [] and view.step == :end
+
+    [
+      timing(view, option, whole),
+      spent(view, option, whole),
+      idle?,
+      last? and free?(view, option)
+    ]
   end
 
   # The end of the opponent's turn: mana left now is lost when the lands untap.
@@ -59,6 +70,17 @@ defmodule Doppelgang.Agents.Early do
     if Map.get(config, :free_plays, false) and free?(view, option),
       do: -config.consider_margin,
       else: 0.0
+  end
+
+  # With the stack empty and no fight on, a better moment for it is still to come.
+  defp timing(%{stack: [], step: step} = view, option, config)
+       when step not in [
+              :declare_attackers,
+              :declare_blockers,
+              :first_strike_damage,
+              :combat_damage
+            ] do
+    if any_time?(view, option), do: Map.get(config, :early_cost, 0.0), else: 0.0
   end
 
   defp timing(_view, _option, _config), do: 0.0

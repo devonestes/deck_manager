@@ -1,38 +1,42 @@
 defmodule Doppelgang.DeckImproveTest do
   use ExUnit.Case, async: true
 
-  alias Doppelgang.Agents.Student
+  alias Doppelgang.Agents.Lessons
   alias Doppelgang.{Card, DeckImprove, DeckSearch, SavedDrafts, WholeDeck}
 
   @moduletag timeout: 300_000
 
   describe "whose turn it is" do
-    test "the worst deck's, but one that was just worked on rests" do
-      rates = [%{id: "a", rate: 0.40}, %{id: "b", rate: 0.45}, %{id: "c", rate: 0.60}]
+    test "every deck's equally often, whatever it wins" do
+      rates = for {id, rate} <- [{"a", 0.30}, {"b", 0.45}, {"c", 0.70}], do: %{id: id, rate: rate}
+
+      {state, order} =
+        Enum.reduce(1..9, {%{turn: 1, types: %{}, history: []}, []}, fn turn, {state, order} ->
+          [id] = DeckImprove.next(%{state | turn: turn}, rates, 1)
+          gain = if id == "a", do: 0.1, else: -0.1
+          {DeckImprove.note(state, id, %{kept: :all, gain: gain}, turn), order ++ [id]}
+        end)
+
+      for part <- Enum.chunk_every(order, 3), do: assert(Enum.sort(part) == ["a", "b", "c"])
+      assert %{turns: 3, gains: 3} = state.types["a"]
+      assert %{turns: 3, gains: 0} = state.types["b"]
+    end
+
+    test "a search no check has judged yet counts too, and one of an older version" do
+      rates = for id <- ["a", "b", "c"], do: %{id: id, rate: 0.5}
+
+      state = %{
+        turn: 3,
+        types: %{"a" => %{turns: 1, gains: 0, rest_until: 9}},
+        searched: [{"b", 2}]
+      }
+
+      assert DeckImprove.next(state, rates, 2) == ["c", "a"]
+    end
+
+    test "never more than there are" do
       state = %{turn: 1, types: %{}, history: []}
-      assert DeckImprove.worst(state, rates, 1) == ["a"]
-
-      # A gain: one turn's rest. Nothing gained: three, so one hopeless deck can't take all the time.
-      gained = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1})
-      assert DeckImprove.worst(%{gained | turn: 2}, rates, 1) == ["b"]
-      assert DeckImprove.worst(%{gained | turn: 3}, rates, 1) == ["a"]
-
-      stuck = DeckImprove.note(state, "a", %{kept: :old, gain: 0.0})
-      for turn <- 2..4, do: assert(DeckImprove.worst(%{stuck | turn: turn}, rates, 1) == ["b"])
-      assert DeckImprove.worst(%{stuck | turn: 5}, rates, 1) == ["a"]
-      assert stuck.types["a"] == %{turns: 1, gains: 0, rest_until: 4}
-    end
-
-    test "several at once, the worst first and none that rests" do
-      rates = [%{id: "c", rate: 0.60}, %{id: "a", rate: 0.40}, %{id: "b", rate: 0.45}]
-      state = %{turn: 2, types: %{"a" => %{rest_until: 2}}, history: []}
-      assert DeckImprove.worst(state, rates, 2) == ["b", "c"]
-      assert DeckImprove.worst(%{state | turn: 3}, rates, 2) == ["a", "b"]
-    end
-
-    test "somebody's even when all of them rest" do
-      state = %{turn: 1, types: %{"a" => %{rest_until: 9}}, history: []}
-      assert DeckImprove.worst(state, [%{id: "a", rate: 0.4}], 2) == ["a"]
+      assert DeckImprove.next(state, [%{id: "a", rate: 0.4}], 2) == ["a"]
     end
   end
 
@@ -51,7 +55,7 @@ defmodule Doppelgang.DeckImproveTest do
   test "a search is judged by the check after it, and counts for the turn it was in" do
     state = %{turn: 6, types: %{}, history: []}
     noted = DeckImprove.note(state, "a", %{kept: :all, gain: 0.1}, 5)
-    assert noted.types["a"].rest_until == 6
+    assert noted.types["a"].last == 5
     assert [%{id: "a", turn: 5}] = noted.history
   end
 
@@ -219,10 +223,10 @@ defmodule Doppelgang.DeckImproveTest do
       refute DeckImprove.back?(result, "up", 0.43)
     end
 
-    test "one that stayed without a gain rests like one that gained nothing" do
+    test "one that stayed without a gain has gained nothing" do
       state = %{turn: 1, types: %{}, history: []}
       kept = DeckImprove.note(state, "a", %{kept: :all, gain: -0.02})
-      assert %{gains: 0, rest_until: 4} = kept.types["a"]
+      assert %{gains: 0, turns: 1} = kept.types["a"]
     end
   end
 
@@ -250,7 +254,7 @@ defmodule Doppelgang.DeckImproveTest do
     cfg = %{workers: 4, home: dir}
 
     for pod <- WholeDeck.practice(cfg, bots, 2, run.base),
-        do: SavedDrafts.write(run, env, pod, Student.drain(pod.seed))
+        do: SavedDrafts.write(run, env, pod, Lessons.drain(pod.seed))
 
     lines = :ets.new(:lines, [:public, :bag])
 

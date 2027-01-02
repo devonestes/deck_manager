@@ -121,12 +121,12 @@ defmodule Doppelgang.Agents.RulesPlayTest do
       {action, config} = Rules.choose(Doppelgang.view(s, first), decision(s), config)
       # Nothing can block: every creature attacks, as its rules say too.
       assert {3, plan} = config.attack
-      assert Enum.sort(plan) == Enum.sort([bear, lion])
-      assert action == {:attack, hd(plan)}
+      assert Enum.sort(plan) == [{:attack, bear}, {:attack, lion}]
+      assert action == hd(plan)
 
       s = act!(s, action)
       {next, config} = Rules.choose(Doppelgang.view(s, first), decision(s), config)
-      assert next == {:attack, List.last(plan)}
+      assert next == List.last(plan)
       assert {3, ^plan} = config.attack
     end
   end
