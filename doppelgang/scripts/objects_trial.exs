@@ -5,6 +5,10 @@
 #     how well each foretells drafts held out; writes <out>/objects.etf and <out>/plain.etf.
 #   mix run scripts/objects_trial.exs match <env> <out folder> <games> [workers] [seed]
 #     The two against each other: every pair of drafted decks plays twice from the same seed, the networks changing sides.
+#
+# The games, in a folder of its own that begins with the table's networks (trk; 100 practice drafts are about 2,800 games):
+#   for s in draft build play; do mkdir -p data/train/trk_objects/$s; cp -R priv/${s}_models/trk_champion data/train/trk_objects/$s/champion; done
+#   mix doppelgang.improve trk --dir data/train/trk_objects --decks 1 --practice-pods 100 --check-pods 2 --no-publish
 alias Doppelgang.{
   Champion,
   Deckbuilder,
