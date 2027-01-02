@@ -159,6 +159,20 @@ defmodule Doppelgang.ObjectsTest do
         do: if(rem(i, 2) == 0, do: %{o | card: Card.get("Grizzly Bears")}, else: o)
   end
 
+  test "a whole game's positions say nothing a player's view of them doesn't" do
+    deck =
+      List.duplicate("Forest", 17) ++
+        for(n <- ["Grizzly Bears", "Llanowar Elves", "Colossal Dreadmaw"], _ <- 1..8, do: n)
+
+    states = InputAudit.positions([deck, Enum.take(deck, 40)], 1, 5) |> Enum.take_every(7)
+    assert length(states) > 10
+
+    for s <- states, p <- [0, 1] do
+      assert Enum.sort(Objects.position(s, p)) ==
+               Enum.sort(Objects.position(Doppelgang.view(s, p), p))
+    end
+  end
+
   test "a face-down permanent is a secret: whatever it is, the other player reads the same" do
     {s, me, them} = main()
     {id, s} = put(s, them, "Grizzly Bears")

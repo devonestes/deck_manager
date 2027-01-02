@@ -296,7 +296,15 @@ defmodule Doppelgang.Objects do
   end
 
   defp face({_, name}), do: face(name)
-  defp face(name) when is_binary(name), do: if(Card.known?(name), do: Card.get_any(name))
+
+  defp face(name) when is_binary(name) do
+    cond do
+      Card.card?(name) or Card.face?(name) -> Card.get(name)
+      Card.known?(name) -> Card.get_any(name)
+      true -> nil
+    end
+  end
+
   defp face(_), do: nil
 
   defp head(k) when is_tuple(k), do: elem(k, 0)
@@ -1067,7 +1075,9 @@ defmodule Doppelgang.Objects do
 
   defp piled(ctx, zone, p, names) do
     for {name, n} <- names |> Enum.frequencies() |> Enum.sort(), Card.known?(name) do
-      pile(ctx, zone, p, Card.get_any(name), n)
+      # (A token can have a card's name.)
+      card = if Card.card?(name), do: Card.get(name), else: Card.get_any(name)
+      pile(ctx, zone, p, card, n)
     end
   end
 
