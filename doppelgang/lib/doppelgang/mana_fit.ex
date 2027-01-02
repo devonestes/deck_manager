@@ -16,9 +16,11 @@ defmodule Doppelgang.ManaFit do
   What a deck's mana is worth is then the mean over many shuffles of it (`value/3`): so a deck of dear spells wants more
   lands than one of cheap spells, one that plays a third colour pays for it by the cards that get stuck, and neither
   needs decks of its kind to have been tried.
+
+  Beside those few numbers its part (`Doppelgang.CardNet`) reads the cards as they came, one by one: the same for all types.
   """
 
-  alias Doppelgang.{Card, Companion}
+  alias Doppelgang.{Card, CardNet, CardRows, Companion}
 
   @names ["mana spent", "mana spent early", "lands of twelve", "lands of twelve squared"] ++
            ["later lands", "later lands squared", "stuck for a colour"]
@@ -183,7 +185,7 @@ defmodule Doppelgang.ManaFit do
   they differ by what differs between them.
   """
   def value(model, deck, opts \\ []) do
-    weights = Enum.zip_with(model.all, model.own, &(&1 + &2))
+    weights = weights(model)
     n = Keyword.get(opts, :shuffles, @shuffles)
 
     # Which copy of a card each is.
@@ -195,17 +197,28 @@ defmodule Doppelgang.ManaFit do
         {{name, k}, Map.put(seen, name, k + 1)}
       end)
 
-    total =
-      for i <- 1..n, reduce: 0.0 do
-        acc ->
-          order =
-            cards |> Enum.sort_by(&:erlang.phash2({i, &1})) |> Enum.map(&elem(&1, 0))
+    orders =
+      for i <- 1..n,
+          do:
+            {cards |> Enum.sort_by(&:erlang.phash2({i, &1})) |> Enum.map(&elem(&1, 0)),
+             rem(i, 2) == 0}
 
-          acc + dot(weights, inputs(order, rem(i, 2) == 0))
-      end
+    plain =
+      Enum.reduce(orders, 0.0, fn {order, first?}, acc ->
+        acc + dot(weights, inputs(order, first?))
+      end)
 
-    total / n
+    more =
+      if CardNet.on?(model),
+        do: model |> CardNet.says({[], seen(orders)}) |> Enum.sum(),
+        else: 0.0
+
+    (plain + more) / n
   end
+
+  defp weights(model), do: Enum.zip_with(model.all, model.own, &(&1 + &2))
+
+  defp seen(orders), do: for({order, first?} <- orders, do: CardRows.shuffle(order, first?))
 
   defp dot(a, b), do: Enum.zip_reduce(a, b, 0.0, fn x, y, acc -> acc + x * y end)
 
@@ -271,8 +284,95 @@ defmodule Doppelgang.ManaFit do
       else
         {:skip, "held-out loss #{r(after_)} does not beat #{r(before)}"}
       end
+      |> with_cards(models, {train, held}, {tr, index, ridge}, opts)
     end
   end
+
+  # The part that reads the cards learns what the numbers don't say, the same for all types.
+  defp with_cards(fitted, old, {train, held}, {rows, index, ridge}, opts) do
+    new =
+      case fitted do
+        {:ok, new, _} -> Map.new(new, fn {t, m} -> {t, CardNet.carry(m, old[t])} end)
+        _ -> old
+      end
+
+    types = Map.keys(index)
+    one = fn models -> %{models: models} |> CardNet.carry(models |> Map.values() |> hd()) end
+
+    # Who begins and how strong the types are in these games is no news about mana.
+    levels = fn models ->
+      start =
+        [0.0 | List.duplicate(0.0, map_size(index))] ++
+          (models |> Map.values() |> hd()).all ++ Enum.flat_map(Enum.sort(types), &models[&1].own)
+
+      rows
+      |> newton(start, ridge.(List.duplicate(1.0e9, @width), nil))
+      |> Nx.to_flat_list()
+      |> Enum.take(1 + map_size(index))
+      |> List.to_tuple()
+    end
+
+    levels = %{old => levels.(old), new => levels.(new)}
+
+    cases = fn games ->
+      for g <- games do
+        sides = Enum.zip([g.ids, shuffled(g.decks, g.seed), [true, false]])
+        won = if(g.won == 0, do: 1.0, else: 0.0)
+
+        %{
+          sides: for({id, order, first?} <- sides, do: {id, inputs(order, first?), first?}),
+          see: fn -> {[], seen(for {_, order, first?} <- sides, do: {order, first?})} end,
+          target: [won, 1.0 - won],
+          weight: 1.0
+        }
+      end
+    end
+
+    base = fn %{models: models}, rows ->
+      level = levels[models]
+
+      for r <- rows do
+        for {id, x, first?} <- r.sides do
+          dot(weights(models[id]), x) + elem(level, 1 + index[id]) +
+            if(first?, do: elem(level, 0), else: 0.0)
+        end
+      end
+    end
+
+    {net, info} =
+      CardNet.learn(
+        one.(old),
+        one.(new),
+        {cases.(train), cases.(held)},
+        base,
+        :beats,
+        [least_held: 40] ++ Keyword.take(opts, [:seed])
+      )
+
+    case {info, fitted} do
+      {nil, {:ok, _, info}} ->
+        {:ok, new, info}
+
+      {nil, skipped} ->
+        skipped
+
+      {cards, {:ok, _, info}} ->
+        {:ok, give(net), Map.put(info, :cards, cards)}
+
+      {{before, now} = cards, _} ->
+        {:ok, give(net),
+         %{
+           before: before,
+           after: now,
+           own: nil,
+           train: length(train),
+           held: length(held),
+           cards: cards
+         }}
+    end
+  end
+
+  defp give(net), do: Map.new(net.models, fn {t, m} -> {t, CardNet.carry(m, net)} end)
 
   # A row a game: who begins, each side's type (a level of its own), its shuffle, and its shuffle once more in its
   # type's columns; the first side less the second.

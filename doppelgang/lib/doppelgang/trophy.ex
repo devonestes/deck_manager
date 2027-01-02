@@ -27,7 +27,9 @@ defmodule Doppelgang.Trophy do
   alias Doppelgang.Agents.Rules
 
   @timeout 60_000
-  @game_timeout 300_000
+  # Long, since a game given up is a game lost to learning, and it's always the slow ones: with five minutes on a busy
+  # machine the decks that play long games were hardly seen.
+  @game_timeout 1_800_000
 
   ## Decks
 
@@ -489,7 +491,7 @@ defmodule Doppelgang.Trophy do
 
     case Doppelgang.result(final).winner do
       nil -> Value.pack([])
-      winner -> Value.pack(for {s, p} <- snapshots, do: {inputs(archetype, s, p), p == winner})
+      winner -> Value.pack(for {s, p} <- snapshots, do: row(archetype, s, p, p == winner))
     end
   rescue
     e ->
@@ -508,7 +510,7 @@ defmodule Doppelgang.Trophy do
 
   @doc """
   One game of `decks` (the first plays first) by agents with `options`, with what it teaches: `%{winner:, hands:
-  %{player => %{cards:, their_mulligans:}}, positions: %{player => pack}}`, the positions as `selfplay/4` takes them, one in
+  %{player => %{cards:, back:, their_mulligans:}}, positions: %{player => pack}}`, the positions as `selfplay/4` takes them, one in
   eight finished exchanges, with the inputs of environment `set`. Nil if it crashed or took too long (recorded).
   """
   def record(decks, options, seed, set) do
@@ -538,7 +540,17 @@ defmodule Doppelgang.Trophy do
           if winner == nil, do: 0.5, else: if(winner == p, do: 1.0, else: 0.0)
         end)
 
-        opening = Map.new(opening, fn {p, o} -> {p, %{kept: o.kept, sent: length(o.offers)}} end)
+        opening =
+          Map.new(opening, fn {p, o} ->
+            {p,
+             %{
+               kept: o.kept,
+               sent: length(o.offers),
+               back: Doppelgang.HandPractice.back(o),
+               they: o[:they]
+             }}
+          end)
+
         teaches(final, snapshots, decks, opening, set)
       rescue
         e ->
@@ -559,7 +571,7 @@ defmodule Doppelgang.Trophy do
 
   @doc """
   What a game that ended as `final` teaches, as `record/4` gives it: `snapshots` are its positions (`moment/3`), `opening` each
-  player's hand as kept (names) and how many hands it was offered, `%{player => %{kept:, sent:}}`.
+  player's hand as kept (names), how many hands it was offered and the cards it put back, `%{player => %{kept:, sent:, back:}}`.
   """
   def teaches(final, snapshots, decks, opening, set) do
     winner = Doppelgang.result(final).winner
@@ -573,13 +585,15 @@ defmodule Doppelgang.Trophy do
       hands:
         for {p, %{kept: [_ | _] = kept}} <- opening, into: %{} do
           their_mulligans = max(min(opening[1 - p].sent, opening[p].sent) - 1, 0)
-          {p, %{cards: kept, their_mulligans: their_mulligans}}
+          back = Map.get(opening[p], :back, [])
+          they = Map.get(opening[p], :they)
+          {p, %{cards: kept, back: back, they: they, their_mulligans: their_mulligans}}
         end,
       positions:
         for p <- [0, 1], into: %{} do
           rows =
             if winner,
-              do: for({s, ^p} <- snapshots, do: {inputs(set, s, p), p == winner}),
+              do: for({s, ^p} <- snapshots, do: row(set, s, p, p == winner)),
               else: []
 
           {p, Value.pack(rows)}
@@ -658,6 +672,11 @@ defmodule Doppelgang.Trophy do
       hand: kept && CardStats.like(Doppelgang.HandModel.shape(kept, first?))
     }
   end
+
+  # A position to learn from: its inputs, who won, and every object in it.
+  defp row(set, s, p, won?),
+    do:
+      {inputs(set, s, p), won?, s |> Doppelgang.Objects.position(p) |> Doppelgang.Objects.pack()}
 
   # Features, with the player's archetype mixture after them when `archetype` (a set) is given.
   defp inputs(nil, s, p), do: Value.features(s, p)

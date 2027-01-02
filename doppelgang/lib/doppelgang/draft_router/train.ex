@@ -11,7 +11,7 @@ defmodule Doppelgang.DraftRouter.Train do
   """
 
   import Nx.Defn
-  alias Doppelgang.{ArchetypeLean, DraftRouter}
+  alias Doppelgang.{ArchetypeLean, CardNet, DraftRouter}
 
   @f DraftRouter.type_features()
   @g DraftRouter.global_features()
@@ -401,11 +401,15 @@ defmodule Doppelgang.DraftRouter.Train do
             seed: Keyword.get(opts, :seed, 1)
           )
 
-        trained = %{
-          trained
-          | temperature: router.temperature,
-            meta: Map.put(trained.meta, :fine_tuned, true)
-        }
+        trained =
+          CardNet.carry(
+            %{
+              trained
+              | temperature: router.temperature,
+                meta: Map.put(trained.meta, :fine_tuned, true)
+            },
+            router
+          )
 
         old = evaluate(router, held_rows).logloss
         new = evaluate(trained, held_rows).logloss
@@ -421,6 +425,51 @@ defmodule Doppelgang.DraftRouter.Train do
           do: {trained, Map.put(report, :kept, :new)},
           else: {router, Map.put(report, :kept, :old)}
     end
+  end
+
+  @doc """
+  The part of a router that reads single cards, `old` before a turn and `new` after the rest of it was fitted, from the seats `drafts` of pods
+  (`[[%{packs:, picks:, rows:}]]`: names, and `rows/5` of all its picks; `packs` hold `pack_size` cards at first), the newest quarter held out as in
+  `fine_tune/3`. Every third pick is asked about. `{router, nil | {loss before, after}}`.
+  """
+  def cards(old, new, drafts, table, pack_size, opts \\ []) do
+    pods = Enum.reject(drafts, &(&1 == []))
+    {fit, held} = Enum.split(pods, max(length(pods) - max(div(length(pods), 4), 1), 0))
+
+    cases = fn pods ->
+      for seats <- pods,
+          {d, seat} <- Enum.with_index(seats),
+          {row, i} <- Enum.with_index(d.rows),
+          rem(i + seat, 3) == 0 do
+        see = fn ->
+          {seen, [pack | _]} = Enum.split(d.packs, i)
+
+          {shared, own} =
+            DraftRouter.examples(table, seen, Enum.take(d.picks, i), pack, pack_size)
+
+          {shared, [[] | own]}
+        end
+
+        target = for j <- -1..(row.k - 1), do: if(j == row.label, do: 1.0, else: 0.0)
+        %{row: row, see: see, target: target, weight: 1.0}
+      end
+    end
+
+    base = fn net, rows ->
+      for %{row: row} <- rows do
+        {per_type, global} = decode(row)
+        DraftRouter.plain_scores(net, per_type, global)
+      end
+    end
+
+    if match?([_ | _], table[:types]),
+      do:
+        CardNet.learn(old, new, {cases.(fit), cases.(held)}, base, :taken,
+          by: 1 / Map.get(new, :temperature, 1.0),
+          batch: 32,
+          seed: Keyword.get(opts, :seed, 1)
+        ),
+      else: {new, nil}
   end
 
   ## Evaluation

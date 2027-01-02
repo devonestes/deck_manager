@@ -104,10 +104,8 @@ defmodule Doppelgang.Practice do
     mine = Enum.filter(drafts, &(&1.seat in routed))
     cfg = %{labels: Map.get(pe, :labels, 3)}
 
-    rows =
-      for t <- BuildLoop.teacher(ctx, cfg, %{builder: %{value: pe.value}}, mine, decks, seed),
-          row <- t.rows,
-          do: row
+    teacher = BuildLoop.teacher(ctx, cfg, %{builder: %{value: pe.value}}, mine, decks, seed)
+    rows = for t <- teacher, row <- t.rows, do: row
 
     games =
       for a <- routed, b <- 0..7, a != b, a < b or b not in routed do
@@ -126,7 +124,9 @@ defmodule Doppelgang.Practice do
         _ -> []
       end)
 
-    %{base | rows: rows, games: games}
+    base
+    |> Map.merge(%{rows: rows, games: games})
+    |> Map.put(:cards, Enum.map(teacher, & &1.cards))
   end
 
   defp extras(_ctx, _pe, base, _seed, _routed, _drafters, _drafts, _decks), do: base
@@ -254,6 +254,13 @@ defmodule Doppelgang.Practice do
   def student_rows(data) do
     {train, held} = split(data, :build)
     {Enum.flat_map(train, & &1.rows), Enum.flat_map(held, & &1.rows)}
+  end
+
+  @doc "`{taught, held}` pools behind `student_rows/1` (`Doppelgang.DeckFit.student/4`), of the pods that kept them."
+  def pools(data) do
+    {train, held} = split(data, :build)
+    of = fn pods -> Enum.flat_map(pods, &Map.get(&1, :cards, [])) end
+    {of.(train), of.(held)}
   end
 
   @doc "The games `{first deck, second deck, first won?, pod}` of the build pods, for the deck value network."

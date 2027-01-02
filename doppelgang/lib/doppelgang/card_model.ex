@@ -16,6 +16,9 @@ defmodule Doppelgang.CardModel do
   (`deck_decay:` of `fit/5`), so a kind with little data falls back on the
   cube's value. A model without them (no `deck_offsets`) values cards as before.
 
+  Added to what the network says of a card is what its part says that reads all of what the card is, among the cards of its
+  environment (`Doppelgang.CardNet`).
+
   `values/3` turns them into ratings for `Doppelgang.Draft` and
   `Doppelgang.Deckbuilder` (`%{name => rating}`, on `Doppelgang.Rating`'s
   scale), in place of `Doppelgang.Rating.values/1`.
@@ -23,7 +26,7 @@ defmodule Doppelgang.CardModel do
 
   import Nx.Defn
 
-  alias Doppelgang.{Card, DeckModel, Rating}
+  alias Doppelgang.{Card, CardNet, CardRows, DeckModel, Rating}
 
   @colours [:W, :U, :B, :R, :G]
   @types [:artifact, :enchantment, :instant, :sorcery, :planeswalker]
@@ -274,7 +277,7 @@ defmodule Doppelgang.CardModel do
     u = u |> Nx.multiply(scale) |> Nx.add(Nx.multiply(by, model.sd))
     params = {w1, b1, Nx.multiply(w2, scale), u, play}
 
-    %{model | params: map(params, &Nx.backend_copy(&1, Nx.BinaryBackend))}
+    CardNet.times(%{model | params: map(params, &Nx.backend_copy(&1, Nx.BinaryBackend))}, scale)
   end
 
   @doc """
@@ -301,8 +304,12 @@ defmodule Doppelgang.CardModel do
   tensor, every card in one batch.
   """
   def predict(model, cards, kind \\ nil) do
-    x = cards |> matrix(model.names, model[:place]) |> Nx.tensor(type: :f32)
-    values = card_values(model.params, Nx.divide(Nx.subtract(x, model.mean), model.sd))
+    values = plain(model, cards)
+
+    values =
+      if CardNet.on?(model),
+        do: Nx.add(values, Nx.tensor(CardNet.says(model, seen(model, cards)), type: :f32)),
+        else: values
 
     values =
       case Map.get(model, :offsets, %{}) do
@@ -326,6 +333,17 @@ defmodule Doppelgang.CardModel do
           Nx.tensor(Enum.map(cards, &correction(deck_offsets, &1.name, kind)), type: :f32)
         )
     end
+  end
+
+  # What the network says of cards without its part, and what the part reads of them.
+  defp plain(model, cards) do
+    x = cards |> matrix(model.names, model[:place]) |> Nx.tensor(type: :f32)
+    card_values(model.params, Nx.divide(Nx.subtract(x, model.mean), model.sd))
+  end
+
+  defp seen(model, cards) do
+    {environment, colours} = model[:place] || {nil, []}
+    CardRows.worth(cards, CardRows.about(environment), colours)
   end
 
   defp correction(deck_offsets, name, kind),
@@ -438,6 +456,7 @@ defmodule Doppelgang.CardModel do
   def save(model, path \\ "priv/card_model.etf") do
     model =
       model
+      |> CardNet.packed_for_file()
       |> Map.update!(:mean, &binary/1)
       |> Map.update!(:sd, &binary/1)
       |> Map.update!(:params, fn params ->
@@ -481,7 +500,7 @@ defmodule Doppelgang.CardModel do
 
   @doc "Loads a saved model (one saved as lists, before tensors, too)."
   def load(path \\ "priv/card_model.etf") do
-    case path |> File.read!() |> :erlang.binary_to_term() do
+    case path |> File.read!() |> :erlang.binary_to_term() |> CardNet.from_file() do
       %{params: _} = model ->
         model
 
@@ -752,8 +771,35 @@ defmodule Doppelgang.CardModel do
           end
         )
 
-      %{model | params: map(elem(best, 0), &Nx.backend_copy(&1, Nx.BinaryBackend))}
+      new = %{model | params: map(elem(best, 0), &Nx.backend_copy(&1, Nx.BinaryBackend))}
+      with_part(model, new, {tr, he}, opts)
     end
+  end
+
+  # The part learns what the rest doesn't say of the cards.
+  defp with_part(old, new, {tr, he}, opts) do
+    {shared, _} = seen(old, [])
+    about = CardRows.about(elem(old[:place] || {nil, []}, 0))
+    colours = elem(old[:place] || {nil, []}, 1)
+
+    rows = fn rows ->
+      for {card, target, weight} <- rows do
+        see = fn ->
+          {_, own} = CardRows.worth([card], about, colours)
+          {shared, own}
+        end
+
+        %{card: card, see: see, target: [target], weight: weight}
+      end
+    end
+
+    base = fn net, rows ->
+      net |> plain(Enum.map(rows, & &1.card)) |> Nx.to_list() |> Enum.map(&[&1])
+    end
+
+    opts = [least: 20, least_held: 4, batch: 16, epochs: 40, seed: Keyword.get(opts, :seed, 1)]
+    {net, _} = CardNet.learn(old, new, {rows.(tr), rows.(he)}, base, :square, opts)
+    net
   end
 
   defn toward_loss(params, z, t, w, anchor, decay) do

@@ -122,11 +122,13 @@ defmodule Doppelgang.Drafter do
   `weight`) blended with the pick networks of the types the seat is heading for (`own`, `[{network,
   p}]` as `Doppelgang.DeckNets.draft_view/4` gives it) as `(1 - sum p) * shared + sum p_i * own_i`.
   With no shared network the own ones count alone, at a weight that grows with `sum p`. `[]` when
-  there is nothing to add; `own` is empty when no type counts, so nothing is scored twice.
+  there is nothing to add; `own` is empty when no type counts, so nothing is scored twice. `seen` are the packs looked at before.
   """
-  def net_blend(net, own, weight, pack, pool, pack_size) do
-    shared = if net != nil and (weight || 0.0) > 0, do: net_scores(net, pack, pool, pack_size)
-    mine = for {model, p} <- own || [], do: {net_scores(model, pack, pool, pack_size), p}
+  def net_blend(net, own, weight, pack, pool, pack_size, seen \\ nil) do
+    shared =
+      if net != nil and (weight || 0.0) > 0, do: net_scores(net, pack, pool, pack_size, seen)
+
+    mine = for {model, p} <- own || [], do: {net_scores(model, pack, pool, pack_size, seen), p}
     sum = mine |> Enum.map(&elem(&1, 1)) |> Enum.sum() |> min(1.0)
 
     own_scores =
@@ -156,7 +158,7 @@ defmodule Doppelgang.Drafter do
       ]
   end
 
-  defp net_scores(model, pack, pool, pack_size) do
+  defp net_scores(model, pack, pool, pack_size, seen) do
     taken = length(pool)
 
     Doppelgang.PickModel.scores(
@@ -164,7 +166,8 @@ defmodule Doppelgang.Drafter do
       pack,
       pool,
       min(div(taken, pack_size), 2),
-      rem(taken, pack_size)
+      rem(taken, pack_size),
+      seen
     )
   end
 
@@ -179,7 +182,8 @@ defmodule Doppelgang.Drafter do
 
     lean_opt = if Doppelgang.ArchetypeLean.active?(lean), do: [lean: lean], else: []
     weight = weight(params) * picks
-    blend = net_blend(net, own, weight, pack, pool, ctx.pack_size)
+    seen = Map.get(ctx, :seen, [])
+    blend = net_blend(net, own, weight, pack, pool, ctx.pack_size, seen)
 
     opts =
       [
@@ -193,7 +197,6 @@ defmodule Doppelgang.Drafter do
 
     values = Doppelgang.DeckNets.rate(ctx.values, ratings, pack ++ pool)
     {scored, rng} = Doppelgang.Draft.scored(pack, pool, values, params[:noise], rng, opts)
-    seen = Map.get(ctx, :seen, [])
 
     about = Doppelgang.Draft.about(about, ctx.values)
     {card, _} = Doppelgang.Draft.timed(scored, timings, pool, values, seen, ctx.pack_size, about)

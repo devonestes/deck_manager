@@ -394,7 +394,7 @@ defmodule Doppelgang.DeckSet do
 
   defp shared(env, :draft, dir) do
     d = Drafter.load(dir, decks: false)
-    %{params: d.params, pick: d.net || general_pick(env), timing: PickTiming.new()}
+    %{params: d.params, pick: d.net || general_pick(env), timing: PickTiming.raw()}
   end
 
   defp shared(_env, :build, dir) do
@@ -403,7 +403,7 @@ defmodule Doppelgang.DeckSet do
     %{
       params: b.params,
       deck_value: b.value || DeckModel.load(),
-      student: b.student || BuildStudent.fresh()
+      student: b.student || BuildStudent.raw()
     }
   end
 
@@ -480,7 +480,7 @@ defmodule Doppelgang.DeckSet do
 
   # A deck judge carries its deck's card values, which are no part of the network.
   defp bare(%{kind: :deck_mlp} = net), do: Map.drop(net, [:ratings, :environment])
-  defp bare(net), do: net
+  defp bare(net), do: Map.delete(net, :reads)
 
   defp plain(%Nx.Tensor{} = t), do: {Nx.shape(t), Nx.type(t), Nx.to_binary(t)}
   defp plain(%{__struct__: _} = s), do: s

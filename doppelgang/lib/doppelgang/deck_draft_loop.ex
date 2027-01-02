@@ -317,7 +317,14 @@ defmodule Doppelgang.DeckDraftLoop do
       true ->
         {train, held} = Practice.pick_rows(data)
         seed = 80_000_000 + :erlang.phash2({:pick, id, entry.meta.attempt}, 100_000)
-        fit = DeckFit.pick(env.ctx.cards, start, train, held, seed: seed)
+
+        fit =
+          DeckFit.pick(env.ctx.cards, start, train, held,
+            seed: seed,
+            place: to_string(cfg.env),
+            ratings: entry[:ratings]
+          )
+
         entry = %{entry | meta: Map.put(entry.meta, :pick_fit, stamp)}
         DeckNets.update_meta(env.base, id, fn _ -> entry.meta end)
         state = %{state | entries: Map.put(state.entries, id, entry)}

@@ -144,7 +144,7 @@ defmodule Doppelgang.Agents.Rules do
     opts = opts |> Companion.agent_options() |> Doppelgang.PlayModel.apply_to()
 
     %{
-      play_or_draw: Keyword.get(opts, :play_or_draw, :draw),
+      play_or_draw: Keyword.get(opts, :play_or_draw, :play),
       counter_at: Keyword.get(opts, :counter_at, 6),
       block_at: Keyword.get(opts, :block_at, 12),
       race_margin: Keyword.get(opts, :race_margin, 0),
@@ -454,13 +454,7 @@ defmodule Doppelgang.Agents.Rules do
           true
 
         config.hand_model != nil and config.deck != nil ->
-          offer = %{
-            hand: names(view.hand),
-            size: length(view.hand) - mulligans,
-            on_play: hd(view.order) == view.player
-          }
-
-          deck = hand_deck(view, config)
+          {deck, offer} = opening_hand(view, config)
           not HandModel.mulligan?(config.hand_model, deck, offer, margin: config.hand_margin)
 
         config.plan_mulligan ->
@@ -474,18 +468,35 @@ defmodule Doppelgang.Agents.Rules do
   end
 
   # The id of the next card to put on the bottom after a mulligan.
-  defp bottom(%{pending: {:bottom, _, left, _}} = view, %{hand_model: model, deck: deck} = config)
-       when model != nil and deck != nil do
-    size = length(view.hand) - left
-    on_play? = hd(view.order) == view.player
+  defp bottom(%{pending: {:bottom, _, _, _}} = view, %{hand_model: model, deck: list} = config)
+       when model != nil and list != nil do
+    {deck, offer} = opening_hand(view, config)
 
     [name | _] =
-      HandModel.bottom(model, hand_deck(view, config), names(view.hand), size, on_play?)
+      HandModel.bottom(model, deck, offer.hand, offer.size, offer.on_play)
 
     Enum.find(view.hand, &(&1.card.name == name)).id
   end
 
   defp bottom(view, config), do: excess(view, config).id
+
+  @doc "What an opening hand is judged by: both decks (`Doppelgang.HandModel.deck/2`) and the hand offered, for `Doppelgang.HandModel.mulligan?/4`."
+  def opening_hand(view, config) do
+    # (Of a hand that is kept, how many are still to go back.)
+    back =
+      case view.pending do
+        {:bottom, _, left, _} -> left
+        _ -> view.players[view.player].mulligans
+      end
+
+    offer = %{
+      hand: names(view.hand),
+      size: length(view.hand) - back,
+      on_play: hd(view.order) == view.player
+    }
+
+    {hand_deck(view, config), offer}
+  end
 
   # Both decks as the hand network reads them: each card worth what it is worth in its own deck.
   defp hand_deck(view, config) do
@@ -498,6 +509,7 @@ defmodule Doppelgang.Agents.Rules do
       against: config.opponent_deck,
       against_ratings: ratings.(them),
       their_mulligans: view.players[them].mulligans,
+      they: Doppelgang.HandPractice.they(view),
       environment: Map.get(view, :environment)
     )
   end

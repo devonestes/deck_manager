@@ -50,6 +50,7 @@ defmodule Doppelgang.DeckImprove do
 
   alias Doppelgang.{
     Drafter,
+    PlayFit,
     Pod,
     Practice,
     QuickGames,
@@ -383,7 +384,9 @@ defmodule Doppelgang.DeckImprove do
   @play_turns 3
 
   defp play_games(cfg, turn) do
-    for t <- (turn - 1)..(turn - @play_turns + 1)//-1, games = read(cfg, play_file(t)), do: games
+    for t <- (turn - 1)..(turn - @play_turns + 1)//-1,
+        games = read(cfg, play_file(t)),
+        do: PlayFit.known(games)
   end
 
   defp keep_play_games(cfg, turn, games) do

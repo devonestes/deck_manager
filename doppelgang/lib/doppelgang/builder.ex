@@ -13,7 +13,7 @@ defmodule Doppelgang.Builder do
   `lean` is an archetype-set spec (`Doppelgang.ArchetypeLean`, set when a loop conditions the builder on the identified archetypes; not saved). `base` is other options for the deckbuilder (the archetype builder of a set with 17Lands data).
   """
 
-  alias Doppelgang.{BuildStudent, Card, Companion, DeckModel, Deckbuilder, Judgement}
+  alias Doppelgang.{BuildStudent, Card, CardNet, Companion, DeckModel, Deckbuilder, Judgement}
 
   # How far the judge's word on whole decks is moved in practice, per unit of `:card_noise`: in its log-odds.
   @judge_noise 0.25
@@ -199,7 +199,12 @@ defmodule Doppelgang.Builder do
         %{
           builder
           | params: params,
-            student: student,
+            student:
+              CardNet.asked(
+                student,
+                (own[:deck_value] || %{})[:environment],
+                Map.get(own, :ratings)
+              ),
             value: Map.get(own, :deck_value) || builder.value
         },
         :ratings,
@@ -307,7 +312,7 @@ defmodule Doppelgang.Builder do
     value = Path.join(dir, "value.etf")
 
     if builder.student,
-      do: Doppelgang.Net.write(student, builder.student),
+      do: Doppelgang.Net.write(student, CardNet.bare(builder.student)),
       else: File.rm(student)
 
     if builder.value, do: DeckModel.save(builder.value, value), else: File.rm(value)

@@ -12,11 +12,17 @@ defmodule Doppelgang.Value.MLP do
   done by `Doppelgang.Native`; without its library by Nx. A network is kept as `Doppelgang.Net` describes.
   """
 
-  alias Doppelgang.{Native, Net}
+  alias Doppelgang.{Native, Net, ObjectNet}
 
   import Nx.Defn
 
   @least_sd 1.0e-3
+
+  # The spread of an input a network doesn't read: whatever it is, it counts as 0.
+  @unread 1.0e30
+
+  @doc "Whether the spread `sd` is that of an input a network was made not to read (`unread:`)."
+  def unread?(sd), do: sd > 1.0e29
 
   @doc "A spread below this is that of an input that (nearly) never changed: it counts as 1."
   def least_sd, do: @least_sd
@@ -33,6 +39,9 @@ defmodule Doppelgang.Value.MLP do
   and the shuffles (default 1), `start:` a fitted model to carry on from (its standardising
   and weights; `hidden:` is ignored), `clip:` how far from 0 a scaled input may be (default 10.0; a start keeps its own).
 
+  `objects:` `{blobs of the rows, blobs of the validation rows (nil without one), :position | :option}` has the network read each row's objects
+  too (`Doppelgang.ObjectNet`). `unread:` lists inputs a new network isn't to read at all (their numbers, from 0).
+
   `shares:` is the number of the first input that is a share (`least_share_sd/0`).
 
   `decay_inputs:` is how many times as fast each input's weights into the hidden layer shrink (a list, one
@@ -45,18 +54,28 @@ defmodule Doppelgang.Value.MLP do
     n = div(byte_size(y), 4)
     k = div(rows |> Enum.map(&byte_size/1) |> Enum.sum(), n * if(half == 1, do: 2, else: 4))
 
-    {rows, y, held, held_y} =
+    {blobs, held_blobs, kind} = Keyword.get(opts, :objects) || {nil, nil, nil}
+
+    {{rows, y, blobs}, {held, held_y, held_blobs}} =
       case Keyword.get(opts, :validation) do
         nil ->
-          apart(rows, y, n, k, half, seed)
+          apart(rows, y, blobs, n, k, half, seed)
 
         {xv, yv} ->
           {held, ^half} = rows(xv)
-          {rows, y, held, answers(yv)}
+          {{rows, y, blobs}, {held, answers(yv), held_blobs}}
       end
 
     n = div(byte_size(y), 4)
     start = begun(rows, half, k, opts)
+
+    start =
+      if kind && start[:objects] == nil,
+        do: Map.put(start, :objects, ObjectNet.fresh(kind)),
+        else: start
+
+    # (Rows from before objects were kept teach the plain part alone.)
+    objects? = blobs != nil and (ObjectNet.on?(start) or Enum.any?(blobs, &(&1 != <<>>)))
     # (Few rows are gone through in small steps, or a rate that suits the size would get nowhere.)
     few = n |> div(4) |> min(64) |> max(1)
     batch = opts |> Keyword.get(:batch, 1024) |> min(max(div(n, 50), few))
@@ -72,6 +91,23 @@ defmodule Doppelgang.Value.MLP do
     args = [rows, y, held, held_y, half, {k, Net.units(start)}, Net.clip(start), numbers(start)]
     decays = opts |> Keyword.get(:decay, 1.0) |> List.wrap()
 
+    if objects? and Native.native?() do
+      held_blobs = held_blobs || List.duplicate(<<>>, div(byte_size(held_y), 4))
+
+      decays
+      |> Enum.map(
+        &ObjectNet.fit(start, {rows, y, blobs}, {held, held_y, held_blobs}, half, dear, how.(&1))
+      )
+      |> Enum.filter(& &1)
+      |> Enum.min_by(&elem(&1, 1), fn -> {start, nil} end)
+      |> elem(0)
+      |> Net.rounded()
+    else
+      plain(start, {args, dear, decays, how}, {rows, y}, {held, held_y}, half)
+    end
+  end
+
+  defp plain(start, {args, dear, decays, how}, {rows, y}, {held, held_y}, half) do
     decays
     |> Enum.map(&apply(Native, :fit, args ++ [dear, how.(&1)]))
     |> Enum.filter(&is_tuple/1)
@@ -107,7 +143,16 @@ defmodule Doppelgang.Value.MLP do
 
         # What was the same in every row has a spread of rounding only: divided by that, the first row that differs
         # would drown everything else.
-        sd = for s <- Net.list(sd), do: if(s > @least_sd, do: s, else: 1.0)
+        unread = MapSet.new(Keyword.get(opts, :unread, []))
+
+        sd =
+          for {s, i} <- Enum.with_index(Net.list(sd)) do
+            cond do
+              MapSet.member?(unread, i) -> @unread
+              s > @least_sd -> s
+              true -> 1.0
+            end
+          end
 
         %{
           kind: :mlp,
@@ -124,7 +169,7 @@ defmodule Doppelgang.Value.MLP do
         # What it reads is said by the network itself, so that it can be told from what later ones read.
         start
         |> Net.pack()
-        |> Map.take([:names, :mean, :sd, :clip, :w1, :b1, :w2, :b2])
+        |> Map.take([:names, :mean, :sd, :clip, :w1, :b1, :w2, :b2, :objects])
         |> Map.put(:kind, :mlp)
         |> Doppelgang.Widen.settle(moments.(), shares)
     end
@@ -143,14 +188,18 @@ defmodule Doppelgang.Value.MLP do
   defp answers(y) when is_binary(y), do: y
 
   # A tenth of the rows held back.
-  defp apart(rows, y, n, k, half, seed) do
+  defp apart(rows, y, blobs, n, k, half, seed) do
     width = k * if(half == 1, do: 2, else: 4)
     x = IO.iodata_to_binary(rows)
     {order, _} = shuffle(n, :rand.seed_s(:exsss, {seed, 7, 11}))
     {held, taught} = Enum.split(order, max(div(n, 10), 1))
     taught = if taught == [], do: held, else: taught
     of = fn b, w, ids -> for i <- ids, into: <<>>, do: binary_part(b, i * w, w) end
-    {[of.(x, width, taught)], of.(y, 4, taught), [of.(x, width, held)], of.(y, 4, held)}
+    all = blobs && List.to_tuple(blobs)
+    some = fn ids -> if all, do: for(i <- ids, do: elem(all, i)) end
+
+    {{[of.(x, width, taught)], of.(y, 4, taught), some.(taught)},
+     {[of.(x, width, held)], of.(y, 4, held), some.(held)}}
   end
 
   @doc "What `fit/3` does where there is no library (`Doppelgang.Native.fit/10`), by Nx: the best of its epochs."
@@ -232,13 +281,20 @@ defmodule Doppelgang.Value.MLP do
     for {s, i} <- Enum.with_index(sd), do: if(i < from, do: s, else: max(s, @least_share_sd))
   end
 
-  @doc "The chance of winning for each row of `x` (a tensor of features)."
-  def predict_all(model, x) do
+  @doc "The chance of winning for each row of `x` (a tensor of features), `objects` as for `Doppelgang.Net.score/4`."
+  def predict_all(model, x, objects \\ nil) do
     {rows, half} = rows(x)
-    model |> Net.score(rows, half) |> Nx.from_binary(:f32) |> Nx.sigmoid()
+    model |> Net.score(rows, half, objects) |> Nx.from_binary(:f32) |> Nx.sigmoid()
   end
 
-  @doc "The chance of winning from one position's features (a list)."
+  @doc "The chance of winning from one position's features (a list) and, for a network that reads them, its objects."
+  def predict(model, features, objects),
+    do:
+      if(ObjectNet.on?(model),
+        do: model |> ObjectNet.says(features, objects || []) |> sigmoid(),
+        else: predict(model, features)
+      )
+
   def predict(%{w1: w1} = model, features) when is_binary(w1),
     do: model |> Net.says(features) |> sigmoid()
 

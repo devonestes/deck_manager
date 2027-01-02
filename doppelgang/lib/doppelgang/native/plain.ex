@@ -43,6 +43,102 @@ defmodule Doppelgang.Native.Plain do
     end)
   end
 
+  @doc "As `Doppelgang.Native.set_says/6`."
+  def set_says(
+        x,
+        rows,
+        {k, h, d, e, g, m},
+        clip,
+        {mean, sd, w1, b1, w2, b2},
+        {embed, bias, w, scales}
+      ) do
+    fits!(byte_size(embed) == 4 * d * e and byte_size(w) == 4 * h * (g + m) * e)
+    {scales, bias} = {List.to_tuple(list(scales)), list(bias)}
+    none = List.duplicate(0.0, e)
+
+    said =
+      for {group, times, _, card, now} <- rows do
+        a =
+          for <<at::16-native, v::float-16-native <- card <> now>>, reduce: bias do
+            a -> add(a, embed |> binary_part(4 * e * at, 4 * e) |> list(), v)
+          end
+
+        {group, times * elem(scales, group), Enum.map(a, &max(&1, 0.0))}
+      end
+
+    sums =
+      for i <- 0..(g - 1) do
+        for {^i, by, a} <- said, reduce: none, do: (sum -> add(sum, a, by))
+      end
+
+    most =
+      for i <- 0..(m - 1)//1 do
+        for {^i, _, a} <- said, reduce: none, do: (most -> Enum.zip_with(most, a, &max/2))
+      end
+
+    # (The pools are inputs of the same units as the others: a mean of 0 and a spread of 1.)
+    pools = Enum.concat(sums ++ most)
+    z = x |> Enum.take(k) |> scaled(list(mean), list(sd)) |> clipped(clip)
+    fits!(length(z) == k)
+
+    [rows(w1, k), rows(w, length(pools)), list(b1), list(w2)]
+    |> Enum.zip_with(fn [row, own, b, out] -> out * max(dot(own, pools, dot(row, z, b)), 0.0) end)
+    |> Enum.sum()
+    |> Kernel.+(hd(list(b2)))
+  end
+
+  @doc "As `Doppelgang.Native.set_score/7`."
+  def set_score({x, blobs}, half, cards, {k, _, _, _, _, _} = shape, clip, net, set) do
+    cards = Map.new(cards)
+    x = Enum.flat_map(x, &rows(full(&1, half), k))
+    fits!(length(x) == length(blobs))
+
+    Enum.zip_with(x, blobs, fn x, blob ->
+      rows =
+        for {group, times, hash, now} <- blob |> IO.iodata_to_binary() |> objects(),
+            do: {group, times, hash, Map.get(cards, hash, <<>>), now}
+
+      set_says(x, rows, shape, clip, net, set)
+    end)
+    |> floats()
+  end
+
+  @doc "As `Doppelgang.Native.cards_says/6`."
+  def cards_says(blobs, refs, r, cards, {h, d, e, g, m}, {embed, bias, w1, b1, w2, b2, scales}) do
+    {blobs, cards} = {List.to_tuple(blobs), Map.new(cards)}
+    # (One plain input that is always 0.)
+    zero = <<0.0::float-32-native>>
+    net = {zero, <<1.0::float-32-native>>, :binary.copy(zero, h), b1, w2, b2}
+
+    for <<own::binary-size(4 * r) <- refs>>, into: <<>> do
+      rows =
+        for <<i::32-native <- own>>,
+            i != 0xFFFFFFFF,
+            {group, times, hash, now} <- objects(elem(blobs, i)),
+            do: {group, times, hash, Map.get(cards, hash, <<>>), now}
+
+      <<set_says([0.0], rows, {1, h, d, e, g, m}, 0.0, net, {embed, bias, w1, scales})::float-32-native>>
+    end
+  end
+
+  @doc "As `Doppelgang.Native.set_cards/1`."
+  def set_cards(blobs),
+    do:
+      for(
+        b <- blobs,
+        {_, _, hash, _} <- objects(IO.iodata_to_binary(b)),
+        hash != 0,
+        uniq: true,
+        do: hash
+      )
+
+  defp objects(<<g, times, n::16-native, hash::32-native, rest::binary>>) do
+    <<now::binary-size(4 * n), rest::binary>> = rest
+    [{g, times, hash, now} | objects(rest)]
+  end
+
+  defp objects(<<>>), do: []
+
   @doc "As `Doppelgang.Native.moments/3`."
   def moments(rows, half, k) do
     rows = Enum.flat_map(rows, &rows(full(&1, half), k))

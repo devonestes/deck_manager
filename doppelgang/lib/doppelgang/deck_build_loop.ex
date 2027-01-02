@@ -205,7 +205,15 @@ defmodule Doppelgang.DeckBuildLoop do
       true ->
         seed = 90_000_000 + :erlang.phash2({:nets, id, entry.meta.attempt}, 100_000)
         {tr, he} = Practice.student_rows(data)
-        student = DeckFit.student(start_s, tr, he, seed: seed)
+
+        student =
+          DeckFit.student(start_s, tr, he,
+            seed: seed,
+            pools: Practice.pools(data),
+            place: to_string(cfg.env),
+            ratings: entry[:ratings]
+          )
+
         value = DeckFit.deck_value(start_v, Practice.games(data), seed: seed)
         {pods, held} = Practice.split(data, :build)
         cards = card_value(cfg, start_c, pods, held)

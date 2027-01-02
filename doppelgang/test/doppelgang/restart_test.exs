@@ -96,6 +96,16 @@ defmodule Doppelgang.RestartTest do
     end
   end
 
+  test "what is phased out as the game restarts is in its owner's new deck" do
+    {s, _, them, id, _} = karn()
+    {angel, s} = put(s, them, "Serra Angel")
+    s = State.update_permanent(s, id, &%{&1 | counters: %{loyalty: 14}})
+    s = s |> State.phase_out(angel) |> restart(id)
+    assert s.phased_out == []
+    library = for o <- State.player(s, them).library ++ State.hand(s, them), do: o.card.name
+    assert "Serra Angel" in library
+  end
+
   test "what Karn exiled is left out of the decks and comes in under your control, ready to attack" do
     {s, me, them, id, _} = karn()
     {angel, s} = put(s, them, "Serra Angel")

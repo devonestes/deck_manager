@@ -9,7 +9,18 @@ defmodule Doppelgang.Agents.Student do
   favourite is where that choice starts, with no costs made by hand on top.
   """
 
-  alias Doppelgang.{Card, Characteristics, NetSizes, Steps, Synergy, Traits, Worth}
+  alias Doppelgang.{
+    Card,
+    Characteristics,
+    NetSizes,
+    ObjectNet,
+    Objects,
+    Steps,
+    Synergy,
+    Traits,
+    Worth
+  }
+
   alias Doppelgang.Agents.{Facts, Lessons, Option, Ready}
   alias Doppelgang.Value.MLP
 
@@ -58,6 +69,22 @@ defmodule Doppelgang.Agents.Student do
   @doc "The names of the inputs, in `features/3`'s order. New ones go at the end."
   def names, do: @names
 
+  # Prices people put on plays, what they called a bomb or a big creature, and what they thought is to be done about it.
+  @formulas ~w(better_target_for_removal into_a_sweeper forces_an_answer answers_they_have opens_the_attack
+               keep_for_bigger bomb_option bomb_target lands_wanted risks_the_swing_back thrown_away could_wait
+               spends_an_answer idle costs_nothing)
+  @formula_places for {name, i} <- Enum.with_index(@names), name in @formulas, do: i
+
+  @doc "The inputs that are formulas of people's: a new network doesn't read them (`train/3`), one from before goes on."
+  def formula_names, do: @formulas
+
+  @doc """
+  The objects of an option besides its inputs (`Doppelgang.Objects`): `{those of the position, those of the option}`. `asker` is
+  `Doppelgang.Steps.asker/1`'s answer, for who asks it once for many options.
+  """
+  def objects(view, choice),
+    do: {Objects.position(view, view.player), Objects.option(view, choice)}
+
   @doc """
   The networks by kind of choice, each kind there is (`#{inspect(@pieces)}`) and reading all of `names/0`: those of
   `student` as they were, a missing one that finds all options alike.
@@ -66,23 +93,57 @@ defmodule Doppelgang.Agents.Student do
     known =
       for {piece, net} <- student || %{}, net != nil, into: %{} do
         named = Map.put(net, :names, Doppelgang.Widen.names(net, @names))
-        {piece, Doppelgang.Widen.lists(named, @names, NetSizes.units(piece))}
+
+        {piece,
+         named
+         |> Doppelgang.Widen.lists(@names, NetSizes.units(piece))
+         |> ObjectNet.widen(:option)}
       end
 
     @pieces
-    |> Map.new(&{&1, Doppelgang.Widen.fresh(@names, NetSizes.units(&1))})
+    |> Map.new(
+      &{&1, @names |> Doppelgang.Widen.fresh(NetSizes.units(&1)) |> ObjectNet.widen(:option)}
+    )
     |> Map.merge(known)
   end
 
   @doc "The student's chance of winning for `choice`, or nil without a student for `piece`."
   def predict(%{student: %{} = student}, piece, view, choice, prior?) do
     case Map.get(student, piece) do
-      nil -> nil
-      model -> MLP.predict(model, features(view, choice, prior?))
+      nil ->
+        nil
+
+      model ->
+        MLP.predict(
+          model,
+          features(view, choice, prior?),
+          seen(model, view, board(model, view), choice)
+        )
     end
   end
 
   def predict(_model, _piece, _view, _choice, _prior?), do: nil
+
+  # The rows of objects `model` reads, nil if it reads none: the position's are the same for all options of a choice.
+  # (Asked for each option by itself too: the last position's are kept.)
+  defp board(model, view) do
+    if ObjectNet.on?(model) do
+      case Process.get({__MODULE__, :board}) do
+        {^view, board} ->
+          board
+
+        _ ->
+          board = {Objects.position(view, view.player), Steps.asker(view)}
+          Process.put({__MODULE__, :board}, {view, board})
+          board
+      end
+    end
+  end
+
+  defp seen(_model, _view, nil, _choice), do: nil
+
+  defp seen(_model, view, {board, asker}, choice),
+    do: board ++ Objects.option(view, choice, asker)
 
   @doc "What decides how likely `option` is to be looked into: how much its network likes it by itself, about 0.5; 0.5 without one."
   def liking(model, piece, view, option) do
@@ -209,6 +270,7 @@ defmodule Doppelgang.Agents.Student do
       # (The pieces that plans share are looked at once.)
       known = for {:plan, pieces} <- options, piece <- [:done | pieces], uniq: true, do: piece
       known = Map.new(known, &{&1, features(view, &1, false)})
+      board = board(net, view)
 
       says =
         for o <- options do
@@ -218,7 +280,7 @@ defmodule Doppelgang.Agents.Student do
               _ -> features(view, o, o == prior)
             end
 
-          MLP.predict(net, x)
+          MLP.predict(net, x, seen(net, view, board, o))
         end
 
       mean = Enum.sum(says) / length(says)
@@ -699,7 +761,12 @@ defmodule Doppelgang.Agents.Student do
       validation = if length(held) >= 20, do: [validation: tensors(held)], else: []
 
       opts =
-        if start[piece], do: [start: start[piece], rate: 0.0003], else: [rate: 0.001]
+        if start[piece],
+          do: [start: start[piece], rate: 0.0003],
+          else: [rate: 0.001, unread: @formula_places]
+
+      held_blobs = if validation != [], do: blobs(held)
+      opts = [objects: {blobs(taught), held_blobs, :option}] ++ opts
 
       net =
         if start[piece] != nil and held != [] and validation == [] do
@@ -731,7 +798,7 @@ defmodule Doppelgang.Agents.Student do
 
   def loss(net, rows) do
     {x, y} = tensors(rows)
-    z = Doppelgang.Net.score(net, [Nx.to_binary(x)])
+    z = Doppelgang.Net.score(net, [Nx.to_binary(x)], 0, blobs(rows))
 
     losses =
       for {<<z::float-32-native>>, y} <-
@@ -742,8 +809,13 @@ defmodule Doppelgang.Agents.Student do
     Enum.sum(losses) / max(length(losses), 1)
   end
 
+  # The objects of every row, none for those from before they were kept.
+  defp blobs(rows), do: for(row <- rows, do: Lessons.blobs(elem(row, 1)))
+
   # Features as a list, or packed as 32-bit floats: many turns' labels take a tenth of the memory so.
   defp tensors(rows) do
+    rows = for row <- rows, do: put_elem(row, 1, Lessons.plain(elem(row, 1)))
+
     x =
       if is_binary(elem(hd(rows), 1)),
         do:

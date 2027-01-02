@@ -161,7 +161,7 @@ defmodule Doppelgang.PlayStart do
   defp turn(file, env) do
     names = length(Value.names())
     width = names + Value.Archetype.size(to_string(env))
-    kept = file |> File.read!() |> :erlang.binary_to_term() |> Map.values()
+    kept = file |> File.read!() |> :erlang.binary_to_term() |> PlayFit.known() |> Map.values()
 
     %{
       packs:

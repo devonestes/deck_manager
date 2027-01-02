@@ -22,7 +22,18 @@ defmodule Doppelgang.DraftLoop do
     champion's in the same pods.
   """
 
-  alias Doppelgang.{Builder, DeckModel, Drafter, PickModel, PlayStart, Pod, StageLoop, TrainEnv}
+  alias Doppelgang.{
+    Builder,
+    CardNet,
+    DeckFit,
+    DeckModel,
+    Drafter,
+    PickModel,
+    PlayStart,
+    Pod,
+    StageLoop,
+    TrainEnv
+  }
 
   @pick_dim 24
   @pick_hidden 32
@@ -184,6 +195,22 @@ defmodule Doppelgang.DraftLoop do
     end
   end
 
+  @doc """
+  `rows` (`pick_rows/2`), each with the packs its seat looked at before (`seen:`, oldest first), for the networks' parts that read them; nil
+  for a row whose draft isn't there from its first pick on.
+  """
+  def with_seen(rows) do
+    {rows, _} =
+      Enum.map_reduce(rows, [], fn row, before ->
+        before = if row.pool == [], do: [], else: before
+        whole? = length(before) == length(row.pool)
+        seen = if whole?, do: Enum.reverse(before)
+        {Map.put(row, :seen, seen), if(whole?, do: [row.pack | before], else: [])}
+      end)
+
+    rows
+  end
+
   # Labels for a few picks of seat 0 (or `seat`): the draft replayed with each of the best few
   # cards of the pack forced at that pick; the card whose deck the value network likes most.
   @doc false
@@ -289,7 +316,7 @@ defmodule Doppelgang.DraftLoop do
             if(Keyword.get(opts, :start, false), do: [start: old, rate: 0.0007], else: [])
         )
 
-      new = DeckModel.with_ratings(new, old[:ratings], old[:environment])
+      new = new |> DeckModel.with_ratings(old[:ratings], old[:environment]) |> CardNet.carry(old)
       fm = feats |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
       loss = fn m -> DeckModel.evaluate(m, fm, rows.(held)).log_loss end
       {lo, ln} = {loss.(old), loss.(new)}
@@ -303,7 +330,46 @@ defmodule Doppelgang.DraftLoop do
     end
   end
 
+  # Without a pick network yet, or with one that reads single cards only: the cards and what was seen of them teach it, not what
+  # we work out of them.
   defp train_student(ctx, champ, pooled, cfg, g) do
+    old = champ.drafter.net
+
+    if old == nil or CardNet.raw?(old),
+      do: train_cards(ctx, old, Enum.flat_map(pooled, & &1.clone), g),
+      else: train_plain(ctx, champ, pooled, cfg, g)
+  end
+
+  defp train_cards(ctx, old, rows, g) do
+    {held, train} =
+      rows |> with_seen() |> Enum.split_with(&(rem(:erlang.phash2({&1.pack, &1.pool}), 10) == 0))
+
+    case DeckFit.pick(ctx.cards, old || raw_net(ctx.cards), train, held,
+           seed: g,
+           place: to_string(ctx.name)
+         ) do
+      {:ok, net, i} ->
+        {net,
+         "card by card, held-out loss #{Float.round(i.before, 3)} -> #{Float.round(i.after, 3)} on #{length(train)} picks"}
+
+      {:skip, _} ->
+        {old, "kept (#{length(rows)} rows taught it nothing that holds)"}
+    end
+  end
+
+  # (It has the plain part's weights, as every pick network, and doesn't read them.)
+  defp raw_net(cards) do
+    cards = Enum.uniq_by(cards, & &1.name)
+    keys = PickModel.feature_keys(cards)
+    table = PickModel.table(cards, keys, %{})
+
+    params =
+      PickModel.init(length(cards), length(hd(table.rows)), dim: @pick_dim, hidden: @pick_hidden)
+
+    params |> PickModel.model(table, keys, false) |> Map.put(:raw, true)
+  end
+
+  defp train_plain(ctx, champ, pooled, cfg, g) do
     rows = Enum.flat_map(pooled, & &1.clone) ++ Enum.flat_map(pooled, &repeat(&1.teacher, 4))
 
     if length(rows) < 200 do

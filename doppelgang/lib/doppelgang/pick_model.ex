@@ -14,11 +14,14 @@ defmodule Doppelgang.PickModel do
   - plus how much the card's colours match the pool's, weighted by how far into the draft it is.
 
   The scores of a pack's cards go through a softmax, trained on the card the drafter took.
+
+  Added to each score is what the network's part says that reads every card of the pack, of the pool and of the packs seen
+  before by itself (`Doppelgang.CardNet`).
   """
 
   import Nx.Defn
 
-  alias Doppelgang.{Archetypes, Card, CardModel, Cube, Traits}
+  alias Doppelgang.{Archetypes, Card, CardModel, CardNet, CardRows, Cube, Traits}
 
   @max_pack 15
   @max_pool 45
@@ -445,6 +448,7 @@ defmodule Doppelgang.PickModel do
     plain =
       model
       |> Map.delete(:index)
+      |> CardNet.packed_for_file()
       |> Map.update!(:params, fn p -> Map.new(p, fn {k, t} -> {k, copy.(t)} end) end)
       |> Map.update!(:ftab, copy)
       |> Map.update!(:cflags, copy)
@@ -457,7 +461,7 @@ defmodule Doppelgang.PickModel do
   @doc "Loads a saved model (`save/2`); the default is the project's `priv/pick_models/fdn.etf`."
   def load(path \\ nil) do
     path = path || Path.join([:code.priv_dir(:doppelgang), "pick_models", "fdn.etf"])
-    path |> File.read!() |> :erlang.binary_to_term() |> finish() |> widen()
+    path |> File.read!() |> :erlang.binary_to_term() |> CardNet.from_file() |> finish() |> widen()
   end
 
   @doc """
@@ -585,9 +589,62 @@ defmodule Doppelgang.PickModel do
 
   @doc """
   The scores of `pack`'s cards (`Doppelgang.Card`s) for a drafter holding `pool`, at pick
-  number `pick` (0-based within the pack) of pack `packno` (0-based): a list, one per card.
+  number `pick` (0-based within the pack) of pack `packno` (0-based): a list, one per card. `seen` are the packs the seat looked at
+  before (oldest first), for a pool with its newest card first; without them only the plain part speaks.
   """
-  def scores(model, pack, pool, packno, pick) do
+  def scores(model, pack, pool, packno, pick, seen \\ nil)
+
+  def scores(model, pack, pool, packno, pick, seen) do
+    plain =
+      if CardNet.raw?(model),
+        do: Enum.map(pack, fn _ -> 0.0 end),
+        else: plain(model, pack, pool, packno, pick)
+
+    if seen != nil and CardNet.on?(model) do
+      sight = CardRows.sight(seen, Enum.reverse(pool), pack, pick + length(pack))
+
+      Enum.zip_with(
+        plain,
+        CardNet.says(model, CardRows.pick(sight, CardNet.about(model))),
+        &(&1 + &2)
+      )
+    else
+      plain
+    end
+  end
+
+  @doc "What `model` says without its part of the packs of `rows` (`Doppelgang.DraftLoop.pick_rows/2`): a list for each."
+  def plain_scores(model, rows) do
+    if CardNet.raw?(model) do
+      for r <- rows, do: Enum.map(r.pack, fn _ -> 0.0 end)
+    else
+      data = Doppelgang.DraftLoop.tensors(rows, model.index)
+      {ftab, cflags, emb} = tables(model)
+      total = length(rows)
+
+      for(from <- 0..(total - 1)//4096) do
+        s = fn t -> Nx.slice_along_axis(t, from, min(4096, total - from), axis: 0) end
+        pools = Nx.take(data.pool, s.(data.draft))
+
+        logits(
+          model.params,
+          ftab,
+          cflags,
+          emb,
+          s.(data.pack),
+          pools,
+          s.(data.k),
+          s.(data.packno),
+          s.(data.pick)
+        )
+        |> Nx.to_list()
+      end
+      |> Enum.concat()
+      |> Enum.zip_with(rows, fn said, r -> Enum.take(said, length(r.pack)) end)
+    end
+  end
+
+  defp plain(model, pack, pool, packno, pick) do
     n = length(model.names)
     idx = fn cards, size -> pad(Enum.map(cards, &Map.get(model.index, &1.name, n)), size, n) end
     pack_idx = Nx.tensor([idx.(pack, @max_pack)], type: :s32)
@@ -614,11 +671,11 @@ defmodule Doppelgang.PickModel do
   @doc """
   The card a drafter holding `pool` (newest first) picks from `pack` with the network, and the
   random state after: the best score, with `noise` times a normal draw added to each (scores
-  are log-odds of the pick). `pack_size` gives the pack and pick number from the pool's size.
+  are log-odds of the pick). `pack_size` gives the pack and pick number from the pool's size; `seen` as for `scores/6`.
   """
-  def pick(model, pack, pool, pack_size, noise, rng) do
+  def pick(model, pack, pool, pack_size, noise, rng, seen \\ nil) do
     taken = length(pool)
-    scores = scores(model, pack, pool, min(div(taken, pack_size), 2), rem(taken, pack_size))
+    scores = scores(model, pack, pool, min(div(taken, pack_size), 2), rem(taken, pack_size), seen)
 
     {scored, rng} =
       pack

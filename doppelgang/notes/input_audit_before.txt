@@ -1,0 +1,1304 @@
+What the networks before the game read of a card: how many of the terms cards are made of, by single cards (the same for all) and
+by what each network read before.
+
+kind         there  cards  picks    timing   worths   building judge    hands    mana     router   choice
+condition    255    255    16       54       14       50       56       56       4        51       51
+cost         47     47     17       19       15       19       24       24       5        17       17
+effect       514    514    307      330      294      329      329      329      1        94       94
+keyword      108    108    72       67       71       73       73       67       0        8        8
+replacement  9      9      1        2        0        2        2        2        0        2        2
+static       34     34     19       21       19       21       21       21       0        3        3
+trigger      98     98     28       36       16       34       34       34       0        20       20
+
+What their rows read of each decision, everything that is known at it changed in turn
+
+pick (picks, timing)
+  read  ratings.each
+  ----  seat.archetype  (only the drafters made from people's drafts have it)
+  ----  seat.openness.B  (worked out from the packs seen, which are read)
+  ----  seat.openness.G  (worked out from the packs seen, which are read)
+  ----  seat.openness.R  (worked out from the packs seen, which are read)
+  ----  seat.openness.U  (worked out from the packs seen, which are read)
+  ----  seat.openness.W  (worked out from the packs seen, which are read)
+  read  seat.packs.each.each
+  read  seat.packs.each.fewer
+  ----  seat.packs.each.order  (the cards of a pack lie in no order)
+  read  seat.packs.fewer
+  read  seat.packs.order
+  read  seat.picks.each
+  read  seat.picks.fewer
+  read  seat.picks.order
+  ----  seat.seat  (a number without meaning: who sits beside whom is read from what comes round)
+  ----  seat.timing.more  (what the picks teach, not what a seat knows)
+  ----  source.booster  (the kind of booster, by name: what it holds is read)
+  ----  source.id  (the set's name)
+  read  source.sheets.each.each.0
+  read  source.sheets.each.each.1
+  read  source.sheets.each.fewer
+  ----  source.sheets.each.order  (a list in the order of the file)
+  ----  source.skipped  (how many cards the engine can't play)
+  ----  source.title  (the set's name)
+  ----  source.total  (how many cards the set has, those the engine can't play too)
+  read  source.variants.each.0
+  read  source.variants.each.1.each
+  read  source.variants.fewer
+  ----  source.variants.order  (a list in the order of the file)
+  read  stats.each.ahead
+  read  stats.each.behind
+  read  stats.each.died
+  read  stats.each.drawn
+  read  stats.each.late
+  read  stats.each.mattered
+  read  stats.each.second
+  read  stats.each.strong_taken_at
+  read  stats.each.stuck
+  read  stats.each.taken_at
+  read  stats.games.each
+
+which deck (router, choice)
+  ----  seat.archetype  (only the drafters made from people's drafts have it)
+  ----  seat.openness.B  (worked out from the packs seen, which are read)
+  ----  seat.openness.G  (worked out from the packs seen, which are read)
+  ----  seat.openness.R  (worked out from the packs seen, which are read)
+  ----  seat.openness.U  (worked out from the packs seen, which are read)
+  ----  seat.openness.W  (worked out from the packs seen, which are read)
+  read  seat.packs.each.each
+  read  seat.packs.each.fewer
+  ----  seat.packs.each.order  (the cards of a pack lie in no order)
+  read  seat.packs.fewer
+  read  seat.packs.order
+  read  seat.picks.each
+  read  seat.picks.fewer
+  read  seat.picks.order
+  ----  seat.seat  (a number without meaning: who sits beside whom is read from what comes round)
+  ----  seat.timing.more  (what the picks teach, not what a seat knows)
+  ----  source.booster  (the kind of booster, by name: what it holds is read)
+  ----  source.id  (the set's name)
+  read  source.sheets.each.each.0
+  read  source.sheets.each.each.1
+  read  source.sheets.each.fewer
+  ----  source.sheets.each.order  (a list in the order of the file)
+  ----  source.skipped  (how many cards the engine can't play)
+  ----  source.title  (the set's name)
+  ----  source.total  (how many cards the set has, those the engine can't play too)
+  read  source.variants.each.0
+  read  source.variants.each.1.each
+  read  source.variants.fewer
+  ----  source.variants.order  (a list in the order of the file)
+  read  stats.each.ahead
+  read  stats.each.behind
+  read  stats.each.died
+  read  stats.each.drawn
+  read  stats.each.late
+  read  stats.each.mattered
+  read  stats.each.second
+  read  stats.each.strong_taken_at
+  read  stats.each.stuck
+  read  stats.each.taken_at
+  read  stats.games.each
+  ----  table.base.each  (worked out from the rest)
+  ----  table.base.fewer  (worked out from the rest)
+  ----  table.base.order  (worked out from the rest)
+  ----  table.fit.each.each  (how well cards, by name, go with the decks the identify stage described: read by the router's other inputs)
+  ----  table.fit.each.fewer  (how well cards, by name, go with the decks the identify stage described: read by the router's other inputs)
+  ----  table.fit.each.order  (how well cards, by name, go with the decks the identify stage described: read by the router's other inputs)
+  ----  table.k  (how many types there are: read as their number)
+  ----  table.lift.each.each  (as fit)
+  ----  table.lift.each.fewer  (as fit)
+  ----  table.lift.each.order  (as fit)
+  ----  table.place  (the set's name)
+  read  table.prior.each
+  read  table.prior.fewer
+  ----  table.strength.each  (how strong the types were when they were found: how strong they are now is read)
+  ----  table.strength.fewer  (how strong the types were when they were found: how strong they are now is read)
+  ----  table.strength.order  (how strong the types were when they were found: how strong they are now is read)
+  read  table.types.each.colours.each
+  read  table.types.each.colours.fewer
+  read  table.types.each.colours.order
+  read  table.types.each.ratings.each
+  read  table.types.each.strength
+  ----  table.types.each.worth.mean  (the ratings, which are read, with their mean)
+  ----  table.types.each.worth.ratings.each  (the ratings, which are read, with their mean)
+  read  table.types.fewer
+  read  table.types.order
+
+build (building)
+  read  pool.each
+  read  pool.fewer
+  ----  pool.order  (when a card was taken changes no deck)
+  read  ratings.each
+  read  stats.each.ahead
+  read  stats.each.behind
+  read  stats.each.died
+  read  stats.each.drawn
+  read  stats.each.late
+  read  stats.each.mattered
+  read  stats.each.second
+  read  stats.each.strong_taken_at
+  read  stats.each.stuck
+  read  stats.each.taken_at
+  read  stats.games.each
+
+how good a deck is (judge)
+  read  deck.each
+  read  deck.fewer
+  ----  deck.order  (a deck is shuffled)
+  read  ratings.each
+  read  stats.each
+  read  stats.each.ahead
+  read  stats.each.behind
+  read  stats.each.died
+  read  stats.each.drawn
+  read  stats.each.late
+  read  stats.each.mattered
+  read  stats.each.second
+  read  stats.each.strong_taken_at
+  read  stats.each.stuck
+  read  stats.each.taken_at
+  read  stats.games.each
+
+lands (mana)
+  read  first
+  read  order.each
+  read  order.fewer
+  read  order.order
+
+what a card is worth (worths)
+  read  card
+  read  colours.each
+  read  colours.fewer
+  read  colours.order
+  ----  source.booster  (the kind of booster, by name: what it holds is read)
+  ----  source.id  (the set's name)
+  read  source.sheets.each.each.0
+  read  source.sheets.each.each.1
+  read  source.sheets.each.fewer
+  ----  source.sheets.each.order  (a list in the order of the file)
+  ----  source.skipped  (how many cards the engine can't play)
+  ----  source.title  (the set's name)
+  ----  source.total  (how many cards the set has, those the engine can't play too)
+  read  source.variants.each.0
+  read  source.variants.each.1.each
+  read  source.variants.fewer
+  ----  source.variants.order  (a list in the order of the file)
+  read  stats.each.ahead
+  read  stats.each.behind
+  read  stats.each.died
+  read  stats.each.drawn
+  read  stats.each.late
+  read  stats.each.mattered
+  read  stats.each.second
+  read  stats.each.strong_taken_at
+  read  stats.each.stuck
+  read  stats.each.taken_at
+  read  stats.games.each
+
+mulligan (hands)
+  read  decks.deck.each
+  read  decks.deck.fewer
+  ----  decks.deck.order  (a deck is shuffled)
+  read  decks.opponent_deck.each
+  read  decks.opponent_deck.fewer
+  ----  decks.opponent_deck.order  (a deck is shuffled)
+  ----  view.event_count  (a running number)
+  ----  view.events.each.0  (who took a mulligan, kept and put cards back: read as how often and whether they have kept)
+  ----  view.events.each.1  (who took a mulligan, kept and put cards back: read as how often and whether they have kept)
+  ----  view.events.each.2  (who took a mulligan, kept and put cards back: read as how often and whether they have kept)
+  ----  view.events.fewer  (who took a mulligan, kept and put cards back: read as how often and whether they have kept)
+  ----  view.events.order  (who took a mulligan, kept and put cards back: read as how often and whether they have kept)
+  read  view.hand.each.card
+  ----  view.hand.each.controller  (the row's group)
+  ----  view.hand.each.id  (a number without meaning; what refers to it is read as the thing it is (relations))
+  ----  view.hand.each.owner  (read as whose it is beside its controller's side)
+  read  view.hand.fewer
+  ----  view.hand.order  (a hand has no order)
+  ----  view.moment  (a running number)
+  ----  view.next_id  (a running number)
+  ----  view.order.each  (the first of them begins: read when they change places)
+  ----  view.order.fewer  (both always play)
+  read  view.order.order
+  read  view.pending.0
+  ----  view.pending.1  (who is asked: the hand is theirs)
+  ----  view.pending.1.each  (who is asked: the hand is theirs)
+  ----  view.pending.1.fewer  (who is asked: the hand is theirs)
+  ----  view.pending.1.order  (two players at most, and who is asked is known)
+  read  view.pending.2
+  read  view.pending.2.each
+  read  view.pending.2.fewer
+  read  view.player
+  ----  view.players.each.hand  (seven less the mulligans, which are read)
+  ----  view.players.each.library  (the deck less the hand, which are read)
+  ----  view.players.each.mulligans  (rows of their own)
+  ----  view.worths.each.deck.each  (the decklist, which is read)
+  ----  view.worths.each.deck.fewer  (the decklist, which is read)
+  ----  view.worths.each.deck.order  (the decklist, which is read)
+  read  view.worths.each.ratings.each
+
+Terms read by nothing
+
+Every term: read by single cards, and by which networks before
+condition    :B                                   cards picks worths router choice
+condition    :G                                   cards worths judge hands mana router choice
+condition    :R                                   cards picks worths judge hands mana router choice
+condition    :U                                   cards picks worths judge hands mana router choice
+condition    :W                                   cards worths judge hands mana router choice
+condition    :activate                            cards
+condition    :adventure                           cards
+condition    :ajani                               cards
+condition    :all_of                              cards
+condition    :angel                               cards
+condition    :angrath                             cards
+condition    :another                             cards timing building judge hands router choice
+condition    :any_of                              cards timing building judge hands router choice
+condition    :any                                 cards timing building judge hands router choice
+condition    :artifact                            cards picks timing building judge hands router choice
+condition    :assassin                            cards
+condition    :attached_to                         cards
+condition    :attacked_with_at_least              cards
+condition    :attacking_each                      cards
+condition    :attacking_power_at_least            cards
+condition    :attacking_you_at_least              cards
+condition    :attacking                           cards timing building judge hands router choice
+condition    :attacks                             cards timing building judge hands router choice
+condition    :bargained                           cards
+condition    :basri                               cards
+condition    :before_attackers                    cards
+condition    :beginning_of_combat                 cards
+condition    :berserker                           cards
+condition    :bird                                cards
+condition    :blessing                            cards
+condition    :blocks                              cards
+condition    :card_exiled_this_turn               cards
+condition    :cards                               cards timing building judge hands router choice
+condition    :cast_from                           cards
+condition    :cast                                cards
+condition    :chandra                             cards
+condition    :chosen                              cards
+condition    :class_level_between                 cards
+condition    :cleric                              cards
+condition    :colour_spent_on                     cards
+condition    :colourless                          cards timing building judge hands router choice
+condition    :colours_among_at_least              cards
+condition    :colours                             cards
+condition    :commander                           cards
+condition    :completed_dungeon                   cards
+condition    :control_at_least                    cards timing building judge hands router choice
+condition    :control_prime                       cards
+condition    :controller                          cards timing building judge hands router choice
+condition    :controls_more                       cards
+condition    :control                             cards timing building judge hands router choice
+condition    :could_produce                       cards
+condition    :counter_kinds_at_least              cards
+condition    :counters_among_at_least             cards
+condition    :counters_at_least                   cards
+condition    :counters_between                    cards picks timing worths building judge hands
+condition    :counters_parity                     cards
+condition    :counters_put                        cards
+condition    :counter                             cards timing building judge hands router choice
+condition    :creature_mana_spent                 cards
+condition    :creatures_at_least                  cards timing building judge hands router choice
+condition    :creature                            cards picks timing worths building judge hands router choice
+condition    :crime                               cards
+condition    :deals_damage                        cards timing
+condition    :dealt_damage                        cards
+condition    :declare_attackers                   cards
+condition    :declare_blockers                    cards
+condition    :descended_this_turn                 cards
+condition    :devotion_at_least                   cards
+condition    :dies                                cards
+condition    :different_names_at_least            cards
+condition    :different_powers_at_least           cards
+condition    :dilemma                             cards
+condition    :discard                             cards
+condition    :domri                               cards
+condition    :dovin                               cards
+condition    :draw                                cards picks timing worths building judge hands router choice
+condition    :elspeth                             cards timing building judge hands router choice
+condition    :enchanted                           cards
+condition    :enchanting_yours                    cards
+condition    :enchantment                         cards
+condition    :end_step                            cards
+condition    :energy_paid_at_least                cards
+condition    :enters                              cards timing building judge hands router choice
+condition    :equipment                           cards
+condition    :equipped                            cards
+condition    :event_amount_at_least               cards
+condition    :evolve                              cards picks timing worths building judge hands
+condition    :exile_at_least                      cards
+condition    :exiled_card_types_at_least          cards
+condition    :exiled_with_at_least                cards
+condition    :face_down                           cards
+condition    :faerie                              cards
+condition    :first_cast_of                       cards
+condition    :first_combat_phase                  cards
+condition    :first_counters_this_turn            cards
+condition    :first_spell_this_game               cards
+condition    :fits                                cards
+condition    :frog                                cards
+condition    :full_party                          cards
+condition    :gain_life                           cards picks timing worths building judge hands router choice
+condition    :garruk                              cards
+condition    :gideon                              cards
+condition    :gifted                              cards
+condition    :glimmer                             cards
+condition    :goblin                              cards
+condition    :graveyard_at_least                  cards timing judge hands router choice
+condition    :graveyard_card_types_at_least       cards picks timing building judge hands router choice
+condition    :graveyard_has                       cards
+condition    :graveyard_mana_values_at_least      cards
+condition    :graveyard_permanent_types_at_least  cards
+condition    :greatest_power                      cards timing building judge hands router choice
+condition    :griffin                             cards
+condition    :had_counters                        cards
+condition    :hand_between                        cards
+condition    :hand_exactly                        cards
+condition    :happened                            cards timing
+condition    :historic                            cards timing building judge hands router choice
+condition    :in_steps                            cards
+condition    :initiative                          cards
+condition    :instant                             cards
+condition    :is_subtype                          cards
+condition    :it                                  cards
+condition    :jace                                cards
+condition    :kicked_with                         cards
+condition    :kicked                              cards
+condition    :lands_at_least                      cards
+condition    :lands_could_produce                 cards
+condition    :land                                cards picks
+condition    :last_turn                           cards
+condition    :leaves_graveyard                    cards timing building judge hands router choice
+condition    :leaves                              cards timing building judge hands router choice
+condition    :library_between                     cards
+condition    :life_above_starting                 cards timing building judge hands router choice
+condition    :life_at_most_half_starting          cards
+condition    :life_at_most                        cards
+condition    :life_gained_at_least                cards
+condition    :liliana                             cards
+condition    :lose_life                           cards picks timing worths building judge hands
+condition    :main1                               cards
+condition    :mana_spent_at_least                 cards
+condition    :mana_spent_of                       cards
+condition    :max_power                           cards
+condition    :max_speed                           cards
+condition    :mercenary                           cards
+condition    :min_mana_value                      cards timing building judge hands router choice
+condition    :min_power                           cards timing building judge hands router choice
+condition    :min_toughness                       cards timing judge hands router choice
+condition    :modified                            cards timing building judge hands router choice
+condition    :monarch_is                          cards
+condition    :monarch                             cards
+condition    :more_cards_in_hand                  cards
+condition    :more_life                           cards
+condition    :most_life                           cards
+condition    :multicoloured                       cards timing building judge hands router choice
+condition    :named                               cards timing building judge hands router choice
+condition    :nissa                               cards
+condition    :no_creatures                        cards
+condition    :nontoken                            cards timing building judge hands router choice
+condition    :not_colour                          cards
+condition    :not_subtype                         cards timing building judge hands router choice
+condition    :not_supertype                       cards
+condition    :not_their_turn                      cards
+condition    :not_type                            cards timing building judge hands router choice
+condition    :nothing_spent_on                    cards
+condition    :not                                 cards
+condition    :oko                                 cards
+condition    :on_battlefield_at_least             cards
+condition    :opponent_controls_more              cards
+condition    :opponent_controls                   cards
+condition    :opponent_graveyard_at_least         cards
+condition    :opponent_hand_at_most               cards
+condition    :opponent_has_more_cards             cards
+condition    :opponent_has_more_life              cards
+condition    :opponent_life_at_most               cards
+condition    :opponent_lost_life_at_least         cards
+condition    :opponent_lost_life                  cards
+condition    :orc                                 cards
+condition    :others_and_in_graveyard             cards
+condition    :otter                               cards
+condition    :own_and_control                     cards
+condition    :owner                               cards timing building judge hands router choice
+condition    :owns_in_exile                       cards
+condition    :paid                                cards picks timing worths building judge hands
+condition    :permanent                           cards
+condition    :pest                                cards
+condition    :pirate                              cards
+condition    :planeswalker                        cards timing building judge hands router choice
+condition    :play_land                           cards timing building judge hands router choice
+condition    :player_cast_last_turn               cards
+condition    :player_dealt_combat_damage          cards
+condition    :player_has                          cards
+condition    :poison_at_least                     cards
+condition    :power_above_base                    cards timing building judge hands router choice
+condition    :power_toughness                     cards
+condition    :put_into_graveyard                  cards
+condition    :ral                                 cards
+condition    :rat                                 cards
+condition    :returned_to_hand                    cards timing building judge hands router choice
+condition    :rogue                               cards
+condition    :rowan                               cards
+condition    :sacrifice                           cards
+condition    :scry                                cards
+condition    :search                              cards
+condition    :self                                cards
+condition    :sorcery                             cards
+condition    :source_colour                       cards
+condition    :source_has                          cards
+condition    :source_is                           cards
+condition    :sources_dealt_at_least              cards
+condition    :spacecraft                          cards
+condition    :spell                               cards
+condition    :spent_more_than                     cards
+condition    :sphinx                              cards
+condition    :subject_cast                        cards
+condition    :subject_counters_at_least           cards
+condition    :subject_from_graveyard              cards
+condition    :subject_not_cast_from_hand          cards
+condition    :subjects_from                       cards
+condition    :subjects_unpaid                     cards
+condition    :subtypes                            cards timing building judge hands router choice
+condition    :subtype                             cards timing building judge hands router choice
+condition    :supertype                           cards
+condition    :surveil                             cards picks timing worths building judge hands
+condition    :suspected                           cards
+condition    :tapped                              cards timing building judge hands router choice
+condition    :teferi                              cards
+condition    :tezzeret                            cards
+condition    :to_graveyard                        cards timing building judge hands router choice
+condition    :token                               cards
+condition    :total_power_at_least                cards
+condition    :total_toughness_at_least            cards
+condition    :treasure_mana_spent                 cards
+condition    :types                               cards picks timing building judge hands router choice
+condition    :underpaid                           cards
+condition    :unlocked_doors_at_least             cards
+condition    :unspent_mana_at_least               cards
+condition    :untapped                            cards
+condition    :untap                               cards picks timing worths building judge hands
+condition    :upkeep                              cards
+condition    :vivien                              cards
+condition    :vraska                              cards
+condition    :warlock                             cards
+condition    :warped_this_turn                    cards timing building judge hands router choice
+condition    :warrior                             cards
+condition    :was_creature                        cards
+condition    :werewolf                            cards
+condition    :with_attached                       cards
+condition    :with                                cards timing building judge hands router choice
+condition    :wizard                              cards
+condition    :wolf                                cards
+condition    :x_at_least                          cards
+condition    :yanggu                              cards
+condition    :yanling                             cards
+condition    :your_main_phase                     cards
+condition    :your_turn                           cards
+cost         :B                                   cards picks worths judge hands mana router choice
+cost         :G                                   cards picks worths judge hands mana router choice
+cost         :R                                   cards picks worths judge hands mana router choice
+cost         :U                                   cards picks worths judge hands mana router choice
+cost         :W                                   cards picks worths judge hands mana router choice
+cost         :bottom_from_graveyard               cards
+cost         :choose_a                            cards
+cost         :crew                                cards timing building judge hands router choice
+cost         :discard_a                           cards picks timing building judge hands router choice
+cost         :discard_hand                        cards timing building judge hands router choice
+cost         :discard_random                      cards picks timing worths building judge hands
+cost         :discard_x                           cards timing building judge hands router choice
+cost         :discard                             cards timing building judge hands router choice
+cost         :emerge_a                            cards
+cost         :energy                              cards
+cost         :evidence                            cards
+cost         :exert                               cards picks timing worths building judge hands
+cost         :exile_a                             cards picks timing building judge hands router choice
+cost         :exile_from_graveyard                cards
+cost         :exile_from_hand                     cards
+cost         :exile_self                          cards timing building judge hands router choice
+cost         :exile_symbols                       cards
+cost         :exile_worth                         cards
+cost         :exile_x                             cards
+cost         :forages                             cards
+cost         :granter                             cards
+cost         :life_x                              cards picks timing worths building judge hands
+cost         :life                                cards
+cost         :mana_cost                           cards
+cost         :mana                                cards timing building judge hands router choice
+cost         :mill                                cards picks timing worths building judge hands router choice
+cost         :parts                               cards
+cost         :put_counters                        cards picks timing worths building judge hands
+cost         :put_counter                         cards
+cost         :remove_counter_a                    cards
+cost         :remove_counters                     cards picks timing worths building judge hands router choice
+cost         :return_a                            cards
+cost         :return_self                         cards
+cost         :reveal_all                          cards
+cost         :sacrifice_a                         cards picks timing worths building judge hands router choice
+cost         :sacrifice_many                      cards picks timing worths building judge hands
+cost         :sacrifice                           cards picks timing worths building judge hands
+cost         :tap_a                               cards timing building judge hands router choice
+cost         :tap_x                               cards picks timing worths building judge hands
+cost         :tap                                 cards
+cost         :unattach                            cards
+cost         :untap_self                          cards
+effect       :abilities                           cards
+effect       :adapt                               cards picks timing worths building judge hands router choice
+effect       :add_colours                         cards
+effect       :add_mana_of                         cards picks timing worths building judge hands router choice
+effect       :add_mana                            cards picks timing worths building judge hands router choice
+effect       :add_subtypes                        cards picks timing worths building judge hands
+effect       :add_supertypes                      cards picks timing worths building judge hands
+effect       :add_types                           cards picks timing worths building judge hands
+effect       :additional_combats                  cards picks timing worths building judge hands
+effect       :additional_combat                   cards picks timing worths building judge hands router choice
+effect       :amass                               cards picks timing worths building judge hands router choice
+effect       :another_counter_of_each             cards picks timing worths building judge hands
+effect       :another_counter                     cards picks timing worths building judge hands
+effect       :any_of                              cards
+effect       :any                                 cards
+effect       :artifact                            cards
+effect       :as_controller_of                    cards picks timing worths building judge hands
+effect       :as_each_with_most                   cards
+effect       :as_each                             cards
+effect       :as_enchanted_player                 cards
+effect       :as_exiled_owner                     cards
+effect       :as_others_than_controller_of        cards picks timing worths building judge hands
+effect       :as_owner_of                         cards
+effect       :at_once                             cards
+effect       :at_random                           cards picks timing worths building judge hands
+effect       :attach_between                      cards picks timing worths building judge hands
+effect       :attach_entered_to_source            cards picks timing worths building judge hands
+effect       :attach_entered                      cards picks timing worths building judge hands
+effect       :attach_one                          cards picks timing worths building judge hands
+effect       :attach_subject                      cards picks timing worths building judge hands
+effect       :attach_targets                      cards picks timing worths building judge hands
+effect       :attach_target                       cards picks timing worths building judge hands
+effect       :attach_these                        cards
+effect       :attach_to_army                      cards picks timing worths building judge hands
+effect       :attach_to_token                     cards
+effect       :attach_token_to_source              cards picks timing worths building judge hands
+effect       :attach_tokens                       cards picks timing worths building judge hands
+effect       :attach_to                           cards picks timing worths building judge hands
+effect       :attach                              cards
+effect       :attack_costs                        cards picks timing worths building judge hands
+effect       :attacker_takes                      cards
+effect       :become_copy                         cards picks timing worths building judge hands
+effect       :become_if                           cards picks timing worths building judge hands
+effect       :become_monarch                      cards picks timing worths building judge hands
+effect       :become_saddled                      cards picks timing worths building judge hands
+effect       :become_solved                       cards picks timing worths building judge hands router choice
+effect       :become_source_copy_of               cards picks timing worths building judge hands
+effect       :becomes_card                        cards picks timing worths building judge hands
+effect       :becomes_day                         cards
+effect       :becomes_monarch                     cards
+effect       :becomes_plotted                     cards picks timing worths building judge hands
+effect       :become                              cards picks timing worths building judge hands
+effect       :behold                              cards picks timing worths building judge hands
+effect       :bent                                cards
+effect       :bite_each_other                     cards
+effect       :bites_together                      cards
+effect       :bites                               cards picks timing
+effect       :bite                                cards
+effect       :blink_at_end                        cards picks timing building judge hands router choice
+effect       :blink                               cards picks timing building judge hands router choice
+effect       :blocked_only_by                     cards
+effect       :bottom_from_hand                    cards picks timing worths building judge hands
+effect       :by                                  cards picks timing worths building judge hands router choice
+effect       :cant_be_blocked_by_power            cards picks timing worths building judge hands
+effect       :cant_block_it                       cards
+effect       :card_copies                         cards picks timing worths building judge hands
+effect       :cascade                             cards picks timing worths building judge hands router choice
+effect       :cast_among                          cards picks timing worths building judge hands
+effect       :cast_card                           cards picks timing worths building judge hands
+effect       :cast_copies                         cards picks timing worths building judge hands
+effect       :cast_copy                           cards picks timing worths building judge hands
+effect       :cast_top_if_equal                   cards picks timing worths building judge hands
+effect       :cast_with_flash                     cards picks timing worths building judge hands
+effect       :chain_copy                          cards picks timing worths building judge hands
+effect       :championed                          cards
+effect       :change_counters                     cards picks timing worths building judge hands
+effect       :change_target_to_source             cards picks timing worths building judge hands
+effect       :change_target                       cards picks timing worths building judge hands
+effect       :choose_exiled_card                  cards picks timing worths building judge hands
+effect       :choose_from_hand                    cards picks timing worths building judge hands router choice
+effect       :choose_kind                         cards picks timing worths building judge hands
+effect       :choose_new_targets                  cards picks timing worths building judge hands
+effect       :choose_quality                      cards picks timing worths building judge hands router choice
+effect       :clash                               cards
+effect       :cloak_pile                          cards
+effect       :collect_evidence                    cards picks timing worths building judge hands
+effect       :colours                             cards picks timing worths building judge hands
+effect       :colour                              cards
+effect       :connive                             cards timing building judge hands router choice
+effect       :control_player                      cards picks timing worths building judge hands
+effect       :controllers_this_way                cards
+effect       :controller                          cards
+effect       :copy_all_yours                      cards picks timing worths building judge hands
+effect       :copy_attached                       cards picks timing worths building judge hands
+effect       :copy_each_subject                   cards picks timing worths building judge hands
+effect       :copy_except                         cards
+effect       :copy_for_each_other                 cards picks timing worths building judge hands
+effect       :copy_gains                          cards
+effect       :copy_spell_gaining                  cards
+effect       :copy_spell                          cards picks timing worths building judge hands router choice
+effect       :counter_all                         cards
+effect       :counter_unless_pays                 cards picks timing worths building judge hands
+effect       :countered_source                    cards
+effect       :counters_changed                    cards picks timing worths building judge hands
+effect       :counters_of_keywords                cards picks timing worths building judge hands
+effect       :counter                             cards picks timing worths building judge hands
+effect       :create_attacking_tokens             cards picks timing worths building judge hands router choice
+effect       :create_card_token                   cards picks timing worths building judge hands
+effect       :create_copies                       cards picks timing worths building judge hands
+effect       :create_role                         cards picks timing worths building judge hands router choice
+effect       :create_tapped_tokens                cards picks timing worths building judge hands router choice
+effect       :create_tokens                       cards picks timing worths building judge hands router choice
+effect       :creature                            cards picks timing worths building judge hands router choice
+effect       :damage_changed                      cards picks timing worths building judge hands
+effect       :damage_creature_or_player           cards picks timing worths building judge hands
+effect       :damage_player_or_walker             cards picks timing worths building judge hands
+effect       :damage_spill                        cards
+effect       :damage                              cards picks timing worths building judge hands router choice
+effect       :dealt_by                            cards
+effect       :delayed_about                       cards
+effect       :delayed                             cards timing building judge hands router choice
+effect       :destroy                             cards picks timing worths building judge hands router choice
+effect       :detain                              cards picks worths building judge hands
+effect       :dig                                 cards picks timing worths building judge hands
+effect       :discard_hand                        cards picks
+effect       :discard_one                         cards
+effect       :discard_random                      cards picks timing worths building judge hands router choice
+effect       :discard                             cards picks timing worths building judge hands router choice
+effect       :discover                            cards picks timing worths building judge hands
+effect       :distribute                          cards picks timing worths building judge hands router choice
+effect       :double_counters                     cards picks timing worths building judge hands
+effect       :double                              cards picks timing worths building judge hands
+effect       :down_to_fewest                      cards picks timing worths building judge hands
+effect       :draw                                cards picks timing worths building judge hands router choice
+effect       :each_as                             cards
+effect       :each_card_now                       cards
+effect       :each_card                           cards
+effect       :each_chosen                         cards timing building judge hands router choice
+effect       :each_player_chooses                 cards
+effect       :each_token                          cards
+effect       :each                                cards picks timing building judge hands router choice
+effect       :earthbend                           cards picks timing worths building judge hands router choice
+effect       :emblem                              cards
+effect       :empower                             cards picks timing worths building judge hands router choice
+effect       :enchant_put                         cards picks timing worths building judge hands
+effect       :encode                              cards
+effect       :end_turn                            cards picks timing worths building judge hands
+effect       :endure                              cards timing building judge hands router choice
+effect       :energy_or_sacrifice                 cards picks timing worths building judge hands
+effect       :enlist                              cards
+effect       :enter_transformed                   cards picks timing worths building judge hands
+effect       :enters_with_counters                cards
+effect       :everyone_attacks                    cards picks timing worths building judge hands
+effect       :exchange_control                    cards picks timing worths building judge hands
+effect       :exchange_graveyards                 cards picks timing worths building judge hands
+effect       :exchange_life_with                  cards picks timing worths building judge hands
+effect       :exchange_life                       cards picks timing worths building judge hands
+effect       :exchange_zones                      cards
+effect       :exile_but_bottom                    cards picks timing worths building judge hands
+effect       :exile_dying                         cards picks timing worths building judge hands
+effect       :exile_from_hand                     cards
+effect       :exile_graveyard                     cards picks timing worths building judge hands
+effect       :exile_hand                          cards
+effect       :exile_instead_of_graveyard          cards picks timing worths building judge hands
+effect       :exile_lesser_to_cast                cards picks timing worths building judge hands
+effect       :exile_linked                        cards picks timing worths building judge hands
+effect       :exile_namesakes                     cards
+effect       :exile_random                        cards picks timing worths building judge hands
+effect       :exile_return_transformed            cards picks timing worths building judge hands
+effect       :exile_self_suspended                cards
+effect       :exile_source_card                   cards picks timing worths building judge hands
+effect       :exile_spell_suspended               cards picks timing worths building judge hands
+effect       :exile_suspended                     cards
+effect       :exile_top_until                     cards picks timing worths building judge hands
+effect       :exile_top                           cards
+effect       :exile_until                         cards picks timing worths building judge hands router choice
+effect       :exile_with_counter                  cards
+effect       :exile_with_namesakes                cards
+effect       :exile_zone                          cards picks timing worths building judge hands
+effect       :exiled_enters_tapped                cards
+effect       :exiled_gains                        cards
+effect       :exiled_target_to                    cards picks timing worths building judge hands
+effect       :exiled_to_hand                      cards picks timing worths building judge hands
+effect       :exiled_with_to                      cards
+effect       :exiled                              cards
+effect       :exile                               cards picks timing worths building judge hands router choice
+effect       :exiling_face_down                   cards picks timing worths building judge hands
+effect       :exploit                             cards timing building judge hands router choice
+effect       :explore                             cards timing building judge hands router choice
+effect       :extra_end_step                      cards picks timing worths building judge hands
+effect       :extra_land_plays                    cards
+effect       :extra_step                          cards picks timing worths building judge hands
+effect       :extra_turns                         cards picks timing worths building judge hands router choice
+effect       :fight                               cards picks timing worths building judge hands router choice
+effect       :firebend                            cards picks timing worths building judge hands
+effect       :fits                                cards
+effect       :flicker_away                        cards picks timing worths building judge hands
+effect       :flicker                             cards picks timing building judge hands router choice
+effect       :flip_coins                          cards picks timing worths building judge hands
+effect       :flip_coin                           cards picks timing worths building judge hands
+effect       :flip_until_lost                     cards
+effect       :forage                              cards picks timing worths building judge hands
+effect       :from_top                            cards picks timing worths building judge hands
+effect       :gain_control_while                  cards picks timing worths building judge hands
+effect       :gain_control                        cards picks timing worths building judge hands
+effect       :gain_life_equal_to                  cards picks timing worths building judge hands router choice
+effect       :gain_life                           cards picks timing worths building judge hands router choice
+effect       :gains_other_abilities               cards
+effect       :gains_text                          cards
+effect       :get_energy                          cards picks timing building judge hands router choice
+effect       :get_experience                      cards picks timing worths building judge hands
+effect       :get_poison                          cards picks timing worths building judge hands
+effect       :get_rad                             cards
+effect       :give_control                        cards
+effect       :gives_gift                          cards
+effect       :gives_rebound                       cards picks timing worths building judge hands
+effect       :grant_abilities                     cards timing building judge hands router choice
+effect       :grant_embalm                        cards picks timing worths building judge hands
+effect       :grant_flashback                     cards picks timing worths building judge hands router choice
+effect       :grant_harmonize                     cards picks timing worths building judge hands
+effect       :grant_while_exiled                  cards
+effect       :grant_while_source                  cards picks timing worths building judge hands
+effect       :grant                               cards picks timing worths building judge hands
+effect       :graveyard_adventure                 cards picks timing worths building judge hands
+effect       :graveyard_casting                   cards picks timing worths building judge hands
+effect       :graveyard_take                      cards picks timing worths building judge hands router choice
+effect       :graveyard_to_bottom                 cards picks timing worths building judge hands
+effect       :graveyard_to_library                cards picks timing worths building judge hands
+effect       :halves_of                           cards picks timing worths building judge hands
+effect       :halve                               cards picks timing worths building judge hands
+effect       :harness                             cards
+effect       :has_this_turn                       cards
+effect       :has_until_next_turn                 cards picks timing worths building judge hands
+effect       :hexproof_from                       cards picks timing worths building judge hands
+effect       :hybrid                              cards picks timing worths building judge hands mana router choice
+effect       :if_none_taken                       cards
+effect       :if_target                           cards
+effect       :if                                  cards timing building judge hands router choice
+effect       :incubate                            cards picks timing worths building judge hands router choice
+effect       :keep_drawn                          cards
+effect       :keep_mana                           cards
+effect       :keep_one_of_each                    cards
+effect       :keep_total_power                    cards
+effect       :kept                                cards
+effect       :keywords                            cards
+effect       :landwalk                            cards
+effect       :life_rounds                         cards picks timing worths building judge hands
+effect       :look_at_card                        cards picks timing worths building judge hands
+effect       :look_top_may_reveal                 cards picks timing worths building judge hands
+effect       :look_top                            cards
+effect       :lose_game                           cards picks timing worths building judge hands
+effect       :lose_life_equal                     cards picks timing worths building judge hands
+effect       :lose_life                           cards picks timing worths building judge hands router choice
+effect       :lose_player_counters                cards picks timing worths building judge hands
+effect       :loses_printed                       cards
+effect       :loyalty_at_instant                  cards picks timing worths building judge hands
+effect       :mana_costs                          cards
+effect       :mana_value                          cards timing building judge hands router choice
+effect       :manifest_dread                      cards picks timing worths building judge hands router choice
+effect       :manifest_from_hands                 cards
+effect       :manifest_top_of                     cards
+effect       :manifest_top                        cards picks timing worths building judge hands router choice
+effect       :match_power_toughness               cards
+effect       :max_blockers                        cards picks timing worths building judge hands
+effect       :max_mana_value                      cards
+effect       :max_power                           cards timing building judge hands router choice
+effect       :max_toughness                       cards timing building judge hands router choice
+effect       :may_cast_from_graveyard_card        cards picks timing worths building judge hands router choice
+effect       :may_cast_from_graveyard             cards picks timing worths building judge hands
+effect       :may_cast_milled                     cards picks timing worths building judge hands
+effect       :may_cast_source_from_exile          cards
+effect       :may_play_exiled                     cards picks timing worths building judge hands
+effect       :may_play_from_graveyard             cards picks timing worths building judge hands
+effect       :may_play_milled                     cards picks timing worths building judge hands
+effect       :may_play_outvalued                  cards picks timing worths building judge hands
+effect       :may                                 cards
+effect       :meld                                cards picks timing worths building judge hands
+effect       :milled_to_hand                      cards picks timing worths building judge hands
+effect       :mill                                cards picks timing worths building judge hands router choice
+effect       :min_mana_value                      cards timing building judge hands router choice
+effect       :min_power                           cards
+effect       :mobilize                            cards picks timing worths building judge hands router choice
+effect       :monstrosity                         cards timing building judge hands router choice
+effect       :more_loyalty                        cards
+effect       :move_all_counters                   cards timing
+effect       :move_counters                       cards picks timing worths building judge hands
+effect       :move_counter                        cards picks timing worths building judge hands
+effect       :move_one_counter                    cards picks timing worths building judge hands
+effect       :move_x_counters                     cards
+effect       :must_attack                         cards picks timing worths building judge hands
+effect       :must_block                          cards picks timing worths building judge hands
+effect       :must                                cards
+effect       :name_unlike                         cards
+effect       :named                               cards
+effect       :next_combat_only                    cards
+effect       :next_enter_with                     cards
+effect       :next_flash                          cards picks timing worths building judge hands
+effect       :next_spell_costs_less               cards picks timing worths building judge hands
+effect       :next_spell_free                     cards picks timing worths building judge hands
+effect       :next_spell_has                      cards picks timing worths building judge hands
+effect       :next_spell_uncounterable            cards picks timing worths building judge hands
+effect       :ninjutsu                            cards picks timing worths building judge hands
+effect       :no_mana_cost                        cards picks timing worths building judge hands
+effect       :no_power_up_next_turn               cards picks timing worths building judge hands
+effect       :nobody_casts                        cards picks timing worths building judge hands
+effect       :noncombat_damage_plus               cards picks timing worths building judge hands
+effect       :not_blocked_by                      cards
+effect       :not_subtype                         cards
+effect       :not_supertype                       cards timing building judge hands router choice
+effect       :not_targeted_by                     cards
+effect       :not_type                            cards timing building judge hands router choice
+effect       :of_targeting                        cards
+effect       :offer                               cards picks timing worths building judge hands
+effect       :one_of_targets                      cards
+effect       :one_of                              cards
+effect       :only_blocked_by                     cards
+effect       :only_once                           cards
+effect       :only                                cards
+effect       :opponent_picks                      cards
+effect       :opponents_cant_cast                 cards picks timing worths building judge hands
+effect       :opponent                            cards
+effect       :owner_cant_cast_namesakes           cards picks timing worths building judge hands
+effect       :owner_puts_top_permanent            cards
+effect       :owners_control                      cards
+effect       :paid                                cards picks timing worths building judge hands
+effect       :pair_chosen                         cards
+effect       :pair                                cards
+effect       :pay_any_energy                      cards picks timing worths building judge hands router choice
+effect       :pay_any_life                        cards picks timing worths building judge hands
+effect       :pay_energy                          cards timing building judge hands router choice
+effect       :pay_life                            cards picks timing worths building judge hands
+effect       :pay_mana_times                      cards picks timing worths building judge hands
+effect       :pay_mana                            cards picks timing worths building judge hands
+effect       :pay_waterbend                       cards picks timing worths building judge hands
+effect       :permanent                           cards picks timing building judge hands router choice
+effect       :phase_out                           cards
+effect       :pick_rest                           cards
+effect       :pick_some                           cards
+effect       :picks                               cards
+effect       :play_exiled_not_hand                cards picks timing worths building judge hands
+effect       :play_exiled                         cards picks timing worths building judge hands
+effect       :play_from_top                       cards picks timing worths building judge hands
+effect       :player_cant_activate                cards
+effect       :player_cant_attack                  cards picks timing worths building judge hands
+effect       :player_cant_cast                    cards picks timing worths building judge hands
+effect       :player_has                          cards picks timing worths building judge hands
+effect       :player_protection                   cards picks timing worths building judge hands
+effect       :plays_from_hand                     cards picks timing worths building judge hands
+effect       :prepare                             cards picks timing worths building judge hands
+effect       :prevent_combat_damage               cards picks timing worths building judge hands
+effect       :process                             cards
+effect       :proliferate                         cards picks timing worths building judge hands router choice
+effect       :protection                          cards picks timing worths building judge hands
+effect       :provoke                             cards picks timing worths building judge hands
+effect       :pt                                  cards
+effect       :pump_attackers                      cards picks timing worths building judge hands
+effect       :pump                                cards picks worths building judge hands
+effect       :put_all_wanted                      cards
+effect       :put_back                            cards
+effect       :put_chosen                          cards timing building judge hands router choice
+effect       :put_counters_divided                cards picks timing worths building judge hands
+effect       :put_counters                        cards picks timing worths building judge hands
+effect       :put_exiled_this_way                 cards picks timing worths building judge hands
+effect       :put_from_among                      cards picks timing worths building judge hands
+effect       :put_from_hand                       cards
+effect       :put_in_graveyard                    cards
+effect       :put_into_graveyard                  cards
+effect       :put_on_library                      cards picks timing worths building judge hands
+effect       :put_random_exiled                   cards picks timing worths building judge hands
+effect       :put_random                          cards picks timing worths building judge hands
+effect       :put_rest                            cards
+effect       :put_source_counters                 cards picks timing worths building judge hands
+effect       :put_source_from_hand                cards
+effect       :put_this_way                        cards
+effect       :redraw_hand                         cards picks timing worths building judge hands
+effect       :reduce_speed                        cards picks timing worths building judge hands
+effect       :reflexive_about                     cards
+effect       :reflexive_of                        cards
+effect       :reflexive                           cards
+effect       :regenerate                          cards
+effect       :remember_chosen                     cards
+effect       :remove_a_counter                    cards picks timing worths building judge hands
+effect       :remove_all_counters                 cards picks timing worths building judge hands
+effect       :remove_any_counters                 cards picks timing worths building judge hands
+effect       :remove_counter_each                 cards picks timing worths building judge hands
+effect       :remove_counter_of_choice            cards picks timing worths building judge hands
+effect       :remove_counter_or_sacrifice         cards picks timing worths building judge hands
+effect       :remove_counters                     cards picks timing worths building judge hands router choice
+effect       :remove_from_combat                  cards
+effect       :remove_one_counter                  cards picks timing worths building judge hands
+effect       :renown                              cards
+effect       :repeat_may                          cards
+effect       :repeated                            cards router choice
+effect       :repeat                              cards
+effect       :rest_exiled                         cards picks timing worths building judge hands
+effect       :restart_game                        cards
+effect       :return_as_aura                      cards picks timing worths building judge hands
+effect       :return_cards                        cards
+effect       :return_card                         cards timing building judge hands router choice
+effect       :return_chosen                       cards timing building judge hands router choice
+effect       :return_discarded                    cards picks timing worths building judge hands
+effect       :return_exiled                       cards picks timing
+effect       :return_source_attached              cards picks timing worths building judge hands
+effect       :return_source_to_battlefield        cards picks timing worths building judge hands router choice
+effect       :return_source_to_hand               cards picks timing worths building judge hands
+effect       :return_then_discard                 cards picks timing worths building judge hands
+effect       :return_to_battlefield_attached      cards
+effect       :return_to_battlefield               cards picks timing building judge hands router choice
+effect       :return_to_hand                      cards picks timing worths building judge hands router choice
+effect       :return_transformed                  cards picks timing worths building judge hands
+effect       :reveal_cards                        cards picks timing worths building judge hands
+effect       :reveal_for_colours                  cards
+effect       :reveal_for_each_other               cards picks timing worths building judge hands
+effect       :reveal_from_hand                    cards
+effect       :reveal_hand                         cards picks timing worths building judge hands router choice
+effect       :reveal_looked                       cards
+effect       :reveal_some_choose                  cards
+effect       :reveal_top_card                     cards
+effect       :reveal_top_if                       cards picks timing worths building judge hands
+effect       :reveal_top_land                     cards picks timing worths building judge hands
+effect       :reveal_top_to_hand                  cards picks timing worths building judge hands
+effect       :reveal_until                        cards picks timing worths building judge hands
+effect       :revealed_pick                       cards
+effect       :revealed_put                        cards
+effect       :ripple                              cards picks timing worths building judge hands
+effect       :roll                                cards picks timing worths building judge hands
+effect       :sacrifice_at                        cards
+effect       :sacrifice_by_controller             cards
+effect       :sacrifice_each                      cards picks timing worths building judge hands router choice
+effect       :sacrifice_half                      cards picks timing building judge hands router choice
+effect       :sacrifice_n                         cards picks timing building judge hands router choice
+effect       :sacrifice_one                       cards timing building judge hands router choice
+effect       :sacrifice_pile                      cards picks timing worths building judge hands
+effect       :sacrifice_unlike                    cards
+effect       :sacrifice                           cards picks
+effect       :saddle                              cards picks timing worths building judge hands
+effect       :scry                                cards picks timing worths building judge hands
+effect       :search_card                         cards picks timing worths building judge hands router choice
+effect       :search_keep                         cards picks timing worths building judge hands
+effect       :search_land                         cards picks timing worths building judge hands router choice
+effect       :search_other                        cards picks timing worths building judge hands
+effect       :search_zones                        cards
+effect       :separate_piles                      cards picks timing worths building judge hands
+effect       :set_base_power                      cards picks timing worths building judge hands
+effect       :set_class_level                     cards
+effect       :set_life                            cards picks timing worths building judge hands
+effect       :share_keywords                      cards
+effect       :shares_creature_type                cards
+effect       :shield_divided                      cards
+effect       :shield_from_chosen                  cards picks timing worths building judge hands
+effect       :shield_from_creatures               cards
+effect       :shield_from_opponents_sources       cards picks timing worths building judge hands
+effect       :shield_from_opponents               cards picks timing worths building judge hands
+effect       :shield                              cards
+effect       :shuffle_into_library                cards picks timing worths building judge hands router choice
+effect       :shuffle_library                     cards picks timing worths building judge hands router choice
+effect       :shuffle_under_looked                cards
+effect       :skip_combats                        cards
+effect       :skip_next                           cards
+effect       :skip_turns                          cards picks timing worths building judge hands
+effect       :skip_untap                          cards
+effect       :spells_cost_less                    cards picks timing worths building judge hands
+effect       :spells_cost_more                    cards picks timing worths building judge hands
+effect       :spells_gain                         cards
+effect       :station                             cards picks timing worths building judge hands
+effect       :subtypes                            cards timing building judge hands router choice
+effect       :subtype                             cards timing building judge hands router choice
+effect       :supertype                           cards
+effect       :surveil                             cards picks timing worths building judge hands router choice
+effect       :suspect                             cards
+effect       :take_control                        cards picks timing worths building judge hands
+effect       :take_discarded                      cards picks timing worths building judge hands
+effect       :take_initiative                     cards picks timing worths building judge hands
+effect       :tap_or_untap                        cards picks timing worths building judge hands router choice
+effect       :tap                                 cards picks timing worths building judge hands router choice
+effect       :tempt                               cards picks timing worths building judge hands
+effect       :then_exile_subject                  cards
+effect       :they_choose                         cards
+effect       :those_to_graveyard                  cards picks timing worths building judge hands
+effect       :time_travel                         cards
+effect       :times                               cards picks timing worths building judge hands router choice
+effect       :top_or_bottom                       cards picks timing worths building judge hands router choice
+effect       :top_taken                           cards picks timing worths building judge hands
+effect       :top_to                              cards
+effect       :toxic                               cards picks timing worths building judge hands
+effect       :trade                               cards
+effect       :train                               cards timing building judge hands router choice
+effect       :transfer_counters                   cards picks timing worths building judge hands
+effect       :transform                           cards picks timing worths building judge hands
+effect       :treasures_for_discovered            cards picks timing worths building judge hands
+effect       :turn_door                           cards picks timing worths building judge hands
+effect       :turn_exiled_up                      cards
+effect       :turn_face_down                      cards
+effect       :turn_face_up                        cards picks timing worths building judge hands
+effect       :types                               cards timing building judge hands router choice
+effect       :type                                cards
+effect       :unattach_when_lost                  cards
+effect       :unattach                            cards
+effect       :unearth                             cards timing building judge hands router choice
+effect       :unprepare                           cards picks timing worths building judge hands
+effect       :unpreventable_by_this               cards
+effect       :unpreventable                       cards picks timing worths building judge hands
+effect       :unsuspect                           cards
+effect       :untap_lands                         cards picks timing worths building judge hands router choice
+effect       :untap                               cards picks timing worths building judge hands router choice
+effect       :until_your_next_turn                cards
+effect       :venture_dungeon                     cards
+effect       :vote_for                            cards
+effect       :vote_return                         cards picks timing worths building judge hands
+effect       :votes                               cards picks timing worths building judge hands
+effect       :win_game                            cards picks timing worths building judge hands
+effect       :with                                cards timing building judge hands router choice
+effect       :you                                 cards
+effect       :zones_to_library                    cards picks timing worths building judge hands
+keyword      :ascend                              cards picks timing worths building judge hands
+keyword      :assigns_greater_toughness           cards
+keyword      :assigns_negative_power              cards
+keyword      :assigns_toughness                   cards picks timing worths building judge hands
+keyword      :assigns_unblocked                   cards
+keyword      :attacks_despite_defender            cards picks timing worths building judge hands router choice
+keyword      :attacks_each_combat                 cards picks timing worths building judge hands
+keyword      :attacks_for                         cards picks timing worths building judge hands
+keyword      :blocked_only_by                     cards
+keyword      :blocks_any_number                   cards
+keyword      :blocks_each_combat                  cards picks timing worths building judge hands
+keyword      :blocks_only                         cards picks timing worths building judge hands
+keyword      :blocks_shadow                       cards
+keyword      :brings_day                          cards
+keyword      :cant_activate_nonmana               cards
+keyword      :cant_activate                       cards
+keyword      :cant_attack_alone                   cards picks timing worths building judge hands
+keyword      :cant_attack                         cards picks timing worths building judge hands
+keyword      :cant_be_attacked                    cards picks timing worths building judge hands
+keyword      :cant_be_beamed                      cards
+keyword      :cant_be_blocked_by_power            cards picks timing worths building judge hands
+keyword      :cant_be_blocked_by                  cards picks timing worths building judge hands
+keyword      :cant_be_countered                   cards picks timing worths building judge hands
+keyword      :cant_be_sacrificed                  cards
+keyword      :cant_be_suspected                   cards
+keyword      :cant_block_alone                    cards
+keyword      :cant_block_these                    cards picks timing worths building judge hands
+keyword      :cant_block                          cards picks timing worths building judge hands
+keyword      :cant_crew                           cards
+keyword      :cant_turn_face_up                   cards
+keyword      :cant_untap                          cards
+keyword      :compleated                          cards picks timing worths building judge hands
+keyword      :conspire                            cards
+keyword      :convoke                             cards picks timing worths building judge hands router choice
+keyword      :crew_power                          cards
+keyword      :crews_by_toughness                  cards picks timing worths building judge hands
+keyword      :daybound                            cards picks timing worths building judge hands
+keyword      :deathtouch                          cards picks worths building judge
+keyword      :decayed                             cards picks timing worths building judge hands
+keyword      :defender                            cards picks timing worths building judge hands
+keyword      :delve                               cards picks timing building judge hands router choice
+keyword      :doesnt_untap                        cards picks timing worths building judge hands router choice
+keyword      :double_strike                       cards picks worths building judge
+keyword      :exalted                             cards picks timing worths building judge hands
+keyword      :exile_if_dies                       cards picks timing worths building judge hands
+keyword      :exiled_if_it_leaves                 cards picks timing worths building judge hands
+keyword      :exposed                             cards picks timing worths building judge hands
+keyword      :extort                              cards
+keyword      :extra_blocks                        cards
+keyword      :extra_block                         cards picks timing worths building judge hands
+keyword      :fear                                cards picks timing worths building judge hands
+keyword      :first_strike                        cards picks worths building judge
+keyword      :flagbearer                          cards picks timing worths building judge hands
+keyword      :flash                               cards picks timing worths building judge hands
+keyword      :flying                              cards picks timing worths building judge hands
+keyword      :haste                               cards picks worths building judge
+keyword      :heals_other_damage                  cards
+keyword      :hexproof_from                       cards picks timing worths building judge hands
+keyword      :hexproof                            cards picks timing worths building judge hands
+keyword      :horsemanship                        cards picks timing worths building judge hands
+keyword      :improvise                           cards picks timing worths building judge hands router choice
+keyword      :indestructible                      cards picks timing worths building judge hands
+keyword      :infect                              cards picks timing worths building judge hands
+keyword      :intimidate                          cards picks timing worths building judge hands
+keyword      :keeps_damage                        cards picks timing worths building judge hands
+keyword      :landwalk_of                         cards
+keyword      :landwalk                            cards picks timing worths building judge hands
+keyword      :lifelink                            cards picks timing worths building judge hands router choice
+keyword      :lure                                cards
+keyword      :max_attackers                       cards picks timing worths building judge hands
+keyword      :max_blockers                        cards picks timing worths building judge hands
+keyword      :may_stay_tapped                     cards
+keyword      :menace                              cards picks timing worths building judge hands
+keyword      :min_blockers                        cards
+keyword      :must_be_blocked                     cards picks timing worths building judge hands
+keyword      :no_abilities_from                   cards picks timing worths building judge hands
+keyword      :no_combat_damage_to                 cards picks timing worths building judge hands
+keyword      :no_counters                         cards
+keyword      :no_mana_to_cast                     cards picks timing worths building judge hands
+keyword      :not_blocked_by_weaker               cards picks timing worths building judge hands
+keyword      :not_blocked_by                      cards
+keyword      :not_targeted_by                     cards
+keyword      :only_blocked_by                     cards picks timing worths building judge hands
+keyword      :others_activated_abilities          cards picks timing worths building judge hands
+keyword      :phantom                             cards picks timing worths building judge hands
+keyword      :phasing                             cards
+keyword      :protection                          cards picks timing worths building judge hands
+keyword      :prowess                             cards
+keyword      :reach                               cards picks worths building judge
+keyword      :saddle_power                        cards
+keyword      :shadow                              cards picks timing worths building judge hands
+keyword      :shroud                              cards picks timing worths building judge hands
+keyword      :skulk                               cards picks timing worths building judge hands
+keyword      :split_second                        cards picks timing worths building judge hands
+keyword      :start_your_engines                  cards picks timing worths building judge hands
+keyword      :stations_toughness                  cards
+keyword      :storied                             cards picks timing worths building judge hands
+keyword      :storm                               cards timing building judge hands router choice
+keyword      :takes_your_damage                   cards picks timing worths building judge hands
+keyword      :toxic                               cards picks timing worths building judge hands
+keyword      :trample                             cards picks worths building judge
+keyword      :umbra_armor                         cards picks timing worths building judge hands
+keyword      :unblockable                         cards picks timing worths building judge hands
+keyword      :uncopyable                          cards
+keyword      :vigilance                           cards picks timing worths building judge hands router choice
+keyword      :ward                                cards
+keyword      :wither                              cards
+keyword      :zero_loyalty_stays                  cards picks timing worths building judge hands
+replacement  :any                                 cards timing building judge hands router choice
+replacement  :charge                              cards
+replacement  :graveyard_card_types_at_least       cards picks
+replacement  :hand_between                        cards
+replacement  :happened                            cards
+replacement  :max_speed                           cards
+replacement  :noncombat                           cards
+replacement  :p1p1                                cards timing building judge hands router choice
+replacement  :source_is                           cards
+static       :abilities_of                        cards picks timing worths building judge hands
+static       :abilities                           cards
+static       :add_colours                         cards
+static       :add_subtypes                        cards picks timing worths building judge hands
+static       :add_supertypes                      cards picks timing worths building judge hands
+static       :add_types                           cards picks timing worths building judge hands
+static       :all_creature_types                  cards
+static       :all_land_types                      cards picks timing worths building judge hands
+static       :base_amount                         cards
+static       :base                                cards
+static       :cant_have                           cards picks timing worths building judge hands
+static       :colours                             cards
+static       :creature_type                       cards picks timing worths building judge hands
+static       :keywords_of                         cards picks timing worths building judge hands
+static       :land_type                           cards
+static       :loses_abilities                     cards picks timing worths building judge hands router choice
+static       :loses_keywords                      cards picks timing worths building judge hands
+static       :name                                cards
+static       :per_attached                        cards picks timing worths building judge hands
+static       :per_card                            cards
+static       :per_counter                         cards
+static       :per_creature_type                   cards picks timing worths building judge hands
+static       :per_every                           cards picks timing worths building judge hands
+static       :per_greatest_value                  cards picks timing worths building judge hands
+static       :per_happened                        cards picks timing worths building judge hands
+static       :per_named_alike                     cards picks timing worths building judge hands
+static       :per_namesake                        cards picks timing worths building judge hands
+static       :per_permanent                       cards timing building judge hands router choice
+static       :per_player                          cards picks timing worths building judge hands
+static       :remove_types                        cards picks timing worths building judge hands
+static       :set_subtypes                        cards
+static       :set_types                           cards
+static       :several                             cards
+static       :triggers                            cards timing building judge hands router choice
+trigger      :activates_targeting                 cards
+trigger      :activate                            cards
+trigger      :airbend                             cards
+trigger      :attack_ability                      cards
+trigger      :attacks                             cards picks timing building judge hands router choice
+trigger      :becomes_attached                    cards
+trigger      :becomes_blocked                     cards timing building judge hands router choice
+trigger      :becomes_crewed                      cards
+trigger      :becomes_level                       cards
+trigger      :becomes_monarch                     cards
+trigger      :becomes_monstrous                   cards timing building judge hands router choice
+trigger      :becomes_plotted                     cards
+trigger      :becomes_renowned                    cards
+trigger      :becomes_saddled                     cards
+trigger      :becomes_tapped                      cards timing building judge hands router choice
+trigger      :becomes_target                      cards
+trigger      :becomes_unattached                  cards
+trigger      :becomes_untapped                    cards
+trigger      :beginning                           cards
+trigger      :blocked_by                          cards
+trigger      :blocks_one                          cards
+trigger      :blocks                              cards timing building judge hands router choice
+trigger      :cast_or_copy                        cards
+trigger      :cast                                cards picks timing building judge hands router choice
+trigger      :championed                          cards
+trigger      :chapter                             cards picks timing worths building judge hands
+trigger      :clashes                             cards
+trigger      :collects_evidence                   cards
+trigger      :commander                           cards
+trigger      :completes_dungeon                   cards
+trigger      :counters_put                        cards picks timing building judge hands router choice
+trigger      :counters_removed                    cards
+trigger      :created                             cards timing building judge hands router choice
+trigger      :crews                               cards
+trigger      :crime                               cards timing building judge hands router choice
+trigger      :cycle                               cards picks timing building judge hands router choice
+trigger      :day_turns                           cards
+trigger      :deals_damage                        cards picks
+trigger      :dealt_damage                        cards timing building judge hands router choice
+trigger      :dealt_excess                        cards
+trigger      :destroyed_by_opponent               cards
+trigger      :dies                                cards picks timing worths building judge hands
+trigger      :dilemma                             cards
+trigger      :discard                             cards picks
+trigger      :discovers                           cards
+trigger      :draw                                cards picks timing worths building judge hands
+trigger      :earthbend                           cards picks timing worths building judge hands
+trigger      :enters                              cards picks timing worths building judge hands
+trigger      :exerted                             cards
+trigger      :exiled                              cards timing building judge hands router choice
+trigger      :expend                              cards
+trigger      :exploits                            cards picks timing building judge hands router choice
+trigger      :explores                            cards
+trigger      :firebend                            cards picks timing worths building judge hands
+trigger      :flips                               cards
+trigger      :forages                             cards
+trigger      :fully_unlocks                       cards
+trigger      :gain_life                           cards picks timing worths building judge hands
+trigger      :gains_control                       cards
+trigger      :get_energy                          cards picks
+trigger      :gives_gift                          cards
+trigger      :into_library                        cards
+trigger      :leaves_graveyard                    cards picks timing
+trigger      :leaves                              cards picks timing worths building judge hands
+trigger      :lose_life                           cards picks timing worths building judge hands
+trigger      :manifests_dread                     cards
+trigger      :mill                                cards picks timing worths building judge hands router choice
+trigger      :mutates                             cards
+trigger      :phases_in                           cards
+trigger      :phases_out                          cards
+trigger      :play_land                           cards timing building judge hands router choice
+trigger      :player_attacked                     cards
+trigger      :player_counters                     cards
+trigger      :put_into_graveyard                  cards picks timing worths building judge hands router choice
+trigger      :returned_to_hand                    cards timing building judge hands router choice
+trigger      :rolls                               cards
+trigger      :sacrifice                           cards picks timing
+trigger      :scry                                cards picks timing worths building judge hands
+trigger      :search                              cards
+trigger      :solves                              cards
+trigger      :spell_damages_lone_target           cards
+trigger      :state                               cards
+trigger      :surveil                             cards picks timing worths building judge hands
+trigger      :tapped_by                           cards
+trigger      :tapped_for_teamwork                 cards
+trigger      :tempted                             cards
+trigger      :time_off_exiled                     cards
+trigger      :to_exile                            cards
+trigger      :to_graveyard                        cards picks timing building judge hands router choice
+trigger      :trains                              cards picks timing building judge hands router choice
+trigger      :transforms                          cards timing building judge hands router choice
+trigger      :turned_face_up                      cards picks timing worths building judge hands
+trigger      :turns_face_up                       cards
+trigger      :unblocked_attack                    cards
+trigger      :unblocked                           cards
+trigger      :unlocks_door                        cards picks timing worths building judge hands
+trigger      :untap_step                          cards
+trigger      :waterbend                           cards picks timing worths building judge hands

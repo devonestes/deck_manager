@@ -230,7 +230,10 @@ defmodule Doppelgang.SavedDraftsTest do
       played = Trophy.record([a, b], options, seed, "fdn")
 
       sorted = fn hands ->
-        Map.new(hands, fn {p, h} -> {p, %{h | cards: Enum.sort(h.cards)}} end)
+        # (What went back and what the other had said is told by those who kept the hands.)
+        Map.new(hands, fn {p, h} ->
+          {p, %{cards: Enum.sort(h.cards), their_mulligans: h.their_mulligans}}
+        end)
       end
 
       assert played.positions[0].n > 0

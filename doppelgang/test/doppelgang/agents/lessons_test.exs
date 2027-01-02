@@ -102,7 +102,9 @@ defmodule Doppelgang.Agents.LessonsTest do
     assert is_list(Lessons.missed(labels))
     assert %{choice: _, attack: _} = PlayFit.rankers(Student.widen(%{}), labels)
     # Every input is there, in four bytes.
-    assert Enum.all?(labels, fn {_, _, x, _} -> byte_size(x) == 4 * length(@names) end)
+    assert Enum.all?(labels, fn {_, _, x, _} ->
+             byte_size(Lessons.plain(x)) == 4 * length(@names)
+           end)
   end
 
   test "lessons of before have shorter inputs and only a value: what belongs together is told by the position" do

@@ -103,7 +103,7 @@ defmodule Doppelgang.ReplayTest do
     deck = Doppelgang.Decks.starter("WG")
 
     game =
-      Trace.play([deck, deck], [{Rules, [play_or_draw: :play]}, {Rules, []}],
+      Trace.play([deck, deck], [{Rules, [play_or_draw: :play]}, {Rules, [play_or_draw: :draw]}],
         seed: 4,
         max_decisions: 20_000,
         user: 0
