@@ -13468,6 +13468,14 @@ defmodule Doppelgang.Oracle do
       # 122.1f: "you get X {E}", "you get an amount of {E} equal to the number of creatures you control".
       m = run.(~r/^you get (?:(X) \{E\}|an amount of \{E\} equal to (.+))$/) ->
         n = if Enum.at(m, 1) == "X", do: :x, else: amount(Enum.at(m, 2))
+
+        n =
+          case {n, ctx.it} do
+            {:source_mana_value, i} when is_integer(i) -> {:mana_value, i}
+            {:source_power, i} when is_integer(i) -> {:power, i}
+            _ -> n
+          end
+
         emit(ctx, {:get_energy, {:amount, n}, :you})
 
       # 701.57a: "discover X, where X is that spell's mana value".
@@ -15735,6 +15743,9 @@ defmodule Doppelgang.Oracle do
     end
   end
 
+  # What's asked of a target as of a source.
+  @asked_states [:tapped, :untapped, :suspected, :renowned, :monstrous, :attacking, :modified]
+
   # A condition about "it" (`{:it, :now | :was, filter}`): the target the effect is about.
   defp about({:it, tense, filter}, %{it: i}) when is_integer(i),
     do: {:target_fits, tense, i, filter}
@@ -15743,8 +15754,10 @@ defmodule Doppelgang.Oracle do
   defp about({:it_is, type}, %{it: i}) when is_integer(i) and type in @type_atoms,
     do: {:target_is, i, type}
 
-  defp about({:it_is, :suspected}, %{it: i}) when is_integer(i),
-    do: {:target_fits, :now, i, [:suspected]}
+  defp about({:it_is, state}, %{it: i})
+       when (is_integer(i) or i == :subject) and
+              (state in @asked_states or (is_tuple(state) and elem(state, 0) == :fits)),
+       do: {:target_fits, :now, i, if(is_tuple(state), do: elem(state, 1), else: [state])}
 
   defp about({:it_is, state}, %{it: it}) when it in [nil, :source], do: {:source_is, state}
   defp about({:it_is, _}, _ctx), do: throw({:unsupported, "a condition on it"})
@@ -15904,6 +15917,15 @@ defmodule Doppelgang.Oracle do
   end
 
   defp about_it(it, condition) when it in [nil, :source, :source_card], do: {:ok, condition}
+
+  defp about_it(it, {:not, condition}) do
+    with {:ok, condition} <- about_it(it, condition), do: {:ok, {:not, condition}}
+  end
+
+  defp about_it(it, {:source_is, state})
+       when (is_integer(it) or it == :subject) and state in @asked_states,
+       do: {:ok, about({:it_is, state}, %{it: it})}
+
   defp about_it(_it, _condition), do: :error
 
   # 614.1c: when a land enters untapped (see `Doppelgang.Card`). The entering land isn't on
@@ -18626,6 +18648,11 @@ defmodule Doppelgang.Oracle do
     {~r/\bUntap all creatures and gain control of them until end of turn\. They gain haste until end of turn\./,
      "Take all creatures for the turn."},
     {~r/^they lose (\d+ life)/, "that player loses \\1"},
+    # 101.4: each player chooses theirs, then they're returned at once.
+    {~r/\beach player returns (an? [^.]+ they control) to its owner's hand\./i,
+     "Each player chooses \\1. Return that permanent to its owner's hand."},
+    {~r/\beach player returns (an?|two|three) ([^.]*?cards?) from their graveyard to the battlefield\./i,
+     "Each player chooses \\1 \\2 in their graveyard. Return those cards to the battlefield."},
     {~r/\bIf an? (\w+) card is exiled this way, create/,
      "If a \\1 card was exiled this way, create"},
     {~r/ deals (\d+) damage to the creature's controller\b/,
@@ -22814,13 +22841,38 @@ defmodule Doppelgang.Oracle do
     end
   end
 
-  defp how_cast(text, ctx) do
+  # "If that land is a Mountain", of what the ability triggered on where no target can be one.
+  defp how_cast("that land " <> _ = text, %{it: i} = ctx) when is_integer(i) do
+    if may_be_land?(Enum.at(ctx.targets, i)),
+      do: how_it_was(text, ctx),
+      else: fits(text, %{ctx | it: :subject})
+  end
+
+  defp how_cast("that land is " <> _ = text, %{it: :source} = ctx),
+    do: fits(text, %{ctx | it: :subject})
+
+  defp how_cast(text, ctx), do: how_it_was(text, ctx)
+
+  defp may_be_land?({kind, target}) when kind in [:up_to, :any_number_of],
+    do: may_be_land?(target)
+
+  defp may_be_land?({:permanent, filters}) do
+    case List.keyfind(filters, :types, 0) do
+      {:types, types} -> :land in types
+      nil -> true
+    end
+  end
+
+  defp may_be_land?({:creature, _}), do: false
+  defp may_be_land?(target), do: target not in [:creature, :any, :player, :opponent]
+
+  defp how_it_was(text, ctx) do
     case Regex.run(~r/^(?:~|it|the gift) (#{Enum.join(Map.keys(@how_cast), "|")}), (.+)$/, text) do
       [_, condition, then] ->
         {@how_cast[condition], then}
 
       nil ->
-        case (is_integer(ctx.it) or ctx.it in [:token, :attached]) &&
+        case (is_integer(ctx.it) or ctx.it in [:token, :attached, :entered]) &&
                Regex.run(
                  ~r/^it( was|'s|'s not) an? (\w+(?: \w+)*?)(?: card)?, (.+)$/,
                  text
@@ -22828,7 +22880,7 @@ defmodule Doppelgang.Oracle do
                  |> String.replace(~r/^it isn't /, "it's not ")
                ) do
           [_, "'s not", type, then] ->
-            {condition, then} = how_cast("it's a #{type}, #{then}", ctx)
+            {condition, then} = how_it_was("it's a #{type}, #{then}", ctx)
             {{:not, condition}, then}
 
           # 111.1: "if it was a token".
@@ -22905,7 +22957,7 @@ defmodule Doppelgang.Oracle do
   defp fits("that spell" <> _ = text, %{it: it} = ctx) when it != :subject,
     do: fits(text, %{ctx | it: :subject})
 
-  defp fits(text, %{it: it}) when is_integer(it) or it == :subject do
+  defp fits(text, %{it: it}) when is_integer(it) or it in [:subject, :entered] do
     said =
       Regex.named_captures(
         ~r/^(?:(?:it|that \w+) (?<verb>is|was|isn't|wasn't|has|had) (?<what>[^,]+)|(?:its|that \w+'s) power is (?<power>\d+ or \w+)), (?<then>.+)$/,
@@ -23617,7 +23669,8 @@ defmodule Doppelgang.Oracle do
       trailing = trailing_condition(text) ->
         {then, condition} = trailing
         inner = sentences([then], %{ctx | effects: []})
-        %{inner | effects: ctx.effects ++ [{:if, about(condition, inner), inner.effects, []}]}
+        asked = about(condition, asked(inner))
+        %{inner | effects: ctx.effects ++ [{:if, asked, inner.effects, []}]}
 
       # 603.7c: "When you next cast a creature spell this turn, ...": a delayed triggered
       # ability that triggers only the next time. "When it dies this turn, ...": one about
@@ -23808,8 +23861,8 @@ defmodule Doppelgang.Oracle do
           Conditions.read(Enum.at(match, 2)) != :error ->
         [_, then, unless] = match
         inner = sentences_plain([then], %{ctx | effects: []})
-        condition = {:not, condition(unless)}
-        %{inner | effects: ctx.effects ++ [{:if, about(condition, inner), inner.effects, []}]}
+        condition = about({:not, condition(unless)}, asked(inner))
+        %{inner | effects: ctx.effects ++ [{:if, condition, inner.effects, []}]}
 
       # 701.19c: "can't be regenerated", for the creature just dealt damage or destroyed.
       text == "a creature dealt damage this way can't be regenerated this turn" ->
@@ -24852,11 +24905,23 @@ defmodule Doppelgang.Oracle do
          false <- String.ends_with?(then, " instead"),
          {:ok, condition} <- Conditions.read(condition) do
       inner = clause(then, %{ctx | effects: []})
-      %{inner | effects: ctx.effects ++ [{:if, about(condition, inner), inner.effects, []}]}
+
+      %{
+        inner
+        | effects: ctx.effects ++ [{:if, about(condition, asked(inner)), inner.effects, []}]
+      }
     else
       _ -> nil
     end
   end
+
+  # A condition said after what it's about is asked first: of the target, not of what has been put onto
+  # the battlefield by then.
+  defp asked(%{it: :entered, effects: [put | _]} = inner)
+       when elem(put, 0) == :return_to_battlefield and is_integer(elem(put, 1)),
+       do: %{inner | it: elem(put, 1)}
+
+  defp asked(inner), do: inner
 
   @copy_lasts %{
     "until your next turn, " => :your_next_turn,
@@ -26068,11 +26133,12 @@ defmodule Doppelgang.Oracle do
         [_, tapped, transformed, n, kind] = match ++ List.duplicate("", 5 - length(match))
         counters = if n == "", do: %{}, else: %{counter_kind(kind) => number(n)}
         how = {tapped != "", counters}
+        back = %{ctx | it: :entered}
 
         # 712.14a: "transformed": with its back face up.
         if transformed == "",
-          do: emit(ctx, {:return_source_to_battlefield, tapped != "", counters}),
-          else: emit(ctx, {:return_source_to_battlefield, elem(how, 0), counters, :transformed})
+          do: emit(back, {:return_source_to_battlefield, tapped != "", counters}),
+          else: emit(back, {:return_source_to_battlefield, elem(how, 0), counters, :transformed})
 
       # Squee, Goblin Nabob, from the graveyard.
       text == "return ~ from your graveyard to your hand" ->
@@ -26813,7 +26879,9 @@ defmodule Doppelgang.Oracle do
               end)
           end
 
-        %{ctx | effects: effects}
+        # 400.7: "it" is from now on what has come back.
+        back? = n == 1 and kind in [:flicker, :blink, :blink_with]
+        %{ctx | effects: effects, it: if(back?, do: :entered, else: ctx.it)}
 
       # "Exile any number of ... Return those cards to the battlefield at the beginning of the
       # next end step": each chosen, returned then under its owner's control.
@@ -27385,10 +27453,6 @@ defmodule Doppelgang.Oracle do
       text == "you win the game" ->
         emit(ctx, {:win_game, :you})
 
-      # "If it's an Equipment, attach it to ~": what just entered.
-      text == "if it's an Equipment, attach it to ~" and ctx.it == :entered ->
-        emit(ctx, {:attach_entered_to_source})
-
       # 613.1f: what entered "loses all abilities and gains haste", for as long as it's there.
       match = Regex.run(~r/^(?:it|~) loses all abilities and gains (\w+)$/, text) ->
         it = if ctx.it in [:source_card, :subject_card], do: :entered, else: ctx.it
@@ -27452,8 +27516,8 @@ defmodule Doppelgang.Oracle do
       text == "if it's a double-faced card, you may transform it" and ctx.it == :entered ->
         emit(ctx, {:may, :you, [{:transform, :entered}], [], []})
 
-      # 701.3a: "Attach it to ~": the Equipment token just created.
-      text == "attach it to ~" and ctx.it == :token ->
+      # 701.3a: "Attach it to ~": the Equipment token just created, or the Equipment that has just entered.
+      text == "attach it to ~" and ctx.it in [:token, :entered] ->
         emit(ctx, {:attach_entered_to_source})
 
       # 510.1c: "until end of turn, creatures you control with ... assign combat damage equal to
@@ -34537,6 +34601,12 @@ defmodule Doppelgang.Oracle do
             ~r/^put (?:that card|those cards|it) onto the battlefield under your control$/ ->
         picked = {:card_in_a_graveyard, :any, [{:ids, :picked}]}
         [{:each, picked, [{:return_card, :each, %{control: :you, tapped: false, counters: %{}}}]}]
+
+      # (Each under its owner's control.)
+      elem(requirement, 0) == :card_in_your_graveyard and
+          sentence == "return those cards to the battlefield" ->
+        picked = {:card_in_a_graveyard, :any, [{:ids, :picked}]}
+        [{:each, picked, [{:return_card, :each, %{tapped: false, counters: %{}}}]}]
 
       sentence =~ ~r/\ball other | not chosen this way\b/ ->
         said =

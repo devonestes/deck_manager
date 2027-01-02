@@ -3773,7 +3773,17 @@ defmodule Doppelgang.Casting do
   defp enough?(s, p, choice, n, source, self, mana),
     do: length(choosable(s, p, choice, source, self, mana)) >= n
 
-  defp graveyard_without(player, id), do: Enum.reject(player.graveyard, &(&1.id == id))
+  # 607.2a: a permanent spell's card knows what was exiled to cast it ("if a card is exiled with ~").
+  defp exiled_for(s, id, owner, card) do
+    case Enum.find(s.stack, &(&1.id == id)) do
+      %{ability: nil} -> State.link_exile(s, id, owner, card, false)
+      _ -> s
+    end
+  end
+
+  # The cards there: a token isn't one, in the moment before it ceases to exist (108.2b, 111.7).
+  defp graveyard_without(player, id),
+    do: Enum.reject(player.graveyard, &(&1.id == id or &1.token))
 
   # Cards exiled from anywhere but the battlefield take no mana along, however the rest is paid (a creature
   # spell with convoke), if there are `more` others like that for the choices after this one.
@@ -3946,7 +3956,11 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :exile, :creature_material}, _source, self),
     do:
       for(o <- State.creatures(s, p), o.id != self, do: o.id) ++
-        for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
+        for(
+          o <- s |> State.player(p) |> graveyard_without(self),
+          Card.creature?(o.card),
+          do: o.id
+        )
 
   # 702.167b: materials of a kind, permanents they control or cards in their graveyard.
   defp choosable(s, p, {:cost, :exile, {:material, filters}}, source, self),
@@ -3958,7 +3972,7 @@ defmodule Doppelgang.Casting do
         do: o.id
       ) ++
         for(
-          o <- State.player(s, p).graveyard,
+          o <- s |> State.player(p) |> graveyard_without(self),
           Enum.all?(filters, &Target.card_holds?(o.card, &1)),
           do: o.id
         )
@@ -3981,8 +3995,7 @@ defmodule Doppelgang.Casting do
   defp choosable(s, p, {:cost, :symbols, {colour, _}}, _source, self),
     do:
       for(
-        o <- State.player(s, p).graveyard,
-        o.id != self,
+        o <- s |> State.player(p) |> graveyard_without(self),
         colour in Card.colours(o.card),
         do: o.id
       )
@@ -5187,13 +5200,17 @@ defmodule Doppelgang.Casting do
       case {State.permanent(s, o), choice} do
         {nil, {:cost, :exile, {:hand, _}}} ->
           {card, s} = State.move(s, p, :hand, o, :exile)
-          State.event(s, {:exile_from_hand, p, card.card.name})
+
+          s
+          |> State.event({:exile_from_hand, p, card.card.name})
+          |> State.event({:exiled_card, p, card.id})
 
         {nil, _} ->
           {card, s} = State.move(s, p, :graveyard, o, :exile)
 
           s
           |> State.event({:exile_from_graveyard, p, card.card.name})
+          |> State.event({:exiled_card, p, card.id})
           |> State.update_spell(id, fn
             %{ability: %{} = ability} = spell ->
               cards = Map.get(ability, :exiled_as_cost, []) ++ [{p, card.id}]
@@ -5202,10 +5219,12 @@ defmodule Doppelgang.Casting do
             spell ->
               spell
           end)
+          |> exiled_for(id, p, card.id)
 
         # An ability knows the cards exiled for it ("return all cards exiled with ~").
         {permanent, _} ->
           {exiled, s} = State.leave_battlefield(s, permanent, :exile)
+          s = State.event(s, {:exiled_card, permanent.owner, exiled.id})
 
           State.update_spell(s, id, fn
             %{ability: %{} = ability} = spell when not permanent.token ->
