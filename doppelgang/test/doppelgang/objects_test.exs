@@ -258,7 +258,9 @@ defmodule Doppelgang.ObjectsTest do
     {bears, s} = put(s, me, "Grizzly Bears")
     {maw, s} = put(s, them, "Colossal Dreadmaw")
     [it, gone] = for id <- [bears, maw], do: State.permanent(s, id)
-    out = %{s | battlefield: [it], phased_out: [gone]}
+    # (As the engine phases it out: `{its controller, [it and what it wears]}`.)
+    out = State.phase_out(s, maw)
+    assert [{^them, [_]}] = out.phased_out
     assert seen(out, me) != seen(%{out | phased_out: []}, me)
 
     exiled = State.update_player(%{s | battlefield: [it]}, them, &%{&1 | exile: [gone]})
