@@ -9,8 +9,8 @@ defmodule Doppelgang.Agents.Student do
   favourite is where that choice starts, with no costs made by hand on top.
   """
 
-  alias Doppelgang.{Card, Characteristics, NetSizes, Synergy, Traits, Worth}
-  alias Doppelgang.Agents.{Lessons, Option, Ready}
+  alias Doppelgang.{Card, Characteristics, NetSizes, Steps, Synergy, Traits, Worth}
+  alias Doppelgang.Agents.{Facts, Lessons, Option, Ready}
   alias Doppelgang.Value.MLP
 
   # The least gain on held-out choices that counts as one (log loss).
@@ -51,7 +51,7 @@ defmodule Doppelgang.Agents.Student do
               asked_is_removal asked_draws power_needed power_named power_short power_over named_could_fight
               is_tap_cost is_payment is_order is_damage is_divided) ++
            ~w(is_attack is_block pieces against_power against_toughness risks_the_swing_back thrown_away could_wait
-              spends_an_answer idle costs_nothing)
+              spends_an_answer idle costs_nothing) ++ Steps.names() ++ Facts.names()
 
   @no_keywords List.duplicate(0.0, length(Traits.keywords()))
 
@@ -178,8 +178,17 @@ defmodule Doppelgang.Agents.Student do
         else: pieces |> Enum.map(inputs) |> Enum.zip_with(&(Enum.sum(&1) / n))
 
     costs = Enum.map(costs(view, {:plan, pieces}), &number/1)
-    {before, [_ | between]} = mean |> Enum.take(@costs_at) |> Enum.split(@pieces_at)
-    List.replace_at(before, @prior_at, b(prior?)) ++ [n / 5 | between] ++ costs
+    {whole, rest} = Enum.split(mean, @costs_at)
+    {before, [_ | between]} = Enum.split(whole, @pieces_at)
+
+    List.replace_at(before, @prior_at, b(prior?)) ++
+      [n / 5 | between] ++
+      costs ++
+      (rest |> Enum.drop(length(costs)) |> Enum.drop(-Facts.fights())) ++
+      if(Map.get(Map.get(view, :asked, %{}), :kind) == :block,
+        do: Facts.fight(view, pieces),
+        else: List.duplicate(0.0, Facts.fights())
+      )
   end
 
   # What the costs made by hand measure of an option (`@costs`), where somebody put a function for it into the view.
@@ -345,7 +354,10 @@ defmodule Doppelgang.Agents.Student do
       together(view, obj, on?, hand) ++
       follows(view, {obj, traits}, on?, {me, opp}, hand, deck, {mine, theirs}) ++
       kind(view, choice, {obj, traits}, me) ++
-      has(view, obj, traits, on?) ++ ready(view, choice, me) ++ whole(view, choice)
+      has(view, obj, traits, on?) ++
+      ready(view, choice, me) ++
+      whole(view, choice) ++
+      Steps.inputs(view, choice, if(on?, do: obj)) ++ Facts.inputs(view, choice, obj)
   end
 
   # An option that readies its own permanent for combat (crew, saddle, a land that becomes a creature,

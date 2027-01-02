@@ -120,6 +120,9 @@ defmodule Doppelgang.Value.Position do
     "gain a turn difference",
     "draws that win difference"
   ]
+  # How far a side's permanents are on the way to what they have with more counters or levels (`Doppelgang.Steps.side/1`).
+  # (Last of all: what was saved before they came is filled up with zeros.)
+  @steps ["steps reached", "steps ahead", "steps missing", "steps on the way", "steps counters"]
 
   def side_names, do: @side
   def shared_names, do: @shared
@@ -132,7 +135,10 @@ defmodule Doppelgang.Value.Position do
         Enum.map(Synergy.group_names(), &"my board together: #{&1}") ++
         Enum.map(Synergy.group_names(), &"their board together: #{&1}") ++
         Enum.map(Synergy.group_names(), &"my board and hand together: #{&1}") ++
-        Enum.map(@ahead, &"my #{&1}") ++ Enum.map(@ahead, &"their #{&1}") ++ @both
+        Enum.map(@ahead, &"my #{&1}") ++
+        Enum.map(@ahead, &"their #{&1}") ++
+        @both ++
+        Enum.map(@steps, &"my #{&1}") ++ Enum.map(@steps, &"their #{&1}")
 
   @doc "The inputs (`names/0`) of the position in `state`, from `me`'s side."
   def features(%State{} = state, me) do
@@ -150,10 +156,13 @@ defmodule Doppelgang.Value.Position do
       Synergy.group(here) ++
       Synergy.group(on.(them)) ++
       Synergy.group(here ++ held) ++
-      to_come(state, {me, boards[me], mine}, {them, boards[them], theirs})
+      to_come(state, {me, boards[me], mine}, {them, boards[them], theirs}) ++
+      steps(boards[me]) ++ steps(boards[them])
   end
 
   defp list(side), do: Enum.map(@side_keys, &number(Map.fetch!(side, &1))) ++ side.more
+
+  defp steps(b), do: Enum.map(Doppelgang.Steps.side(b.traits ++ b.land_traits), &number/1)
 
   defp number(true), do: 1.0
   defp number(false), do: 0.0

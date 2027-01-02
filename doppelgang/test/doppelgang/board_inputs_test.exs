@@ -36,9 +36,13 @@ defmodule Doppelgang.BoardInputsTest do
     assert Enum.at(Position.side_names(), 114) == "deck_worth_spread"
 
     keywords = length(Traits.keywords())
-    assert List.last(Student.names()) == "costs_nothing"
+    later = length(Doppelgang.Steps.names()) + length(Doppelgang.Agents.Facts.names())
+    assert Student.names() |> Enum.drop(-later) |> List.last() == "costs_nothing"
 
-    assert Student.names() |> Enum.take(-keywords - 55) |> Enum.take(keywords + 10) ==
+    assert Student.names()
+           |> Enum.drop(-later)
+           |> Enum.take(-keywords - 55)
+           |> Enum.take(keywords + 10) ==
              Enum.map(Traits.keywords(), &"option has: #{&1}") ++
                ~w(readies_it ready_already ready_power ready_toughness ready_cost ready_taps_power
                   ready_taps_fighters ready_can_fight before_attackers before_blocks)

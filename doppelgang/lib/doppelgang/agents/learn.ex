@@ -51,7 +51,7 @@ defmodule Doppelgang.Agents.Learn do
          true <- config.deck != nil and config.opponent_deck != nil,
          main? = Consider.window?(view, config.consider_steps),
          [_ | _] = plays <- Consider.plays(view, options) do
-      view = view |> Map.put(:asked, %{kind: :priority}) |> signed(config, :priority)
+      view = view |> asking(:priority, %{}) |> signed(config, :priority)
       plays = view |> Chooser.distinct([prior | plays]) |> List.delete(:pass)
       lesson? = Lessons.take?(view, config, :priority, 3)
       led = led(view, [:pass | plays], prior, config, :priority, lesson?)
@@ -209,14 +209,13 @@ defmodule Doppelgang.Agents.Learn do
   """
   def other(view, %{kind: kind, options: options, context: context}, choice, config)
       when kind not in @elsewhere and is_list(options) do
-    piece = if kind in @own, do: kind, else: :choice
+    piece = piece(kind)
 
     with true <- config.deck != nil and config.opponent_deck != nil and on?(config, piece),
          options = Chooser.distinct(view, [choice | options]),
          Tally.weighed(1, 1, :only),
          [_, _ | _] <- options do
-      view = Map.put(view, :asked, Map.put(asked(context), :kind, kind))
-      view = if piece == :choice, do: Map.put(view, :deciding, kind), else: view
+      view = asking(view, kind, context)
       lesson? = Lessons.take?(view, config, kind, salt(piece))
       led = led(view, options, choice, config, piece, lesson?)
       start = if led, do: led.best, else: choice
@@ -259,8 +258,18 @@ defmodule Doppelgang.Agents.Learn do
 
   def other(_view, _decision, choice, _config), do: choice
 
-  defp asked(%{} = context), do: context
-  defp asked(_context), do: %{}
+  defp piece(kind) when kind in @own, do: kind
+  defp piece(_kind), do: :choice
+
+  @doc "`view` as the networks see it in a choice of `kind`: with what asks for it (the decision's `context`)."
+  def asking(view, kind, context) do
+    context = if is_map(context), do: context, else: %{}
+    view = Map.put(view, :asked, Map.put(context, :kind, kind))
+
+    if kind in [:priority, :attack, :block] or piece(kind) != :choice,
+      do: view,
+      else: Map.put(view, :deciding, kind)
+  end
 
   # Tells the chances drawn at one position apart.
   defp salt(:target), do: 4

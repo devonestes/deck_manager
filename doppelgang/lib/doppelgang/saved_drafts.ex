@@ -253,9 +253,10 @@ defmodule Doppelgang.SavedDrafts do
          %{
            # (At once, one draft after the other: hundreds of them are gigabytes.)
            packs:
-             if(reads?.(:positions),
-               do: for({pod, pack} <- t.packs, do: {pod, Doppelgang.Value.halved(pack)}),
-               else: []
+             for(
+               {pod, pack} <- t.packs,
+               pack = Doppelgang.Value.filled(pack, term.names.positions),
+               do: {pod, Doppelgang.Value.halved(pack)}
              ),
            # (Lessons whose inputs begin as today's are read: what came later is 0 in them, `Doppelgang.Agents.Lessons`.)
            labels: if(List.starts_with?(now.options, term.names.options), do: t.labels, else: [])

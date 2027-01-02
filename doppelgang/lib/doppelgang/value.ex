@@ -628,6 +628,35 @@ defmodule Doppelgang.Value do
 
   defp for_model_tensor(x, _model), do: x
 
+  @doc """
+  A pack whose rows were `names` as today's (`names/0`), 0 for the inputs that came since at the end; nil if other inputs
+  changed. What a row has after the named ones (shares of deck types) stays behind them.
+  """
+  def filled(pack, @names), do: pack
+
+  def filled(%{n: n} = pack, names) do
+    cond do
+      not List.starts_with?(@names, names) ->
+        nil
+
+      n == 0 ->
+        pack
+
+      true ->
+        size = bytes(pack)
+        {row, known} = {size * width(pack), size * length(names)}
+        zeros = :binary.copy(<<0>>, size * (@count - length(names)))
+
+        x =
+          for <<old::binary-size(row) <- pack.x>>, into: <<>> do
+            <<own::binary-size(known), more::binary>> = old
+            <<own::binary, zeros::binary, more::binary>>
+          end
+
+        %{pack | x: x}
+    end
+  end
+
   @doc "How many columns a row of the pack has."
   def width(%{n: 0}), do: 0
   def width(%{x: x, n: n} = pack), do: div(byte_size(x), bytes(pack) * n)

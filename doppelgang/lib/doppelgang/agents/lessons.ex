@@ -141,8 +141,10 @@ defmodule Doppelgang.Agents.Lessons do
 
   @names Student.names()
   @width 4 * length(@names)
-  # Before decisions were looked at as a whole: the inputs up to here. (New ones go at the end.)
-  @before 4 * Enum.find_index(@names, &(&1 == "number"))
+  # How wide lessons were before decisions were looked at as a whole, and before the steps between counters: the inputs up
+  # to these. (New ones go at the end.)
+  @before for first <- ["number", hd(Doppelgang.Steps.names())],
+              do: 4 * Enum.find_index(@names, &(&1 == first))
 
   # Inputs that say nothing of the option: equal for all options of a decision.
   @position ~w(turn my_life their_life hand lands my_creatures their_creatures my_turn late_step open_mana their_open
@@ -182,7 +184,10 @@ defmodule Doppelgang.Agents.Lessons do
   @doc "Packed inputs as the networks read them today, or nil."
   def today(x) when is_list(x), do: today(Net.floats(x))
   def today(x) when byte_size(x) == @width, do: x
-  def today(x) when byte_size(x) == @before, do: x <> :binary.copy(<<0>>, @width - @before)
+
+  def today(x) when byte_size(x) in @before,
+    do: x <> :binary.copy(<<0>>, @width - byte_size(x))
+
   def today(_x), do: nil
 
   defp position(x), do: for(at <- @position, into: <<>>, do: binary_part(x, at, 4))

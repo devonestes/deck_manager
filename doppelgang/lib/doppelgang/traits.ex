@@ -103,7 +103,8 @@ defmodule Doppelgang.Traits do
   end
 
   # What is looked up many times a game, worked out once with the traits: the vector, the meanings
-  # the card has, its printed keywords as flags, and its abilities that can be used once.
+  # the card has, its printed keywords as flags, its abilities that can be used once, and its steps
+  # (`Doppelgang.Steps`).
   defp with_lookups(traits, card) do
     printed = if card.ward, do: [:ward | card.keywords], else: card.keywords
     abilities = Card.abilities(card)
@@ -113,7 +114,8 @@ defmodule Doppelgang.Traits do
       means: Enum.filter(meanings(), &Map.fetch!(traits, &1)),
       keyword_flags: keyword_flags(printed),
       once: Enum.filter(abilities, &(Map.get(&1, :once_each_turn, false) == true)),
-      exhaust: for(a <- abilities, line = Map.get(a, :exhaust), do: line)
+      exhaust: for(a <- abilities, line = Map.get(a, :exhaust), do: line),
+      steps: Doppelgang.Steps.of_card(card)
     })
   end
 

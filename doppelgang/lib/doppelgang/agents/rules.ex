@@ -286,7 +286,8 @@ defmodule Doppelgang.Agents.Rules do
 
   # The cards a choice shows (found in a library, looked at on top of one, a hand revealed): the lookahead deals those
   # very ones (`Doppelgang.Determinize`).
-  defp shown(view, %Decision{context: context}) when is_map(context) do
+  @doc false
+  def shown(view, %Decision{context: context}) when is_map(context) do
     places = [found: :library, cards: :top, card: :top, revealed: :hand]
 
     Enum.find_value(places, view, fn {key, where} ->
@@ -297,7 +298,7 @@ defmodule Doppelgang.Agents.Rules do
     end)
   end
 
-  defp shown(view, _decision), do: view
+  def shown(view, _decision), do: view
 
   # `tactics: [:worth]`: creatures that can grow or lift the rest are worth more
   # (`Fight.value/2`).
