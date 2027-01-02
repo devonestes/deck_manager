@@ -55,7 +55,8 @@ defmodule Doppelgang.Casting do
   # The ways to cast a card that are another of its faces: those it may be cast as wherever it
   # may be cast, and the one that's cast only from a graveyard (702.127a).
   @other_faces [:adventure, :omen, :split, :back_face]
-  @faces [:aftermath | @other_faces]
+  # (702.146a: disturb, from a graveyard; 702.162a: more than meets the eye, from the hand.)
+  @faces [:aftermath, :disturb, :converted | @other_faces]
 
   # The ways of casting that are flashback, or like it (702.34, 702.180).
   @flashbacks [:flashback, :granted_flashback, :granted_harmonize, :harmonize]
@@ -105,6 +106,9 @@ defmodule Doppelgang.Casting do
     # turn."
     by_effect? =
       Enum.any?(s.effects, fn
+        %{plays_no_hand: true, player: ^p} ->
+          from == :hand
+
         %{opponents_cant_cast: requirement, player: q} ->
           q != p and prohibited_spell?(card, x, requirement, from)
 
@@ -112,8 +116,17 @@ defmodule Doppelgang.Casting do
           false
       end)
 
-    by_effect? or prohibited_by_permanent?(s, p, card, x, from) or limited?(s, p, card, x) or
+    by_effect? or attacked_warder?(s, p) or prohibited_by_permanent?(s, p, card, x, from) or
+      limited?(s, p, card, x) or
       cant_cast?(s, p, card, x, from)
+  end
+
+  # "Each opponent who attacked you or a planeswalker you control this turn can't cast spells."
+  defp attacked_warder?(s, p) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      o.controller != p and :attackers_cant_cast in o.card.player_has and
+        Enum.any?(State.this_turn(s), &match?({:attack, ^p, [_ | _]}, &1))
+    end)
   end
 
   # 101.2: "You can't cast permanent spells." (`player_has: {:cant_cast, filters}`).
@@ -126,8 +139,44 @@ defmodule Doppelgang.Casting do
           {:cant_cast, filters} -> prohibited_spell?(card, x, {:spell, filters}, from)
           _ -> false
         end)
+    end) or everyone_barred?(s, p, card, x, from)
+  end
+
+  # "Players can't cast [such] spells [from graveyards] [during combat]", "players can cast spells
+  # only during their own turns" (`player_has: {:everyone, {:cant_cast, filters}}`).
+  defp everyone_barred?(s, p, card, x, from) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      Enum.any?(o.card.player_has, fn
+        {:everyone, {:cant_cast, filters}} ->
+          {when?, what} = Enum.split_with(filters, &is_atom_of_time/1)
+
+          Enum.all?(when?, &barred_now?(s, p, card, &1)) and
+            prohibited_spell?(card, x, {:spell, what}, from)
+
+        _ ->
+          false
+      end)
     end)
   end
+
+  defp is_atom_of_time(filter), do: filter in [:not_own_turn, :in_combat, :named_as_permanent]
+
+  defp barred_now?(s, p, _card, :not_own_turn), do: s.active != p
+
+  defp barred_now?(s, _p, _card, :in_combat),
+    do:
+      s.step in [
+        :beginning_of_combat,
+        :declare_attackers,
+        :declare_blockers,
+        :first_strike_damage,
+        :combat_damage,
+        :end_of_combat
+      ]
+
+  # (Of a permanent that's no token.)
+  defp barred_now?(s, _p, card, :named_as_permanent),
+    do: Enum.any?(s.battlefield, &(not &1.token and &1.card.name == card.name))
 
   # 101.2: "Each player can't cast more than one noncreature spell each turn" (`Card.cast_limit`).
   defp limited?(_s, _p, nil, _x), do: false
@@ -173,6 +222,7 @@ defmodule Doppelgang.Casting do
     do:
       Enum.all?(filters, fn
         :not_from_hand -> from not in [nil, :hand, :stack]
+        {:from, zones} -> from in zones
         {:max_mana_value, n} -> Card.mana_value(card, x) <= n
         {:mana_value, n} -> Card.mana_value(card, x) == n
         filter -> Target.card_holds?(card, filter)
@@ -193,18 +243,27 @@ defmodule Doppelgang.Casting do
   """
   def plays_top(s, p), do: Enum.find(s.effects, &match?(%{plays_top: _, player: ^p}, &1))
 
+  # "Creature spells of the chosen type": the type the permanent that says so has chosen.
+  defp chosen(filters, permanent),
+    do:
+      Enum.map(filters, &if(&1 == :chosen_type, do: {:subtype, permanent.chosen_type}, else: &1))
+
   defp top_permission_said(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :cast_from_top), fn permanent ->
       permanent.controller == p and
         Enum.find_value(permanent.card.cast_from_top || [], fn
           {filters, extra} ->
-            if Doppelgang.Target.spell?(object, filters, p), do: {extra}
+            if Doppelgang.Target.spell?(object, chosen(filters, permanent), p), do: {extra}
 
           # Once during each of their turns.
           {filters, extra, :once} ->
             if s.active == p and :top not in used(s, permanent) and
                  Doppelgang.Target.spell?(object, filters, p),
                do: {extra, permanent.id}
+
+          {filters, extra, :once_each_turn} ->
+            if :top not in used(s, permanent) and Doppelgang.Target.spell?(object, filters, p),
+              do: {extra, permanent.id}
 
           # What's cast this way gains something ("that creature enters with ...").
           {filters, extra, {:gains, gains}} ->
@@ -250,7 +309,8 @@ defmodule Doppelgang.Casting do
     alternative =
       for object <- State.hand(s, p),
           kind <- alternative_ways(s, p, object.card) ++ granted_ways(s, p, object),
-          not Card.land?(object.card),
+          # (702.37c: face down, a land card is a creature spell.)
+          kind == :morph or not Card.land?(object.card),
           timely_way?(s, p, object.card, kind),
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
@@ -378,6 +438,17 @@ defmodule Doppelgang.Casting do
           castable?(s, p, object, kind),
           do: {:cast_with, object.id, kind}
 
+    # 702.146a, 702.162a: cast as its back face, for the cost its front says.
+    turned =
+      for {objects, way} <- [
+            {State.player(s, p).graveyard, :disturb},
+            {State.hand(s, p), :converted}
+          ],
+          %{card: %{cast_back: ^way, back: name}} = object <- objects,
+          timely?(s, p, Card.get(name)),
+          castable?(s, p, object, way),
+          do: {:cast_with, object.id, way}
+
     # 712.3: the back face of a double-faced card that can be cast either way.
     backs =
       for %{card: %{back_castable: true, back: name}} = object <- State.hand(s, p),
@@ -423,7 +494,7 @@ defmodule Doppelgang.Casting do
       from_exile ++
       (own_from_exile -- from_exile) ++
       from_exile_permitted ++
-      other_ways(s, p) ++ faces ++ backs ++ aftermath ++ prepared
+      other_ways(s, p) ++ faces ++ backs ++ turned ++ aftermath ++ prepared
   end
 
   # 118.9, 709.3, 712.3, 715.3: whatever lets them cast a card lets them cast it another way.
@@ -579,6 +650,12 @@ defmodule Doppelgang.Casting do
   defp permanents_ways(s, p, %{card: card} = object) do
     for o <- Characteristics.saying(s, :cast_for),
         %{cost: cost, of: filters} = said <- o.card.cast_for,
+        # "With mana value X or less, where X is the number of time counters on ~".
+        filters =
+          if(kind = said[:counters],
+            do: [{:max_mana_value, Map.get(o.counters, kind, 0)} | filters],
+            else: filters
+          ),
         o.controller == p or said[:who] == :everyone,
         said[:during] != :your_turn or s.active == p,
         said[:during] != :first_of_their_turn or (s.active == p and none_cast?(s, p)),
@@ -659,7 +736,10 @@ defmodule Doppelgang.Casting do
   @doc "The card with only the face it's cast as, by a way of casting it (or a method)."
   def face(card, {_basis, way}), do: face(card, way)
   def face(%{spell_face: {kind, name}}, kind) when kind in @faces, do: Card.get(name)
-  def face(%{back: name}, :back_face), do: Card.get(name)
+
+  def face(%{back: name}, way) when way in [:back_face, :disturb, :converted],
+    do: Card.get(name)
+
   def face(card, _way), do: card
 
   @doc """
@@ -746,8 +826,13 @@ defmodule Doppelgang.Casting do
   defp exile_permission(s, p, object) do
     Enum.find_value(Characteristics.saying(s, :exile_casting), fn o ->
       case o.card.exile_casting do
-        %{linked: true} = permission ->
-          if o.controller == p and linked?(s, o, object) and
+        # "Cards you own in exile with croak counters on them" (`linked: false`).
+        %{linked: linked?} = permission ->
+          if o.controller == p and
+               if(linked?,
+                 do: linked?(s, o, object),
+                 else: Map.get(object.counters, permission.counter, 0) > 0
+               ) and
                allowed?(s, p, o, object, permission),
              do: Map.put(permission, :by, o.id)
 
@@ -1013,11 +1098,22 @@ defmodule Doppelgang.Casting do
       for o <- Characteristics.speakers(s),
           o.card.face_down,
           o.controller == p,
-          cost = face_up_cost(o),
-          cost != nil,
-          not Characteristics.has?(s, o, :cant_turn_face_up),
+          {action, cost} <- face_up_ways(s, o),
+          may_turn_face_up?(s, o),
           Mana.affordable?(Mana.special(s, o, :face_up), p, cost),
-          do: {:turn_face_up, o.id}
+          uniq: true,
+          do: action
+
+    # (For a cost besides mana.)
+    face_up =
+      face_up ++
+        for o <- Characteristics.speakers(s),
+            o.card.face_down,
+            o.controller == p,
+            {:turn_face_up, o.id} not in face_up,
+            may_turn_face_up?(s, o),
+            Activation.face_up?(s, p, o),
+            do: {:turn_face_up, o.id}
 
     suspend ++ face_up ++ foretell_options_on_turn(s, p)
   end
@@ -1034,14 +1130,74 @@ defmodule Doppelgang.Casting do
         do: {:take_companion, o.id}
   end
 
-  # 702.37e: a card with morph is turned face up for its morph cost.
-  defp face_up_cost(%{card: %{face_down: true, original: %Card{morph: [_ | _] = cost}}}), do: cost
+  @doc """
+  Whether a face-down permanent can be turned face up at all ("can't be turned face up", itself or
+  as an opponent says on their own turn).
+  """
+  def may_turn_face_up?(s, o),
+    do:
+      not Characteristics.has?(s, o, :cant_turn_face_up) and
+        not (s.active != o.controller and
+               State.player_has?(s, s.active, :others_stay_face_down))
 
-  # 118.6: nil too for one with no mana cost.
-  defp face_up_cost(%{card: %{face_down: true, original: %Card{mana_cost: [_ | _]} = card}}),
-    do: if(Card.creature?(card), do: with_x(card.mana_cost, 0))
+  # The ways to turn a permanent face up, each with its cost: 702.37e, 702.168c: a card with morph or
+  # disguise for that cost, and a creature card put there face down by an effect for its mana cost
+  # too (701.40b, 701.58b). `{:turn_face_up, id, x}` with X in the cost.
+  defp face_up_ways(s, %{id: id, card: %{original: %Card{} = card}} = o) do
+    morph =
+      with [_ | _] = cost <- card.morph do
+        less = if card.morph_less, do: face_up_less(s, o, card.morph_less), else: 0
+        cost = Mana.reduce_generic(cost, less)
 
-  defp face_up_cost(_object), do: nil
+        if :X in cost,
+          do:
+            for(
+              x <- face_up_most(s, o, cost)..0//-1,
+              do: {{:turn_face_up, id, x}, with_x(cost, x)}
+            ),
+          else: [{{:turn_face_up, id}, cost}]
+      else
+        _ -> []
+      end
+
+    # A creature card put there face down, for its mana cost too, if it has one (118.6).
+    mana =
+      if card.mana_cost != [] and Card.creature?(card) and not o.cast,
+        do: [{{:turn_face_up, id}, with_x(card.mana_cost, 0)}],
+        else: []
+
+    morph ++ mana
+  end
+
+  defp face_up_ways(_s, _object), do: []
+
+  defp face_up_less(s, o, {:amount, amount}),
+    do: Doppelgang.Resolution.amount_for(s, o.controller, o, amount)
+
+  # The largest X its controller could pay.
+  defp face_up_most(s, o, cost) do
+    s = Mana.special(s, o, :face_up)
+
+    Enum.find(30..0//-1, 0, &Mana.affordable?(s, o.controller, with_x(cost, &1)))
+  end
+
+  # 601.2f: "Plotting cards from your hand costs {2} less.": generic mana only.
+  defp plot_cost(s, p, cost) do
+    less =
+      Enum.sum(
+        for o <- Characteristics.saying(s, :plot_for_less),
+            o.controller == p,
+            do: o.card.plot_for_less || 0
+      )
+
+    {cost, _} =
+      Enum.map_reduce(cost, less, fn
+        n, left when is_integer(n) -> {max(n - left, 0), max(left - n, 0)}
+        symbol, left -> {symbol, left}
+      end)
+
+    Enum.reject(cost, &(&1 == 0))
+  end
 
   defp foretell_options_on_turn(%State{} = s, p) do
     if s.active == p do
@@ -1055,7 +1211,20 @@ defmodule Doppelgang.Casting do
         for o <- State.hand(s, p),
             o.card.plot,
             sorcery_speed?(s, p),
-            Mana.affordable?(s, p, o.card.plot),
+            Mana.affordable?(s, p, plot_cost(s, p, o.card.plot)),
+            do: {:plot, o.id}
+
+      # "The top card of your library has plot", for its mana cost.
+      from_top =
+        for [o | _] <- [State.player(s, p).library],
+            not Card.land?(o.card),
+            sorcery_speed?(s, p),
+            Enum.any?(
+              Characteristics.saying(s, :plots_from_top),
+              &(&1.controller == p and &1.card.plots_from_top)
+            ),
+            not Enum.member?(o.card.mana_cost, :X),
+            Mana.affordable?(s, p, o.card.mana_cost),
             do: {:plot, o.id}
 
       # 709.5e, 116.2: a locked door is unlocked for its mana cost, as a sorcery.
@@ -1065,7 +1234,7 @@ defmodule Doppelgang.Casting do
             Mana.affordable?(Mana.special(s, o, :unlock_door), p, unlock_cost(s, p, half)),
             do: {:unlock_door, o.id, half.name}
 
-      foretell ++ plot ++ unlock
+      foretell ++ plot ++ from_top ++ unlock
     else
       []
     end
@@ -1128,7 +1297,7 @@ defmodule Doppelgang.Casting do
   end
 
   # 118.6: a card with no mana cost can't be cast for it.
-  def castable?(_s, _p, %{card: %{mana_cost: []}}, method)
+  def castable?(_s, _p, %{card: %{mana_cost: [], turned_cost: nil}}, method)
       when method in [:normal, :may_play, :may_cast, :by_effect, :permitted, :library_top] or
              method in [:exile_permission, :retrace, :from_graveyard, :granted_escape] or
              method in [:granted_flashback, :granted_harmonize, :granted_beam_up],
@@ -1187,7 +1356,7 @@ defmodule Doppelgang.Casting do
 
     not (x? and prohibited?(s, p, card, 0, from) and not prohibited?(s, p, card, 0)) and
       (x? or not prohibited?(s, p, card, 0, from)) and
-      can_pay?(s, p, with_x_costs(costs, 0), nil, object.id, delved(s, p, card, with_x(mana, 0))) and
+      helped_pay?(s, p, card, with_x_costs(costs, 0), object.id, with_x(mana, 0)) and
       beheld_spared?(s, p, object, costs, mana) and
       convoke_spared?(s, p, object, costs, mana) and
       case mode_choices(s, p, card) do
@@ -1196,7 +1365,7 @@ defmodule Doppelgang.Casting do
             do: x_values(s, p, card, nil, mana, :any) != [],
             # 107.3b: X is 0 for a spell cast without paying for it.
             else:
-              (enough_targets?(s, p, x_targets(Card.targets(card), 0), nil, card) and
+              (enough_targets?(s, p, x_targets(s, p, Card.targets(card), 0), nil, card) and
                  affordable?(after_life, p, card, mana)) or
                 (kicked_targets?(s, p, card, nil) and
                    affordable?(
@@ -1268,14 +1437,30 @@ defmodule Doppelgang.Casting do
         _ -> costs
       end
 
-    {mana, costs} = reduced(s, p, card, costs, from)
+    # (708.4: face down it's a creature spell and no more.)
+    said = if method == :morph and not card.face_down, do: Card.cast_as(card, :morph), else: card
+    {mana, costs} = reduced(s, p, said, costs, from)
 
     case pay do
       :any_type -> {Mana.any_type(mana), costs}
       :any_colour -> {Mana.any_colour(mana), costs}
       :colourless_as_any -> {Mana.colourless_as_any(mana), costs}
-      _ -> {mana, costs}
+      _ -> {if(any_colour_for?(s, p, object), do: Mana.any_colour(mana), else: mana), costs}
     end
+  end
+
+  # "You may spend mana as though it were mana of any color to cast Case spells" (609.4b).
+  defp any_colour_for?(s, p, object) do
+    Enum.any?(Characteristics.saying(s, :player_has), fn o ->
+      o.controller == p and
+        Enum.any?(o.card.player_has, fn
+          {:any_colour_for_spells, filters} ->
+            Target.spell?(%{object | controller: p}, filters, p)
+
+          _ ->
+            false
+        end)
+    end)
   end
 
   # What casting it by this basis costs besides the cost it's cast for, or `:life_instead` of
@@ -1444,9 +1629,18 @@ defmodule Doppelgang.Casting do
   # 702.179: "where X is your speed".
   defp per_change(s, o, :speed), do: State.player(s, o.controller).speed || 0
   defp per_change(s, o, :source_power), do: max(Characteristics.power(s, o), 0)
+  defp per_change(_s, o, {:source_counters, kind}), do: Map.get(o.counters, kind, 0)
   defp per_change(s, o, per), do: reduction(s, o.controller, per)
 
   # Whether `p` has cast a spell with these filters this turn (one being cast isn't yet).
+  # (Its name in what happened doesn't say that it was cast face down.)
+  defp cast_this_turn?(s, p, [:face_down]) do
+    s
+    |> State.this_turn()
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(&match?([{:cast, ^p, name, _}, {:cast_with, ^p, name, :morph}], &1))
+  end
+
   defp cast_this_turn?(s, p, filters) do
     Enum.any?(State.this_turn(s), fn
       {:cast, ^p, name, _id} ->
@@ -1529,6 +1723,14 @@ defmodule Doppelgang.Casting do
     end
   end
 
+  def reduction(s, p, {:total_mana_value, requirement}) do
+    for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
+      total -> total + Target.mana_value(s, o)
+    end
+  end
+
+  def reduction(s, p, {:devotion, colour}), do: Characteristics.devotion(s, p, colour)
+
   # 208.1: 0 with none.
   def reduction(s, p, {:greatest_toughness, requirement}) do
     for o <- s.battlefield, Target.matches?(s, o, requirement, p), reduce: 0 do
@@ -1567,6 +1769,16 @@ defmodule Doppelgang.Casting do
     |> max(0)
   end
 
+  def reduction(s, p, {:total_toughness, requirement}) do
+    for(
+      o <- s.battlefield,
+      Target.matches?(s, o, requirement, p),
+      do: Characteristics.toughness(s, o)
+    )
+    |> Enum.sum()
+    |> max(0)
+  end
+
   # "Costs {X} less, where X is the greatest power among creatures you control" (601.2f).
   def reduction(s, p, {:greatest_power, requirement}) do
     for o <- s.battlefield,
@@ -1585,8 +1797,13 @@ defmodule Doppelgang.Casting do
 
   def reduction(_s, _p, {:if_targets, _requirement}), do: 0
 
+  # Any other amount.
+  def reduction(s, p, {:amount, amount}), do: Doppelgang.Resolution.amount_for(s, p, nil, amount)
+
   def reduction(s, p, {:if, condition}),
     do: if(Condition.holds?(s, condition, p), do: 1, else: 0)
+
+  def reduction(s, p, amount), do: reduction(s, p, {:amount, amount})
 
   @doc """
   107.3: the values X may take as `card` is cast (`id` once it's on the
@@ -1604,7 +1821,7 @@ defmodule Doppelgang.Casting do
     # (What each target takes off, too, is known once they're counted below.)
     {_, per_target} = TargetCost.per_target(s, p)
     less = Enum.sum(for {:less, n} <- mana, do: n) + 20 * per_target
-    helping = if card.waterbend, do: length(convokers(s, p, [:waterbend])), else: 0
+    helping = length(convokers(s, p, card_tap_kinds(s, p, card)))
 
     makes =
       pool + helping + Mana.most(Mana.units(paying, p)) + length(State.player(s, p).graveyard)
@@ -1629,9 +1846,9 @@ defmodule Doppelgang.Casting do
             p,
             card,
             with_x(mana, &1),
-            x_targets(targets, &1)
+            x_targets(s, p, targets, &1)
           ) and
-          enough_targets?(s, p, x_targets(targets, &1), id, card))
+          enough_targets?(s, p, x_targets(s, p, targets, &1), id, card))
 
     # With `:any`, only whether there's one (the smallest).
     case how do
@@ -1650,6 +1867,14 @@ defmodule Doppelgang.Casting do
 
   # "X can't be 0": only if X is to be paid.
   defp least_x(card, mana), do: if(:X in mana, do: card.x_min, else: 0)
+
+  @doc "\"X damage divided ..., where X is ...\": how much there is to divide, as it's announced."
+  def with_worth(s, p, source, {:divided, r, {:amount, amount}}) do
+    amount = with {:as_cast, amount} <- amount, do: amount
+    {:divided, r, Doppelgang.Resolution.amount_for(s, p, source, amount)}
+  end
+
+  def with_worth(_s, _p, _source, requirement), do: requirement
 
   @doc """
   601.2d: an ability's "divided as you choose among any number of targets" is chosen as a
@@ -1705,7 +1930,12 @@ defmodule Doppelgang.Casting do
   # 107.3b: "sacrifice X creatures" is a cost whose number is X (`{:sacrifice_x, requirement}`),
   # a sacrifice for each once X is chosen; so is "pay X life" (`{:life_x}`).
   defp x_costs?(costs) when is_list(costs),
-    do: Enum.any?(costs, &(&1 in [{:life_x}, {:blight_x}] or match?({:sacrifice_x, _}, &1)))
+    do:
+      Enum.any?(
+        costs,
+        &(&1 in [{:life_x}, {:blight_x}] or
+            match?({kind, _} when kind in [:sacrifice_x, :each_x], &1))
+      )
 
   defp x_costs?(_costs), do: false
 
@@ -1715,12 +1945,17 @@ defmodule Doppelgang.Casting do
   @doc "Whether a cost part is X of something (`{:tap_x, requirement}`)."
   def x_many?(cost), do: match?({:x_of, _}, choice(cost))
 
+  defp names_x?({:exile_worth, _}), do: true
+  defp names_x?({:cost, :worth, {_, n, _}}), do: n == :x
+
   defp names_x?({_kind, {_, filters}}) when is_list(filters), do: {:mana_value, :x} in filters
 
   defp names_x?({:cost, _kind, {_, filters}}) when is_list(filters),
     do: {:mana_value, :x} in filters
 
   defp names_x?(_cost), do: false
+
+  defp choice_with_x({:cost, :worth, {r, :x, none?}}, n), do: {:cost, :worth, {r, n, none?}}
 
   defp choice_with_x({:cost, kind, r} = choice, n),
     do: if(names_x?(choice), do: {:cost, kind, Target.with_x(r, n)}, else: choice)
@@ -1730,15 +1965,44 @@ defmodule Doppelgang.Casting do
   which names X (`x_choice?/1`): those something could be chosen for that leave it legal targets.
   """
   def x_choices(s, p, choices, targets, source) do
-    named = Enum.find(choices, &names_x?/1)
+    case Enum.find(choices, &names_x?/1) do
+      {:cost, :worth, {r, :x, _}} ->
+        for n <- s |> worths(p, r, source.id) |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+            enough_targets?(s, p, x_targets(s, p, targets, n), {:source, source.id}, source.card),
+            do: n
 
+      named ->
+        x_named(s, p, named, targets, source)
+    end
+    |> Enum.sort(:desc)
+  end
+
+  # How many of the permanents that fit are looked at together for a total mana value.
+  @most_worth 9
+
+  # Every set of one or more permanents of theirs that fit, as `{total mana value, ids}`: those that
+  # are worth least as mana first.
+  defp worths(s, p, r, source) do
+    makers = for unit <- Mana.units(s, p), into: MapSet.new(), do: elem(unit, 0)
+
+    s
+    |> choosable(p, {:cost, :worth, {r, :x, true}}, source, nil)
+    |> Enum.sort_by(&MapSet.member?(makers, &1))
+    |> Enum.take(@most_worth)
+    |> Enum.reduce([{0, []}], fn id, sets ->
+      value = Target.mana_value(s, State.permanent(s, id))
+      sets ++ for({n, ids} <- sets, do: {n + value, [id | ids]})
+    end)
+    |> tl()
+  end
+
+  defp x_named(s, p, named, targets, source) do
     for id <- choosable(s, p, named, source.id, nil),
         n = Target.mana_value(s, State.permanent(s, id)),
-        enough_targets?(s, p, x_targets(targets, n), {:source, source.id}, source.card),
+        enough_targets?(s, p, x_targets(s, p, targets, n), {:source, source.id}, source.card),
         uniq: true do
       n
     end
-    |> Enum.sort(:desc)
   end
 
   defp with_x_costs(costs, _n) when not is_list(costs), do: costs
@@ -1746,6 +2010,8 @@ defmodule Doppelgang.Casting do
   defp with_x_costs(costs, n) do
     Enum.flat_map(costs, fn
       {:sacrifice_x, r} -> List.duplicate({:sacrifice_a, r}, n)
+      # "Exile X cards from your graveyard": one of a cost for each.
+      {:each_x, cost} -> List.duplicate(cost, n)
       # 701.68: X -1/-1 counters on one creature of theirs (none, for 0).
       {:blight_x} when n == 0 -> []
       {:blight_x} -> [{:choose_a, {:put_counters, :m1m1, n, {:creature, [{:controller, :you}]}}}]
@@ -1759,6 +2025,9 @@ defmodule Doppelgang.Casting do
       # Without those that have to stay to make the mana for it.
       {:sacrifice_x, r} ->
         enough?(s, p, {:cost, :sacrifice, r}, n, nil, id, with_x(mana, n))
+
+      {:each_x, cost} ->
+        can_pay?(s, p, List.duplicate(cost, n), nil, id, with_x(mana, n))
 
       {:blight_x} ->
         n <= reduction(s, p, {:greatest_toughness, {:creature, [{:controller, :you}]}})
@@ -1775,8 +2044,10 @@ defmodule Doppelgang.Casting do
   # Target requirements once X is `n`: "X target creature cards" is `n` targets,
   # "with mana value X" is `n`; "any number of targets" (dividing damage, 601.2d) is up
   # to `n` (`{:any_number, requirement, n}`).
-  defp x_targets(requirements, n) do
-    Enum.flat_map(requirements, fn
+  defp x_targets(s, p, requirements, n) do
+    requirements
+    |> Enum.map(&with_worth(s, p, nil, &1))
+    |> Enum.flat_map(fn
       {:x_times, r} -> List.duplicate(r, n)
       {:divided, r} -> [{:any_number, r, n}]
       {:divided, {:most, k, r}, amount} -> [{:any_number, r, min(k, amount)}]
@@ -1790,6 +2061,9 @@ defmodule Doppelgang.Casting do
   optional costs: its mana cost, or for flashback (an alternative cost,
   118.9) the flashback cost; plus its additional costs (601.2b).
   """
+  def costs(%{turned_cost: cost} = card, :normal) when cost != nil,
+    do: {cost, card.additional_costs}
+
   def costs(card, :normal), do: {card.mana_cost, card.additional_costs}
 
   # 702.34a: a card that gains flashback ("the flashback cost is equal to that card's mana
@@ -1828,7 +2102,17 @@ defmodule Doppelgang.Casting do
   # An Adventure, an Omen or a prepared spell (the card being its spell face), and a card
   # cast from exile after its Adventure: for its mana cost.
   def costs(card, method)
-      when method in [:adventure, :omen, :split, :back_face, :aftermath, :prepared, :on_adventure],
+      when method in [
+             :adventure,
+             :omen,
+             :split,
+             :back_face,
+             :aftermath,
+             :disturb,
+             :converted,
+             :prepared,
+             :on_adventure
+           ],
       do: costs(card, :normal)
 
   # 702.138a: escape, an alternative cost from the graveyard.
@@ -1886,7 +2170,11 @@ defmodule Doppelgang.Casting do
 
   @doc "Whether each of these requirements has a target of its own (601.2c), for what's `id` or `card`."
   def enough?(s, p, requirements, id, card) do
-    requirements
+    # "Any number of target creatures" may be none (601.2c), beside other targets. (A spell with no
+    # others isn't offered without any.)
+    asked = Enum.reject(requirements, &match?({:any_number_of, _}, &1))
+
+    if(asked == [], do: requirements, else: asked)
     |> Enum.reject(&Target.optional?/1)
     |> Enum.reject(&match?({:any_number, _, _}, &1))
     |> Enum.frequencies()
@@ -1919,6 +2207,7 @@ defmodule Doppelgang.Casting do
   # Whether paying the additional cost kicks it: whichever it is, or only the one of the ways
   # (`{:way, i}`, "if the modified creature was sacrificed").
   defp kicks?({:way, way}, i, _paid), do: i == way
+  defp kicks?({:bargain, _way}, _i, _paid), do: false
   defp kicks?(kicks, _i, paid), do: kicks != false and paid == 1
 
   # 702.33d: the card with the targets and the choice of modes it has if its additional cost,
@@ -1946,7 +2235,7 @@ defmodule Doppelgang.Casting do
     card.additional_kicks == false or card.spell == nil or
       case kicks(card, paid?) do
         %{spell: %{modes: _}} = card -> modes(s, p, card, id, mode_choices(s, p, card)) != []
-        card -> enough_targets?(s, p, x_targets(Card.targets(card), 0), id, card)
+        card -> enough_targets?(s, p, x_targets(s, p, Card.targets(card), 0), id, card)
       end
   end
 
@@ -1971,7 +2260,25 @@ defmodule Doppelgang.Casting do
   701.4a: what `p` may choose to behold: the permanents they control with that subtype and the
   cards with it in their hand (but not `self`, the card being cast).
   """
-  def beholdable(s, p, {:behold, subtype}, self \\ nil) do
+  def beholdable(s, p, what, self \\ nil)
+
+  # (Of cards in hand only: "you may reveal an Elf card from your hand".)
+  def beholdable(s, p, {:reveal, filters}, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(filters, &Target.card_holds?(o.card, &1)),
+        do: o.id
+  end
+
+  # (Only revealed from the hand: any of these.)
+  def beholdable(s, p, {:behold, {:reveal, subtypes}}, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(subtypes, &(&1 in o.card.subtypes)),
+        do: o.id
+  end
+
+  def beholdable(s, p, {:behold, subtype}, self) do
     for(
       o <- s.battlefield,
       o.controller == p,
@@ -2050,6 +2357,9 @@ defmodule Doppelgang.Casting do
       :any ->
         true
 
+      {:fits, filters} ->
+        Enum.all?(filters, &Target.card_holds?(card, &1))
+
       {:type, type} ->
         type in card.types
 
@@ -2089,13 +2399,23 @@ defmodule Doppelgang.Casting do
   end
 
   def start_foretell(%State{priority: p} = s, id, :plot) do
-    card = Enum.find(State.hand(s, p), &(&1.id == id)).card
-    %{s | pending: {:foretelling, p, id, card.plot, :plot}}
+    case Enum.find(State.hand(s, p), &(&1.id == id)) do
+      %{card: card} ->
+        pay_foretell(%{s | pending: {:foretelling, p, id, plot_cost(s, p, card.plot), :plot}})
+
+      # (On top of the library, for its mana cost.)
+      nil ->
+        cost = hd(State.player(s, p).library).card.mana_cost
+        pay_foretell(%{s | pending: {:foretelling, p, id, cost, :plot}})
+    end
   end
 
-  def start_foretell(%State{priority: p} = s, id, :face_up) do
-    cost = face_up_cost(State.permanent(s, id))
-    pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
+  def start_foretell(%State{priority: p} = s, id, {:face_up, x}) do
+    o = State.permanent(s, id)
+
+    if Activation.face_up?(s, p, o),
+      do: Activation.start_face_up(s, p, o),
+      else: start_face_up(s, p, id, o, x)
   end
 
   def start_foretell(%State{priority: p} = s, id, {:unlock_door, name} = action) do
@@ -2103,9 +2423,33 @@ defmodule Doppelgang.Casting do
     pay_foretell(%{s | pending: {:foretelling, p, id, unlock_cost(s, p, half), action}})
   end
 
+  defp start_face_up(s, p, id, o, x) do
+    action = if x, do: {:turn_face_up, id, x}, else: {:turn_face_up, id}
+    ways = for {^action, cost} <- face_up_ways(s, o), do: cost
+
+    # (Either way it's the same: the one they can pay that takes the least mana.)
+    cost =
+      ways
+      |> Enum.filter(&Mana.affordable?(Mana.special(s, o, :face_up), p, &1))
+      |> Enum.min_by(fn cost ->
+        cost |> Enum.map(&if(is_integer(&1), do: &1, else: 1)) |> Enum.sum()
+      end)
+
+    # (X is kept as the permanent's, for what it does as it's turned face up, 107.3.)
+    s = if x, do: State.update_permanent(s, id, &%{&1 | x: x}), else: s
+    pay_foretell(%{s | pending: {:foretelling, p, id, cost, :face_up}})
+  end
+
   # "Unlock costs you pay cost {1} less."
   defp unlock_cost(s, p, half),
     do: Mana.reduce_generic(half.mana_cost, State.count_player_has(s, p, :unlocks_for_less))
+
+  # 702.37b: turned face up for its megamorph cost, it has a +1/+1 counter.
+  defp megamorphed(s, p, id) do
+    if match?(%{card: %{megamorph: true}}, State.permanent(s, id)),
+      do: State.add_counters(s, id, :p1p1, 1, p),
+      else: s
+  end
 
   # What the special action being paid for is, for mana that's only for that (106.6).
   defp paying_special(%State{pending: {:foretelling, _, id, _, action}} = s) do
@@ -2134,6 +2478,7 @@ defmodule Doppelgang.Casting do
     if Enum.reject(cost, &(&1 == 0)) == [] do
       %{s | pending: nil}
       |> State.turn_face_up(p, id)
+      |> megamorphed(p, id)
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
@@ -2143,6 +2488,12 @@ defmodule Doppelgang.Casting do
 
   # 116.2g: it goes straight to the hand, a card of the game from now on.
   # 508.1h-j: attacking a player who says it costs mana (`Doppelgang.Combat`).
+  defp pay_foretell(%State{pending: {:foretelling, p, _, cost, {:block, blocks}}} = s) do
+    if Enum.reject(cost, &(&1 == 0)) == [],
+      do: Doppelgang.Combat.blocks_paid(s, p, blocks),
+      else: s
+  end
+
   defp pay_foretell(%State{pending: {:foretelling, p, _, cost, {:attack, declared, exerted}}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [],
       do: Doppelgang.Combat.attack_paid(%{s | pending: nil, priority: nil}, p, declared, exerted),
@@ -2165,7 +2516,9 @@ defmodule Doppelgang.Casting do
 
   defp pay_foretell(%State{pending: {:foretelling, p, id, cost, action}} = s) do
     if Enum.reject(cost, &(&1 == 0)) == [] do
-      {card, s} = State.move(%{s | pending: nil}, p, :hand, id, :exile)
+      hand? = Enum.any?(State.hand(s, p), &(&1.id == id))
+      zone = if hand?, do: :hand, else: :library
+      {card, s} = State.move(%{s | pending: nil}, p, zone, id, :exile)
 
       # 702.62a: suspended with that many time counters, and not cast by permission.
       s =
@@ -2187,7 +2540,8 @@ defmodule Doppelgang.Casting do
       s = if action == :foretell, do: State.face_down(s, card.id, [p]), else: s
 
       s
-      |> State.event({action, p, card.id})
+      |> then(&if(hand?, do: State.event(&1, {action, p, card.id}), else: &1))
+      |> then(&if(action == :plot, do: State.event(&1, {:plotted, p, card.id}), else: &1))
       |> Map.put(:passed, MapSet.new())
       |> Turn.give_priority(p)
     else
@@ -2204,11 +2558,15 @@ defmodule Doppelgang.Casting do
     %{decision | player: State.next_player(s, p)}
   end
 
+  # 728.1: what can't be paid to its end is taken back (`:decline`).
   def decision(%State{pending: {:foretelling, p, id, cost, _}} = s) do
+    paying = paying_special(s)
+    options = Mana.payment_options(paying, p, cost) ++ Mana.life_steps(paying, p, cost)
+
     %Decision{
       player: p,
       kind: :pay,
-      options: Mana.payment_options(paying_special(s), p, cost),
+      options: if(options == [], do: [:decline], else: options),
       context: %{foretell: id, cost: cost}
     }
   end
@@ -2281,6 +2639,24 @@ defmodule Doppelgang.Casting do
       kind: :exile_cost,
       options: for(o <- State.player(s, p).graveyard, do: {:exile, o.id}),
       context: %{spell: id, evidence: n}
+    }
+  end
+
+  # "Exile one or more other artifacts you control with total mana value X", one at a time: those that
+  # with some of the others make up what's left of X, the mana still payable.
+  def decision(%State{pending: {:casting, p, id, [{:cost, :worth, {r, n, none?}} | _], cost}} = s) do
+    options =
+      for {^n, ids} <- worths(s, p, r, source_of(s, id)),
+          Mana.affordable?(s, p, cost, ids ++ List.wrap(own_cost(s, id))),
+          o <- ids,
+          uniq: true,
+          do: {:exile, o}
+
+    %Decision{
+      player: p,
+      kind: :exile_cost,
+      options: if(n == 0 and not none?, do: [:done], else: []) ++ options,
+      context: %{spell: id, worth: n}
     }
   end
 
@@ -2402,7 +2778,7 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [{:divide, left} | _], _}} = s) do
     spell = spell(s, id)
     from = Target.divided_from(spell)
-    after_this = length(spell.targets) - from - length(spell.division) - 1
+    after_this = undivided(spell) - 1
     options = for n <- 1..(left - after_this)//1, do: {:divide, n}
 
     %Decision{
@@ -2433,18 +2809,16 @@ defmodule Doppelgang.Casting do
   def decision(%State{pending: {:casting, p, id, [], cost}} = s) do
     card = spell(s, id).card
     s = Mana.spending(s, spell(s, id))
+    kinds = tap_kinds(s, spell(s, id), card)
 
     # "You can't spend mana to cast this spell."
     steps =
       if :no_mana_to_cast in card.keywords,
         do: [],
         else:
-          Mana.payment_options(
-            s,
-            p,
-            cost,
-            &delved(s, p, card, &1, tap_kinds(s, spell(s, id), card))
-          )
+          s
+          |> helping(p, kinds)
+          |> Mana.payment_options(p, cost, &delved(s, p, card, &1, kinds))
 
     # 107.4f: 2 life for a Phyrexian symbol, if the rest could still be paid (with the life
     # left, for sources that cost life).
@@ -2461,19 +2835,11 @@ defmodule Doppelgang.Casting do
 
     # 702.51a: convoke, tapping a creature that can pay something; which symbol it pays,
     # when there's a choice. Tapped so, one that makes mana of its own makes none.
-    kinds = tap_kinds(s, spell(s, id), card)
-
     convoke =
       if kinds != [],
         do:
           (for o <- convokers(s, p, kinds) do
-             tapped = State.update_permanent(s, o.id, &%{&1 | tapped: true})
-
-             case for(
-                    {_, left} = way <- convoke_ways(s, cost, o, kinds),
-                    left_payable?(tapped, p, card, left, kinds),
-                    do: way
-                  ) do
+             case payable_ways(s, p, card, cost, o, kinds) do
                [] -> []
                [_] -> [{:convoke, o.id}]
                ways -> for {symbol, _} <- ways, do: {:convoke, o.id, symbol}
@@ -2587,14 +2953,7 @@ defmodule Doppelgang.Casting do
       for {alternative, i} <- Enum.with_index(alternatives(s, p, card, spell.id)),
           {extra_mana, other} = split(alternative),
           affordable?(s, p, card, with_x(mana ++ extra_mana, 0)),
-          can_pay?(
-            s,
-            p,
-            other ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, card, with_x(mana ++ extra_mana, 0))
-          ),
+          helped_pay?(s, p, card, other ++ costs, spell.id, with_x(mana ++ extra_mana, 0)),
           kicks_with_targets?(s, p, card, spell.id, alternative != []),
           # With some X that it leaves targets for.
           :X not in mana or
@@ -2621,14 +2980,7 @@ defmodule Doppelgang.Casting do
       for k <- waterbend_amount(card)..0//-1,
           rest = mana ++ waterbend_mana(card, k),
           affordable?(s, p, card, with_x(rest, 0)),
-          can_pay?(
-            s,
-            p,
-            waterbend_taps(card, k) ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, card, with_x(rest, 0))
-          ),
+          helped_pay?(s, p, card, waterbend_taps(card, k) ++ costs, spell.id, with_x(rest, 0)),
           do: {:waterbend, k}
 
     {:waterbend, options ++ [:no_waterbend]}
@@ -2664,10 +3016,11 @@ defmodule Doppelgang.Casting do
   end
 
   # Most first.
-  defp announcement(s, p, spell, {mana, _}, :splice),
+  defp announcement(s, p, spell, costs, :splice),
     do:
       {:splice,
-       for(o <- spliceable(s, p, spell.card, spell.id, mana), do: {:splice, o.id}) ++ [:no_splice]}
+       for(o <- spliceable(s, p, spell.card, spell.id, costs), do: {:splice, o.id}) ++
+         [:no_splice]}
 
   defp announcement(s, p, spell, {mana, costs}, :sacrifice_copies) do
     requirement = spell.card.sacrifice_copies
@@ -2683,14 +3036,8 @@ defmodule Doppelgang.Casting do
         most..0//-1,
         0,
         fn k ->
-          can_pay?(
-            s,
-            p,
-            List.duplicate({:sacrifice_a, requirement}, k) ++ costs,
-            nil,
-            spell.id,
-            delved(s, p, spell.card, with_x(mana, 0))
-          )
+          sacrificed = List.duplicate({:sacrifice_a, requirement}, k)
+          helped_pay?(s, p, spell.card, sacrificed ++ costs, spell.id, with_x(mana, 0))
         end
       )
 
@@ -2755,8 +3102,13 @@ defmodule Doppelgang.Casting do
     %{source: source, costs: costs, x_colour: colour} = ability.ability
     least = Map.get(ability.ability, :x_min, 0)
     counters = for {:remove_counters, kind, :x} <- costs, do: kind
+    # "Remove all pain counters from this": that many.
+    all = for {:remove_counters, kind, :all} <- costs, do: kind
     s = Mana.spending(s, ability)
-    except = if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: source
+
+    except =
+      if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])), do: source
+
     paying = less_life(s, p, costs)
     named = if x_choice?(choices), do: choices
     choices = Enum.frequencies(choices)
@@ -2765,6 +3117,7 @@ defmodule Doppelgang.Casting do
       mana = with_x(mana, n, colour)
 
       Enum.all?(counters, &(Map.get(State.permanent(s, source).counters, &1, 0) >= n)) and
+        Enum.all?(all, &(Map.get(State.permanent(s, source).counters, &1, 0) == n)) and
         Mana.affordable?(paying, p, mana, except) and
         ({:life_x} not in costs or State.player(paying, p).life >= n) and
         ({:energy, :x} not in costs or State.player(s, p).energy >= n) and
@@ -2781,7 +3134,8 @@ defmodule Doppelgang.Casting do
         object = %Object{id: source, card: ability.card}
         x_choices(s, p, named, ability.ability.targets, object)
       else
-        Enum.find(20..least//-1, least, payable?)..least//-1
+        there = for kind <- all, do: Map.get(State.permanent(s, source).counters, kind, 0)
+        Enum.find(Enum.max([20 | there])..least//-1, least, payable?)..least//-1
       end
 
     # Those with as many targets as they ask for ("Untap X target lands").
@@ -2790,7 +3144,7 @@ defmodule Doppelgang.Casting do
         enough_targets?(
           s,
           p,
-          x_targets(ability.ability.targets, n),
+          x_targets(s, p, ability.ability.targets, n),
           {:source, ability.ability.source},
           ability.card
         ),
@@ -2835,6 +3189,21 @@ defmodule Doppelgang.Casting do
     do: escalate |> escalate_cost() |> elem(1) |> times(length(chosen) - 1)
 
   defp mode_other_costs(_card, _chosen), do: []
+
+  # A cost of mana symbols, or `{:parts, cost}` with others, as `{mana, others}`.
+  defp both_parts({:parts, cost}), do: split(cost)
+  defp both_parts(mana), do: {mana, []}
+
+  # Whether that can be paid in addition to what the spell costs so far.
+  defp affordable_too?(s, p, card, id, {mana, costs}, more) do
+    case both_parts(more) do
+      {more, []} ->
+        affordable?(s, p, card, with_x(mana ++ more, 0))
+
+      {more, others} ->
+        helped_pay?(s, p, card, others ++ costs, id, with_x(mana ++ more, 0))
+    end
+  end
 
   # `Card.escalate`: mana symbols, or a cost with other parts, as `{mana, others}`.
   defp escalate_cost(escalate) do
@@ -2906,12 +3275,12 @@ defmodule Doppelgang.Casting do
   end
 
   # What targets it may ask for, X being 0 till it's chosen.
-  defp target_lists(_s, _p, _card, [_ | _] = targets), do: [x_targets(targets, 0)]
+  defp target_lists(s, p, _card, [_ | _] = targets), do: [x_targets(s, p, targets, 0)]
   defp target_lists(_s, _p, _card, []), do: [[]]
 
   defp target_lists(s, p, card, nil) do
     case mode_choices(s, p, card) do
-      nil -> [x_targets(Card.targets(card), 0)]
+      nil -> [x_targets(s, p, Card.targets(card), 0)]
       choices -> for chosen <- choices, do: mode_targets(card, chosen)
     end
   end
@@ -2939,53 +3308,96 @@ defmodule Doppelgang.Casting do
 
   defp payable?(s, p, card, cost) do
     s = Mana.spending(s, to_cast(s, p, card))
-
-    if :no_mana_to_cast in card.keywords,
-      do: delved(s, p, card, cost) == [],
-      else: Mana.affordable?(s, p, delved(s, p, card, cost))
+    left_payable?(s, p, card, cost, card_tap_kinds(s, p, card))
   end
 
   # Whether what's left of a cost being paid can be, `s` being the state as it's paid
   # (`Mana.spending/2`).
   defp left_payable?(s, p, card, left, kinds) do
-    left = delved(s, p, card, left, kinds)
+    {s, left} = helped(s, p, card, left, kinds)
     left == [] or (:no_mana_to_cast not in card.keywords and Mana.affordable?(s, p, left))
   end
 
-  # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
-  # What's left to pay with mana once delve and convoke have paid what they could (an
-  # estimate for checking a cost is payable: convoke counts only creatures that don't
-  # make mana, so nothing is counted twice).
-  defp delved(s, p, card, cost, kinds \\ nil) do
-    kinds = if kinds == nil, do: card_tap_kinds(s, p, card), else: kinds
+  # Whether these other costs can be paid, and the mana with what else may pay for it.
+  defp helped_pay?(s, p, card, costs, id, mana) do
+    {s, mana} = helped(s, p, card, mana, card_tap_kinds(s, p, card))
+    can_pay?(s, p, costs, nil, id, mana)
+  end
 
+  # The state and the cost as mana pays it, with what else may pay: the creatures that convoke are
+  # among its mana's sources (`State.helping`), unless no mana can be spent to cast the spell:
+  # then nothing's left of a cost that they can pay without any.
+  defp helped(s, p, card, cost, kinds) do
+    cost = delved(s, p, card, cost, kinds)
+    helping = helping(s, p, kinds)
+
+    if :no_mana_to_cast in card.keywords,
+      do: {s, if(Mana.payable?(%{}, helping.helping, cost), do: [], else: cost)},
+      else: {helping, cost}
+  end
+
+  # 702.66a: with delve, each card in the graveyard can pay for one generic mana.
+  # What's left of `cost` once delve and waterbend have paid what they could of what's generic.
+  defp delved(s, p, card, cost, kinds) do
     cost =
       if delves?(s, p, card),
         do: Mana.reduce_generic(cost, length(State.player(s, p).graveyard)),
         else: cost
 
-    if kinds != [],
-      do: convoked(s, p, cost, :no_mana_to_cast in card.keywords, kinds),
-      else: cost
+    waterbent(s, p, cost, kinds)
   end
 
   @doc """
-  What's left of `cost` once the untapped creatures (and artifacts, for improvise) that make
-  no mana (so nothing is counted twice) have paid what they could, an estimate for checking
-  it can be paid; with `no_mana?`, every one of them does.
+  What's left of `cost` once the untapped artifacts and creatures that make no mana have paid what
+  waterbend lets them (701.67), if it's among `kinds`.
   """
-  def convoked(s, p, cost, no_mana?, kinds \\ [:convoke]) do
-    sources = if no_mana?, do: [], else: for({id, _, _} <- Mana.sources(s, p), do: id)
+  def waterbent(s, p, cost, kinds) do
+    case waterbend_keeps(kinds) do
+      nil ->
+        cost
 
-    s
-    |> convokers(p, kinds)
-    |> Enum.reject(&(&1.id in sources))
-    |> Enum.reduce(cost, fn o, cost ->
-      case convoke_ways(s, cost, o, kinds) do
-        [{_, left} | _] -> left
-        [] -> cost
-      end
-    end)
+      keep ->
+        sources = for {id, _, _} <- Mana.sources(s, p), do: id
+        others = Enum.count(convokers(s, p, kinds), &(&1.id not in sources))
+        generic = Enum.sum(for n <- cost, is_integer(n), do: n)
+        Mana.reduce_generic(cost, min(others, max(generic - keep, 0)))
+    end
+  end
+
+  @doc """
+  The state as a cost is paid that untapped creatures (702.51a) or artifacts (702.126a) may be
+  tapped for, as `kinds` says: each of them, in `State.helping`, can pay for one mana of its
+  colours or for a generic one.
+  """
+  def helping(s, _p, []), do: s
+
+  def helping(s, p, kinds) do
+    helping =
+      if :convoke in kinds or :improvise in kinds,
+        do:
+          for(
+            o <- convokers(s, p, kinds),
+            do: {o.id, [:tapped | convoke_colours(s, o, kinds)], :only}
+          ),
+        else: []
+
+    %{s | helping: helping}
+  end
+
+  defp convoke_colours(s, o, kinds) do
+    if :convoke in kinds and Characteristics.creature?(s, o),
+      do: Characteristics.colours(s, o),
+      else: []
+  end
+
+  # The ways tapping it can pay for something and leave a rest that can still be paid (tapped so, it
+  # makes no mana of its own).
+  defp payable_ways(s, p, card, cost, o, kinds) do
+    tapped = State.update_permanent(s, o.id, &%{&1 | tapped: true})
+
+    for {_, left} = way <- convoke_ways(s, cost, o, kinds),
+        left_payable?(tapped, p, card, left, kinds),
+        do: way
   end
 
   # 702.51a: tapping the creature pays `symbol`.
@@ -3091,10 +3503,7 @@ defmodule Doppelgang.Casting do
   # paying {1} (whatever pays the coloured one pays generic), so {1} is offered only when it
   # can pay nothing coloured.
   defp convoke_ways(s, cost, o, kinds) do
-    colours =
-      if :convoke in kinds and Characteristics.creature?(s, o),
-        do: Characteristics.colours(s, o),
-        else: []
+    colours = convoke_colours(s, o, kinds)
 
     coloured =
       for symbol <- Enum.uniq(cost),
@@ -3163,7 +3572,9 @@ defmodule Doppelgang.Casting do
   defp own_cost(s, id) do
     case spell(s, id) do
       %{ability: %{source: source, costs: costs}} when is_list(costs) ->
-        if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self])), do: [source], else: []
+        if Enum.any?(costs, &(&1 in [:tap, :sacrifice, :return_self, :exile_self])),
+          do: [source],
+          else: []
 
       _ ->
         []
@@ -3212,6 +3623,7 @@ defmodule Doppelgang.Casting do
   defp choice({:exile_x, r}), do: {:x_of, {:cost, :exile, r}}
   defp choice({:exile_a, filter}), do: {:cost, :exile, filter}
   defp choice({:evidence, n}), do: {:cost, :evidence, n}
+  defp choice({:exile_worth, r}), do: {:cost, :worth, {r, :x, true}}
   # The card types there must be, and those of the cards exiled so far.
   defp choice({:exile_card_types, n}), do: {:cost, :card_types, {n, []}}
   # How many mana symbols of a colour are still wanted among the costs of the cards exiled.
@@ -3232,7 +3644,7 @@ defmodule Doppelgang.Casting do
     tapped ++
       others ++
       exiled ++
-      for({kind, n} <- costs, kind in [:life, :energy], do: {:cost, kind, n}) ++
+      for({kind, n} <- costs, kind in [:life, :energy, :discard_random], do: {:cost, kind, n}) ++
       for({:forages} <- costs, do: {:cost, :forages, nil})
   end
 
@@ -3263,8 +3675,12 @@ defmodule Doppelgang.Casting do
     energy = Enum.sum(for {:energy, n} <- costs, is_integer(n), do: n)
 
     # (119.4b: a player whose life total is below 0 pays 0 life all the same.)
+    random = Enum.sum(for {:discard_random, n} <- costs, do: n)
+
     State.can_pay_life?(s, p, life) and State.player(s, p).energy >= energy and
+      (random == 0 or Enum.count(State.hand(s, p), &(&1.id != self)) >= random) and
       hand_pays?(s, p, choices, source, self) and
+      random_left?(s, p, costs, choices, self) and
       choices
       |> Enum.frequencies()
       |> Enum.all?(fn
@@ -3275,6 +3691,17 @@ defmodule Doppelgang.Casting do
         {choice, n} ->
           enough?(s, p, choice, n, source, self, mana)
       end)
+  end
+
+  # Whether there are cards to discard at random besides those discarded by choice.
+  defp random_left?(s, p, costs, choices, self) do
+    case Enum.sum(for {:discard_random, n} <- costs, do: n) do
+      0 ->
+        true
+
+      n ->
+        Enum.count(State.hand(s, p), &(&1.id != self)) >= n + Enum.count(choices, &from_hand?/1)
+    end
   end
 
   # Whether the hand has a card of its own for each of the `choices` paid from it: one land
@@ -3318,6 +3745,14 @@ defmodule Doppelgang.Casting do
 
   defp enough?(s, p, {:cost, :teamwork, power}, _n, _source, _self, mana),
     do: team(s, p, power, mana) != []
+
+  defp enough?(s, p, {:cost, :worth, {r, n, _}}, _n, source, _self, mana) do
+    Enum.any?(worths(s, p, r, source), fn {total, ids} ->
+      (n == :x or total == n) and (mana == [] or Mana.affordable?(s, p, mana, [source | ids]))
+    end)
+  end
+
+  defp enough?(_s, _p, {:cost, :evidence, :targets}, _n, _source, _self, _mana), do: true
 
   defp enough?(s, p, {:cost, :evidence, total}, 1, _source, self, _mana) do
     others = Enum.reject(State.player(s, p).graveyard, &(&1.id == self))
@@ -3492,7 +3927,7 @@ defmodule Doppelgang.Casting do
   # "Exile another creature card from your graveyard".
   defp choosable(s, p, {:cost, :exile, {:other_card, types}}, _source, self) do
     for o <- s |> State.player(p) |> graveyard_without(self),
-        Enum.any?(types, &(&1 in o.card.types)),
+        types == [] or Enum.any?(types, &(&1 in o.card.types)),
         do: o.id
   end
 
@@ -3512,6 +3947,24 @@ defmodule Doppelgang.Casting do
     do:
       for(o <- State.creatures(s, p), o.id != self, do: o.id) ++
         for(o <- State.player(s, p).graveyard, Card.creature?(o.card), do: o.id)
+
+  # 702.167b: materials of a kind, permanents they control or cards in their graveyard.
+  defp choosable(s, p, {:cost, :exile, {:material, filters}}, source, self),
+    do:
+      for(
+        o <- s.battlefield,
+        o.controller == p and o.id not in [self, source],
+        Target.matches?(s, o, {:permanent, filters}, p, source),
+        do: o.id
+      ) ++
+        for(
+          o <- State.player(s, p).graveyard,
+          Enum.all?(filters, &Target.card_holds?(o.card, &1)),
+          do: o.id
+        )
+
+  defp choosable(s, p, {:cost, :worth, {r, _, _}}, source, self),
+    do: choosable(s, p, {:cost, :exile, r}, source, self)
 
   # "Exile four other artifact creatures and/or Vehicles you control".
   defp choosable(s, p, {:cost, :exile, requirement}, source, _self),
@@ -3581,6 +4034,14 @@ defmodule Doppelgang.Casting do
     creatures ++ cards
   end
 
+  # "Reveal a Kithkin card from your hand."
+  defp choosable(s, p, {:cost, :choose, {:reveal, filters}}, _source, self) do
+    for o <- State.hand(s, p),
+        o.id != self,
+        Enum.any?(filters, &Target.card_holds?(o.card, &1)),
+        do: o.id
+  end
+
   # 701.4a: "behold a Jace": a Jace they control, or a Jace card in their hand.
   defp choosable(s, p, {:cost, :choose, {:behold, _} = behold}, _source, self),
     do: beholdable(s, p, behold, self)
@@ -3625,6 +4086,10 @@ defmodule Doppelgang.Casting do
   @doc "508.1h: `p` pays `n` for attacking with `declared`."
   def start_attack_cost(%State{} = s, p, n, declared, exerted),
     do: %{s | pending: {:foretelling, p, nil, [n], {:attack, declared, exerted}}, priority: p}
+
+  @doc "509.1d: paying {n} for the blocks declared."
+  def start_block_cost(%State{} = s, p, n, blocks),
+    do: %{s | pending: {:foretelling, p, nil, [n], {:block, blocks}}, priority: p}
 
   @doc """
   702.34a: casting with flashback. The card goes from the graveyard to the
@@ -3738,13 +4203,19 @@ defmodule Doppelgang.Casting do
         s |> start_cast(p, object, method) |> milled_used(by, :spell)
 
       permitted ->
-        {permission, s} =
+        permission =
           case permitted do
-            {:said, permission} ->
-              {permission, s}
+            {:said, permission} -> permission
+            {:permanent, by, _key} -> State.permanent(s, by).card.graveyard_casting
+          end
 
-            {:permanent, used, key} ->
-              {State.permanent(s, used).card.graveyard_casting, use_permission(s, used, key)}
+        # An effect's permission for one spell only.
+        s =
+          if match?({:said, %{once: :once}}, permitted) do
+            used? = &(Map.get(&1, :graveyard_casting) == permission)
+            %{s | effects: List.delete_at(s.effects, Enum.find_index(s.effects, used?))}
+          else
+            s
           end
 
         gains = Map.get(permission, :gains)
@@ -3753,9 +4224,29 @@ defmodule Doppelgang.Casting do
         # The spell is the next object there is. (It needn't be on top of the stack once it's
         # started: with nothing to choose or pay, what triggers on it is there already.)
         spell = s.next_id
+        # "If a spell cast this way would be put into your graveyard, exile it instead."
+        exiled = &%{&1 | pay: {:then_exile, :any, :mana_cost}}
+
+        s =
+          if Map.get(permission, :then_exile, false),
+            do: State.update_card(s, object.id, exiled),
+            else: s
+
         s = start_cast(s, p, object, method, permission.max)
+
+        # (Used once what it costs is worked out.)
+        s =
+          case permitted do
+            {:permanent, by, key} -> use_permission(s, by, key)
+            _ -> s
+          end
+
         # 614.1c: with these counters, the permanent it becomes.
         s = if counters == %{}, do: s, else: State.add_effect(s, spell, %{enters_with: counters})
+        # 205.1b: "and is a Vampire in addition to its other types".
+        types = Map.get(permission, :add_subtypes)
+        more = %{add_subtypes: types, until: :indefinite}
+        s = if types, do: State.add_effect(s, spell, more), else: s
 
         # What the spell gains, the permanent it becomes has (611.2c).
         if gains, do: gain(s, spell, gains), else: s
@@ -3768,7 +4259,10 @@ defmodule Doppelgang.Casting do
 
     s = State.update_card(s, object.id, &%{&1 | pay: permission.pay})
     # (What it's cast for is worked out before the permission is used.)
+    spell = s.next_id
     s = start_cast(s, p, object, method)
+    counters = Map.get(permission, :counters)
+    s = if counters, do: State.add_effect(s, spell, %{enters_with: counters}), else: s
     if Map.get(permission, :once, false), do: use_permission(s, permission.by, :exile), else: s
   end
 
@@ -3844,8 +4338,12 @@ defmodule Doppelgang.Casting do
     spell = if way in @faces, do: %{spell | card: card}, else: spell
 
     then_exile? =
-      match?({:then_exile, _, _}, object.pay) and
-        (elem(object.pay, 1) == :any or Enum.any?(elem(object.pay, 1), &(&1 in spell.card.types)))
+      case object.pay do
+        {:then_exile, {:bottom, :any}, _} -> :library_bottom
+        {:then_exile, :any, _} -> true
+        {:then_exile, types, _} -> Enum.any?(types, &(&1 in spell.card.types))
+        _ -> false
+      end
 
     spell = %{spell | controller: p, then_exile: then_exile?, max_mana_value: max}
 
@@ -4033,7 +4531,7 @@ defmodule Doppelgang.Casting do
       p,
       id,
       in_order(
-        divided_targets(targets),
+        targets |> Enum.map(&with_worth(s, p, source_of(s, id), &1)) |> divided_targets(),
         Enum.flat_map(choices, fn
           :discard_x -> List.duplicate({:cost, :discard, :any}, x || 0)
           {:x_of, one} -> List.duplicate(one, x || 0)
@@ -4046,12 +4544,12 @@ defmodule Doppelgang.Casting do
 
   defp announce(s, p, id, {mana, costs}, []) do
     spell = spell(s, id)
-    targets = Card.targets(spell.card, spell.kicked or spell.gifted)
+    targets = Card.targets(spell.card, spell.kicked or spell.gifted or spell.bargained)
 
     requirements =
       case spell.modes do
         nil ->
-          x_targets(targets, spell.x || 0)
+          x_targets(s, p, targets, spell.x || 0)
 
         chosen ->
           wanted = Enum.flat_map(chosen, &Enum.at(spell.card.spell.modes, &1).targets)
@@ -4084,14 +4582,14 @@ defmodule Doppelgang.Casting do
           afford.(card.second_kicker)
 
         :buyback ->
-          afford.(card.buyback)
+          affordable_too?(s, p, card, id, {mana, costs}, card.buyback)
 
         # (With what's sacrificed or tapped for it, the mana can still be paid.)
         {:copy_for, keyword} ->
           mana = with_x(mana, 0)
           copy_costs = copy_cost(s, spell(s, id), keyword)
 
-          can_pay?(s, p, copy_costs ++ costs, nil, id, delved(s, p, card, mana)) and
+          helped_pay?(s, p, card, copy_costs ++ costs, id, mana) and
             can_pay?(s, p, copy_costs, nil, id, mana)
 
         :additional ->
@@ -4101,14 +4599,7 @@ defmodule Doppelgang.Casting do
           true
 
         :bargain ->
-          can_pay?(
-            s,
-            p,
-            [{:sacrifice_a, @bargain} | costs],
-            nil,
-            nil,
-            delved(s, p, card, with_x(mana, 0))
-          )
+          helped_pay?(s, p, card, [{:sacrifice_a, @bargain} | costs], nil, with_x(mana, 0))
 
         :replicate when is_tuple(card.replicate) ->
           State.player(s, p).energy >= elem(card.replicate, 1)
@@ -4133,13 +4624,13 @@ defmodule Doppelgang.Casting do
 
         # Only if it could also choose targets for every mode.
         :entwine ->
-          entwinable?(s, p, card, id, mana)
+          entwinable?(s, p, card, id, {mana, costs})
 
         :modes ->
           true
 
         :splice ->
-          spliceable(s, p, card, id, mana) != []
+          spliceable(s, p, card, id, {mana, costs}) != []
 
         :x ->
           :X in mana or x_costs?(costs)
@@ -4163,20 +4654,20 @@ defmodule Doppelgang.Casting do
 
   # 702.47a: the cards in hand with splice onto one of the spell's subtypes, each once (702.47b),
   # whose cost can be paid and targets chosen too.
-  defp spliceable(s, p, card, id, mana) do
+  defp spliceable(s, p, card, id, costs) do
     spliced = spell(s, id).spliced
 
     for %{card: %{splice: %{onto: onto, cost: cost, text: text}}} = o <- State.hand(s, p),
         onto in card.subtypes,
         o.id not in spliced,
-        affordable?(s, p, card, with_x(mana ++ cost, 0)),
+        affordable_too?(s, p, card, id, costs, cost),
         with_text = %{card | spell: Doppelgang.Oracle.splice(card.spell, text)},
         enough_targets?(s, p, Card.targets(with_text), id, card),
         do: o
   end
 
-  defp entwinable?(s, p, card, id, mana) do
-    affordable?(s, p, card, mana ++ card.entwine) and
+  defp entwinable?(s, p, card, id, costs) do
+    affordable_too?(s, p, card, id, costs, card.entwine) and
       modes(s, p, card, id, [all_modes(card)]) != []
   end
 
@@ -4189,6 +4680,24 @@ defmodule Doppelgang.Casting do
 
   def apply(%State{pending: {:foretelling, p, _, _, _}} = s, :life_for_mana),
     do: Mana.life_for_mana(s, p)
+
+  def apply(%State{pending: {:foretelling, p, id, cost, action}} = s, {:phyrexian, _} = symbol) do
+    {cost, _} = Mana.less_for_life(paying_special(s), p, cost, symbol)
+
+    s
+    |> Doppelgang.Events.apply({:pay_life, p, 2})
+    |> Map.put(:pending, {:foretelling, p, id, cost, action})
+    |> pay_foretell()
+  end
+
+  def apply(%State{pending: {:foretelling, p, _, _, {:attack, _, _}}} = s, :decline),
+    do: Doppelgang.Combat.attack_paid(%{s | pending: nil, priority: nil}, p, [], [])
+
+  def apply(%State{pending: {:foretelling, p, _, _, {:block, _}}} = s, :decline),
+    do: Doppelgang.Combat.blocks_paid(s, p, [])
+
+  def apply(%State{pending: {:foretelling, p, _, _, _}} = s, :decline),
+    do: Turn.give_priority(%{s | pending: nil}, p)
 
   # 702.143a: the card is exiled face down, and may be cast on a later turn for its
   # foretell cost. (Face down, only its owner should know what it is; the engine shows it
@@ -4222,7 +4731,8 @@ defmodule Doppelgang.Casting do
           {s, mana, copy_cost(s, spell(s, id), keyword) ++ costs}
 
         {:buyback, :buyback} ->
-          {State.update_spell(s, id, &%{&1 | buyback: true}), mana ++ card.buyback, costs}
+          {State.update_spell(s, id, &%{&1 | buyback: true}),
+           mana ++ elem(both_parts(card.buyback), 0), elem(both_parts(card.buyback), 1) ++ costs}
 
         # 601.2b: the alternative chosen is paid in addition.
         {:additional, {:additional, i}} ->
@@ -4234,6 +4744,11 @@ defmodule Doppelgang.Casting do
           s =
             if kicks?(card.additional_kicks, i, paid),
               do: State.update_spell(s, id, &%{&1 | kicked: true}),
+              else: s
+
+          s =
+            if match?({:bargain, ^i}, card.additional_kicks),
+              do: State.update_spell(s, id, &%{&1 | bargained: true}),
               else: s
 
           s =
@@ -4300,7 +4815,8 @@ defmodule Doppelgang.Casting do
             end)
             |> State.event({:spliced, p, id, card_id})
 
-          {s, mana ++ splice.cost, costs}
+          {more, others} = both_parts(splice.cost)
+          {s, mana ++ more, others ++ costs}
 
         # 702.42b: entwined, every mode is chosen and the entwine cost is added.
         {:entwine, :entwine} ->
@@ -4312,7 +4828,8 @@ defmodule Doppelgang.Casting do
             |> State.event({:entwined, p, id})
             |> State.event({:modes, p, id, chosen})
 
-          {s, mana ++ card.entwine, costs}
+          {more, others} = both_parts(card.entwine)
+          {s, mana ++ more, others ++ costs}
 
         # 700.2a: the chosen modes; targets are asked for only for those (the rest stay nil).
         {:modes, {:modes, chosen}} ->
@@ -4632,9 +5149,34 @@ defmodule Doppelgang.Casting do
     left = n - Card.mana_value(card.card)
     rest = if left > 0, do: [{:cost, :evidence, left} | rest], else: rest
 
-    s
-    |> State.event({:exile_from_graveyard, p, card.card.name})
-    |> continue(p, id, rest, cost)
+    s = State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+    # 607.2a: exiled with the permanent whose ability it pays for.
+    s =
+      case Enum.find(s.stack, &(&1.id == id)) do
+        %{ability: %{source: source}} when source != nil ->
+          State.link_exile(s, source, p, card.id, false)
+
+        _ ->
+          s
+      end
+
+    s = if left > 0, do: s, else: State.event(s, {:collects_evidence, p})
+    continue(s, p, id, rest, cost)
+  end
+
+  def apply(%State{pending: {:casting, p, id, [{:cost, :worth, _} | rest], cost}} = s, :done),
+    do: continue(s, p, id, rest, cost)
+
+  def apply(
+        %State{pending: {:casting, p, id, [{:cost, :worth, {r, n, _}} | rest], cost}} = s,
+        {:exile, o}
+      ) do
+    permanent = State.permanent(s, o)
+    left = n - Target.mana_value(s, permanent)
+    {_, s} = State.leave_battlefield(s, permanent, :exile)
+    rest = if left > 0, do: [{:cost, :worth, {r, left, false}} | rest], else: rest
+    continue(s, p, id, rest, cost)
   end
 
   def apply(
@@ -4649,7 +5191,17 @@ defmodule Doppelgang.Casting do
 
         {nil, _} ->
           {card, s} = State.move(s, p, :graveyard, o, :exile)
-          State.event(s, {:exile_from_graveyard, p, card.card.name})
+
+          s
+          |> State.event({:exile_from_graveyard, p, card.card.name})
+          |> State.update_spell(id, fn
+            %{ability: %{} = ability} = spell ->
+              cards = Map.get(ability, :exiled_as_cost, []) ++ [{p, card.id}]
+              %{spell | ability: Map.put(ability, :exiled_as_cost, cards)}
+
+            spell ->
+              spell
+          end)
 
         # An ability knows the cards exiled for it ("return all cards exiled with ~").
         {permanent, _} ->
@@ -4764,13 +5316,12 @@ defmodule Doppelgang.Casting do
   end
 
   def apply(%State{pending: {:casting, p, id, [{:divide, left} | rest], cost}} = s, {:divide, n}) do
-    s = State.update_spell(s, id, &%{&1 | division: &1.division ++ [n]})
-    spell = spell(s, id)
+    s = State.update_spell(s, id, &divide(&1, [n]))
 
-    if length(spell.division) == length(spell.targets) - Target.divided_from(spell) - 1,
+    if undivided(spell(s, id)) == 1,
       do:
         s
-        |> State.update_spell(id, &%{&1 | division: &1.division ++ [left - n]})
+        |> State.update_spell(id, &divide(&1, [left - n]))
         |> continue(p, id, rest, cost),
       else: continue(s, p, id, [{:divide, left - n} | rest], cost)
   end
@@ -4803,6 +5354,18 @@ defmodule Doppelgang.Casting do
         s
       end
 
+    # And so is mana whose source is asked about.
+    s =
+      case List.keytake(State.player(s, p).known_mana, colour, 0) do
+        {{_, from}, left} ->
+          s
+          |> State.update_player(p, &%{&1 | known_mana: left})
+          |> State.update_spell(id, &%{&1 | mana_from: [from | &1.mana_from]})
+
+        nil ->
+          s
+      end
+
     # And so is what a Treasure made.
     by_treasure = Map.get(State.player(s, p).treasure_mana, colour, 0)
 
@@ -4833,15 +5396,12 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], cost)
   end
 
-  def apply(%State{pending: {:casting, _, id, [], cost}} = s, {:convoke, creature}) do
-    [{symbol, _}] =
-      convoke_ways(
-        s,
-        cost,
-        State.permanent(s, creature),
-        tap_kinds(s, spell(s, id), spell(s, id).card)
-      )
-
+  def apply(%State{pending: {:casting, p, id, [], cost}} = s, {:convoke, creature}) do
+    spell = spell(s, id)
+    paying = Mana.spending(s, spell)
+    kinds = tap_kinds(paying, spell, spell.card)
+    o = State.permanent(paying, creature)
+    [{symbol, _}] = payable_ways(paying, p, spell.card, cost, o, kinds)
     convoke(s, creature, symbol)
   end
 
@@ -4877,12 +5437,40 @@ defmodule Doppelgang.Casting do
     |> continue(p, id, [], Mana.reduce_generic(cost, 1))
   end
 
+  # "Collect evidence X, where X is the total mana value of the permanents ~ targets": no more than
+  # there's evidence for.
+  defp evident(options, s, p, id, later) do
+    if {:cost, :evidence, :targets} in later do
+      most = evidence(s, p, id)
+      targets = spell(s, id).targets
+
+      Enum.filter(options, fn
+        {:target, t} -> targets_value(s, [t | targets]) <= most
+        _ -> true
+      end)
+    else
+      options
+    end
+  end
+
+  defp evidence(s, p, id),
+    do: Enum.sum(for o <- State.player(s, p).graveyard, o.id != id, do: Card.mana_value(o.card))
+
+  defp targets_value(s, targets) do
+    Enum.sum(
+      for {:permanent, id} <- targets, o = State.permanent(s, id), do: Target.mana_value(s, o)
+    )
+  end
+
   # 601.2f-h: a spell that costs more or less for its targets can't be given one that leaves
   # its cost unpayable, whatever's chosen for those asked for after it (`later`).
   defp payable_targets(options, s, p, id, cost, asked, later) do
+    options = evident(options, s, p, id, later)
+
     case spell(s, id) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
-        if TargetCost.none?(s, p) and not Enum.any?(card.cost_reductions, &if_targets?/1) do
+        if TargetCost.none?(s, p) and card.strive == [] and
+             not Enum.any?(card.cost_reductions, &if_targets?/1) do
           options
         else
           s = Mana.spending(s, spell)
@@ -4945,7 +5533,7 @@ defmodule Doppelgang.Casting do
     case Enum.find(s.stack, &(&1.id == id)) do
       %{target_reduced: false, ability: nil, card: card} = spell ->
         less = target_reduction(s, p, card, spell.targets)
-        cost = TargetCost.with_targets(s, p, cost, spell.targets)
+        cost = TargetCost.with_targets(s, p, card, cost, spell.targets)
         s = State.update_spell(s, id, &%{&1 | target_reduced: true})
 
         s =
@@ -5029,6 +5617,19 @@ defmodule Doppelgang.Casting do
 
   defp target_meets?(_s, _target, _requirement, _p), do: false
 
+  # Shares of the next targets, and none for those not chosen after them ("up to").
+  defp divide(spell, shares) do
+    division = (spell.division || []) ++ shares
+    none = spell |> undecided(division) |> Enum.take_while(&is_nil/1) |> Enum.map(fn _ -> 0 end)
+    %{spell | division: division ++ none}
+  end
+
+  # How many targets have no share yet.
+  defp undivided(spell), do: spell |> undecided(spell.division) |> Enum.count(& &1)
+
+  defp undecided(spell, division),
+    do: Enum.drop(spell.targets, Target.divided_from(spell) + length(division))
+
   @doc """
   601.2d: "distribute two +1/+1 counters among one or two target creatures": what's divided among
   the targets once they're chosen, `[{:share, n}]`, or `[]`.
@@ -5053,24 +5654,26 @@ defmodule Doppelgang.Casting do
     cost = Enum.reject(cost, &(&1 == 0))
     s = Activation.pay_other_costs(s, id)
 
-    if cost == [] do
-      s = as_cast(s, p, id)
-      s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
-
-      # 608.2g: cast while something resolves, which goes on from there.
-      if s.resume do
-        s = Doppelgang.Resolution.resume(s)
-        if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
-      else
-        Turn.give_priority(s, p)
-      end
+    if cost == [] and match?([%{id: ^id, ability: %{face_up: true}} | _], s.stack) do
+      # 116.2b: turning it face up doesn't use the stack; only its cost was paid there.
+      [%{ability: %{source: source}} | stack] = s.stack
+      s = %{s | stack: stack, pending: nil, passed: MapSet.new()}
+      s = if State.permanent(s, source), do: State.turn_face_up(s, p, source), else: s
+      Turn.give_priority(s, p)
     else
-      %{s | pending: {:casting, p, id, [], cost}}
+      paid(s, p, id, cost)
     end
   end
 
   # The targets are chosen: the mana is what it is with them, for the costs that must leave it
   # payable.
+  def continue(s, p, id, [{:cost, :evidence, :targets} | costs], cost) do
+    case targets_value(s, spell(s, id).targets) do
+      0 -> s |> State.event({:collects_evidence, p}) |> continue(p, id, costs, cost)
+      n -> continue(s, p, id, [{:cost, :evidence, n} | costs], cost)
+    end
+  end
+
   def continue(s, p, id, [{:cost, _, _} | _] = costs, cost) do
     {s, cost} = reduce_for_targets(s, p, id, cost)
     pay_cost(s, p, id, costs, cost)
@@ -5080,9 +5683,9 @@ defmodule Doppelgang.Casting do
   def continue(s, p, id, [{:share, n} | rest], cost) do
     targets = spell(s, id).targets
 
-    if Enum.count(targets, & &1) == length(targets) and length(targets) > 1 do
+    if Enum.count(targets, & &1) > 1 do
       s
-      |> State.update_spell(id, &%{&1 | division: []})
+      |> State.update_spell(id, &divide(&1, []))
       |> continue(p, id, [{:divide, n} | rest], cost)
     else
       # The one there is gets them all.
@@ -5125,6 +5728,23 @@ defmodule Doppelgang.Casting do
       else: s
   end
 
+  defp paid(s, p, id, cost) do
+    if cost == [] do
+      s = as_cast(s, p, id)
+      s = State.event(%{s | pending: nil, passed: MapSet.new()}, {:cast_complete, p, id})
+
+      # 608.2g: cast while something resolves, which goes on from there.
+      if s.resume do
+        s = Doppelgang.Resolution.resume(s)
+        if s.pending == nil, do: Turn.give_priority(s, s.active), else: s
+      else
+        Turn.give_priority(s, p)
+      end
+    else
+      %{s | pending: {:casting, p, id, [], cost}}
+    end
+  end
+
   # 601.2e, 602.2b, 733.1: a target it needs isn't there, so it can't be cast or activated after all: the
   # game goes back to before it was (nothing has been paid yet: targets come before costs), and it isn't
   # offered again this turn (`State.impossible`). What may be cast is checked before it's offered, so this is
@@ -5161,6 +5781,10 @@ defmodule Doppelgang.Casting do
     |> Doppelgang.Events.apply({:pay_life, p, n})
     |> continue(p, id, rest, cost)
   end
+
+  # 701.9b: "discard a card at random".
+  defp pay_cost(s, p, id, [{:cost, :discard_random, n} | rest], cost),
+    do: s |> State.discard_random(p, n) |> continue(p, id, rest, cost)
 
   # 701.57.
   defp pay_cost(s, p, id, [{:cost, :forages, _} | rest], cost),

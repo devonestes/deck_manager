@@ -1,0 +1,591 @@
+booster|draft
+variant|2|caveFullartLand=1,dfcCommonUncommon=1,rareMythicWithShowcase=1,sfcCommon=9,sfcUncommonWithShowcase=3
+variant|1|caveFullartLand=1,dfcCommonUncommon=1,foilWithShowcase=1,rareMythicWithShowcase=1,sfcCommon=8,sfcUncommonWithShowcase=3
+sheet|caveFullartLand|plain|false
+card|Captivating Cave|5
+card|Forest|3
+card|Hidden Cataract|5
+card|Hidden Courtyard|5
+card|Hidden Necropolis|5
+card|Hidden Nursery|5
+card|Hidden Volcano|5
+card|Island|3
+card|Mountain|3
+card|Plains|3
+card|Promising Vein|5
+card|Swamp|3
+sheet|dfcCommonUncommon|plain|false
+card|Clay-Fired Bricks|1
+card|Dowsing Device|1
+card|Grasping Shadows|1
+card|Idol of the Deep King|2
+card|Inverted Iceberg|2
+card|Jade Seedstones|1
+card|Kaslem's Stonetree|2
+card|Lodestone Needle|1
+card|Master's Guide-Mural|1
+card|Oteclan Landmark|2
+card|Saheeli's Lattice|1
+card|Spring-Loaded Sawblades|1
+card|Sunbird Standard|1
+card|Tithing Blade|2
+card|Twists and Turns|1
+card|Visage of Dread|1
+card|Waterlogged Hulk|1
+sheet|foilWithShowcase|foil|false
+card|Abrade|3312
+card|Abuelo's Awakening|1242
+card|Abuelo, Ancestral Echo|1242
+card|Abyssal Gorestalker|1695
+card|Aclazotz, Deepest Betrayal|621
+card|Acolyte of Aclazotz|3312
+card|Acrobatic Leap|3312
+card|Adaptive Gemguard|3312
+card|Akal Pakal, First Among Equals|1242
+card|Akawalli, the Seething Tower|1695
+card|Amalia Benavides Aguirre|1242
+card|Ancestors' Aid|3312
+card|Ancestral Reminiscence|3312
+card|Anim Pakal, Thousandth Moon|1242
+card|Another Chance|3312
+card|Armored Kincaller|3312
+card|Attentive Sunscribe|3312
+card|Bartolomé del Presidio|1695
+card|Basking Capybara|3312
+card|Bat Colony|1695
+card|Bedrock Tortoise|1242
+card|Belligerent Yearling|1695
+card|Bitter Triumph|1695
+card|Bloodletter of Aclazotz|621
+card|Bloodthorn Flail|1695
+card|Bonehoard Dracosaur|621
+card|Brackish Blunder|3312
+card|Braided Net|1242
+card|Brass's Tunnel-Grinder|1242
+card|Brazen Blademaster|3312
+card|Breeches, Eager Pillager|1242
+card|Bringer of the Last Gift|1242
+card|Broodrage Mycoid|3312
+card|Buried Treasure|3312
+card|Burning Sun Cavalry|3312
+card|Calamitous Cave-In|1695
+card|Canonized in Blood|1695
+card|Caparocti Sunborn|1695
+card|Captain Storm, Cosmium Raider|1695
+card|Captivating Cave|3312
+card|Careening Mine Cart|1695
+card|Cartographer's Companion|3312
+card|Cavern Stomper|3312
+card|Cavern of Souls|621
+card|Cavernous Maw|1695
+card|Cenote Scout|1695
+card|Chart a Course|1695
+card|Child of the Volcano|3312
+card|Chimil, the Inner Sun|621
+card|Chupacabra Echo|1695
+card|Clay-Fired Bricks|1695
+card|Coati Scavenger|1695
+card|Cogwork Wrestler|3312
+card|Colossadactyl|1695
+card|Compass Gnome|3312
+card|Confounding Riddle|1695
+card|Contested Game Ball|1695
+card|Corpses of the Lost|1242
+card|Cosmium Blast|3312
+card|Cosmium Confluence|1242
+card|Council of Echoes|1695
+card|Curator of Sun's Creation|1695
+card|Daring Discovery|3312
+card|Dauntless Dismantler|1695
+card|Dead Weight|3312
+card|Deathcap Marionette|3312
+card|Deconstruction Hammer|3312
+card|Deep Goblin Skulltaker|3312
+card|Deep-Cavern Bat|1695
+card|Deepfathom Echo|1242
+card|Deeproot Pilgrimage|1242
+card|Defossilize|1695
+card|Diamond Pick-Axe|1695
+card|Didact Echo|3312
+card|Digsite Conservator|1695
+card|Dinotomaton|3312
+card|Dire Flail|1242
+card|Disruptor Wanderglyph|3312
+card|Disturbed Slumber|3312
+card|Dowsing Device|1695
+card|Dreadmaw's Ire|1695
+card|Dusk Rose Reliquary|1695
+card|Earthshaker Dreadmaw|1695
+card|Eaten by Piranhas|1695
+card|Echo of Dusk|3312
+card|Echoing Deeps|1242
+card|Enterprising Scallywag|1695
+card|Envoy of Okinec Ahau|3312
+card|Etali's Favor|3312
+card|Explorer's Cache|1695
+card|Fabrication Foundry|1242
+card|Family Reunion|3312
+card|Fanatical Offering|3312
+card|Forest|3312
+card|Forgotten Monument|1695
+card|Frilled Cave-Wurm|3312
+card|Fungal Fortitude|3312
+card|Gargantuan Leech|1695
+card|Geological Appraiser|1695
+card|Get Lost|1242
+card|Ghalta, Stampede Tyrant|621
+card|Gishath, Sun's Avatar|621
+card|Glimpse the Core|1695
+card|Glorifier of Suffering|3312
+card|Glowcap Lantern|1695
+card|Goblin Tomb Raider|3312
+card|Goldfury Strider|1695
+card|Grasping Shadows|1695
+card|Greedy Freebooter|3312
+card|Growing Rites of Itlimoc|1242
+card|Guardian of the Great Door|1695
+card|Helping Hand|1695
+card|Hermitic Nautilus|1695
+card|Hidden Cataract|3312
+card|Hidden Courtyard|3312
+card|Hidden Necropolis|3312
+card|Hidden Nursery|3312
+card|Hidden Volcano|3312
+card|Hit the Mother Lode|1242
+card|Hotfoot Gnome|3312
+card|Hoverstone Pilgrim|1695
+card|Huatli's Final Strike|3312
+card|Huatli, Poet of Unity|828
+card|Hulking Raptor|1242
+card|Hunter's Blowgun|3312
+card|Hurl into History|1695
+card|Idol of the Deep King|3312
+card|In the Presence of Ages|3312
+card|Inti, Seneschal of the Sun|1242
+card|Intrepid Paleontologist|1242
+card|Inverted Iceberg|3312
+card|Ironpaw Aspirant|3312
+card|Island|3312
+card|Itzquinth, Firstborn of Gishath|1695
+card|Ixalli's Lorekeeper|1695
+card|Jade Seedstones|1695
+card|Jadelight Spelunker|1242
+card|Join the Dead|3312
+card|Kaslem's Stonetree|3312
+card|Kellan, Daring Traveler|1242
+card|Kinjalli's Dawnrunner|1695
+card|Kitesail Larcenist|1242
+card|Kutzil's Flanker|1242
+card|Kutzil, Malamet Exemplar|1695
+card|Lodestone Needle|1695
+card|Magmatic Galleon|1242
+card|Malamet Battle Glyph|1695
+card|Malamet Brawler|3312
+card|Malamet Scythe|3312
+card|Malamet Veteran|3312
+card|Malamet War Scribe|1695
+card|Malcolm, Alluring Scoundrel|1242
+card|Malicious Eclipse|1695
+card|Marauding Brinefang|3312
+card|Market Gnome|1695
+card|Master's Guide-Mural|1695
+card|Matzalantli, the Great Door|1242
+card|Mephitic Draught|3312
+card|Merfolk Cave-Diver|1695
+card|Might of the Ancestors|1695
+card|Miner's Guidewing|3312
+card|Mineshaft Spider|3312
+card|Mischievous Pup|1695
+card|Molten Collapse|1242
+card|Mountain|3312
+card|Nicanzil, Current Conductor|1695
+card|Nurturing Bristleback|3312
+card|Oaken Siren|3312
+card|Ojer Axonil, Deepest Might|621
+card|Ojer Kaslem, Deepest Growth|621
+card|Ojer Pakpatiq, Deepest Epoch|621
+card|Ojer Taq, Deepest Foundation|621
+card|Oltec Archaeologists|3312
+card|Oltec Cloud Guard|3312
+card|Orazca Puzzle-Door|3312
+card|Oteclan Landmark|3312
+card|Out of Air|3312
+card|Over the Edge|3312
+card|Palani's Hatcher|1242
+card|Panicked Altisaur|3312
+card|Pathfinding Axejaw|3312
+card|Petrify|3312
+card|Pirate Hat|3312
+card|Pit of Offerings|1695
+card|Plains|3312
+card|Plundering Pirate|3312
+card|Poetic Ingenuity|1242
+card|Poison Dart Frog|3312
+card|Preacher of the Schism|1242
+card|Primordial Gnawer|3312
+card|Promising Vein|3312
+card|Pugnacious Hammerskull|1242
+card|Queen's Bay Paladin|1242
+card|Quicksand Whirlpool|3312
+card|Quintorius Kand|828
+card|Rampaging Ceratops|1695
+card|Rampaging Spiketail|3312
+card|Ray of Ruin|3312
+card|Relic's Roar|3312
+card|Resplendent Angel|621
+card|Restless Anchorage|1242
+card|Restless Prairie|1242
+card|Restless Reef|1242
+card|Restless Ridgeline|1242
+card|Restless Vents|1242
+card|River Herald Guide|3312
+card|River Herald Scout|3312
+card|Roaming Throne|1242
+card|Ruin-Lurker Bat|1695
+card|Rumbling Rockslide|3312
+card|Runaway Boulder|3312
+card|Sage of Days|3312
+card|Saheeli's Lattice|1695
+card|Saheeli, the Sun's Brilliance|621
+card|Sanguine Evangelist|1242
+card|Scampering Surveyor|1695
+card|Screaming Phantom|3312
+card|Scytheclaw Raptor|1695
+card|Seeker of Sunlight|3312
+card|Seismic Monstrosaur|3312
+card|Self-Reflection|1695
+card|Sentinel of the Nameless City|1242
+card|Shipwreck Sentry|3312
+card|Sinuous Benthisaur|1695
+card|Skullcap Snail|3312
+card|Soaring Sandwing|3312
+card|Song of Stupefaction|3312
+card|Sorcerous Spyglass|1695
+card|Soulcoil Viper|1695
+card|Souls of the Lost|1242
+card|Sovereign Okinec Ahau|621
+card|Spelunking|1695
+card|Spring-Loaded Sawblades|1695
+card|Spyglass Siren|1695
+card|Squirming Emergence|1242
+card|Staggering Size|3312
+card|Stalactite Stalker|1242
+card|Starving Revenant|1242
+card|Staunch Crewmate|1695
+card|Stinging Cave Crawler|1695
+card|Subterranean Schooner|1242
+card|Sunbird Standard|1695
+card|Sunfire Torch|3312
+card|Sunken Citadel|1242
+card|Sunshot Militia|3312
+card|Swamp|3312
+card|Swashbuckler's Whip|1695
+card|Synapse Necromage|1695
+card|Tarrian's Journal|1242
+card|Tarrian's Soulcleaver|1242
+card|Tectonic Hazard|3312
+card|Tendril of the Mycotyrant|1695
+card|Terror Tide|1242
+card|The Ancient One|621
+card|The Belligerent|1242
+card|The Enigma Jewel|621
+card|The Everflowing Well|1242
+card|The Millennium Calendar|621
+card|The Mycotyrant|621
+card|The Skullspore Nexus|621
+card|Thousand Moons Crackshot|3312
+card|Thousand Moons Infantry|3312
+card|Thousand Moons Smithy|1242
+card|Thrashing Brontodon|1695
+card|Threefold Thunderhulk|1242
+card|Throne of the Grim Captain|1242
+card|Tinker's Tote|3312
+card|Tishana's Tidebinder|1242
+card|Tithing Blade|3312
+card|Treasure Map|1242
+card|Triumphant Chomp|1695
+card|Trumpeting Carnosaur|1242
+card|Twists and Turns|1695
+card|Uchbenbak, the Great Mistake|1695
+card|Unlucky Drop|3312
+card|Unstable Glyphbridge|1242
+card|Vanguard of the Rose|1695
+card|Visage of Dread|1695
+card|Vito's Inquisitor|3312
+card|Vito, Fanatic of Aclazotz|621
+card|Volatile Fault|1695
+card|Volatile Wanderglyph|3312
+card|Wail of the Forgotten|1242
+card|Walk with the Ancestors|3312
+card|Warden of the Inner Sky|1242
+card|Waterlogged Hulk|1695
+card|Waterwind Scout|3312
+card|Waylaying Pirates|3312
+card|Zoetic Glyph|1695
+card|Zoyowa Lava-Tongue|1695
+card|Zoyowa's Justice|1695
+sheet|rareMythicWithShowcase|plain|false
+card|Abuelo's Awakening|117
+card|Abuelo, Ancestral Echo|117
+card|Aclazotz, Deepest Betrayal|55
+card|Akal Pakal, First Among Equals|117
+card|Amalia Benavides Aguirre|117
+card|Anim Pakal, Thousandth Moon|117
+card|Bedrock Tortoise|117
+card|Bloodletter of Aclazotz|55
+card|Bonehoard Dracosaur|55
+card|Braided Net|117
+card|Brass's Tunnel-Grinder|117
+card|Breeches, Eager Pillager|117
+card|Bringer of the Last Gift|117
+card|Cavern of Souls|55
+card|Chimil, the Inner Sun|66
+card|Corpses of the Lost|117
+card|Cosmium Confluence|117
+card|Deepfathom Echo|117
+card|Deeproot Pilgrimage|117
+card|Dire Flail|117
+card|Echoing Deeps|117
+card|Fabrication Foundry|117
+card|Get Lost|117
+card|Ghalta, Stampede Tyrant|55
+card|Gishath, Sun's Avatar|55
+card|Growing Rites of Itlimoc|117
+card|Hit the Mother Lode|117
+card|Huatli, Poet of Unity|66
+card|Hulking Raptor|117
+card|Inti, Seneschal of the Sun|117
+card|Intrepid Paleontologist|117
+card|Jadelight Spelunker|117
+card|Kellan, Daring Traveler|117
+card|Kitesail Larcenist|117
+card|Kutzil's Flanker|117
+card|Magmatic Galleon|117
+card|Malcolm, Alluring Scoundrel|117
+card|Matzalantli, the Great Door|117
+card|Molten Collapse|117
+card|Ojer Axonil, Deepest Might|55
+card|Ojer Kaslem, Deepest Growth|55
+card|Ojer Pakpatiq, Deepest Epoch|55
+card|Ojer Taq, Deepest Foundation|55
+card|Palani's Hatcher|117
+card|Poetic Ingenuity|117
+card|Preacher of the Schism|117
+card|Pugnacious Hammerskull|117
+card|Queen's Bay Paladin|117
+card|Quintorius Kand|88
+card|Resplendent Angel|55
+card|Restless Anchorage|117
+card|Restless Prairie|117
+card|Restless Reef|117
+card|Restless Ridgeline|117
+card|Restless Vents|117
+card|Roaming Throne|117
+card|Saheeli, the Sun's Brilliance|55
+card|Sanguine Evangelist|117
+card|Sentinel of the Nameless City|117
+card|Souls of the Lost|117
+card|Sovereign Okinec Ahau|55
+card|Squirming Emergence|117
+card|Stalactite Stalker|117
+card|Starving Revenant|117
+card|Subterranean Schooner|117
+card|Sunken Citadel|117
+card|Tarrian's Journal|117
+card|Tarrian's Soulcleaver|117
+card|Terror Tide|117
+card|The Ancient One|55
+card|The Belligerent|117
+card|The Enigma Jewel|66
+card|The Everflowing Well|117
+card|The Millennium Calendar|66
+card|The Mycotyrant|55
+card|The Skullspore Nexus|55
+card|Thousand Moons Smithy|117
+card|Threefold Thunderhulk|117
+card|Throne of the Grim Captain|117
+card|Tishana's Tidebinder|117
+card|Treasure Map|117
+card|Trumpeting Carnosaur|117
+card|Unstable Glyphbridge|117
+card|Vito, Fanatic of Aclazotz|55
+card|Wail of the Forgotten|117
+card|Warden of the Inner Sky|117
+sheet|sfcCommon|plain|true
+card|Abrade|1|R
+card|Acolyte of Aclazotz|1|B
+card|Acrobatic Leap|1|W
+card|Adaptive Gemguard|1|W
+card|Ancestors' Aid|1|R
+card|Ancestral Reminiscence|1|U
+card|Another Chance|1|B
+card|Armored Kincaller|1|G
+card|Attentive Sunscribe|1|W
+card|Basking Capybara|1|G
+card|Brackish Blunder|1|U
+card|Brazen Blademaster|1|R
+card|Broodrage Mycoid|1|B
+card|Buried Treasure|1|
+card|Burning Sun Cavalry|1|R
+card|Cartographer's Companion|1|
+card|Cavern Stomper|1|G
+card|Child of the Volcano|1|R
+card|Cogwork Wrestler|1|U
+card|Compass Gnome|1|
+card|Cosmium Blast|1|W
+card|Daring Discovery|1|R
+card|Dead Weight|1|B
+card|Deathcap Marionette|1|B
+card|Deconstruction Hammer|1|W
+card|Deep Goblin Skulltaker|1|B
+card|Didact Echo|1|U
+card|Dinotomaton|1|R
+card|Disruptor Wanderglyph|1|
+card|Disturbed Slumber|1|G
+card|Echo of Dusk|1|B
+card|Envoy of Okinec Ahau|1|W
+card|Etali's Favor|1|R
+card|Family Reunion|1|W
+card|Fanatical Offering|1|B
+card|Frilled Cave-Wurm|1|U
+card|Fungal Fortitude|1|B
+card|Glorifier of Suffering|1|W
+card|Goblin Tomb Raider|1|R
+card|Greedy Freebooter|1|B
+card|Hotfoot Gnome|1|R
+card|Huatli's Final Strike|1|G
+card|Hunter's Blowgun|1|
+card|In the Presence of Ages|1|G
+card|Ironpaw Aspirant|1|W
+card|Join the Dead|1|B
+card|Malamet Brawler|1|G
+card|Malamet Scythe|1|G
+card|Malamet Veteran|1|G
+card|Marauding Brinefang|1|U
+card|Mephitic Draught|1|B
+card|Miner's Guidewing|1|W
+card|Mineshaft Spider|1|G
+card|Nurturing Bristleback|1|G
+card|Oaken Siren|1|U
+card|Oltec Archaeologists|1|W
+card|Oltec Cloud Guard|1|W
+card|Orazca Puzzle-Door|1|U
+card|Out of Air|1|U
+card|Over the Edge|1|G
+card|Panicked Altisaur|1|R
+card|Pathfinding Axejaw|1|G
+card|Petrify|1|W
+card|Pirate Hat|1|U
+card|Plundering Pirate|1|R
+card|Poison Dart Frog|1|G
+card|Primordial Gnawer|1|B
+card|Quicksand Whirlpool|1|W
+card|Rampaging Spiketail|1|B
+card|Ray of Ruin|1|B
+card|Relic's Roar|1|U
+card|River Herald Guide|1|G
+card|River Herald Scout|1|U
+card|Rumbling Rockslide|1|R
+card|Runaway Boulder|1|
+card|Sage of Days|1|U
+card|Screaming Phantom|1|B
+card|Seeker of Sunlight|1|G
+card|Seismic Monstrosaur|1|R
+card|Shipwreck Sentry|1|U
+card|Skullcap Snail|1|B
+card|Soaring Sandwing|1|W
+card|Song of Stupefaction|1|U
+card|Staggering Size|1|G
+card|Sunfire Torch|1|R
+card|Sunshot Militia|1|R
+card|Tectonic Hazard|1|R
+card|Thousand Moons Crackshot|1|W
+card|Thousand Moons Infantry|1|W
+card|Tinker's Tote|1|W
+card|Unlucky Drop|1|U
+card|Vito's Inquisitor|1|B
+card|Volatile Wanderglyph|1|R
+card|Walk with the Ancestors|1|G
+card|Waterwind Scout|1|U
+card|Waylaying Pirates|1|U
+sheet|sfcUncommonWithShowcase|plain|false
+card|Abyssal Gorestalker|3
+card|Akawalli, the Seething Tower|3
+card|Bartolomé del Presidio|3
+card|Bat Colony|3
+card|Belligerent Yearling|3
+card|Bitter Triumph|3
+card|Bloodthorn Flail|3
+card|Calamitous Cave-In|3
+card|Canonized in Blood|3
+card|Caparocti Sunborn|3
+card|Captain Storm, Cosmium Raider|3
+card|Careening Mine Cart|3
+card|Cavernous Maw|3
+card|Cenote Scout|3
+card|Chart a Course|3
+card|Chupacabra Echo|3
+card|Coati Scavenger|3
+card|Colossadactyl|3
+card|Confounding Riddle|3
+card|Contested Game Ball|3
+card|Council of Echoes|3
+card|Curator of Sun's Creation|3
+card|Dauntless Dismantler|3
+card|Deep-Cavern Bat|3
+card|Defossilize|3
+card|Diamond Pick-Axe|3
+card|Digsite Conservator|3
+card|Dreadmaw's Ire|3
+card|Dusk Rose Reliquary|3
+card|Earthshaker Dreadmaw|3
+card|Eaten by Piranhas|3
+card|Enterprising Scallywag|3
+card|Explorer's Cache|3
+card|Forgotten Monument|3
+card|Gargantuan Leech|3
+card|Geological Appraiser|3
+card|Glimpse the Core|3
+card|Glowcap Lantern|3
+card|Goldfury Strider|3
+card|Guardian of the Great Door|3
+card|Helping Hand|3
+card|Hermitic Nautilus|3
+card|Hoverstone Pilgrim|3
+card|Hurl into History|3
+card|Itzquinth, Firstborn of Gishath|3
+card|Ixalli's Lorekeeper|3
+card|Kinjalli's Dawnrunner|3
+card|Kutzil, Malamet Exemplar|3
+card|Malamet Battle Glyph|3
+card|Malamet War Scribe|3
+card|Malicious Eclipse|3
+card|Market Gnome|3
+card|Merfolk Cave-Diver|3
+card|Might of the Ancestors|3
+card|Mischievous Pup|3
+card|Nicanzil, Current Conductor|3
+card|Pit of Offerings|3
+card|Rampaging Ceratops|3
+card|Ruin-Lurker Bat|3
+card|Scampering Surveyor|3
+card|Scytheclaw Raptor|3
+card|Self-Reflection|3
+card|Sinuous Benthisaur|3
+card|Sorcerous Spyglass|3
+card|Soulcoil Viper|3
+card|Spelunking|3
+card|Spyglass Siren|3
+card|Staunch Crewmate|3
+card|Stinging Cave Crawler|3
+card|Swashbuckler's Whip|3
+card|Synapse Necromage|3
+card|Tendril of the Mycotyrant|3
+card|Thrashing Brontodon|3
+card|Triumphant Chomp|3
+card|Uchbenbak, the Great Mistake|3
+card|Vanguard of the Rose|3
+card|Volatile Fault|3
+card|Zoetic Glyph|3
+card|Zoyowa Lava-Tongue|3
+card|Zoyowa's Justice|3

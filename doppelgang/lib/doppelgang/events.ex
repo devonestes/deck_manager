@@ -24,7 +24,8 @@ defmodule Doppelgang.Events do
   `affects` ("that many plus one", `{:plus, 1}`), `%{event: :create_tokens, whose: :you,
   change: {:times, 2}}` the tokens created under a player's control.
   When several apply, 616.1 has the affected player order them; here the order is
-  fixed in the player's favour: every addition first, then every multiplication.
+  fixed in the player's favour: every addition first, then every multiplication, or the
+  other way round for damage, life lost and cards milled.
   Nothing happens (and no replacement applies) for an amount of 0 or less.
   """
 
@@ -34,6 +35,9 @@ defmodule Doppelgang.Events do
           {:gain_life | :lose_life | :pay_life | :damage_life, integer(), integer()}
 
   @spec apply(State.t(), event) :: State.t()
+  # (119.9: gaining or losing no life is nothing.)
+  def apply(s, {kind, _p, n}) when kind in [:gain_life, :lose_life] and n <= 0, do: s
+
   # 119.7: a player who can't gain life doesn't.
   def apply(s, {:gain_life, p, n}) do
     if State.player_has?(s, p, :cant_gain_life) or State.player_has?(s, p, :life_locked) do
@@ -46,13 +50,36 @@ defmodule Doppelgang.Events do
 
   # 119.7-8: a life total that can't change isn't lost from, nor by damage.
   def apply(s, {kind, p, n}) when kind in [:lose_life, :pay_life] do
-    if State.player_has?(s, p, :life_locked), do: s, else: lose(s, kind, p, n)
+    library = State.player(s, p).library
+
+    cond do
+      # 614.1a: "exile that many cards from the top of your library instead".
+      kind == :pay_life and n > 0 and length(library) >= n and
+          State.player_has?(s, p, :pays_life_with_library) ->
+        for %{id: id} <- Enum.take(library, n), reduce: s do
+          s ->
+            {exiled, s} = State.move(s, p, :library, id, :exile)
+            State.event(s, {:exile_top, p, exiled.card.name})
+        end
+
+      State.player_has?(s, p, :life_locked) ->
+        s
+
+      true ->
+        lose(s, kind, p, replace(s, :lose_life, p, n))
+    end
   end
 
   def apply(s, {:damage_life, p, n}) do
     if State.player_has?(s, p, :life_locked),
       do: s,
-      else: State.update_player(s, p, &%{&1 | life: damaged(s, p, &1.life, n)})
+      else: damage_life(s, p, n, replace(s, :lose_life, p, n))
+  end
+
+  # What's lost beyond the damage ("they lose twice that much life instead") is told apart.
+  defp damage_life(s, p, n, lost) do
+    s = State.update_player(s, p, &%{&1 | life: damaged(s, p, &1.life, lost)})
+    if lost > n, do: State.event(s, {:more_life_lost, p, lost - n}), else: s
   end
 
   # "Damage that would reduce your life total to less than 1 reduces it to 1 instead."
@@ -84,24 +111,48 @@ defmodule Doppelgang.Events do
     # or a permanent that player controls, it deals double that damage instead").
     lasting =
       if event == :damage,
-        do: for(%{damage_to: ^p, change: change} <- s.effects, do: change),
-        else: lasting(s, event, opts[:object])
+        do:
+          for(%{damage_to: ^p, change: change} <- s.effects, do: change) ++
+            for(
+              %{noncombat_damage: change, player: by} <- s.effects,
+              opts[:kind] == :noncombat and opts[:by] == by,
+              do: change
+            ),
+        else: lasting(s, event, opts[:object], opts[:kind])
 
     case changes(s, Characteristics.saying(s, :replacements), event, p, opts, lasting) do
       [] ->
         n
 
       changes ->
-        plus = for {:plus, k} <- changes, reduce: n, do: (acc -> acc + k)
-        for {:times, k} <- changes, reduce: plus, do: (acc -> acc * k)
+        # (At least so much: first, as no change makes it less.)
+        n = for {:at_least, k} <- changes, reduce: n, do: (acc -> max(acc, k))
+        plus = for {:plus, k} <- changes, do: k
+        times = for {:times, k} <- changes, reduce: 1, do: (acc -> acc * k)
+
+        # (What takes some off always comes before what doubles it, for damage.)
+        if event in [:damage, :lose_life, :mill],
+          do:
+            (n + Enum.sum(Enum.filter(plus, &(&1 < 0)))) * times +
+              Enum.sum(Enum.filter(plus, &(&1 > 0))),
+          else: (n + Enum.sum(plus)) * times
     end
   end
 
   # "Until end of turn, if one or more counters would be put on a permanent you control, ...".
-  defp lasting(s, :put_counters, %{controller: c}),
-    do: for(%{counters_changed: change, player: ^c} <- s.effects, do: change)
+  # (`{kind, change}`: counters of that kind on creatures.)
+  defp lasting(s, :put_counters, %{controller: c} = o, kind) do
+    for %{counters_changed: change, player: ^c} <- s.effects,
+        n =
+          (case change do
+             {:creatures, ^kind, n} -> if Characteristics.creature?(s, o), do: n
+             {:creatures, _, _} -> nil
+             n -> n
+           end),
+        do: n
+  end
 
-  defp lasting(_s, _event, _object), do: []
+  defp lasting(_s, _event, _object, _kind), do: []
 
   defp changes(_s, [], _event, _p, _opts, acc), do: acc
 
@@ -118,6 +169,9 @@ defmodule Doppelgang.Events do
           relation?(Map.get(replacement, :whose, :any), c, p),
           relation?(Map.get(replacement, :by, :any), c, opts[:by]),
           Map.get(replacement, :kind, :any) in [:any, opts[:kind]],
+          Map.get(replacement, :to, :any) in [:any, opts[:to]],
+          event != :create_tokens or
+            Map.get(replacement, :of) in [nil | List.wrap(opts[:types])],
           not (opts[:cost] == true and Map.get(replacement, :effect, false)),
           Doppelgang.Condition.holds?(s, Map.get(replacement, :condition), c, source),
           affects?(s, replacement, source, opts[:object]),
@@ -129,6 +183,9 @@ defmodule Doppelgang.Events do
   end
 
   # "That much damage plus X, where X is ~'s power".
+  defp amounted(s, {:at_least, :source_power}, source),
+    do: {:at_least, max(Characteristics.power(s, source), 0)}
+
   defp amounted(s, {:plus, :source_power}, source),
     do: {:plus, max(Characteristics.power(s, source), 0)}
 

@@ -33,6 +33,8 @@ defmodule Doppelgang.Mana do
   def base(key), do: key
 
   @doc "The colours (and `:C`) mana in a pool, or that an ability adds, may be."
+  # 107.4h: mana from a snow source, which {S} is paid with.
+  def colours_of({:rider, key, %{snow: true}}), do: colours_of(key) ++ [:S]
   def colours_of({:rider, key, _rider}), do: colours_of(key)
   def colours_of(:any), do: @colours
   def colours_of({:either, colours}), do: colours
@@ -202,7 +204,7 @@ defmodule Doppelgang.Mana do
   """
   def colours_spent(spent) do
     {plain, either} =
-      Enum.split_with(for({key, n} <- spent, n > 0, do: {colours_of(key), n}), fn {cs, _} ->
+      Enum.split_with(for({key, n} <- spent, n > 0, do: {colours_of(key) -- [:S], n}), fn {cs, _} ->
         match?([_], cs)
       end)
 
@@ -214,7 +216,7 @@ defmodule Doppelgang.Mana do
   def spent_as(key, cost, left) do
     case {colours_of(key), cost -- left} do
       {[_], _} -> base(key)
-      {colours, [symbol]} -> if symbol in colours, do: symbol, else: base(key)
+      {colours, [symbol]} -> if symbol in (colours -- [:S]), do: symbol, else: base(key)
       _ -> base(key)
     end
   end
@@ -496,6 +498,22 @@ defmodule Doppelgang.Mana do
           n = Enum.count(s.battlefield, &(type in &1.card.subtypes))
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
 
+        # 404.2: cards in its controller's graveyard.
+        {:graveyard_cards, types} ->
+          n =
+            Enum.count(State.player(s, object.controller).graveyard, fn card ->
+              Enum.any?(card.card.types, &(&1 in types))
+            end)
+
+          for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
+
+        # 702.167c: each colour of the cards used to craft it.
+        :exiled_colours ->
+          s
+          |> Target.exiled_with(object.id)
+          |> Enum.flat_map(&Card.colours(&1.card))
+          |> Map.new(&{&1, 1})
+
         {:creature_types_among, requirement} ->
           n = Doppelgang.Condition.creature_types_among(s, requirement, object.controller)
           for {colour, k} <- ability.add, n > 0, into: %{}, do: {colour, k * n}
@@ -554,6 +572,13 @@ defmodule Doppelgang.Mana do
         # worse: what's left of it is lost at no cost).
         {:revealed, filters} ->
           times(ability.add, length(in_hand(s, object.controller, filters)))
+
+        # Any other amount.
+        {:amount, amount} ->
+          times(
+            ability.add,
+            Doppelgang.Resolution.amount_for(s, object.controller, object, amount)
+          )
 
         # "Add X mana ..., where X is ~'s power."
         :source_power ->
@@ -776,6 +801,7 @@ defmodule Doppelgang.Mana do
           Map.get(ability, :rider, %{})
       end
 
+    rider = if :snow in object.card.supertypes, do: Map.put(rider, :snow, true), else: rider
     if rider != %{}, do: rider
   end
 
@@ -871,9 +897,22 @@ defmodule Doppelgang.Mana do
         else: &1
       )
     )
+    |> State.update_player(p, &known_mana(&1, object, add))
     |> State.event({:add_mana, p, object.card.name, ability.add})
     |> also(p, id, ability)
     |> delayed(p, object, ability)
+  end
+
+  # 106.3: mana from a Cave, or from a permanent that asks what its own mana was spent on.
+  defp known_mana(player, object, add) do
+    if :cave in object.card.subtypes or
+         Enum.any?(object.card.triggers, &match?(%{when: {_, _, %{mana_from: _}}}, &1)) do
+      from = {object.id, object.card.subtypes}
+      more = for {colour, n} <- add, is_integer(n), _ <- 1..n//1, do: {colour, from}
+      %{player | known_mana: player.known_mana ++ more}
+    else
+      player
+    end
   end
 
   @doc "\"Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}.\""
@@ -933,7 +972,8 @@ defmodule Doppelgang.Mana do
               kept_mana: kept,
               combat_mana: combat || %{},
               creature_mana: %{},
-              treasure_mana: %{}
+              treasure_mana: %{},
+              known_mana: []
           }
         )
       end
@@ -998,6 +1038,8 @@ defmodule Doppelgang.Mana do
   def used_up?(_s, _object, _ability), do: false
 
   # 702.142: "Creatures you control can boast twice during each of your turns rather than once."
+  defp times(_s, _object, %{times: n}), do: n
+
   defp times(s, object, ability) do
     if Map.get(ability, :boast, false) and State.player_has?(s, object.controller, :boast_twice),
       do: 2,
@@ -1091,13 +1133,26 @@ defmodule Doppelgang.Mana do
   defp pay_choice(s, p, {:sacrifice_a, _}, id), do: State.sacrifice(s, p, State.permanent(s, id))
   defp pay_choice(s, _p, {:tap_a, _}, id), do: s |> State.tap(id) |> State.event({:tap, id})
 
-  # A card exiled from the graveyard as a cost.
+  # A permanent, or a card from the graveyard or hand, exiled as a cost.
   defp pay_choice(s, p, {:exile_a, _}, id) do
-    {_, s} = State.move(s, p, :graveyard, id, :exile)
-    s
+    case State.permanent(s, id) do
+      nil ->
+        {^p, zone} = State.locate(s, id)
+        s |> State.move(p, zone, id, :exile) |> elem(1)
+
+      object ->
+        s |> State.leave_battlefield(object, :exile) |> elem(1)
+    end
   end
 
   defp also(s, p, id, ability) do
+    s = if Map.get(ability, :draws), do: State.draw(s, p), else: s
+
+    s =
+      if Map.get(ability, :skip_untap, false),
+        do: State.update_permanent(s, id, &%{&1 | skip_untap: true}),
+        else: s
+
     s =
       case Map.get(ability, :reflexive) do
         nil -> s
@@ -1155,6 +1210,15 @@ defmodule Doppelgang.Mana do
             &%{&1 | counters: Map.update(&1.counters, kind, 1, fn n -> n + 1 end)}
           )
           |> State.event({:counters, id, kind, 1, p})
+      end
+
+    # "Remove a time counter from this land."
+    s =
+      with kind when kind != nil <- Map.get(ability, :take_counter),
+           %{counters: %{^kind => n}} when n > 0 <- State.permanent(s, id) do
+        Doppelgang.Activation.remove_counters(s, id, kind, 1)
+      else
+        _ -> s
       end
 
     # "If there are no depletion counters on this land, sacrifice it."
@@ -1429,7 +1493,31 @@ defmodule Doppelgang.Mana do
     end
   end
 
-  defp compute_units(s, p), do: permanents_units(s, p) ++ life_units(s, p)
+  defp compute_units(s, p),
+    do: s |> permanents_units(p) |> with_helping(s) |> Kernel.++(life_units(s, p))
+
+  # What may be tapped to pay rather than for mana (`State.helping`) is a unit too, if it makes no
+  # mana; if it makes one, that one may be of its colours as well.
+  defp with_helping(units, %{helping: []}), do: units
+
+  defp with_helping(units, s) do
+    for {id, colours, :only} = help <- s.helping,
+        match?(%{tapped: false}, State.permanent(s, id)),
+        reduce: units do
+      units ->
+        case Enum.split_with(units, &(elem(&1, 0) == id)) do
+          {[], others} ->
+            [help | others]
+
+          {[{_, made}], others} ->
+            # (`:tapped` is for none of its own.)
+            [{id, Enum.uniq(made ++ tl(colours))} | others]
+
+          _ ->
+            units
+        end
+    end
+  end
 
   # "You may pay 1 life. If you do, add {C}" (`State.player_has?/3` `:life_for_mana`), as often as
   # leaves them alive, whatever life their permanents' mana costs.
@@ -1443,6 +1531,25 @@ defmodule Doppelgang.Mana do
   end
 
   defp permanents_units(s, p) do
+    units = tapped_units(s, p)
+
+    # 107.4h: what a snow permanent makes pays {S} too.
+    case for o <- s.battlefield, o.controller == p, :snow in o.card.supertypes, do: o.id do
+      [] -> units
+      snow -> Enum.map(units, &if(elem(&1, 0) in snow, do: snow_unit(&1), else: &1))
+    end
+  end
+
+  defp snow_unit({id, colours}), do: {id, colours ++ [:S]}
+
+  defp snow_unit({id, colours, {:one_of, ways}}),
+    do: {id, colours ++ [:S], {:one_of, for(way <- ways, do: for(cs <- way, do: cs ++ [:S]))}}
+
+  defp snow_unit({_id, [], _} = filter), do: filter
+  defp snow_unit({id, colours, more}), do: {id, colours ++ [:S], more}
+  defp snow_unit(unit), do: unit
+
+  defp tapped_units(s, p) do
     s
     |> sources(p, nil)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 2))
@@ -1828,7 +1935,9 @@ defmodule Doppelgang.Mana do
     end)
   end
 
-  # The mana cost being paid (casting a spell or activating an ability), if any.
+  # The mana cost being paid (casting a spell, activating an ability or a special action), if any.
   defp being_paid(%State{pending: {:casting, _, _, [], cost}}), do: cost
+  defp being_paid(%State{pending: {:foretelling, _, _, cost, _}}), do: cost
+  defp being_paid(%State{pending: {:resolving, _, {:pay_or, _, _, cost, _, _}, _}}), do: cost
   defp being_paid(_s), do: []
 end

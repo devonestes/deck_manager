@@ -397,8 +397,15 @@ defmodule Doppelgang.SynergyTest do
       end
     end
 
-    test "every card the engine knows, and every token, has a profile" do
-      for name <- Card.known() do
+    @tag :slow
+    test "every card there is only to be played has a profile" do
+      for name <- Card.known() -- Card.core() do
+        assert %Synergy.Profile{} = Synergy.profile(name)
+      end
+    end
+
+    test "every card of the cubes and sets, and every token, has a profile" do
+      for name <- Card.core() do
         assert %Synergy.Profile{} = Synergy.profile(name)
       end
 

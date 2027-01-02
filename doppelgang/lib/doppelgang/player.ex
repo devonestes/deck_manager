@@ -40,6 +40,8 @@ defmodule Doppelgang.Player do
     # as steps and phases end this turn (106.4: "until end of turn, you don't lose this mana").
     creature_mana: %{},
     treasure_mana: %{},
+    # `{colour, {source id, its subtypes}}` for mana whose source some card asks about.
+    known_mana: [],
     kept_mana: %{},
     # 702.189a: of it, what firebending added, which lasts until the end of combat.
     combat_mana: %{},
@@ -53,6 +55,8 @@ defmodule Doppelgang.Player do
     experience: 0,
     # 122.1f: poison counters; 704.5c: a player with ten or more loses.
     poison: 0,
+    # 728: rad counters.
+    rad: 0,
     speed: nil,
     # 309: the room of the dungeon they're in, and how many they've completed (`Doppelgang.Dungeon`).
     dungeon: nil,

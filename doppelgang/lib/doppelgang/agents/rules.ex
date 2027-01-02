@@ -1263,6 +1263,23 @@ defmodule Doppelgang.Agents.Rules do
     Enum.max_by(decision.options, fn {:choose, colour} -> left.(colour) end)
   end
 
+  # A number to sweep from ("creatures with power greater than or equal to the chosen number"): the
+  # least that spares its own.
+  defp decide(
+         view,
+         %Decision{kind: :choose_quality, context: %{effect: {:set_x, :chosen}}} = decision,
+         _config
+       ) do
+    mine =
+      for o <- view.battlefield,
+          o.controller == view.player and Characteristics.creature?(view, o),
+          do: Characteristics.power(view, o)
+
+    least = Enum.max([0 | mine]) + 1
+    numbers = for {:choose, n} <- decision.options, do: n
+    {:choose, Enum.find(numbers, List.last(numbers), &(&1 >= least))}
+  end
+
   # 601.2b: which of its additional costs a spell is cast for, or how many times it pays the
   # one that makes it cost less.
   defp decide(_view, %Decision{kind: :additional_cost, options: [only]}, _config), do: only

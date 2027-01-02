@@ -729,6 +729,9 @@ defmodule DoppelgangWeb.Labels do
       {:turn_face_up, id} ->
         {"Turn #{n.(id)} face up", id}
 
+      {:turn_face_up, id, x} ->
+        {"Turn #{n.(id)} face up, X = #{x}", id}
+
       {:unlock_door, id, half} ->
         {"Unlock #{half}", id}
 

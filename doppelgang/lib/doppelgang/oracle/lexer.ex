@@ -166,6 +166,7 @@ defmodule Doppelgang.Oracle.Lexer do
 
     cond do
       non = non_subtype(piece) -> non
+      lower in ["outlaw", "outlaws"] -> subtype(lower)
       (capital? or first?) and subtype(lower) -> subtype(lower)
       as_word == nil -> {:word, lower}
       n = @numbers[as_word] -> {:number, n}
@@ -195,6 +196,11 @@ defmodule Doppelgang.Oracle.Lexer do
       end
     end)
   end
+
+  # 700.12: an outlaw is an Assassin, Mercenary, Pirate, Rogue or Warlock (spelled out by
+  # `Doppelgang.Oracle.Object.requirement/1`).
+  defp subtype("outlaw"), do: {:subtype, :outlaw}
+  defp subtype("outlaws"), do: {:plural, {:subtype, :outlaw}}
 
   defp subtype(word) do
     case @subtype_plurals[word] do
@@ -265,6 +271,9 @@ defmodule Doppelgang.Oracle.Lexer do
 
   defp counter_kind({:mod, 1, 1}), do: @counter_kinds["+1/+1"]
   defp counter_kind({:mod, -1, -1}), do: @counter_kinds["-1/-1"]
+  # 122.1a: of any other size.
+  defp counter_kind({:mod, 0, -1}), do: @counter_kinds["-0/-1"] || {:pt, 0, -1}
+  defp counter_kind({:mod, p, t}) when is_integer(p) and is_integer(t), do: {:pt, p, t}
   defp counter_kind({:word, word}), do: @counter_kinds[word]
 
   defp counter_kind({:subtype, s}),

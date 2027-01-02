@@ -155,8 +155,14 @@ defmodule Doppelgang.Object do
     returned_attacking: nil,
     # 701.31b.
     monstrous: false,
+    # 702.112b.
+    renowned: false,
     # 702.169b: a Case that's solved.
     solved: false,
+    # 701.60: whether it's suspected.
+    suspected: false,
+    # Whether only its controller knows its `chosen_type`.
+    secret: false,
     sacrifice_at: nil,
     return_at: nil,
     division: nil,
@@ -200,6 +206,8 @@ defmodule Doppelgang.Object do
     drawn: nil,
     # How much of the mana spent to cast it Treasures made.
     treasure_mana: 0,
+    # Mana spent to cast it whose source some card asks about: `{source id, its subtypes}` each.
+    mana_from: [],
     # `{turn, used}`: what its permission to cast a spell from the graveyard
     # (`Card.graveyard_casting`) was used for on that turn.
     permission_used: nil,

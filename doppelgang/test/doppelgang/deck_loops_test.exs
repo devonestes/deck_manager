@@ -290,7 +290,9 @@ defmodule Doppelgang.DeckLoopsTest do
             say: &send(me, {:said, cycle, &1})
           )
 
-          said(cycle) |> Enum.filter(&(&1 =~ ": not promoted (params")) |> Enum.uniq()
+          said(cycle)
+          |> Enum.filter(&(&1 =~ ": not promoted (params" or &1 =~ ": PROMOTED params"))
+          |> Enum.uniq()
         end
 
       assert [[_ | _] = one, [_ | _] = two] = tried
@@ -303,7 +305,9 @@ defmodule Doppelgang.DeckLoopsTest do
       assert meta.last_cycle == 2
       # One attempt a cycle went to practice (whose pods are numbered by it too).
       assert meta.attempt >= length(one) + length(two) + 2
-      assert map_size(meta.tried) == length(one) + length(two)
+      # A new champion starts with nothing tried against it.
+      since = Enum.reverse(one ++ two) |> Enum.take_while(&(not (&1 =~ "PROMOTED")))
+      assert map_size(Map.get(meta, :tried, %{})) == length(since)
     end
 
     test "an archetype whose time was used up by the others keeps its place in the queue", ctx do

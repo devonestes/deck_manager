@@ -184,7 +184,7 @@ defmodule Doppelgang.OnAStickRestATest do
                Doppelgang.Oracle.parse("""
                Star Test {1}
                Creature — Golem */*
-               ~'s power and toughness are each equal to the number of cards in your hand.
+               ~'s power and toughness are each equal to the number of stars in the sky.
                """)
     end
   end
