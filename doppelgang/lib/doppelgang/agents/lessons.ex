@@ -16,9 +16,14 @@ defmodule Doppelgang.Agents.Lessons do
   A network leads a kind of choice (`leads/3`) once it has shown on decisions held out that it would have chosen better than the
   bot did.
 
-  How games ended after a choice is kept too (`remember/6`, `judge/1`), for a share of all kinds. One result says as much as
-  1/280 of a deep look (its spread is 0.5, that of what a look misses about 0.03), so it teaches only choices of which
-  nothing can be imagined; for the others `missed/1` tells what the looks didn't see.
+  A deep look is still played on by the rules, and some of what it leaves out is known: that it pays to wait with what can wait,
+  to keep an answer, not to open up the swing back. People put prices on that by hand. Here they are where the prices begin
+  (`prices/1`): what an option is worth is its deep look less them, so a network learns them with everything else.
+
+  And how games ended after a choice, kept for a share of all kinds (`remember/6`, `judge/1`), moves the prices: what was won
+  less often than looked for has a higher one. One result says as much as 1/280 of what is known beforehand (its
+  spread is 0.5, that of a price about 0.03), too little to teach a network of hundreds of inputs, enough for seven prices.
+  Of choices nothing can be imagined of the results alone teach. `missed/1` tells what the looks didn't see, by kind.
   """
 
   alias Doppelgang.Agents.Student
@@ -182,6 +187,86 @@ defmodule Doppelgang.Agents.Lessons do
 
   defp position(x), do: for(at <- @position, into: <<>>, do: binary_part(x, at, 4))
 
+  # What the inputs for costs cost to begin with, in chance of winning, in the order of the inputs; and to go against the
+  # rules' proposal, for each network.
+  @costs_at 4 * Enum.find_index(@names, &(&1 == "risks_the_swing_back"))
+  @costs [0.1, 0.24, 0.04, 0.08, 0.05, -0.04]
+  @against %{priority: 0.04, attack: 0.04, block: 0.04}
+  @against_other 0.02
+  @prior_at 4 * Enum.find_index(@names, &(&1 == "prior"))
+  @known 280
+
+  @doc """
+  What costs an option something, by what the games said: `%{costs: [price for each input], against: price, games: results}`,
+  `against` as a multiple of what it was. From `labels` with results: how much less often than looked for games were won in
+  which what was chosen had such a cost, for each price as far from where it began as the games are many.
+  """
+  def prices(labels) do
+    rows =
+      for {_, piece, x, {:end, kind, won, value}} when is_number(value) <- labels,
+          x = today(x),
+          do: {kind, signs(piece, x), won - value}
+
+    # (What the looks miss of a kind as a whole, told by choices that cost nothing, is no option's doing.)
+    means =
+      for({kind, signs, y} <- rows, free?(signs), do: {kind, y})
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {kind, ys} -> {kind, Enum.sum(ys) / (length(ys) + @known)} end)
+
+    first = @costs ++ [1.0]
+    # What the prices move by: (X'X + known) moved = X'(what was missed beyond them).
+    data =
+      for {kind, signs, y} <- rows, not free?(signs) do
+        {signs, -(y - Map.get(means, kind, 0.0)) - dot(signs, first)}
+      end
+
+    n = length(first)
+    gram = for i <- 0..(n - 1), j <- 0..(n - 1), do: if(i == j, do: known(i), else: 0.0)
+
+    {gram, right} =
+      Enum.reduce(data, {gram, List.duplicate(0.0, n)}, fn {signs, y}, {gram, right} ->
+        {Enum.zip_with(gram, for(a <- signs, b <- signs, do: a * b), &+/2),
+         Enum.zip_with(right, signs, &(&1 + &2 * y))}
+      end)
+
+    moved =
+      Nx.LinAlg.solve(
+        gram |> Nx.tensor(type: :f64) |> Nx.reshape({n, n}),
+        Nx.tensor(right, type: :f64)
+      )
+      |> Nx.to_flat_list()
+
+    {costs, [against]} = first |> Enum.zip_with(moved, &+/2) |> Enum.split(n - 1)
+    %{costs: costs, against: max(against, 0.0), games: length(data)}
+  end
+
+  defp free?(signs), do: Enum.all?(signs, &(&1 == 0.0))
+
+  # How sure a price is beforehand, in games. (Going against the proposal is counted in its own price, about 0.04.)
+  defp known(6), do: @known * 0.0016
+  defp known(_), do: @known * 1.0
+
+  defp dot(a, b), do: a |> Enum.zip_with(b, &*/2) |> Enum.sum()
+
+  # The costs of an option, and the price of going against the proposal if it does.
+  defp signs(piece, x) do
+    <<costs::binary-size(4 * 6)>> = binary_part(x, @costs_at, 24)
+    against? = binary_part(x, @prior_at, 4) != <<1.0::float-32-native>>
+    Net.list(costs) ++ [if(against?, do: Map.get(@against, piece, @against_other), else: 0.0)]
+  end
+
+  @doc "`groups` with what each option is worth after `prices`."
+  def priced(groups, prices) do
+    prices = prices.costs ++ [prices.against]
+
+    for g <- groups do
+      %{
+        g
+        | options: for(o <- g.options, do: %{o | deep: o.deep - dot(signs(g.piece, o.x), prices)})
+      }
+    end
+  end
+
   @doc """
   What a network learns from `groups` (`groups/1`) and from the results in `labels` of choices nothing could be imagined of:
   `[{piece, inputs, answer, held out?}]` for `Doppelgang.Agents.Student.train/3`.
@@ -239,7 +324,7 @@ defmodule Doppelgang.Agents.Lessons do
 
   # Decisions of a kind there must be to tell, and how the liking may count beside the first look.
   @enough 30
-  @weights [0.3, 1.0, 3.0]
+  @weights [0.3, 1.0, 3.0, 10.0]
   @gaps [0.02, 0.05, 0.1]
   # What skipping may lose a decision, in chance of winning.
   @next_to_nothing 0.0005

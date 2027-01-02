@@ -60,7 +60,18 @@ defmodule Doppelgang.Agents.Learn do
       # (In other moments passing is in the draw: the better the networks like it, the seldomer a play is looked into.)
       candidates =
         if main? or lesson? or Ready.window(view, options) != [],
-          do: [:pass | drawn(view, plays, start, config.looks, config, :priority, led)],
+          do: [
+            :pass
+            | drawn(
+                view,
+                plays,
+                start,
+                Consider.looks(view, config.looks),
+                config,
+                :priority,
+                led
+              )
+          ],
           else: drawn(view, [:pass | plays], nil, config.looks_aside, config, :priority, led)
 
       candidates = Enum.uniq([start | candidates])
@@ -132,7 +143,15 @@ defmodule Doppelgang.Agents.Learn do
         plays = Chooser.distinct(then, Consider.plays(then, options))
 
         {play,
-         drawn(then, plays, play, Map.get(config, :follows, 3), config, :priority, nil) ++ [:pass]}
+         drawn(
+           then,
+           plays,
+           play,
+           Consider.looks(view, Map.get(config, :follows, 3)),
+           config,
+           :priority,
+           nil
+         ) ++ [:pass]}
       end
 
     later = if main?, do: [], else: for(c <- candidates, c != :pass, do: [:pass, {:then_play, c}])
@@ -203,7 +222,16 @@ defmodule Doppelgang.Agents.Learn do
       start = if led, do: led.best, else: choice
 
       candidates = [
-        start | drawn(view, options, start, config.choices_looked, config, piece, led)
+        start
+        | drawn(
+            view,
+            options,
+            start,
+            Consider.looks(view, config.choices_looked),
+            config,
+            piece,
+            led
+          )
       ]
 
       Tally.weighed(length(candidates), length(options), if(led, do: :led, else: :looked))

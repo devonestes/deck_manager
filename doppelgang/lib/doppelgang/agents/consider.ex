@@ -57,6 +57,8 @@ defmodule Doppelgang.Agents.Consider do
   alias Doppelgang.{Characteristics, Determinize, Game, Value}
   alias Doppelgang.Agents.{Chooser, Lessons, Perturb, Ready, Rules, Student, Tally}
 
+  # How much is imagined in few games (`work/0`): about five times the usual.
+  @much 6_000_000
   # Plays looked into, by lot if there are more.
   @plays 6
 
@@ -290,7 +292,9 @@ defmodule Doppelgang.Agents.Consider do
       salt = if kind == :attack, do: 1, else: 2
       rng = Chooser.seed(view, config, salt)
       proposed = Chooser.arranged(state, proposed, rng)
+      few = looks(view, @looked_plans)
       {first, others, margin} = judges(view, kind, config)
+      others = if few > 1, do: others
       scale = judged(config, replayed?(kind, config))
 
       worth = fn judge, plan ->
@@ -326,7 +330,7 @@ defmodule Doppelgang.Agents.Consider do
             plans
             |> Enum.filter(&(gap == nil or likings[&1] >= top - gap))
             |> Enum.sort_by(&likings[&1], :desc)
-            |> Enum.take(@looked_plans)
+            |> Enum.take(few)
 
           # (With one left there is nothing to compare.)
           looked =
@@ -337,7 +341,7 @@ defmodule Doppelgang.Agents.Consider do
           {best, looked, legal, &(led.weight * likings[&1])}
         else
           charged = &with(v when v != nil <- worth.(first, &1), do: v - cost.(&1))
-          {looked, legal} = plans(state, view, proposed, charged, rng)
+          {looked, legal} = plans(state, view, proposed, charged, few, rng)
           {proposed, for({p, v} <- looked, do: {p, v + cost.(p)}), legal, &(-cost.(&1))}
         end
 
@@ -435,7 +439,7 @@ defmodule Doppelgang.Agents.Consider do
 
   # `{[{plan, value}], how many plans are legal}`, those that can be imagined: a number over `@all_plans` only says
   # that there are more.
-  defp plans(state, view, proposed, worth, rng) do
+  defp plans(state, view, proposed, worth, few, rng) do
     alike = Chooser.alike(view)
     key = &Chooser.key(&1, alike)
 
@@ -449,12 +453,14 @@ defmodule Doppelgang.Agents.Consider do
       :many ->
         pieces = Chooser.pieces(state)
         longest = pieces |> Enum.uniq_by(&elem(&1, 1)) |> length()
-        {drawn, rng} = Chooser.some(state, @drawn_plans, longest, rng)
+        {drawn, rng} = Chooser.some(state, min(few, @drawn_plans), longest, rng)
         start = [proposed, [], Chooser.arranged(state, pieces, rng) | drawn]
         seen = look.(Enum.uniq_by(start, key), %{})
 
         {seen, _} =
-          Enum.reduce(1..@steps, {seen, rng}, fn _, {seen, rng} ->
+          Enum.reduce(1..if(few < @looked_plans, do: 0, else: @steps)//1, {seen, rng}, fn _,
+                                                                                          {seen,
+                                                                                           rng} ->
             case best_of(seen) do
               nil ->
                 {seen, rng}
@@ -469,7 +475,10 @@ defmodule Doppelgang.Agents.Consider do
         {Map.values(seen), max(map_size(seen), @all_plans + 1)}
 
       plans ->
-        {Map.values(look.([proposed | plans], %{})), length(plans)}
+        some =
+          if few < @looked_plans, do: Chooser.drawn(plans, few, fn _ -> 0.5 end, rng), else: plans
+
+        {Map.values(look.([proposed | some], %{})), length(plans)}
     end
   end
 
@@ -717,7 +726,10 @@ defmodule Doppelgang.Agents.Consider do
   # What it costs to imagine a game grows with the permanents in play (every rule looks at each
   # of them): past `consider_max_permanents:` a position isn't imagined, so none of its options
   # can be judged and the rules choose. A board stall is the position that gets that big.
-  defp too_big?(view, config), do: length(view.battlefield) > config.consider_max_permanents
+  defp too_big?(view, config) do
+    permanents = length(view.battlefield)
+    permanents > config.consider_max_permanents or (permanents > 30 and work() > 3 * @much)
+  end
 
   defp valuer_of(view, config, rest, worlds) do
     me = view.player
@@ -942,7 +954,37 @@ defmodule Doppelgang.Agents.Consider do
           )}}
       end)
 
-    Game.run(s, seats, until: over, max_decisions: max).state
+    run = Game.run(s, seats, until: over, max_decisions: max)
+    worked(run.decisions * (length(run.state.battlefield) + 10))
+    run.state
+  end
+
+  ## How much has been imagined in this game
+
+  @work {__MODULE__, :work}
+  defp worked(more) do
+    {turn, sum} = Process.get(@work, {0, 0})
+    Process.put(@work, {turn, sum + more})
+  end
+
+  # (Before each choice of a game: one that is at an earlier turn is another game's.)
+  defp look_up(view) do
+    case Process.get(@work) do
+      {turn, _} when turn <= view.turn -> Process.put(@work, {view.turn, work()})
+      _ -> Process.put(@work, {view.turn, 0})
+    end
+  end
+
+  @doc "How much has been imagined in the game this process plays (choices imagined times permanents on the table)."
+  def work, do: @work |> Process.get({0, 0}) |> elem(1)
+
+  @doc """
+  `n` options looked into, or fewer, at least one, in a game in which much has been imagined already: a board stall of sixty turns
+  would take minutes, and nothing in it is as urgent. What is looked into is still drawn from all there is.
+  """
+  def looks(view, n) do
+    look_up(view)
+    if work() > @much, do: max(div(n * @much, work()), 1), else: n
   end
 
   # The value model: one given, the one saved at a path, or the project's saved model;

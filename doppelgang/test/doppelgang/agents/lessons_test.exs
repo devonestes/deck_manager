@@ -4,7 +4,7 @@ defmodule Doppelgang.Agents.LessonsTest do
 
   import Doppelgang.Scenario
 
-  alias Doppelgang.Agents.{Chooser, Lessons, Rules, Student}
+  alias Doppelgang.Agents.{Chooser, Consider, Lessons, Rules, Student}
   alias Doppelgang.{Net, PlayFit, WholeDeck}
 
   @deck Enum.flat_map(1..20, fn _ -> ["Forest", "Grizzly Bears"] end)
@@ -120,6 +120,48 @@ defmodule Doppelgang.Agents.LessonsTest do
     assert how.decisions == 40 and how.gap != nil
     # No worse is enough to go on leading.
     assert %{search: _} = Lessons.leads(net, groups, %{search: how})
+  end
+
+  test "prices begin where they were put by hand, and results move them" do
+    assert %{games: 0, against: 1.0, costs: costs} = Lessons.prices([])
+    assert costs == [0.1, 0.24, 0.04, 0.08, 0.05, -0.04]
+
+    # Won half of the time where the looks said 0.6, each time something that could wait was cast: a price of 0.1, not 0.04.
+    early = x(%{"could_wait" => 1.0, "prior" => 1.0})
+    waited = x(%{"prior" => 1.0})
+
+    ends = fn n ->
+      for i <- 1..n,
+          {x, v} <- [{early, 0.6}, {waited, 0.5}],
+          do: {i, :priority, x, {:end, :priority, rem(i, 2) * 1.0, v}}
+    end
+
+    few = Lessons.prices(ends.(10)).costs |> Enum.at(2)
+    many = Lessons.prices(ends.(20_000)).costs |> Enum.at(2)
+    assert few < 0.05 and few > 0.04 - 1.0e-6
+    assert_in_delta many, 0.1, 0.01
+
+    # What an option is worth is less its price, and less for going another way than the rules.
+    groups =
+      Lessons.groups([
+        {1, :priority, early, {:look, {:priority, 1}, 0.5, 0.5, true}},
+        {1, :priority, x(%{}), {:look, {:priority, 1}, 0.5, 0.5, false}}
+      ])
+
+    assert [%{options: options}] = Lessons.priced(groups, Lessons.prices([]))
+    assert options |> Enum.map(&Float.round(&1.deep, 4)) |> Enum.sort() == [0.46, 0.46]
+  end
+
+  test "a game in which much was imagined looks into less, a new one not" do
+    {s, me, _} = attacking(["Grizzly Bears"])
+    view = Doppelgang.view(s, me)
+    assert Consider.looks(view, 6) == 6
+    Process.put({Consider, :work}, {view.turn, 18_000_000})
+    assert Consider.looks(view, 6) == 2
+    Process.put({Consider, :work}, {view.turn, 900_000_000})
+    assert Consider.looks(view, 6) == 1
+    Process.put({Consider, :work}, {view.turn + 5, 900_000_000})
+    assert Consider.looks(view, 6) == 6
   end
 
   test "from nothing to leading: lessons, a fit, and what was held out" do

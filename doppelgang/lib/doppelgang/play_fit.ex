@@ -132,8 +132,16 @@ defmodule Doppelgang.PlayFit do
       common: all && Map.put(all, :student, students),
       nets: Map.new(learned, fn {id, {net, _}} -> {id, net} end),
       notes: Map.new(learned, fn {id, {_, note}} -> {id, note} end),
-      note: "#{all_note}; #{length(lessons.groups)} decisions, #{led(students)}#{missed(labels)}"
+      note:
+        "#{all_note}; #{length(lessons.groups)} decisions, #{led(students)}#{missed(labels)}; prices #{said(lessons.prices)}"
     }
+  end
+
+  # In points of winning: swing back, a thrown attacker, what could wait, a spent answer, idle, free; and what is left of the
+  # margin against going another way than the rules.
+  defp said(%{costs: [swing, thrown | rest], against: against, games: games}) do
+    costs = Enum.map_join([swing, thrown / 3 | rest], ", ", &Float.to_string(r3(100 * &1)))
+    "#{costs} (by #{games} results), margins x #{r3(against)}"
   end
 
   # What the games said beside the looks, where that was more than luck.
@@ -301,9 +309,11 @@ defmodule Doppelgang.PlayFit do
 
   # The decisions in `labels`, those held out by kind of network, and the rows to fit on.
   defp lessons(labels) do
-    groups = Lessons.groups(labels)
+    prices = Lessons.prices(labels)
+    groups = labels |> Lessons.groups() |> Lessons.priced(prices)
 
     %{
+      prices: prices,
       groups: groups,
       held: groups |> Enum.filter(&WholeDeck.held?(&1.pod)) |> Enum.group_by(& &1.piece),
       rows: Lessons.rows(groups, labels, &WholeDeck.held?/1)
