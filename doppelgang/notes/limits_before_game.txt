@@ -1,0 +1,61 @@
+Hand-written limits and formulas that still decide before the game (branch whole-drafts, 2 January 2027). None was changed.
+Files are under lib/doppelgang/. "Learned instead" says what it would take.
+
+DRAFTING: a pick is a sum of hand-made terms, in which the networks are some of the terms
+  draft.ex:468      scored/6: value x usable + fit + lane signals + synergy + net_weight x network + lean + companion + noise
+  draft.ex:487      commitment to two colours grows from pick 3 to pick 12
+  draft.ex:513      usable/3: a rating cut by abilities the colours can't pay and for defenders (fit.ex:20)
+  draft.ex:523      companion/3: cards that suit a companion in the pool, up to 0.3
+  draft.ex:626      fit/4: +1 in the colours, -0.4 or -1.5 for each colour outside, lands by what they fix
+  draft.ex:643,652  a splash is a colour with two sources; the main colours are the two worth most
+  deck_nets.ex:648  rate/3: what sets a card apart in its type's values counts 6 times; a card the type can't play loses 3 (649)
+  drafter.ex:111    the pick network's score counts 0.5
+  Learned instead: the two networks of a pick (picks, timing) read all of this now. Let their sum alone be the score of a card, with the
+  formula as its first teacher: fit both to say what scored/6 says (drafts are cheap, no games needed), then drop scored/6 and let results move
+  them as they do now. Noise and personality stay as the way to try other picks. One trial of whole drafts against the formula decides.
+
+WHICH DECK A SEAT GOES FOR: prior x factors
+  deck_nets.ex:810  a type's share = mixture of the identify stage x exp(5 x what the choice network says) (664)
+  deck_nets.ex:660  only the three heaviest types have a say, and timing only from a share of 2% (662)
+  draft_router.ex:39,40  a type decides nothing below a probability of 40%, everything from 80%; floor 0.4% (38)
+  draft_router/train.ex:19  a seat counts as heading for its deck once the type has a quarter of the mixture
+  deck_nets.ex:505-507   a deck is the type's whose colours play 60% of it; a further colour must play 4 spells more; of a pool 23 count
+  Learned instead: one network's softmax over types, asked what a seat wins if it goes for the type from here (the choice network, which reads every
+  card and type now), its chances used as the weights. Which networks a finished deck gets (route/2): the type whose judge promises most.
+
+BUILDING
+  builder.ex:104    22 to 25 spells: 15 to 18 lands; deckbuilder.ex:33 the usual 23; deckbuilder.ex:491,492 a change keeps within one land of the
+                    deck's own number and within 15..18
+  builder.ex:23     at least 13 creatures, put in for the worst other spells: deckbuilder.ex:439
+  builder.ex:106    a third colour is tried at a quarter of its cost; deckbuilder.ex:395 castability/2 and its colour cost
+  builder.ex:108,122  the judge is asked only about kinds of deck it has seen 8 times, unless it knows mana
+  builder.ex:28     curve: cheap cards up, dear ones down (0 by default)
+  deckbuilder.ex:485,487,556  the judge may change 3 cards, among the 10 worst and 10 best by card value, 3 looked at closely
+  deckbuilder.ex:44 what a companion is worth: its value x castability
+  build_student.ex:204  what the builder's network says of a card moves it by 3 at most
+  judgement.ex:25   the judge's word counts 5% at least; the rest is mana + the mean card value x 23 (21)
+  deck_search.ex:239    decks searched have no least number of creatures, but 15 to 18 lands
+  Learned instead: build card by card. At each step the network reads the pool and the deck so far (a group of rows, `deck`, is there for it in
+  CardRows; today the builder scores a pool before there is a deck) and says what each card or basic land adds, until 40; the judge
+  (with lands, all counts open) chooses among several decks built that way. Practice has to build decks of 12 to 20 lands and with any
+  number of creatures, or nobody learns what they are worth.
+
+HANDS
+  hand_model.ex:30  a hand of four is always kept
+  hand_model.ex:676 a mulligan must be worth 1% more
+  hand_model.ex:639,31  what a mulligan is worth: the mean over 48 imagined hands, down to five cards
+  agents/rules.ex:147,519  play or draw: always draws when asked. No network; in all games bots learn from, the first deck begins.
+  Learned instead: the floor and the 1% can go at once (the network gives a hand of four a chance like any other). Play or draw: the larger of
+  HandModel.mulligan_value(model, deck, 7, true) and (..., false), no new network; games have both sides' results already.
+
+MANA
+  mana_fit.ex:30    seven numbers of a hand played out alone by simple rules; the part that reads the cards as they came is added to them
+  Learned instead: leave the seven out once the part foretells as well without them (`raw: true`, as for new environments).
+
+WHAT NEW ENVIRONMENTS STILL BEGIN WITH THAT READS HAND-MADE INPUTS
+  The general networks in priv/ (hands, deck judge, card values, picks of a type without a shared network, the router) and
+  play_start.ex (hands, judge), whose saved hands hold no card names from before this branch. Timing, the builder's choice of cards, the shared
+  pick network of the draft loop and what a deck comes to begin `raw:` and read single cards only.
+
+PRACTICE (not a decision of a finished bot, but it decides what can be learned)
+  whole_deck.ex:75  every second draft is curious; 4 strangers a deck; 15% noise

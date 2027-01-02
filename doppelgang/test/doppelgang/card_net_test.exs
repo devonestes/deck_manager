@@ -364,6 +364,21 @@ defmodule Doppelgang.CardNetTest do
       assert bonus[c.a.name] > bonus[c.b.name]
     end
 
+    test "a refit of the rest keeps what the part knows" do
+      start = speaking(BuildStudent.fresh())
+      width = length(BuildStudent.names())
+      rows = for i <- 1..400, do: {List.duplicate(rem(i, 2) / 1, width), rem(i, 2) == 0, i}
+      assert {:ok, now, _} = DeckFit.student(start, Enum.take(rows, 300), Enum.drop(rows, 300))
+      assert now.w1 != start.w1 and now.cards == start.cards
+
+      hands =
+        for i <- 1..400, do: {List.duplicate(rem(i, 2) / 1, length(HandModel.names())), rem(i, 2)}
+
+      start = %{kind: :hand, nets: [Doppelgang.Widen.fresh(HandModel.names(), 8)]} |> speaking()
+      assert {:ok, now, _} = DeckFit.hands(start, Enum.take(hands, 300), Enum.drop(hands, 300))
+      assert now.nets != start.nets and now.cards == start.cards
+    end
+
     test "picks teach their timing from what drafts keep, saved ones too", c do
       pack_size = 8
 

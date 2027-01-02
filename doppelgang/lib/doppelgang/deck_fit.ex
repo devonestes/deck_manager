@@ -94,7 +94,8 @@ defmodule Doppelgang.DeckFit do
 
   # What a fit without the part came to (`{:ok, net, info}` or `{:skip, why}`), and the part after it.
   defp with_cards(fitted, start, learn) do
-    new = with {:ok, net, _} <- fitted, do: net, else: (_ -> start)
+    # (Not every fit gives back more than what it fitted.)
+    new = with {:ok, net, _} <- fitted, do: CardNet.carry(net, start), else: (_ -> start)
 
     case {learn.(new), fitted} do
       {{net, {before, now}}, {:ok, _, info}} ->

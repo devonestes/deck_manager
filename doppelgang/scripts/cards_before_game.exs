@@ -175,6 +175,52 @@ IO.puts("- router #{learned.router_note}\n- choice #{learned.choice_note}")
 now = WholeDeck.with_decks(bots, learned.decks, learned.router)
 now = put_in(now.drafter.deck_nets[:choice], learned.choice)
 timed.(now, "After a turn")
+
+# The most it can take: every part has something to say.
+part = CardNet.fresh()
+
+loud = %{
+  part
+  | w2:
+      for(
+        i <- 1..div(byte_size(part.w2), 4),
+        into: <<>>,
+        do: <<(rem(i, 7) - 3) / 500::float-32-native>>
+      )
+}
+
+speak = &if(&1, do: Map.put(&1, :cards, loud))
+
+loudly = fn nets ->
+  Map.update!(nets, :entries, fn entries ->
+    Map.new(entries, fn {id, e} ->
+      {id,
+       Map.new(e, fn {k, v} ->
+         {k,
+          if(k in [:pick, :timing, :student, :hand_value, :card_value], do: speak.(v), else: v)}
+       end)}
+    end)
+  end)
+end
+
+judge = fn nets ->
+  Map.update!(nets, :entries, fn entries ->
+    Map.new(entries, fn {id, e} ->
+      {id, Map.update!(e, :deck_value, &(&1 && Map.update(speak.(&1), :mana, nil, speak)))}
+    end)
+  end)
+end
+
+all =
+  bots
+  |> Map.update!(:play, loudly)
+  |> update_in([:builder, :deck_nets], &(&1 |> loudly.() |> judge.()))
+  |> update_in(
+    [:drafter, :deck_nets],
+    &(&1 |> loudly.() |> Map.update!(:router, speak) |> Map.update!(:choice, speak))
+  )
+
+timed.(all, "With every part speaking")
 file = Path.join(home, "size.etf")
 {_, parts} = hd(Enum.to_list(learned.decks))
 

@@ -316,7 +316,7 @@ defmodule Doppelgang.DraftLoop do
             if(Keyword.get(opts, :start, false), do: [start: old, rate: 0.0007], else: [])
         )
 
-      new = DeckModel.with_ratings(new, old[:ratings], old[:environment])
+      new = new |> DeckModel.with_ratings(old[:ratings], old[:environment]) |> CardNet.carry(old)
       fm = feats |> Enum.with_index() |> Map.new(fn {f, i} -> {i, f} end)
       loss = fn m -> DeckModel.evaluate(m, fm, rows.(held)).log_loss end
       {lo, ln} = {loss.(old), loss.(new)}
