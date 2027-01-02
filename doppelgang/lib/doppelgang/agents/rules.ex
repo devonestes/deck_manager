@@ -287,7 +287,9 @@ defmodule Doppelgang.Agents.Rules do
   # The cards a choice shows (found in a library, looked at on top of one, a hand revealed): the lookahead deals those
   # very ones (`Doppelgang.Determinize`).
   defp shown(view, %Decision{context: context}) when is_map(context) do
-    Enum.find_value([found: :library, cards: :top, revealed: :hand], view, fn {key, where} ->
+    places = [found: :library, cards: :top, card: :top, revealed: :hand]
+
+    Enum.find_value(places, view, fn {key, where} ->
       case for(%{id: _, card: _} = o <- List.wrap(context[key]), do: o) do
         [] -> nil
         cards -> Map.merge(view, %{shown: cards, shown_as: where})
